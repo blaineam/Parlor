@@ -3,3 +3,4 @@ build/
 DerivedData/
 target/
 *.xcodeproj/xcuserdata/
+*.xcodeproj/-Xcc/
