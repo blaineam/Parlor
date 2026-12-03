@@ -5,8 +5,8 @@ set -euo pipefail
 APP="${1:?path to .app}"
 FW="$APP/Frameworks"; [ -d "$FW" ] || FW="$APP/Contents/Frameworks"
 echo "app total: $(du -sk "$APP" | cut -f1) KB on disk"
-BIN="$(ls "$APP"/Parlor "$APP"/Contents/MacOS/Parlor 2>/dev/null | head -1)"
-echo "main binary: $(( $(stat -f%z "$BIN") / 1024 )) KB"
+BIN="$(ls "$APP/Parlor" "$APP/Contents/MacOS/Parlor" 2>/dev/null | head -1 || true)"
+[ -n "$BIN" ] && echo "main binary: $(( $(stat -f%z "$BIN") / 1024 )) KB"
 echo "--- cores (KB, stripped, uncompressed)"
 tot=0
 for f in "$FW"/*_libretro.framework; do

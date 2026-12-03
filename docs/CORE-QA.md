@@ -140,3 +140,13 @@ Reading it: every shipping core is far below the frame budget (16.7 ms) on a des
 | Cores loaded at once | exactly one | the host `dlopen`s a core only when a game starts, never at launch; the Cores list checks the file exists and does not load it |
 
 Levers already applied: exactly one default core per system, one core shared across systems wherever it is the same emulator (mGBA x3, Gearsystem x2); non-bundled alternates kept as recipes only; `scripts/embed-cores.sh` now strips local symbols and debug info from every embedded core (`strip -x -S`; the retro_* exports that `dlsym` needs stay). Not used: on-demand resources or any download of executable code (App Review 2.5.2: cores ship in the bundle). `scripts/measure-bundle.sh <Parlor.app>` prints the per-core table for a built app.
+
+### App bundle sizes (Debug build, unsigned, `scripts/measure-bundle.sh`)
+
+| Platform | App on disk | Cores (stripped, uncompressed) | Note |
+|---|---|---|---|
+| macOS | 33.6 MB | 22.3 MB (11 cores) | Bumper Bash not built for macOS (pre-existing) |
+| iOS simulator | 34.1 MB | 22.3 MB (11 cores + 82 KB Bumper Bash) | |
+| tvOS simulator | 33.5 MB | 22.3 MB | PCSX-ReARMed needed `-DTVOS` (the dynarec ptrace hack does not compile there; we never want it) |
+
+Debug app binaries are stubs (about 39 KB plus the debug dylib), so these are the core budget plus assets, not release IPA sizes. Release/IPA size and compressed download size were **not** measured here (needs a signed archive; another session is cutting TestFlight builds).
