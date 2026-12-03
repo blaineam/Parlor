@@ -29,7 +29,7 @@ struct ImportProgressView: View {
             .frame(minHeight: 180)
             HStack {
                 Spacer()
-                if progress.isFinished { Button("Done", action: onClose).keyboardShortcut(.defaultAction) }
+                if progress.isFinished { doneButton }
                 else { Button("Stop") { progress.cancel() } }
             }
         }
@@ -38,6 +38,14 @@ struct ImportProgressView: View {
         .frame(width: 520, height: 420)
         #endif
         .interactiveDismissDisabled(!progress.isFinished)
+    }
+
+    @ViewBuilder private var doneButton: some View {
+        #if os(tvOS)
+        Button("Done", action: onClose)
+        #else
+        Button("Done", action: onClose).keyboardShortcut(.defaultAction)
+        #endif
     }
 
     private func label(_ s: ImportProgress.Status) -> String {
