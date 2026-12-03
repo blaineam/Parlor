@@ -1,0 +1,168 @@
+{
+  "_note": "Screenshots captured by running the unmodified ROMs headlessly in libretro cores (tools/capture). Attribution lines are from Showcase/CATALOG.md.",
+  "firebrawl": {
+    "title": "FIREBRAWL",
+    "system": "Mega Drive/Genesis",
+    "players": "1-2 (versus)",
+    "author": "Safety Stoat Studios (Jerell Sworth)",
+    "license_code": "Apache-2.0",
+    "license_art": "Third-party assets individually licensed: Cleric sprite CC BY 3.0, fireball and two sounds CC0, two sounds CC BY 4.0, title font free for commercial use, background painting public domain",
+    "source_url": "https://github.com/jerellsworth/FIREBRAWL",
+    "attribution": "FIREBRAWL by Safety Stoat Studios, Apache-2.0. Cleric sprite by Calciumtrice, CC BY 3.0 (opengameart.org/content/animated-cleric). Sound effects by juskiddink and InspectorJ, CC BY 4.0 (freesound.org). Fireball art and two sounds CC0.",
+    "images": [
+      "firebrawl-1.png",
+      "firebrawl-2.png"
+    ],
+    "class": "16-bit"
+  },
+  "furniture-fight": {
+    "title": "RHDE: Furniture Fight",
+    "system": "NES",
+    "players": "2 (local versus)",
+    "author": "Damian Yerrick (Pino P.) with NovaSquirrel; music The Eighth Bit",
+    "license_code": "GNU All-Permissive License",
+    "license_art": "Same blanket statement covers the program and manual",
+    "source_url": "https://github.com/pinobatch/rhde-nes",
+    "attribution": "(c) 2011-2016 Damian Yerrick. Copying and distribution permitted in any medium without royalty provided the copyright notice and this notice are preserved.",
+    "images": [
+      "furniture-fight-1.png",
+      "furniture-fight-2.png"
+    ],
+    "class": "8-bit"
+  },
+  "concentration-room": {
+    "title": "Concentration Room",
+    "system": "NES",
+    "players": "1-2",
+    "author": "Damian Yerrick",
+    "license_code": "GPL-3.0-or-later (exception allows exact iNES copies without source)",
+    "license_art": "Same statement as code",
+    "source_url": "https://github.com/pinobatch/croom-nes",
+    "attribution": "(c) Damian Yerrick, GPL-3.0-or-later. Source: https://github.com/pinobatch/croom-nes",
+    "images": [
+      "concentration-room-1.png",
+      "concentration-room-2.png"
+    ],
+    "class": "8-bit"
+  },
+  "thwaite": {
+    "title": "Thwaite",
+    "system": "NES",
+    "players": "1",
+    "author": "Damian Yerrick",
+    "license_code": "GPL-3.0-or-later",
+    "license_art": "Graphics and music by the author; extra music Beethoven (public domain)",
+    "source_url": "https://github.com/pinobatch/thwaite-nes",
+    "attribution": "(c) Damian Yerrick, GPL-3.0-or-later. Source: https://github.com/pinobatch/thwaite-nes",
+    "images": [
+      "thwaite-1.png",
+      "thwaite-2.png"
+    ],
+    "class": "8-bit"
+  },
+  "annalog": {
+    "title": "Annalog",
+    "system": "NES",
+    "players": "1",
+    "author": "Matthew Steele; music Jon Moran",
+    "license_code": "GPL-3.0-or-later",
+    "license_art": "Project-wide GPL-3.0-or-later (no separate asset license stated)",
+    "source_url": "https://github.com/mdsteele/annalog",
+    "attribution": "(c) Matthew Steele, GPL-3.0-or-later, https://github.com/mdsteele/annalog",
+    "images": [
+      "annalog-1.png",
+      "annalog-2.png"
+    ],
+    "class": "8-bit"
+  },
+  "tobu": {
+    "title": "Tobu Tobu Girl",
+    "system": "Game Boy",
+    "players": "1",
+    "author": "Simon Larsen (Tangram Games)",
+    "license_code": "MIT",
+    "license_art": "CC BY 4.0 (images, text, sound, music)",
+    "source_url": "https://github.com/SimonLarsen/tobutobugirl",
+    "attribution": "Tobu Tobu Girl (c) Simon Larsen / Tangram Games. Code MIT. Assets (images, text, sound, music) CC BY 4.0.",
+    "images": [
+      "tobu-1.png",
+      "tobu-2.png"
+    ],
+    "class": "handheld"
+  },
+  "tobu-deluxe": {
+    "title": "Tobu Tobu Girl Deluxe",
+    "system": "Game Boy Color",
+    "players": "1",
+    "author": "Simon Larsen (Tangram Games)",
+    "license_code": "MIT",
+    "license_art": "CC BY 4.0 (all assets)",
+    "source_url": "https://github.com/SimonLarsen/tobutobugirl-dx",
+    "attribution": "Tobu Tobu Girl (c) Simon Larsen / Tangram Games. Code MIT. Assets (images, text, sound, music) CC BY 4.0.",
+    "images": [
+      "tobu-deluxe-1.png",
+      "tobu-deluxe-2.png"
+    ],
+    "class": "handheld"
+  },
+  "dawn-will-come": {
+    "title": "Dawn Will Come",
+    "system": "Game Boy",
+    "players": "1",
+    "author": "eishiya (art with H0lyhandgrenade; music Kezia Salmon)",
+    "license_code": "MIT (GB Studio engine by Chris Maltby also MIT)",
+    "license_art": "CC BY 4.0 (art and music)",
+    "source_url": "https://github.com/eishiya/DawnWillCome",
+    "attribution": "Dawn Will Come (c) eishiya. Art (c) H0lyhandgrenade and eishiya, music (c) Kezia Salmon, CC BY 4.0. Code MIT, engine (c) 2020 Chris Maltby.",
+    "images": [
+      "dawn-will-come-1.png",
+      "dawn-will-come-2.png"
+    ],
+    "class": "handheld"
+  },
+  "purple-night": {
+    "title": "The Purple Night",
+    "system": "Game Boy Advance",
+    "players": "1",
+    "author": "Corwin and Gwilym Kuiper; music Sam Williams",
+    "license_code": "MPL-2.0",
+    "license_art": "CC BY-SA 4.0",
+    "source_url": "https://lostimmortal.itch.io/the-purple-night",
+    "attribution": "by Corwin and Gwilym Kuiper (agb project). Code MPL-2.0, assets CC BY-SA 4.0. Music by Sam Williams.",
+    "images": [
+      "purple-night-1.png",
+      "purple-night-2.png"
+    ],
+    "class": "handheld"
+  },
+  "hat-wizard": {
+    "title": "The Hat Chooses the Wizard",
+    "system": "Game Boy Advance",
+    "players": "1",
+    "author": "Corwin and Gwilym Kuiper",
+    "license_code": "MPL-2.0",
+    "license_art": "CC BY-SA 4.0 for graphics; music 'Sylvan Waltz' by Otto Halmen, CC BY 3.0",
+    "source_url": "https://lostimmortal.itch.io/the-hat-chooses-the-wizard",
+    "attribution": "by Corwin and Gwilym Kuiper (agb project). Code MPL-2.0, assets CC BY-SA 4.0. Music 'Sylvan Waltz' by Otto Halmen, CC BY 3.0.",
+    "images": [
+      "hat-wizard-1.png",
+      "hat-wizard-2.png"
+    ],
+    "class": "handheld"
+  },
+  "2048-2600": {
+    "title": "2048 for the Atari 2600",
+    "system": "Atari 2600",
+    "players": "1-2 (alternating turns)",
+    "author": "Carlos Duarte do Nascimento (Chester)",
+    "license_code": "MIT",
+    "license_art": "No art or music assets in the ROM; based on 2048 by Gabriele Cirulli (MIT)",
+    "source_url": "https://github.com/chesterbr/2048-2600",
+    "attribution": "(c) 2014 Carlos Duarte do Nascimento, MIT. Based on 2048 by Gabriele Cirulli.",
+    "images": [
+      "2048-2600-1.png",
+      "2048-2600-2.png"
+    ],
+    "class": "8-bit"
+  }
+}
