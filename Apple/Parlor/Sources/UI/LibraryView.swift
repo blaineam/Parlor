@@ -44,11 +44,15 @@ struct LibraryView: View {
     @AppStorage("starter.offered") private var starterOffered = false
     @Namespace private var chipNS
 
+    /// The room the library has. An unfolded iPhone Duo is an iPhone with an iPad-sized inner screen, so the layout follows
+    /// the width, not only the size class.
+    @State private var containerWidth: CGFloat = 0
+
     private var usesSidebar: Bool {
         #if os(macOS)
         true
         #elseif os(iOS)
-        sizeClass == .regular
+        sizeClass == .regular || containerWidth >= 700
         #else
         false
         #endif
@@ -96,6 +100,9 @@ struct LibraryView: View {
         }
         .parlorScreen()
         .parlorToast($banner)
+        #if os(iOS)
+        .background(GeometryReader { g in Color.clear.onAppear { containerWidth = g.size.width }.onChange(of: g.size.width) { _, w in containerWidth = w } })
+        #endif
         #if !os(tvOS)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .folder], allowsMultipleSelection: true) { r in
             if case .success(let urls) = r { Task { await handleImport(urls) } }

@@ -107,7 +107,8 @@ struct SkinStage: View {
         GeometryReader { geo in
             let size = geo.size
             let orientation: SkinOrientation = size.width > size.height ? .landscape : .portrait
-            let device: SkinDevice = UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+            // Foldables (iPhone Duo unfolded) are iPhones with an iPad-sized canvas: pick the layout by the room we have, not the idiom.
+            let device: SkinDevice = (UIDevice.current.userInterfaceIdiom == .pad || min(size.width, size.height) >= 600) ? .pad : .phone
             let insets = Self.windowSafeInsets(size)
             if let layout = skin.layout(device: device, orientation: orientation) {
                 let g = SkinGeometry(layout: layout, container: size, safeInsets: insets)
