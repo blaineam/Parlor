@@ -61,7 +61,12 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         } else {
             float2 px = uv * u.texSize;
             float2 f = floor(px), r = fract(px);
-            float2 w = clamp((r - 0.5) / max(fwidth(px), float2(0.0001)) + 0.5, 0.0, 1.0);
+            // Sharp bilinear: the middle of every texel is sampled at its centre (a flat, crisp pixel); only the narrow band
+            // (one output pixel wide) at a texel edge is blended with its neighbour.
+            float2 fw = max(fwidth(px), float2(0.0001));
+            float2 rr = max(0.5 - 0.5 * fw, float2(0.0));
+            float2 cd = r - 0.5;
+            float2 w = (cd - clamp(cd, -rr, rr)) / fw + 0.5;
             c = tex.sample(lin, (f + w) / u.texSize);
         }
         if (u.look > 0.5 && u.look < 1.5) {          // CRT: scanlines + aperture mask + vignette
@@ -144,7 +149,15 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         defer { if let tap = captureTap, let t = texture { tap.afterDraw(renderer: self, texture: t, newFrame: newFrame) } }
         guard let tex = texture, let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
               let cb = queue.makeCommandBuffer(), let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
-        let vw = Float(view.drawableSize.width), vh = Float(view.drawableSize.height)
+        encodeGame(enc, tex: tex, target: (Float(view.drawableSize.width), Float(view.drawableSize.height)), settings: s, aspect: aspect)
+        enc.endEncoding()
+        cb.present(drawable)
+        cb.commit()
+    }
+
+    /// The one draw call that puts the game picture on a target of `target` pixels (shared by the window and the debug snapshot).
+    func encodeGame(_ enc: MTLRenderCommandEncoder, tex: MTLTexture, target: (Float, Float), settings s: DisplaySettings, aspect: Float) {
+        let (vw, vh) = target
         let tw = Float(tex.width), th = Float(tex.height)
         var w = min(vw, vh * aspect), h = w / aspect
         switch s.scaling {
@@ -165,10 +178,28 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         enc.setFragmentSamplerState(linear, index: 0)
         enc.setFragmentSamplerState(nearest, index: 1)
         enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
-        enc.endEncoding()
-        cb.present(drawable)
-        cb.commit()
     }
+
+    #if DEBUG
+    /// Debug hook: the picture exactly as the window would present it at `width` x `height` (BGRA bytes), for the autoplay checks.
+    func debugPresentedBGRA(width: Int, height: Int) -> [UInt8]? {
+        flushPending()
+        lock.lock(); let s = settings; let aspect = aspect; lock.unlock()
+        guard let tex = texture else { return nil }
+        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        td.usage = [.renderTarget]; td.storageMode = .shared
+        guard let out = device.makeTexture(descriptor: td) else { return nil }
+        let pd = MTLRenderPassDescriptor()
+        pd.colorAttachments[0].texture = out; pd.colorAttachments[0].loadAction = .clear; pd.colorAttachments[0].storeAction = .store
+        pd.colorAttachments[0].clearColor = MTLClearColor(red: 0.03, green: 0.02, blue: 0.08, alpha: 1)
+        guard let cb = queue.makeCommandBuffer(), let enc = cb.makeRenderCommandEncoder(descriptor: pd) else { return nil }
+        encodeGame(enc, tex: tex, target: (Float(width), Float(height)), settings: s, aspect: aspect)
+        enc.endEncoding(); cb.commit(); cb.waitUntilCompleted()
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        out.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return bytes
+    }
+    #endif
 }
 
 #if os(macOS)

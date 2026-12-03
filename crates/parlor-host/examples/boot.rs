@@ -46,6 +46,21 @@ fn main() {
             None => println!("core exposes no system RAM"),
         }
     }
+    // PARLOR_SERIALIZE=1: autosave check. Serialize, restore into the same core, run 30 more frames, report size and timings.
+    if std::env::var("PARLOR_SERIALIZE").is_ok() {
+        let t = Instant::now();
+        match h.serialize() {
+            Some(st) => {
+                let t_ser = t.elapsed().as_secs_f64();
+                let t = Instant::now();
+                let ok = h.unserialize(&st);
+                let t_un = t.elapsed().as_secs_f64();
+                for _ in 0..30 { h.run_frame(); }
+                println!("serialize: {} bytes in {:.3}s, unserialize ok={} in {:.3}s, 30 frames after restore", st.len(), t_ser, ok, t_un);
+            }
+            None => println!("serialize: core cannot serialize (size 0)"),
+        }
+    }
     match h.take_frame(0) {
         Some(f) => {
             let nonblank = f.bgra.chunks_exact(4).filter(|p| p[0] != 0 || p[1] != 0 || p[2] != 0).count();

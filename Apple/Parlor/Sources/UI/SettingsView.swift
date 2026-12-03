@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var status: String?
     @AppStorage("ui.haptics") private var haptics = true
     @AppStorage("ui.sounds") private var sounds = false
+    @AppStorage(AutosavePolicy.resumeKey) private var resumeWhereILeftOff = true
     @AppStorage(LastFrame.coverModeKey) private var coverMode = LastFrame.Mode.artwork.rawValue
     @State private var cleared = false
 
@@ -37,6 +38,9 @@ struct SettingsView: View {
                     Toggle("Haptics", isOn: $haptics)
                     Toggle("Interface sounds", isOn: $sounds)
                 } footer: { Text("Haptics are on by default; interface sounds are off.") }
+                ParlorSection("Saving", tint: Palette.mint) {
+                    Toggle("Resume where I left off", isOn: $resumeWhereILeftOff)
+                } footer: { Text("On: Parlor saves your exact place every 30 seconds, when you pause, leave the app or quit, and puts you back there next time. Games that keep their own saves (memory cards, battery saves) are always kept. Off: games start fresh and no place is saved. Resume is skipped during remote play and Hardcore achievements, and a few systems cannot resume (see Systems and cores).") }
                 ParlorSection("Game cards", tint: Palette.pink) {
                     Picker("Cover shows", selection: $coverMode) { ForEach(LastFrame.Mode.allCases) { Text($0.rawValue).tag($0.rawValue) } }
                     Button(role: .destructive) { LastFrame.clearAll(games); cleared = true } label: { ParlorRow(title: cleared ? "Last frames cleared" : "Clear saved last frames", symbol: "trash", tint: Palette.red) }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import ImageIO
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Set by presenters that are not a system sheet/cover (the Mac library shows the player over its whole window).
 private struct PlayerCloseKey: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
@@ -318,17 +320,37 @@ struct StrengthControl: View {
 }
 
 #if DEBUG && os(macOS)
-/// Debug builds only: `--autoplay <title> --shot <png> [--shot-after <seconds>]` plays the game, writes the renderer's clean last frame
-/// to the PNG after the delay (no screen-recording permission needed), reports whether it is blank, and quits.
+/// Debug builds only: `--autoplay <title>` / `--autoplay-system <id> --autoplay-index <n>` plays a game and
+/// `--shot <png> [--shot-after <seconds>]` writes the renderer's clean last frame to the PNG after the delay (no screen-recording
+/// permission needed), reports whether it is blank, and quits. Extras:
+///   `--shot-count <n> --shot-every <s>`  more frames: `<png>` then `<name>-1.png` ...
+///   `--shot-present <W>x<H>`             also `<name>.present.png`: the picture as the window presents it at that size
+///                                        (Metal "Sharp pixels" pass included), which the clean frame does not show
+/// `--keep-saves` keeps a throwaway game's states for a second run, which then reports `resumed=true` when the restore worked.
+/// The report line ends with the autosave verdict (state file size, tag, cover, battery save) from the real exit path.
 enum DebugAutoplayShot {
     @MainActor static func runIfRequested(_ session: PlayerSession) async {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "--shot"), i + 1 < a.count else { return }
+        func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } }
         FileHandle.standardError.write(Data("SHOT armed\n".utf8))
-        let after = a.firstIndex(of: "--shot-after").flatMap { $0 + 1 < a.count ? Double(a[$0 + 1]) : nil } ?? 30
+        let after = arg("--shot-after").flatMap(Double.init) ?? 30
+        let count = max(1, arg("--shot-count").flatMap(Int.init) ?? 1)
+        let every = arg("--shot-every").flatMap(Double.init) ?? 1
         try? await Task.sleep(nanoseconds: UInt64(after * 1e9))
-        let url = URL(fileURLWithPath: a[i + 1])
-        let ok = await session.capture.writeLastFrameThumbnail(to: url, maxEdge: 640)
+        let base = URL(fileURLWithPath: a[i + 1])
+        var ok = false
+        for n in 0..<count {
+            let name = n == 0 ? base : URL(fileURLWithPath: base.deletingPathExtension().path + "-\(n)." + base.pathExtension)
+            ok = await session.capture.writeLastFrameThumbnail(to: name, maxEdge: 640)
+            if let p = arg("--shot-present") {
+                let dims = p.split(separator: "x").compactMap { Int($0) }
+                if dims.count == 2, let bytes = session.debugPresentedBGRA(width: dims[0], height: dims[1]) {
+                    writePNG(bytes: bytes, width: dims[0], height: dims[1], to: URL(fileURLWithPath: name.deletingPathExtension().path + ".present.png"))
+                }
+            }
+            if n + 1 < count { try? await Task.sleep(nanoseconds: UInt64(every * 1e9)) }
+        }
         var state = "\(session.state)"
         if let img = await session.capture.lastCleanFrame(maxEdge: 64), let d = img.dataProvider?.data as Data? {
             let nonBlack = stride(from: 0, to: d.count, by: 4).filter { d[$0] > 12 || d[$0 + 1] > 12 || d[$0 + 2] > 12 }.count
@@ -336,12 +358,37 @@ enum DebugAutoplayShot {
         }
         // The same path the real exit/pause uses: auto-resume state + the library's last-frame cover.
         session.writeAutosave()
+        session.writeSRAM()
         try? await Task.sleep(nanoseconds: 2_000_000_000)
         let cover = FileManager.default.fileExists(atPath: LastFrame.url(for: session.game).path)
-        state += " lastFrameCover=\(cover)"
+        state += " lastFrameCover=\(cover) \(session.autosaveReport())"
         FileHandle.standardError.write(Data("SHOT written=\(ok) state=\(state)\n".utf8))
         _ = session.stop()   // join the emulation thread and unload the core first: exit() runs the cores' static destructors
+        if a.contains("--autoplay-rom"), !a.contains("--keep-saves") { DebugThrowaway.cleanUp(session.game) }
         exit(0)
+    }
+
+    private static func writePNG(bytes: [UInt8], width: Int, height: Int, to url: URL) {
+        var b = bytes
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
+        b.withUnsafeMutableBytes { raw in
+            guard let ctx = CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info),
+                  let img = ctx.makeImage(), let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
+            CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
+        }
+    }
+}
+
+/// Fixed ids and cleanup for the `--autoplay-rom` throwaway games.
+enum DebugThrowaway {
+    static func id(for path: String) -> UUID {
+        var h = [UInt8](repeating: 0x5A, count: 16)
+        for (i, b) in path.utf8.enumerated() { h[i % 16] = h[i % 16] &* 31 &+ b }
+        return UUID(uuid: (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8], h[9], h[10], h[11], h[12], h[13], h[14], h[15]))
+    }
+    static func cleanUp(_ g: Game) {
+        try? FileManager.default.removeItem(at: LibraryPaths.stateDir(g.id))
+        try? FileManager.default.removeItem(at: LibraryPaths.saves.appendingPathComponent("\(g.id.uuidString).srm"))
     }
 }
 #endif

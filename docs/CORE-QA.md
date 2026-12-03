@@ -168,3 +168,47 @@ Levers already applied: exactly one default core per system, one core shared acr
 | tvOS simulator | 33.5 MB | 22.3 MB | PCSX-ReARMed needed `-DTVOS` (the dynarec ptrace hack does not compile there; we never want it) |
 
 Debug app binaries are stubs (about 39 KB plus the debug dylib), so these are the core budget plus assets, not release IPA sizes. Release/IPA size and compressed download size were **not** measured here (needs a signed archive; another session is cutting TestFlight builds).
+
+
+## Autosave and Resume (2026-12-03)
+
+Policy lives in `Apple/Parlor/Sources/Core/AutosavePolicy.swift` (Foundation-only, unit-tested in `Tests/Logic/AutosavePolicyTests.swift`); `PlayerSession` only asks it.
+
+**Two kinds of automatic save.** (1) The *resume state*: a whole libretro save state (`States/<game>/auto.state`) plus the clean last-frame cover (`lastframe.jpg`), written every 30 seconds, at pause, when the app leaves the foreground (`SyncService` lifecycle flush) and when the game stops. Written with `Data.write(.atomic)` (temp file and rename), so a crash never leaves half a state; refused when the blob is empty, under 64 bytes or over 1 GB; never written before the first picture exists (a state taken mid-boot restores to a black screen and would replace a good one). A core whose save takes long is given 60 times that duration before the next periodic save (PSP: 100 MB), so autosave stays under about 1.6 % of the emulation thread. (2) The *battery save* (`Saves/<game>.srm`: cartridge SRAM, memory cards, N64 pak/EEPROM/flash): every 20 seconds and on the same events, for every core that exposes `RETRO_MEMORY_SAVE_RAM`.
+
+**Never written or restored:** during remote play (the Rust netcode drives the core), while Hardcore RetroAchievements is on or about to be (loading states is forbidden, so none are written either), when the player turns off Settings > Saving > "Resume where I left off" (default on; off also stops the last-frame cover), and for a core that cannot resume. A game started on a fallback core (its preferred core is not built on this device) does not resume, because its state would be tagged with the wrong core.
+
+**State versioning.** Each state is stored with the core that wrote it (the tag is the bare core id, which is what earlier builds stored and what other devices compare during sync). `AutosavePolicy.stateFormats` is the bump point: raise a core's number when a core update changes its serialize layout and old states load as "different core version" instead of corrupting a game. A state that fails `retro_unserialize` leaves the game running from the start.
+
+**Per-core audit** (every `CoreEntry` in `SystemRegistry`; `testEveryCoreResumesUnlessDocumented` fails if this drifts):
+
+| Core | Systems | Resume | Evidence |
+|---|---|---|---|
+| mGBA, FCEUmm, bsnes, Stella, ProSystem, Handy, PCE Fast, Gearsystem, BlastEm, PCSX-ReARMed, melonDS, DeSmuME | GB/GBC/GBA, NES, SNES, 2600, 7800, Lynx, PCE, SMS/GG, Genesis (alt), PS1, DS | yes | rollback/serialize round trip in the 2026-12-02 core QA above; `retro_serialize` restores into a fresh process |
+| Mupen64Plus-Next | N64 | yes | 16.8 MB state, written and read back through the debug hooks (below) |
+| PPSSPP | PSP | yes | see the debug-hook table below |
+| Bumper Bash, Slice Showdown, Pizza Puck, Topping Panic | originals | yes | our own cores, state is a plain struct |
+| **ClownMDEmu** | Genesis (default core) | **no** | its states do not restore into a fresh process (picture stays black). Falls back to battery saves every 20 s plus manual slots; BlastEm, the alternate, resumes |
+| Saturn | not a launch system | n/a | no core is registered |
+
+A core that returns a zero serialize size at run time (a future core, or a build with serialization compiled out) is detected on the first save: `PlayerSession` stops asking, keeps the 20 second battery saves, and still writes the cover.
+
+**Verification** (Debug Mac build, no screen capture needed; the hook runs the same code the real exit and pause paths run): `open -n --stderr <log> -a Parlor.app --args --autoplay-rom <rom> --autoplay-rom-system <id> --shot <png> --shot-after 15` prints `autoState=<bytes> tag=<core> srm=<bytes> blocked=<reason>` and `lastFrameCover=<bool>`; the throwaway game gets a fixed id and its files are removed at the end. `--autoplay-system <id> --autoplay-index <n>` does the same for a game in the library. `--shot-count n --shot-every s` captures more frames and `--shot-present WxH` also writes the picture as the window presents it.
+
+## N64: black vertical lines on part of the picture (2026-12-03)
+
+**Report.** Some N64 titles (Mupen64Plus-Next, GLideN64 through the host GL bridge) showed thin vertical black lines on parts of the picture, not the whole render.
+
+**Root cause (from GLideN64's source and the core's own option text, not reproduced on a title here; see "Not reproduced").** GLideN64 draws every 2D texture rectangle (tile maps, backgrounds, fonts, HUD strips) as its own two-triangle quad in N64 pixel coordinates (`GraphicsDrawer::drawTexturedRect`, `m_rect[0..3]`, edges taken as floats straight from the 10.2 fixed-point rect). Parlor always renders the N64 at 2x (`mupen64plus-43screensize` 640x480 with `EnableNativeResFactor` 0, from a 320x240 picture). A game that lays tiles out with fractional edges (tile A ends at x = 16.25, tile B starts at 16.5) is a solid band on hardware, because the hardware pixel rule gives pixel 16 to A. After the 2x scale the shared edge sits at 32.5, the pixel centre at 32.5 belongs to neither quad, and one screen column is never rasterised: a 1 pixel black vertical line between every pair of tiles (rows give horizontal lines the same way). The plugin has a fix for exactly this, `GraphicsDrawer::correctTexturedRectParams` behind the core option **"Continuous texrect coords"** ("Make texrect coordinates continuous to avoid black lines between them"): Auto snaps a rect edge to the previous rect's edge when they nearly meet (within 0.51 px, same other axis), Force widens every rect by 0.25 px. It runs only while native-res texrects are off, which is our configuration (`gDPTextureRectangle`: `enableNativeResTexrects == 0 && correctTexrectCoords != Off`). Parlor left it at the upstream default, Off.
+
+**Fix.** `CoreDefaults`: `mupen64plus-CorrectTexrectCoords` = `Auto` for both device tiers. Auto changes nothing but the gap case; Force would also fix non-consecutive draw orders but overdraws a 0.5 screen pixel column on translucent tiles, so it is the fallback if Auto leaves lines on a title.
+
+**Regression checks.** `Tests/Logic/CoreDefaultsTests.swift`: the option is set for both tiers; the 2x configuration it depends on is pinned (change it and the test tells you to revisit the option); and every option key and value we set must exist as a string in the built core binary (the core silently ignores unknown keys, which is how a typo or a stale key would hide). That last check found a dead key, `melonds_opengl_renderer`, which this melonDS build does not have; removed.
+
+**What was checked and ruled out (Debug Mac build, 640x480 clean frames and 1280x960 window renders via the debug hooks, 12 library titles plus the bundled homebrew, 40+ frames, a thin-dark-column detector over every frame).**
+- GL bridge readback: `glReadPixels` of the exact frame rectangle, 1-byte pack alignment, row flip and channel swap are correct (no lines in any frame; homebrew test screens come out pixel-exact).
+- Metal presentation (scale, pixel snapping, aspect): no lines at 1137x853 or 1280x960; but the **"Sharp pixels" filter was not sharp**: its sample position was a plain stretch with no flat region, so every output pixel blended two neighbouring texels (a half-texel blur on all systems). Fixed (standard sharp-bilinear: flat texel centres, one-pixel-wide blend at texel edges). Not the cause of black lines.
+- Apple GL logs `unit N GLD_TEXTURE_INDEX_2D is unloadable ... using zero texture` once per run; it is the unused second combiner texture unit bound to the default texture, not tied to any visible defect.
+- The black margins at the left/right/top of 3D scenes are the N64's overscan area (GLideN64 "Overscan"), not lines.
+
+**Not reproduced.** None of the 12 library titles or the homebrew showed a line in any captured frame, so the claim above rests on the plugin source plus the option's own description, not on a before/after image from the owner's titles. I tried to build a minimal ROM that reproduces it (`rdptiles`: 54 textured rects at 16.5 px strides). It renders correctly in the angrylion software RDP (reference) but GLideN64 draws none of its texture rectangles from a hand-built DPC list while fill rectangles work, so it could not serve as the regression picture and was dropped. **Owner: please check the affected titles with this build; if lines remain on one, set Continuous texrect coords to Force for it and tell me which title.**

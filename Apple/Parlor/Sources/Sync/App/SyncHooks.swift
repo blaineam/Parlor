@@ -35,8 +35,8 @@ enum SyncHooks {
     }
 
     /// States are pinned to the core that wrote them; refuse to load a mismatch rather than corrupt the game.
-    static func stateLoadable(_ id: ItemID, currentCoreTag: String) -> Bool {
-        StateCompat.canLoad(stateTag: FileLocalStore.shared.entryMeta(id)?.coreTag ?? "", currentTag: currentCoreTag)
+    static func stateLoadable(_ id: ItemID, core: String) -> Bool {
+        AutosavePolicy.canLoad(storedTag: FileLocalStore.shared.entryMeta(id)?.coreTag ?? "", core: core)
     }
 }
 

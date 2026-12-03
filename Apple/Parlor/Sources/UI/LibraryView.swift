@@ -117,6 +117,19 @@ struct LibraryView: View {
             let args = ProcessInfo.processInfo.arguments
             if playing == nil, let i = args.firstIndex(of: "--autoplay"), i + 1 < args.count,
                let g = games.first(where: { $0.title.localizedCaseInsensitiveContains(args[i + 1]) }) { playing = g }
+            #if DEBUG && os(macOS)
+            // `--autoplay-rom <path> --autoplay-rom-system <id>`: plays a file that is not in the library (the bundled homebrew under
+            // Showcase/roms) as a throwaway game with a fixed id, so checks never touch or depend on the player's own games.
+            // The debug report removes the throwaway's states and battery save at the end.
+            if playing == nil, let i = args.firstIndex(of: "--autoplay-rom"), i + 1 < args.count,
+               let j = args.firstIndex(of: "--autoplay-rom-system"), j + 1 < args.count {
+                let path = args[i + 1]
+                let up = String(repeating: "../", count: LibraryPaths.roms.pathComponents.count)
+                let g = Game(title: URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent, systemID: args[j + 1], fileName: up + path)
+                g.id = DebugThrowaway.id(for: path)
+                playing = g
+            }
+            #endif
             // `--autoplay-system <id> [--autoplay-index n]`: the n-th game of a system (titles are the owner's, so tests pick by system).
             if playing == nil, let i = args.firstIndex(of: "--autoplay-system"), i + 1 < args.count {
                 let n = args.firstIndex(of: "--autoplay-index").flatMap { $0 + 1 < args.count ? Int(args[$0 + 1]) : nil } ?? 0
