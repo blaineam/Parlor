@@ -1,0 +1,40 @@
+# Updates are grouped (one pull request for the lot), and a new release waits before it is offered.
+# Security updates are separate and arrive as soon as an alert does.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns: ["*"]
+    cooldown:
+      default-days: 14
+  - package-ecosystem: gradle
+    directory: /Android/Parlor
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns: ["*"]
+    cooldown:
+      default-days: 14
+  - package-ecosystem: swift
+    directory: /Apple/Parlor
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns: ["*"]
+    cooldown:
+      default-days: 14
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
