@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/parlor-host"]
+members = ["crates/parlor-host", "crates/parlor-netplay"]
 
 [workspace.package]
 edition = "2021"

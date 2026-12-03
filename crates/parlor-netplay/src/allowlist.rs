@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Per-core netplay allow-list. Data lives in `data/allowlist.json` (embedded); every entry
+//! carries the test evidence that earned its status. Nothing is assumed deterministic.
+use serde_json::Value;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CoreStatus {
+    /// Passed the sync-test and a two-peer rollback soak on the listed platforms.
+    Verified,
+    /// Passed locally, but cross-architecture / cross-build parity is unproven: Apple-to-Apple
+    /// with the same core build only. Needs the user's opt-in.
+    SameBuild,
+    /// Failed or unproven; refused with the reason shown.
+    Blocked,
+}
+
+#[derive(Clone, Debug)]
+pub struct CoreEntry {
+    pub id: String,
+    pub status: CoreStatus,
+    pub max_prediction: u8,
+    pub input_delay: u8,
+    /// Wire/lockstep only (no rollback): the core is deterministic but too heavy to resimulate.
+    pub lockstep_only: bool,
+    pub reason: String,
+    pub evidence: String,
+    pub platforms: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum AllowError {
+    Unknown(String),
+    Blocked { core: String, reason: String },
+    NeedsOptIn { core: String, evidence: String },
+}
+
+impl std::fmt::Display for AllowError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unknown(c) => write!(f, "Remote play hasn't been tested with the {c} core yet, so it isn't available."),
+            Self::Blocked { core, reason } => write!(f, "Remote play is off for the {core} core: {reason}"),
+            Self::NeedsOptIn { core, .. } => write!(f, "The {core} core works for remote play when everyone uses the same version of Parlor on Apple devices. Turn on Experimental remote play to use it."),
+        }
+    }
+}
+impl std::error::Error for AllowError {}
+
+pub struct Allowlist { pub entries: Vec<CoreEntry> }
+
+impl Allowlist {
+    pub fn embedded() -> Allowlist { Self::parse(include_str!("../data/allowlist.json")).expect("embedded allowlist is valid") }
+
+    pub fn parse(text: &str) -> Result<Allowlist, String> {
+        let v: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        let mut entries = Vec::new();
+        for c in v.get("cores").and_then(Value::as_array).ok_or("missing cores")? {
+            let s = |k: &str| c.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+            let status = match s("status").as_str() { "verified" => CoreStatus::Verified, "same_build" => CoreStatus::SameBuild, "blocked" => CoreStatus::Blocked, o => return Err(format!("bad status {o}")) };
+            let evidence = s("evidence");
+            if status != CoreStatus::Blocked && evidence.is_empty() { return Err(format!("{}: allowed cores need evidence", s("id"))); }
+            entries.push(CoreEntry {
+                id: s("id"), status, evidence, reason: s("reason"),
+                max_prediction: c.get("max_prediction").and_then(Value::as_u64).unwrap_or(12) as u8,
+                input_delay: c.get("input_delay").and_then(Value::as_u64).unwrap_or(2) as u8,
+                lockstep_only: c.get("lockstep_only").and_then(Value::as_bool).unwrap_or(false),
+                platforms: c.get("platforms").and_then(Value::as_array).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default(),
+            });
+        }
+        Ok(Allowlist { entries })
+    }
+
+    pub fn get(&self, id: &str) -> Option<&CoreEntry> { self.entries.iter().find(|e| e.id == id) }
+
+    /// `experimental` = the user opted into SameBuild cores.
+    pub fn check(&self, id: &str, experimental: bool) -> Result<&CoreEntry, AllowError> {
+        let e = self.get(id).ok_or_else(|| AllowError::Unknown(id.to_string()))?;
+        match e.status {
+            CoreStatus::Verified => Ok(e),
+            CoreStatus::SameBuild if experimental => Ok(e),
+            CoreStatus::SameBuild => Err(AllowError::NeedsOptIn { core: id.to_string(), evidence: e.evidence.clone() }),
+            CoreStatus::Blocked => Err(AllowError::Blocked { core: id.to_string(), reason: e.reason.clone() }),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn embedded_parses_and_gates() {
+        let a = Allowlist::embedded();
+        assert!(a.check("bumperbash", false).is_ok());
+        assert!(matches!(a.check("not-a-core", true), Err(AllowError::Unknown(_))));
+        assert!(matches!(a.check("pcsx_rearmed", true), Err(AllowError::Blocked { .. })));
+        for e in &a.entries { assert!(e.status == CoreStatus::Blocked || !e.evidence.is_empty()); }
+    }
+    #[test]
+    fn evidence_required() {
+        assert!(Allowlist::parse(r#"{"cores":[{"id":"x","status":"verified"}]}"#).is_err());
+    }
+}

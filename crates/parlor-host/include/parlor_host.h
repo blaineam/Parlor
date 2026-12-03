@@ -47,6 +47,21 @@ void ph_core_info(PHCore *, char *name, size_t name_cap, char *exts, size_t exts
 int ph_shutdown_requested(PHCore *);
 int ph_core_need_fullpath(PHCore *);
 
+/* ---- netplay (parlor-netplay; sans-IO: the app owns the relay socket) ----------------------
+ * config JSON: {"slots":2,"local":[0],"host":0,"spectator":false,"delay":2,"maxpred":12,
+ *               "hash_interval":30,"join":false,"auto_resync":true}
+ * Messages are JSON text for Tether relay `msg` payloads ({"k":"np",...}); see docs/NETPLAY.md. */
+typedef struct PNSession PNSession;
+PNSession *pn_new(const char *config_json); /* NULL on bad config (ph_last_error) */
+void pn_free(PNSession *);
+/* 1 advanced a frame, 0 stalled (waiting for remote input), 2 waiting for host state, -1 failed. */
+int pn_tick(PNSession *, PHCore *, const uint16_t *local_masks, size_t n_local, uint64_t now_ms);
+void pn_handle(PNSession *, int64_t from_peer, const char *text, size_t len, uint64_t now_ms);
+/* Next outgoing message: returns length, 0 if none, or required capacity if buf too small. *to = -1 broadcast. */
+size_t pn_next_out(PNSession *, uint64_t now_ms, int64_t *to, char *buf, size_t cap);
+/* Status JSON (drains events); returns length+1 (call with cap too small to size the buffer). */
+size_t pn_status(PNSession *, char *buf, size_t cap);
+
 #ifdef __cplusplus
 }
 #endif

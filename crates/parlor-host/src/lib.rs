@@ -8,5 +8,7 @@
 
 mod ffi;
 mod host;
+mod netplay_ffi;
+pub mod netplay;
 
 pub use host::{Frame, Host, HostError};
