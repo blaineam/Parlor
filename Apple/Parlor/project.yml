@@ -171,6 +171,7 @@ targets:
       - path: Tests/Logic
       - path: Sources/Skins/Core
       - path: Sources/Core/SystemRegistry.swift
+      - path: Sources/Core/SystemLooks.swift
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core
       - path: Sources/Library/StarterCatalog.swift

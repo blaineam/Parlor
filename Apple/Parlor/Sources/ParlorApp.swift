@@ -16,7 +16,7 @@ struct ParlorApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let screen = DebugScreen.requested { DebugScreen.view(screen) } else { RootView() }
+                if let g = SystemsGallery.requested { SystemsGallery.view(g) } else if let screen = DebugScreen.requested { DebugScreen.view(screen) } else { RootView() }
             }
             .onAppear {
                 StarterPack.migrateLegacy(in: container.mainContext)
