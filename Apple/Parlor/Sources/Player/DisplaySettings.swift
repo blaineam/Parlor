@@ -15,6 +15,15 @@ struct DisplaySettings: Codable, Equatable, Sendable {
         case clean = "Clean", crt = "CRT", lcd = "LCD grid"
         var id: String { rawValue }
     }
+    /// Nintendo DS screen arrangement. Auto picks whichever of stacked / side by side shows the screens larger in the room available.
+    enum DSLayout: String, Codable, CaseIterable, Identifiable, Sendable {
+        case auto = "Automatic", stacked = "Stacked", sideBySide = "Side by side"
+        var id: String { rawValue }
+    }
+    /// Optional so settings saved before this existed still decode.
+    var dsLayoutChoice: DSLayout?
+    var dsLayout: DSLayout { get { dsLayoutChoice ?? .auto } set { dsLayoutChoice = newValue } }
+
     var scaling: Scaling = .aspectFit
     var filter: Filter = .sharp
     var look: Look = .clean
@@ -38,5 +47,30 @@ struct DisplaySettings: Codable, Equatable, Sendable {
     func save(system: GameSystem?) {
         guard let s = system, let data = try? JSONEncoder().encode(self) else { return }
         UserDefaults.standard.set(data, forKey: Self.key(s.id))
+    }
+}
+
+
+/// Where the two DS screens sit in the core's video frame (melonDS "Screen Layout"), and which arrangement fits a view.
+enum DSScreens {
+    /// Core option value for the arrangement.
+    static func optionValue(sideBySide: Bool) -> String { sideBySide ? "Left/Right" : "Top/Bottom" }
+
+    /// Frame size of each arrangement: stacked 256x384, side by side 512x192.
+    static func useSideBySide(_ choice: DisplaySettings.DSLayout, viewSize: CGSize) -> Bool {
+        switch choice {
+        case .stacked: return false
+        case .sideBySide: return true
+        case .auto:
+            guard viewSize.width > 0, viewSize.height > 0 else { return false }
+            let stacked = min(viewSize.width / 256, viewSize.height / 384)
+            let side = min(viewSize.width / 512, viewSize.height / 192)
+            return side > stacked * 1.05
+        }
+    }
+
+    /// The touch (bottom) screen inside the frame, 0...1.
+    static func bottomScreen(sideBySide: Bool) -> CGRect {
+        sideBySide ? CGRect(x: 0.5, y: 0, width: 0.5, height: 1) : CGRect(x: 0, y: 0.5, width: 1, height: 0.5)
     }
 }

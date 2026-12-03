@@ -160,6 +160,14 @@ pub extern "C" fn ph_set_input(core: *mut PHCore, port: u32, mask: u16, lx: i16,
     }
 }
 
+/// Absolute pointer/touch: x, y in -32767..=32767 across the whole video frame; pressed 0/1.
+#[no_mangle]
+pub extern "C" fn ph_set_pointer(core: *mut PHCore, x: i16, y: i16, pressed: i32) {
+    if let Some(c) = unsafe { core.as_ref() } {
+        c.host.set_pointer(x, y, pressed != 0);
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn ph_set_option(core: *mut PHCore, key: *const c_char, value: *const c_char) {
     if let Some(c) = unsafe { core.as_ref() } {

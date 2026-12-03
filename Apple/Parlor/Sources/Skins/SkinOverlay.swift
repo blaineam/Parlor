@@ -7,6 +7,11 @@ import UIKit
 /// Full-screen multi-touch surface that draws a skin's controls and feeds `InputManager`.
 final class SkinTouchView: UIView {
     var onOutput: ((TouchOutput) -> Void)?
+    /// Touch-screen systems: where the game picture sits (this view's coordinates) and what to do with a finger on it.
+    var pointerRegion: CGRect = .zero
+    var onPointer: ((CGPoint, CGSize) -> Void)?
+    var onPointerUp: (() -> Void)?
+    private var pointerTouch: UITouch?
     private let router = TouchRouter()
     private var output = TouchOutput()
     private var active: [UITouch: Int] = [:]
@@ -47,7 +52,7 @@ final class SkinTouchView: UIView {
 
     private func recompute() {
         var pts: [Int: CGPoint] = [:]
-        for (t, id) in active { pts[id] = t.location(in: self) }
+        for (t, id) in active where t !== pointerTouch { pts[id] = t.location(in: self) }
         let old = output.pressedControls
         output = router.update(touches: pts)
         if haptics { for i in output.pressedControls.subtracting(old) { tap(router.controls[i].control.haptic ?? .light) } }
@@ -70,26 +75,50 @@ final class SkinTouchView: UIView {
         g.impactOccurred(intensity: CGFloat(max(0.1, min(1, hapticStrength))))
     }
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for t in touches { active[t] = nextID; nextID += 1 }
-        recompute()
+    private func feedPointer() {
+        guard let t = pointerTouch else { return }
+        let l = t.location(in: self)
+        onPointer?(CGPoint(x: l.x - pointerRegion.minX, y: l.y - pointerRegion.minY), pointerRegion.size)
     }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { recompute() }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { for t in touches { active[t] = nil }; recompute() }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { for t in touches { active[t] = nil }; recompute() }
+    private func endPointer(_ touches: Set<UITouch>) {
+        if let t = pointerTouch, touches.contains(t) { pointerTouch = nil; onPointerUp?() }
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for t in touches {
+            let l = t.location(in: self)
+            // A finger on the game picture (and not on a control) is the touch screen.
+            if onPointer != nil, pointerTouch == nil, pointerRegion.contains(l), !router.controls.contains(where: { $0.frame.contains(l) }) { pointerTouch = t; continue }
+            active[t] = nextID; nextID += 1
+        }
+        feedPointer(); recompute()
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { feedPointer(); recompute() }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { endPointer(touches); for t in touches { active[t] = nil }; recompute() }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { endPointer(touches); for t in touches { active[t] = nil }; recompute() }
 }
 
 struct SkinOverlay: UIViewRepresentable {
     let controls: [SkinLayout.ResolvedControl]
     let settings: TouchSettings
     let input: InputManager
+    var session: PlayerSession?
+    /// The game picture's rectangle; a finger there drives the touch screen when the system has one.
+    var screen: CGRect = .zero
 
     func makeUIView(context: Context) -> SkinTouchView {
         let v = SkinTouchView()
         v.onOutput = { [input] o in input.applyTouch(o) }
         return v
     }
-    func updateUIView(_ v: SkinTouchView, context: Context) { v.configure(controls: controls, settings: settings) }
+    func updateUIView(_ v: SkinTouchView, context: Context) {
+        v.configure(controls: controls, settings: settings)
+        v.pointerRegion = screen
+        if let session, session.hasTouchScreen {
+            v.onPointer = { [session] p, size in session.pointerMoved(p, in: size) }
+            v.onPointerUp = { [session] in session.pointerReleased() }
+        } else { v.onPointer = nil; v.onPointerUp = nil }
+    }
     static func dismantleUIView(_ v: SkinTouchView, coordinator: ()) { v.onOutput?(TouchOutput()) }
 }
 
@@ -99,6 +128,8 @@ struct SkinStage: View {
     let settings: TouchSettings
     let input: InputManager
     let attach: (MTKView) -> Void
+    /// Set for systems with a touch screen: skin screen rectangles then bound the whole frame and touches map through the renderer.
+    var session: PlayerSession?
 
     @State private var art: UIImage?
     @State private var artKey = ""
@@ -113,7 +144,9 @@ struct SkinStage: View {
             if let layout = skin.layout(device: device, orientation: orientation) {
                 let g = SkinGeometry(layout: layout, container: size, safeInsets: insets)
                 let controls = layout.resolve(in: g, controlScale: settings.scale)
-                let screen = layout.screenRects(in: g).first?.rect ?? CGRect(origin: .zero, size: size)
+                // A dual-screen core draws both screens in one frame, so the skin's screens together are the picture's box.
+                let rects = layout.screenRects(in: g).map(\.rect)
+                let screen = rects.dropFirst().reduce(rects.first ?? CGRect(origin: .zero, size: size)) { $0.union($1) }
                 ZStack(alignment: .topLeading) {
                     SkinBackdrop(background: layout.background)
                     if let art {
@@ -123,9 +156,14 @@ struct SkinStage: View {
                         .frame(width: screen.width, height: screen.height)
                         .position(x: screen.midX, y: screen.midY)
                         .accessibilityLabel("Game screen")
-                    SkinOverlay(controls: controls, settings: settings, input: input)
+                    if let session {
+                        DSCursor(session: session).frame(width: screen.width, height: screen.height).position(x: screen.midX, y: screen.midY)
+                    }
+                    SkinOverlay(controls: controls, settings: settings, input: input, session: session, screen: screen)
                 }
                 .frame(width: size.width, height: size.height)
+                .onAppear { session?.setViewSize(screen.size) }
+                .onChange(of: screen.size) { _, n in session?.setViewSize(n) }
                 .task(id: "\(skin.id)-\(layout.orientation)-\(Int(g.mappingRect.width))") { await loadArt(layout: layout, size: g.mappingRect.size) }
             }
         }

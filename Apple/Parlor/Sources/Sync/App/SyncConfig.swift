@@ -55,12 +55,21 @@ enum SyncConfig {
 
     /// SwiftData container for the library. Library metadata rides SwiftData+CloudKit (private DB) when sync is on.
     static func makeContainer() -> ModelContainer {
+        #if DEBUG
+        let scratch = ProcessInfo.processInfo.environment["PARLOR_DATA_ROOT"]   // scratch library: own store, never CloudKit
+        let useCK = enabled && cloudKitAvailable && folderOverride == nil && scratch == nil
+        #else
         let useCK = enabled && cloudKitAvailable && folderOverride == nil
+        #endif
         #if os(tvOS)
         // One store per Apple TV profile, under that profile's folder (never the shared default.store).
         let storeURL: URL? = LibraryPaths.databases.appendingPathComponent("library.store")
         #else
+        #if DEBUG
+        let storeURL: URL? = scratch.map { URL(fileURLWithPath: $0, isDirectory: true).appendingPathComponent("library.store") }
+        #else
         let storeURL: URL? = nil
+        #endif
         #endif
         func config(_ db: ModelConfiguration.CloudKitDatabase) -> ModelConfiguration {
             if let storeURL { return ModelConfiguration("Library", url: storeURL, cloudKitDatabase: db) }

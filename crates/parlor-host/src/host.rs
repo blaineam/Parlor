@@ -45,6 +45,11 @@ const PIXEL_RGB565: c_int = 2;
 
 const DEVICE_JOYPAD: c_uint = 1;
 const DEVICE_ANALOG: c_uint = 5;
+const DEVICE_POINTER: c_uint = 6;
+const POINTER_X: c_uint = 0;
+const POINTER_Y: c_uint = 1;
+const POINTER_PRESSED: c_uint = 2;
+const POINTER_COUNT: c_uint = 3;
 
 const MEMORY_SAVE_RAM: c_uint = 0;
 
@@ -229,6 +234,10 @@ struct Shared {
     audio_cap: usize,
     audio_total: u64,
     input: [[i16; 6]; 16], // mask, lx, ly, rx, ry, spare
+    /// Absolute pointer / touch: x, y in -0x7fff..=0x7fff across the whole video frame, pressed (0/1).
+    pointer: [i16; 3],
+    /// A frontend option changed since the core last asked (RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE).
+    vars_dirty: bool,
     options: BTreeMap<String, String>,
     overrides: BTreeMap<String, String>,
     option_cstrings: BTreeMap<String, CString>,
@@ -380,7 +389,8 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         ENV_GET_VARIABLE_UPDATE => {
-            unsafe { *(data as *mut bool) = false };
+            let dirty = with(|s| std::mem::replace(&mut s.vars_dirty, false)).unwrap_or(false);
+            unsafe { *(data as *mut bool) = dirty };
             true
         }
         ENV_GET_LANGUAGE => {
@@ -652,6 +662,20 @@ extern "C" fn cb_input(port: c_uint, device: c_uint, index: c_uint, id: c_uint) 
                     0
                 }
             }
+            DEVICE_POINTER => {
+                // Only the first pointer exists (index 0); a touch screen is one finger here.
+                if index != 0 {
+                    0
+                } else {
+                    match id {
+                        POINTER_X => s.pointer[0],
+                        POINTER_Y => s.pointer[1],
+                        POINTER_PRESSED => s.pointer[2],
+                        POINTER_COUNT => s.pointer[2],
+                        _ => 0,
+                    }
+                }
+            }
             DEVICE_ANALOG => match (index, id) {
                 (0, 0) => st[1],
                 (0, 1) => st[2],
@@ -681,6 +705,8 @@ impl Host {
                 audio_cap: 48_000 * 2, // 1 s stereo
                 audio_total: 0,
                 input: [[0; 6]; 16],
+                pointer: [0; 3],
+                vars_dirty: false,
                 options: BTreeMap::new(),
                 overrides: BTreeMap::new(),
                 option_cstrings: BTreeMap::new(),
@@ -905,8 +931,16 @@ impl Host {
     }
     pub fn set_option(&self, key: &str, value: &str) {
         with(|s| {
-            s.overrides.insert(key.to_string(), value.to_string());
+            let old = s.overrides.insert(key.to_string(), value.to_string());
+            if old.as_deref() != Some(value) {
+                s.vars_dirty = true;
+            }
         });
+    }
+    /// Absolute pointer for touch-screen cores (Nintendo DS): `x`/`y` are libretro pointer coordinates
+    /// (-0x7fff..=0x7fff across the whole video frame), `pressed` is the finger / button state.
+    pub fn set_pointer(&self, x: i16, y: i16, pressed: bool) {
+        with(|s| s.pointer = [x, y, pressed as i16]);
     }
     /// Drop audio the core produces while muted (netplay resimulation).
     pub fn set_audio_muted(&self, muted: bool) {

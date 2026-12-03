@@ -10,7 +10,13 @@ enum LibraryPaths {
         try? FileManager.default.createDirectory(at: r, withIntermediateDirectories: true)
         return r
         #else
+        #if DEBUG
+        // Debug checks run against a scratch library, never the real one: PARLOR_DATA_ROOT=<folder>.
+        let base = ProcessInfo.processInfo.environment["PARLOR_DATA_ROOT"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Parlor", isDirectory: true)
+        #else
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Parlor", isDirectory: true)
+        #endif
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base
         #endif

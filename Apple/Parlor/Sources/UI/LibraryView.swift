@@ -130,6 +130,10 @@ struct LibraryView: View {
         .task {
             // First launch with an empty library: offer the starter pack once. Opt-in; dismissing it changes nothing.
             // A profile whose library is still arriving from iCloud is not "empty": wait for its first load (tvOS profiles).
+            #if DEBUG
+            // Debug check hook: `--install-starter` installs every bundled starter game (use with PARLOR_DATA_ROOT, a scratch library).
+            if ProcessInfo.processInfo.arguments.contains("--install-starter"), let c = StarterPack.catalog() { StarterPack.install(c.entries, into: context); return }
+            #endif
             while !ProfileRuntime.model.firstLoadDone { try? await Task.sleep(for: .milliseconds(500)) }
             if games.isEmpty && !starterOffered && !ProcessInfo.processInfo.arguments.contains("--seed-demo") { starterOffered = true; showStarter = true }
         }
@@ -472,7 +476,8 @@ struct LibraryView: View {
     }
     private func fetchArt(_ g: Game) async {
         if !g.identified { await Importer.identify(g, download: true) }
-        if let name = await ArtworkService.fetchCover(for: g) { g.coverFileName = name; try? context.save(); flash("Artwork added") } else { flash("No artwork found. You can add your own in Edit info.") }
+        let r = await ArtworkService.fetchOutcome(for: g)
+        if case .fetched(let name) = r { g.coverFileName = name; try? context.save(); flash("Artwork added") } else { flash("\(r.reason). You can add your own in Edit info.") }
     }
     private func delete(_ g: Game) {
         if let u = g.romStorageURL, !g.isNative { try? FileManager.default.removeItem(at: u) }

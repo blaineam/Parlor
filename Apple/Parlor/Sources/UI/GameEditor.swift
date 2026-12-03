@@ -60,7 +60,7 @@ struct GameEditor: View {
                     if !game.crc32.isEmpty { ParlorRow(title: "CRC32", value: game.crc32) }
                     ParlorRow(title: "Identified", value: game.identified ? "Yes" : "No")
                     ParlorRow(title: "Played", value: Self.format(game.playSeconds))
-                    if !game.identified && !game.isNative { Button { Task { await Importer.identify(game, download: true); status = game.identified ? "Identified" : "Not found in the database" } } label: { ParlorRow(title: "Identify now", symbol: "magnifyingglass", tint: Palette.cyan) } }
+                    if !game.identified && !game.isNative { Button { Task { let r = await Importer.identify(game, download: true); status = r.isMatch ? "Identified: \(r.reason)" : r.reason } } label: { ParlorRow(title: "Identify now", symbol: "magnifyingglass", tint: Palette.cyan) } }
                 }
             }
             .parlorList()
@@ -103,7 +103,8 @@ struct GameEditor: View {
 
     private func fetch() async {
         if !game.identified { await Importer.identify(game, download: true) }
-        if let name = await ArtworkService.fetchCover(for: game) { game.coverFileName = name; status = "Artwork added" } else { status = game.identified ? "No artwork found for this title" : "Couldn't identify this game, so there is nothing to look up" }
+        let r = await ArtworkService.fetchOutcome(for: game)
+        if case .fetched(let name) = r { game.coverFileName = name; status = "Artwork added" } else { status = r.reason }
     }
 
     static func format(_ s: Double) -> String {

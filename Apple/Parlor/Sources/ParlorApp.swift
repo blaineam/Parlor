@@ -33,6 +33,9 @@ struct ParlorApp: App {
             }
             .task {
                 Importer.purgeDocumentsImportedAsGames(from: container.mainContext)
+                #if DEBUG
+                if ProcessInfo.processInfo.environment["PARLOR_DATA_ROOT"] != nil { return }   // scratch runs never sweep the real Documents folder
+                #endif
                 _ = await Importer.importInbox(into: container.mainContext)
             }
             .onContinueUserActivity(SyncService.activityType) { SyncService.shared.handleHandoff($0) }

@@ -28,6 +28,31 @@ final class InputManager: @unchecked Sendable {
     var fastForwardHeld: Bool { lock.lock(); defer { lock.unlock() }; return held.values.contains { $0.contains(.fastForward) } }
     var rewindHeld: Bool { lock.lock(); defer { lock.unlock() }; return held.values.contains { $0.contains(.rewind) } }
 
+    // MARK: pointer (touch-screen systems: a finger on iPhone/iPad, the mouse on Mac)
+
+    private struct Pointer { var x = 0.0, y = 0.0, down = true, delivered = false }
+    private var pointer: Pointer?
+
+    /// A finger or mouse button is down at (`x`, `y`), 0...1 across the core's whole video frame.
+    func pointerDown(x: Double, y: Double) {
+        lock.lock()
+        let wasDown = pointer?.down == true
+        pointer = Pointer(x: x, y: y, down: true, delivered: wasDown ? (pointer?.delivered ?? false) : false)
+        lock.unlock()
+    }
+    func pointerUp() { lock.lock(); pointer?.down = false; lock.unlock() }
+
+    /// What to tell the core this frame, nil when no finger/mouse is involved. A tap shorter than one frame still
+    /// reports one pressed frame, then one released frame.
+    func pointerSnapshot() -> (x: Double, y: Double, pressed: Bool)? {
+        lock.lock(); defer { lock.unlock() }
+        guard var p = pointer else { return nil }
+        if p.down { p.delivered = true; pointer = p; return (p.x, p.y, true) }
+        if !p.delivered { p.delivered = true; pointer = p; return (p.x, p.y, true) }
+        pointer = nil
+        return (p.x, p.y, false)
+    }
+
     func setTouch(button: Int, pressed: Bool) {
         lock.lock()
         if pressed { touchMask |= 1 << UInt16(button) } else { touchMask &= ~(1 << UInt16(button)) }

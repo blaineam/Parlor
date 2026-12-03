@@ -20,20 +20,14 @@ enum Importer {
             if data.count > 0x143, data[0x143] == 0x80 || data[0x143] == 0xC0 { return GameSystem.byID("gbc") }
             return GameSystem.byID(ext == "gbc" ? "gbc" : "gb")
         }
+        // Plain .bin is a Mega Drive cartridge dump when it carries the "SEGA" header at 0x100 (it is otherwise a CD track).
+        if ext == "bin" { return ImportPlanner.looksLikeMegaDriveCartridge(data) ? GameSystem.byID("genesis") : nil }
         return GameSystem.byExtension(ext)
     }
 
-    /// CRC candidates for matching No-Intro DATs (copier/iNES headers stripped as well as the raw file).
+    /// CRC candidates for matching No-Intro DATs (copier/iNES/SMD/N64 byte-order variants normalised as well as the raw file).
     nonisolated static func crcCandidates(system: GameSystem, data: Data) -> [String] {
-        var out = [CRC32.hex(data)]
-        switch system.id {
-        case "nes" where data.count > 16 && data.prefix(4) == Data([0x4E, 0x45, 0x53, 0x1A]): out.append(CRC32.hex(data.dropFirst(16)))
-        case "snes" where data.count % 1024 == 512: out.append(CRC32.hex(data.dropFirst(512)))
-        case "lynx" where data.count > 64 && data.prefix(4) == Data("LYNX".utf8): out.append(CRC32.hex(data.dropFirst(64)))
-        case "atari7800" where data.count > 128 && data[1] == 0x41: out.append(CRC32.hex(data.dropFirst(128)))
-        default: break
-        }
-        return out
+        ROMHasher.digests(system: system.id, data: data).map(\.crc32)
     }
 
     /// Imports files and folders (recursively), zips, disc images, cue/bin pairs and multi-disc sets.
@@ -64,11 +58,13 @@ enum Importer {
                 }
             }
             let plan = await Task.detached {
-                ImportPlanner.plan(files: rootFiles, romExtensions: romExts) { rel in
+                ImportPlanner.plan(files: rootFiles, romExtensions: romExts, readText: { rel in
                     let u = root.base.appendingPathComponent(rel)
                     guard let d = try? Data(contentsOf: u, options: .mappedIfSafe), d.count < 4 << 20 else { return nil }
                     return String(data: d, encoding: .utf8) ?? String(data: d, encoding: .isoLatin1)
-                }
+                }, isCartridge: { rel in
+                    ImportPlanner.looksLikeMegaDriveCartridge(StreamHash.head(url: root.base.appendingPathComponent(rel), count: 0x200))
+                })
             }.value
             jobs += plan.bundles.map { Job(bundle: $0, root: root) }
             skipped += plan.skipped.map { (ImportPlanner.base($0.path), $0.reason) }
@@ -103,7 +99,7 @@ enum Importer {
                 let game = Game(title: TitleCleaner.fromFileName(b.title), systemID: prep.system.id, fileName: placed.fileName, crc32: prep.crcs[0], sizeBytes: placed.bytes)
                 game.id = id
                 game.sha1 = prep.sha1; game.romFolder = placed.folder; game.discCount = placed.discCount
-                await identify(game, crcs: prep.crcs, download: true)
+                await identify(game, fingerprint: prep.fingerprint, download: true)
                 context.insert(game)
                 result.added.append(game)
                 progress?.set(i, .added)
@@ -117,14 +113,21 @@ enum Importer {
         return result
     }
 
-    private struct Prepared: Sendable { var system: GameSystem; var crcs: [String]; var sha1: String; var problem: String? }
+    private struct Prepared: Sendable { var system: GameSystem; var crcs: [String]; var sha1: String; var fingerprint: Fingerprint; var problem: String? }
+
+    /// What identifies a game's content: hashes of the clean dump, a disc serial, and the original file name.
+    struct Fingerprint: Sendable {
+        var digests: [ROMHasher.Digest] = []
+        var serial: String?
+        var fileName: String = ""
+    }
 
     private nonisolated static func prepare(_ b: ImportPlanner.Bundle, root: ImportFiles.Root, cancel: CancelFlag) -> Prepared? {
         let mainURL = root.base.appendingPathComponent(b.main)
         if b.kind == .rom {
-            guard let (system, skip) = ImportFiles.detectROM(url: mainURL),
-                  let h = StreamHash.hash(url: mainURL, skip: skip, isCancelled: { cancel.isSet }) else { return nil }
-            return Prepared(system: system, crcs: [h.crc32] + (h.crc32Skipped.map { [$0] } ?? []), sha1: "", problem: nil)
+            guard let (system, _) = ImportFiles.detectROM(url: mainURL),
+                  let digests = ROMHasher.digests(system: system.id, url: mainURL, isCancelled: { cancel.isSet }), !digests.isEmpty else { return nil }
+            return Prepared(system: system, crcs: digests.map(\.crc32), sha1: "", fingerprint: Fingerprint(digests: digests, serial: nil, fileName: ImportPlanner.base(b.main)), problem: nil)
         }
         // Disc: system from the registry by extension, refined by content for ambiguous images; identity from the first disc.
         let first = root.base.appendingPathComponent(b.discs.first ?? b.main)
@@ -137,21 +140,25 @@ enum Importer {
         } else if ImportPlanner.ext(first.path) == "m3u" { imageURL = first }
         let ext = ImportPlanner.ext(imageURL.path)
         var systemID = GameSystem.byExtension(ImportPlanner.ext(b.main))?.id ?? GameSystem.byExtension(ext)?.id
+        var serial: String?
+        let hint = b.title
         if ext == "chd" {
             guard let hdr = CHDHeader.parse(StreamHash.head(url: imageURL, count: 128)) else {
-                return Prepared(system: GameSystem.byID("psx")!, crcs: [""], sha1: "", problem: "Not a valid CHD file")
+                return Prepared(system: GameSystem.byID("psx")!, crcs: [""], sha1: "", fingerprint: Fingerprint(fileName: hint), problem: "Not a valid CHD file")
             }
-            if hdr.hasParent { return Prepared(system: GameSystem.byID(systemID ?? "psx")!, crcs: [""], sha1: "", problem: "This CHD needs its parent CHD file next to it") }
+            if hdr.hasParent { return Prepared(system: GameSystem.byID(systemID ?? "psx")!, crcs: [""], sha1: "", fingerprint: Fingerprint(fileName: hint), problem: "This CHD needs its parent CHD file next to it") }
             sha1 = hdr.sha1
-            crc = String(hdr.sha1.prefix(8)).uppercased()
+            crc = String(hdr.sha1.prefix(8)).uppercased()   // identity only: a CHD's SHA-1 is not a database hash, so these discs match by name
         } else {
             if let s = ImportFiles.sniffDisc(url: imageURL), GameSystem.byID(s) != nil { systemID = s }
             guard let h = StreamHash.hash(url: imageURL, isCancelled: { cancel.isSet }) else { return nil }
             crc = h.crc32
+            if systemID == "psx" { serial = DiscSerial.playStationSerial(url: imageURL) }
         }
         guard let sid = systemID, let system = GameSystem.byID(sid) else { return nil }
+        let hashes = ext == "chd" ? [] : [ROMHasher.Digest(crc32: crc, sha1: "")]
         if b.discs.count > 1 { crc += String(format: "x%d", b.discs.count) }
-        return Prepared(system: system, crcs: [crc], sha1: sha1, problem: nil)
+        return Prepared(system: system, crcs: [crc], sha1: sha1, fingerprint: Fingerprint(digests: hashes, serial: serial, fileName: hint), problem: nil)
     }
 
     /// Games, zips and folders dropped into the app's Documents folder (Files app, Finder file sharing) are imported.
@@ -167,6 +174,7 @@ enum Importer {
             let e = u.pathExtension.lowercased()
             // A README.md in Documents is a document, not a Mega Drive game: never import it, never delete it.
             if ImportPlanner.ambiguousExtensions.contains(e) { return ImportPlanner.looksLikeGameData(StreamHash.head(url: u, count: 0x200)) }
+            if e == "bin" { return ImportPlanner.looksLikeMegaDriveCartridge(StreamHash.head(url: u, count: 0x200)) }   // a Mega Drive dump, not a CD track
             return accept.contains(e) || e == "zip"
         }
         guard !candidates.isEmpty else { return Result() }
@@ -194,18 +202,76 @@ enum Importer {
         return removed
     }
 
-    /// Fills metadata from the database when the CRC is known. Safe to call offline.
-    static func identify(_ game: Game, crcs: [String]? = nil, download: Bool) async {
-        guard let system = game.system else { return }
-        let candidates = crcs ?? [game.crc32]
-        for crc in candidates {
-            if let e = await GameDatabase.shared.lookup(crc: crc, system: system, download: download) {
-                game.databaseTitle = e.name
-                game.region = e.region
-                game.identified = true
-                if game.title == TitleCleaner.fromFileName(game.romFolder.isEmpty ? game.fileName.dropFirst(9).description : (game.fileName as NSString).lastPathComponent) || game.title.isEmpty { game.title = TitleCleaner.displayTitle(e.name) }
-                return
+    /// Result of one identification attempt, with the reason a game stayed unidentified.
+    struct IdentifyOutcome: Sendable, Equatable {
+        enum Kind: Sendable, Equatable { case matched(String), notInDatabase, databaseUnavailable(String), fileUnreadable, bundled }
+        var kind: Kind
+        var isMatch: Bool { if case .matched = kind { return true }; return false }
+        var reason: String {
+            switch kind {
+            case .matched(let how): "Matched by \(how)"
+            case .notInDatabase: "Not in the game database (homebrew, hacks and bad dumps are not listed)"
+            case .databaseUnavailable(let m): m
+            case .fileUnreadable: "The game file is missing or unreadable"
+            case .bundled: "Bundled homebrew carries its own details"
             }
+        }
+    }
+
+    /// The fingerprint of a game already in the library. Cartridges are re-hashed from the stored file (so header and
+    /// byte-order variants are honoured); discs reuse the CRC stored at import plus the disc serial and name.
+    nonisolated static func fingerprint(systemID: String, url: URL?, isDisc: Bool, storedCRC: String, fileName: String) -> Fingerprint? {
+        guard let url, FileManager.default.fileExists(atPath: url.path) else { return nil }
+        if !isDisc {
+            guard let d = ROMHasher.digests(system: systemID, url: url), !d.isEmpty else { return nil }
+            return Fingerprint(digests: d, serial: nil, fileName: fileName)
+        }
+        var image = url
+        let dir = url.deletingLastPathComponent()
+        switch ImportPlanner.ext(url.path) {
+        case "cue":
+            if let text = try? String(contentsOf: url, encoding: .utf8), let f = CueSheet.parse(text).referencedFiles.first { image = dir.appendingPathComponent((f as NSString).lastPathComponent) }
+        case "m3u":
+            if let text = try? String(contentsOf: url, encoding: .utf8), let f = DiscSet.parseM3U(text).first { image = dir.appendingPathComponent((f as NSString).lastPathComponent) }
+        default: break
+        }
+        let hex = String(storedCRC.prefix(8))
+        let isChd = ImportPlanner.ext(image.path) == "chd"
+        let hashes = !isChd && hex.count == 8 && hex.allSatisfy(\.isHexDigit) ? [ROMHasher.Digest(crc32: hex.uppercased(), sha1: "")] : []
+        let serial = systemID == "psx" && !isChd ? DiscSerial.playStationSerial(url: image) : nil
+        return Fingerprint(digests: hashes, serial: serial, fileName: fileName)
+    }
+
+    /// The name the file had before it was copied into the library ("<8 hex>-" prefix removed).
+    static func originalName(of game: Game) -> String {
+        let n = game.romFolder.isEmpty ? (game.fileName as NSString).lastPathComponent : game.romFolder
+        return n.count > 9 && n[n.index(n.startIndex, offsetBy: 8)] == "-" ? String(n.dropFirst(9)) : n
+    }
+
+    /// Fills metadata from the database: by SHA-1 / CRC-32 of the clean dump, then disc serial, then file name.
+    /// Safe to call offline (`download: false` uses cached lists only). Says why a game could not be identified.
+    @discardableResult
+    static func identify(_ game: Game, crcs: [String]? = nil, fingerprint given: Fingerprint? = nil, download: Bool) async -> IdentifyOutcome {
+        guard let system = game.system else { return IdentifyOutcome(kind: .databaseUnavailable("Unknown system")) }
+        if !game.starterID.isEmpty { return IdentifyOutcome(kind: .bundled) }
+        var fp = given
+        if fp == nil {
+            let sysID = system.id, url = game.romURL, disc = !game.romFolder.isEmpty || game.discCount > 0 || ImportPlanner.discExtensions.contains(ImportPlanner.ext(game.fileName))
+            let crc = game.crc32, name = originalName(of: game)
+            fp = await Task.detached(priority: .utility) { fingerprint(systemID: sysID, url: url, isDisc: disc, storedCRC: crc, fileName: name) }.value
+        }
+        guard let fp else { return IdentifyOutcome(kind: .fileUnreadable) }
+        let q = GameDatabase.Query(digests: fp.digests, crcs: crcs ?? [game.crc32], serial: fp.serial, fileName: fp.fileName)
+        switch await GameDatabase.shared.lookup(q, system: system, download: download) {
+        case .failure(let f): return IdentifyOutcome(kind: .databaseUnavailable(f.description))
+        case .success(nil): return IdentifyOutcome(kind: .notInDatabase)
+        case .success(.some(let m)):
+            let autoTitle = game.title.isEmpty || game.title == TitleCleaner.fromFileName(originalName(of: game))
+            game.databaseTitle = m.entry.name
+            game.region = m.entry.region
+            game.identified = true
+            if autoTitle { game.title = TitleCleaner.displayTitle(m.entry.name) }
+            return IdentifyOutcome(kind: .matched(m.method.rawValue))
         }
     }
 }

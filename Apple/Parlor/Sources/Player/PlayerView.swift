@@ -48,26 +48,18 @@ struct PlayerView: View {
             Color(red: 0.03, green: 0.02, blue: 0.08).ignoresSafeArea()
             #if os(iOS)
             if let skin = activeSkin {
-                SkinStage(skin: skin, settings: touchSettings, input: session.input) { session.attach(view: $0) }
+                SkinStage(skin: skin, settings: touchSettings, input: session.input, attach: { session.attach(view: $0) }, session: session.hasTouchScreen ? session : nil)
             } else {
                 GeometryReader { geo in
-                    if geo.size.width > geo.size.height {
-                        // No skin (or a controller is in use): landscape, bar on top and the picture below it.
-                        // The bar sits above the picture, never on it.
-                        VStack(spacing: 0) {
-                            topBar
-                            MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
-                        }
-                    } else {
-                        VStack(spacing: 0) {
-                            topBar
-                            MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
-                        }
+                    // No skin (or a controller is in use): bar on top, picture below it. The bar never sits on the picture.
+                    VStack(spacing: 0) {
+                        topBar
+                        GameSurface(session: session)
                     }
                 }
             }
             #else
-            MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
+            GameSurface(session: session)
             #endif
             if case .failed(let msg) = session.state {
                 EmptyState(glyph: "glyph-controller", title: "Can't start this game", message: msg, tint: Palette.pink, actionTitle: "Close") { close() }
@@ -211,7 +203,7 @@ struct PauseMenu: View {
                     NavigationLink { TouchControlsView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { ParlorRow(title: "Touch controls and skins", glyph: "glyph-skin", tint: Palette.violetText) }
                     #endif
                 }
-                ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
+                ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 }), showsScreens: session.hasTouchScreen) }
                 ParlorSection("Leave", tint: Palette.red) {
                     Button(role: .destructive) { onQuit() } label: { ParlorRow(title: "Quit game", symbol: "xmark.circle", tint: Palette.red) }
                 } footer: { Text("Your progress is saved automatically.") }
@@ -230,7 +222,10 @@ struct PauseMenu: View {
 
 struct DisplayOptions: View {
     @Binding var settings: DisplaySettings
+    /// Nintendo DS: stacked or side by side.
+    var showsScreens = false
     var body: some View {
+        if showsScreens { Picker("Screens", selection: $settings.dsLayout) { ForEach(DisplaySettings.DSLayout.allCases) { Text($0.rawValue).tag($0) } } }
         Picker("Scaling", selection: $settings.scaling) { ForEach(DisplaySettings.Scaling.allCases) { Text($0.rawValue).tag($0) } }
         Picker("Filter", selection: $settings.filter) { ForEach(DisplaySettings.Filter.allCases) { Text($0.rawValue).tag($0) } }
         Picker("Look", selection: $settings.look) { ForEach(DisplaySettings.Look.allCases) { Text($0.rawValue).tag($0) } }
@@ -269,6 +264,27 @@ enum DebugAutoplayShot {
         guard let i = a.firstIndex(of: "--shot"), i + 1 < a.count else { return }
         FileHandle.standardError.write(Data("SHOT armed\n".utf8))
         let after = a.firstIndex(of: "--shot-after").flatMap { $0 + 1 < a.count ? Double(a[$0 + 1]) : nil } ?? 30
+        // Scripted input for checks without a person: `--tap fx,fy@seconds` touches that spot of the core's whole frame (0...1)
+        // for a quarter second; `--press bit@seconds` holds a RetroPad button (3 = Start, 8 = A, ...) for a quarter second.
+        for (j, arg) in a.enumerated() where (arg == "--tap" || arg == "--press") && j + 1 < a.count {
+            let parts = a[j + 1].split(separator: "@"), at = parts.count == 2 ? Double(parts[1]) ?? 0 : 0
+            let spec = String(parts[0])
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(at * 1e9))
+                if arg == "--tap" {
+                    let xy = spec.split(separator: ",").compactMap { Double($0) }
+                    guard xy.count == 2 else { return }
+                    session.input.pointerDown(x: xy[0], y: xy[1])
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    session.input.pointerUp()
+                } else if let bit = Int(spec) {
+                    session.input.setTouch(button: bit, pressed: true)
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    session.input.setTouch(button: bit, pressed: false)
+                }
+                FileHandle.standardError.write(Data("SHOT input \(arg) \(spec)@\(at)\n".utf8))
+            }
+        }
         try? await Task.sleep(nanoseconds: UInt64(after * 1e9))
         let url = URL(fileURLWithPath: a[i + 1])
         let ok = await session.capture.writeLastFrameThumbnail(to: url, maxEdge: 640)

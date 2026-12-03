@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage("ui.sounds") private var sounds = false
     @AppStorage(LastFrame.coverModeKey) private var coverMode = LastFrame.Mode.artwork.rawValue
     @State private var cleared = false
+    @State private var maintenance = LibraryMaintenance()
 
     var body: some View {
         NavigationStack {
@@ -22,11 +23,22 @@ struct SettingsView: View {
                     #endif
                 }
                 ParlorSection("Library", tint: Palette.pink) {
-                    Button { Task { await identifyAll() } } label: { ParlorRow(title: "Identify unrecognized games", symbol: "magnifyingglass", tint: Palette.mint) }
-                    Button { Task { await fetchAllArt() } } label: { ParlorRow(title: "Fetch missing artwork", symbol: "photo.stack", tint: Palette.sky) }
+                    Button { Task { await maintenance.identify(games, context: context) } } label: { ParlorRow(title: "Identify unrecognized games", symbol: "magnifyingglass", tint: Palette.mint) }.disabled(maintenance.isRunning)
+                    Button { Task { await maintenance.fetchArtwork(games, context: context) } } label: { ParlorRow(title: "Fetch missing artwork", symbol: "photo.stack", tint: Palette.sky) }.disabled(maintenance.isRunning)
+                    if maintenance.isRunning {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("\(maintenance.phaseTitle): \(maintenance.done) of \(maintenance.total)").font(PFont.body)
+                            ProgressView(value: maintenance.progress).tint(Palette.mint)
+                            if !maintenance.current.isEmpty { Text(maintenance.current).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(1) }
+                            Button("Stop") { maintenance.cancel() }.buttonStyle(.parlor(.secondary, compact: true))
+                        }
+                    }
+                    if !maintenance.problems.isEmpty && !maintenance.isRunning {
+                        NavigationLink { LibraryProblemsView(rows: maintenance.problems) } label: { ParlorRow(title: "Why some games were skipped", subtitle: "\(maintenance.problems.count) game\(maintenance.problems.count == 1 ? "" : "s")", symbol: "questionmark.circle", tint: Palette.pink) }
+                    }
                     ParlorRow(title: "Games", symbol: "square.grid.2x2", tint: Palette.violetText, value: "\(games.count)")
                     NavigationLink { SystemsView() } label: { ParlorRow(title: "Systems and cores", subtitle: "What Parlor can play", glyph: "glyph-family-hexagon", tint: Palette.violetText) }
-                } footer: { if let status { Text(status) } }
+                } footer: { if let t = maintenance.summary ?? status { Text(t) } }
                 #if os(tvOS)
                 ProfileSettingsSection()
                 #endif
@@ -59,19 +71,19 @@ struct SettingsView: View {
         .frame(minWidth: 480, minHeight: 560)
         #endif
     }
+}
 
-    private func identifyAll() async {
-        let todo = games.filter { !$0.identified && !$0.isNative }
-        for g in todo { await Importer.identify(g, download: true) }
-        try? context.save()
-        status = "Identified \(todo.filter(\.identified).count) of \(todo.count)"
-    }
-    private func fetchAllArt() async {
-        var n = 0
-        for g in games where g.coverFileName.isEmpty && g.identified {
-            if let name = await ArtworkService.fetchCover(for: g) { g.coverFileName = name; n += 1 }
+/// Every game the last Library run could not identify or find artwork for, with the reason.
+struct LibraryProblemsView: View {
+    let rows: [LibraryMaintenance.Row]
+    var body: some View {
+        List(rows) { r in
+            VStack(alignment: .leading, spacing: 3) {
+                Text(r.title).font(PFont.body).foregroundStyle(Palette.text)
+                Text("\(r.system): \(r.reason)").font(PFont.caption).foregroundStyle(Palette.textMuted)
+            }
         }
-        try? context.save()
-        status = "Added artwork for \(n) games"
+        .parlorList()
+        .navigationTitle("Skipped games")
     }
 }

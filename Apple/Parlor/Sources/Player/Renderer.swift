@@ -122,6 +122,40 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         lock.lock(); pending = (bytes, width, height); lock.unlock()
     }
 
+    /// Size the picture is drawn at inside a view of `view` size. Shared by the draw pass and touch mapping.
+    static func drawSize(view: (Float, Float), texture: (Float, Float), aspect: Float, scaling: DisplaySettings.Scaling) -> (Float, Float) {
+        let (vw, vh) = view, (tw, th) = texture
+        var w = min(vw, vh * aspect), h = w / aspect
+        switch scaling {
+        case .integer:
+            let k = floor(min(vw / tw, vh / (th * (tw / th) / aspect)))
+            if k >= 1 { w = tw * k; h = w / aspect }
+        case .fill: w = vw; h = vh
+        case .aspectFit: break
+        }
+        return (w, h)
+    }
+
+    /// Maps a point in the game view (any unit, `size` is the view's size in the same unit) to a position inside the
+    /// core's whole video frame, 0...1 on both axes, clamped to the frame. nil before the first frame.
+    func framePoint(_ p: CGPoint, viewSize size: CGSize) -> CGPoint? {
+        lock.lock(); let s = settings, aspect = aspect; lock.unlock()
+        guard let tex = texture, size.width > 0, size.height > 0 else { return nil }
+        let (w, h) = GameRenderer.drawSize(view: (Float(size.width), Float(size.height)), texture: (Float(tex.width), Float(tex.height)), aspect: aspect, scaling: s.scaling)
+        let x0 = (Float(size.width) - w) / 2, y0 = (Float(size.height) - h) / 2
+        let nx = (Float(p.x) - x0) / w, ny = (Float(p.y) - y0) / h
+        return CGPoint(x: Double(min(1, max(0, nx))), y: Double(min(1, max(0, ny))))
+    }
+
+    /// Where a frame position (0...1) lands in a view of `size`; the inverse of `framePoint` (for drawing a cursor).
+    func viewPoint(frame f: CGPoint, viewSize size: CGSize) -> CGPoint? {
+        lock.lock(); let s = settings, aspect = aspect; lock.unlock()
+        guard let tex = texture, size.width > 0, size.height > 0 else { return nil }
+        let (w, h) = GameRenderer.drawSize(view: (Float(size.width), Float(size.height)), texture: (Float(tex.width), Float(tex.height)), aspect: aspect, scaling: s.scaling)
+        let x0 = (Float(size.width) - w) / 2, y0 = (Float(size.height) - h) / 2
+        return CGPoint(x: Double(x0 + Float(f.x) * w), y: Double(y0 + Float(f.y) * h))
+    }
+
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     /// Uploads the newest core frame (if any) to the GPU texture. Returns true when there was one.
@@ -146,14 +180,7 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
               let cb = queue.makeCommandBuffer(), let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
         let vw = Float(view.drawableSize.width), vh = Float(view.drawableSize.height)
         let tw = Float(tex.width), th = Float(tex.height)
-        var w = min(vw, vh * aspect), h = w / aspect
-        switch s.scaling {
-        case .integer:
-            let k = floor(min(vw / tw, vh / (th * (tw / th) / aspect)))
-            if k >= 1 { w = tw * k; h = w / aspect }
-        case .fill: w = vw; h = vh
-        case .aspectFit: break
-        }
+        let (w, h) = GameRenderer.drawSize(view: (vw, vh), texture: (tw, th), aspect: aspect, scaling: s.scaling)
         var u = GameRenderer.Uniforms(scale: SIMD2(w / vw, h / vh), texSize: SIMD2(tw, th), outSize: SIMD2(w, h))
         u.filter = s.filter == .sharp ? 0 : (s.filter == .bilinear ? 1 : 2)
         u.look = s.look == .clean ? 0 : (s.look == .crt ? 1 : 2)

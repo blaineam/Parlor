@@ -43,7 +43,8 @@ enum CoreDefaults {
             return [
                 "melonds_opengl_renderer": "disabled",
                 "melonds_boot_directly": "enabled",
-            ]
+                // The host feeds the touch screen through the libretro pointer device (finger, mouse or on-screen cursor).
+                "melonds_touch_mode": "Touch",            ]
         default:
             return [:]
         }

@@ -41,6 +41,13 @@ enum ImportPlanner {
         return Double(text) / Double(b.count) < 0.9   // mostly printable = a document
     }
 
+    /// A Mega Drive cartridge dump: "SEGA" at 0x100 (Mega Drive / Genesis headers). 32X and Sega CD images are not these.
+    static func looksLikeMegaDriveCartridge(_ head: Data) -> Bool {
+        let b = [UInt8](head)
+        guard b.count >= 0x110, Array(b[0x100..<0x104]) == Array("SEGA".utf8) else { return false }
+        return Array(b[0x100..<0x108]) != Array("SEGA 32X".utf8)
+    }
+
     static func ext(_ p: String) -> String { (p as NSString).pathExtension.lowercased() }
     static func base(_ p: String) -> String { (p as NSString).lastPathComponent }
     static func dir(_ p: String) -> String { (p as NSString).deletingLastPathComponent }
@@ -49,15 +56,16 @@ enum ImportPlanner {
     ///   - files: relative paths of regular files.
     ///   - romExtensions: extensions the systems registry accepts for single-file content.
     ///   - readText: returns the text of a relative path (for .cue and .m3u); nil if unreadable.
-    static func plan(files: [String], romExtensions: Set<String>, readText: (String) -> String?) -> Plan {
+    ///   - isCartridge: for a stray `.bin` (no cue sheet), whether it is a cartridge dump (Mega Drive) rather than a CD track.
+    static func plan(files: [String], romExtensions: Set<String>, readText: (String) -> String?, isCartridge: (String) -> Bool = { _ in false }) -> Plan {
         var plan = Plan()
         var byDir: [String: [String]] = [:]
         for f in files where !base(f).hasPrefix("._") && !f.hasPrefix("__MACOSX/") { byDir[dir(f), default: []].append(f) }
-        for d in byDir.keys.sorted() { planDirectory(byDir[d]!.sorted(), romExtensions: romExtensions, readText: readText, into: &plan) }
+        for d in byDir.keys.sorted() { planDirectory(byDir[d]!.sorted(), romExtensions: romExtensions, readText: readText, isCartridge: isCartridge, into: &plan) }
         return plan
     }
 
-    private static func planDirectory(_ files: [String], romExtensions: Set<String>, readText: (String) -> String?, into plan: inout Plan) {
+    private static func planDirectory(_ files: [String], romExtensions: Set<String>, readText: (String) -> String?, isCartridge: (String) -> Bool, into plan: inout Plan) {
         var consumed = Set<String>()
         let names = files.map(base)
         func path(_ name: String) -> String? { files.first { base($0).lowercased() == name.lowercased() } }
@@ -126,7 +134,7 @@ enum ImportPlanner {
         // 4. Everything else.
         for f in files where !consumed.contains(f) {
             let e = ext(f)
-            if romExtensions.contains(e) {
+            if romExtensions.contains(e) || (e == "bin" && isCartridge(f)) {
                 plan.bundles.append(Bundle(kind: .rom, title: (base(f) as NSString).deletingPathExtension, main: f, files: [f]))
             } else if trackExts.contains(e) || ignorable.contains(e) || e.isEmpty {
                 if e == "bin" || e == "wav" { plan.skipped.append(.init(path: f, reason: "No .cue sheet found for this track")) }

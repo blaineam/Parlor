@@ -37,6 +37,8 @@ int ph_get_frame(PHCore *, uint64_t last_seq, PHFrame *out);
 size_t ph_audio_read(PHCore *, int16_t *out, size_t frames); /* interleaved stereo */
 uint64_t ph_audio_total(PHCore *);
 void ph_set_input(PHCore *, uint32_t port, uint16_t mask, int16_t lx, int16_t ly, int16_t rx, int16_t ry);
+/* Absolute pointer / touch (libretro RETRO_DEVICE_POINTER): x,y in -32767..32767 across the whole video frame, pressed 0/1. */
+void ph_set_pointer(PHCore *, int16_t x, int16_t y, int pressed);
 void ph_set_option(PHCore *, const char *key, const char *value);
 size_t ph_serialize_size(PHCore *);
 size_t ph_serialize(PHCore *, uint8_t *buf, size_t cap);

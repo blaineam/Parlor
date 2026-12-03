@@ -31,6 +31,20 @@ final class PlayerSession: @unchecked Sendable {
     /// Set for remote play: the Rust netcode drives the core, saves/pause are off.
     var netplay: NetplayDriver?
 
+    // MARK: touch-screen systems (Nintendo DS)
+    /// True for systems with a touch screen the player must be able to use (the bottom DS screen).
+    var hasTouchScreen: Bool { system?.id == "nds" }
+    /// On-screen cursor (controller / Apple TV driving the touch screen), as a position across the whole video frame.
+    var cursor = CGPoint(x: 0.5, y: 0.75)
+    var cursorVisible = false
+    /// Size of the area the game is drawn in, so the DS arrangement can follow it.
+    @ObservationIgnored private var viewSize = CGSize.zero
+    @ObservationIgnored private var dsSideBySide = false
+    @ObservationIgnored private var frameAspect: Float?
+    @ObservationIgnored private var lastFrameDims = (0, 0)
+    @ObservationIgnored private var cursorIdle = 0
+    @ObservationIgnored fileprivate var cursorPos = CGPoint(x: 0.5, y: 0.75)
+
     private var runner: CoreRunner?
     private var renderer: GameRenderer?
     private let audio = AudioOut()
@@ -60,6 +74,14 @@ final class PlayerSession: @unchecked Sendable {
         input.onHotkey = { [weak self] action in self?.handleHotkey(action) }
     }
 
+    /// Whether the core keeps an automatic resume state. Debug builds can force it (PARLOR_FORCE_AUTORESUME=1) to test a core.
+    static func autoResumes(_ c: CoreInfo) -> Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["PARLOR_FORCE_AUTORESUME"] != nil { return true }
+        #endif
+        return c.autoResume
+    }
+
     var autoStateURL: URL { LibraryPaths.stateDir(gameID).appendingPathComponent("auto.state") }
     func slotURL(_ n: Int) -> URL { LibraryPaths.stateDir(gameID).appendingPathComponent("slot\(n).state") }
     var srmURL: URL { LibraryPaths.saves.appendingPathComponent("\(gameID.uuidString).srm") }
@@ -73,7 +95,69 @@ final class PlayerSession: @unchecked Sendable {
     }
 
     private func apply() {
-        renderer?.configure(settings: display, aspect: runner?.av.aspect ?? system?.aspect ?? 4.0 / 3.0)
+        renderer?.configure(settings: display, aspect: frameAspect ?? runner?.av.aspect ?? system?.aspect ?? 4.0 / 3.0)
+        applyDSLayout()
+    }
+
+    // MARK: pointer plumbing
+
+    /// A finger / the mouse is at `p` inside the game view (`size`). Mapped through what the renderer actually draws, so
+    /// letterboxing, scaling modes and skin rectangles all land on the right pixel of the core's frame.
+    func pointerMoved(_ p: CGPoint, in size: CGSize) {
+        guard hasTouchScreen, let f = renderer?.framePoint(p, viewSize: size) else { return }
+        input.pointerDown(x: f.x, y: f.y)
+    }
+    func pointerReleased() { input.pointerUp() }
+    /// Where the on-screen cursor is, in the game view's own coordinates.
+    func cursorViewPoint(in size: CGSize) -> CGPoint? { renderer?.viewPoint(frame: cursor, viewSize: size) }
+
+    /// Tells the session how much room the game has, so the Automatic DS arrangement can follow rotation and window size.
+    func setViewSize(_ size: CGSize) {
+        guard hasTouchScreen, size != viewSize else { return }
+        viewSize = size
+        applyDSLayout()
+    }
+
+    private func applyDSLayout() {
+        guard hasTouchScreen else { return }
+        let side = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
+        if side == dsSideBySide && dsLayoutSent { return }
+        dsSideBySide = side
+        if let r = runner { r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: side)); dsLayoutSent = true } else { dsLayoutSent = false }
+    }
+    @ObservationIgnored private var dsLayoutSent = false
+
+    /// Runs on the emulation thread once per frame: forwards the pointer to the core (finger/mouse first, else the cursor).
+    private func pollPointer(_ r: CoreRunner, pad: (mask: UInt16, analog: InputManager.PadAnalog)) {
+        if let d = input.pointerSnapshot() {
+            r.setPointer(x: d.x, y: d.y, pressed: d.pressed)
+            cursorPos = CGPoint(x: d.x, y: d.y)
+            return
+        }
+        // Cursor: right stick, else left stick, moves it inside the bottom screen; a trigger or stick click taps.
+        let a = pad.analog
+        var sx = Double(a.rx) / 32767, sy = Double(a.ry) / 32767
+        if abs(sx) < 0.15 && abs(sy) < 0.15 { sx = Double(a.lx) / 32767; sy = Double(a.ly) / 32767 }
+        let dead = 0.15
+        func curve(_ v: Double) -> Double { abs(v) < dead ? 0 : (v < 0 ? -1 : 1) * pow((abs(v) - dead) / (1 - dead), 1.6) }
+        let bottom = DSScreens.bottomScreen(sideBySide: dsSideBySide)
+        let tapMask: UInt16 = (1 << 12) | (1 << 13) | (1 << 14) | (1 << 15)
+        let pressed = pad.mask & tapMask != 0
+        let moved = curve(sx) != 0 || curve(sy) != 0
+        var c = cursorPos
+        if !bottom.insetBy(dx: -0.0001, dy: -0.0001).contains(c) { c = CGPoint(x: bottom.midX, y: bottom.midY) }
+        // Full deflection crosses the bottom screen in about a second.
+        c.x = min(bottom.maxX, max(bottom.minX, c.x + curve(sx) * bottom.width / 60))
+        c.y = min(bottom.maxY, max(bottom.minY, c.y + curve(sy) * bottom.height / 60))
+        cursorPos = c
+        r.setPointer(x: c.x, y: c.y, pressed: pressed)
+        if moved || pressed { cursorIdle = 0 } else { cursorIdle += 1 }
+        #if os(tvOS)
+        let show = true
+        #else
+        let show = cursorIdle < 180 && (moved || pressed || cursorVisible)
+        #endif
+        if c != cursor || show != cursorVisible { DispatchQueue.main.async { [weak self] in self?.cursor = c; self?.cursorVisible = show } }
     }
 
     func start() {
@@ -84,8 +168,15 @@ final class PlayerSession: @unchecked Sendable {
         do {
             let r = try CoreRunner(corePath: corePath, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path)
             for (k, v) in CoreDefaults.options(core: info.id, tier: CoreDefaults.currentTier) { r.setOption(k, v) }
+            if hasTouchScreen {
+                dsSideBySide = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
+                r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: dsSideBySide))
+                dsLayoutSent = true
+            }
             if let url = game.romURL {
                 romData = r.needsFullPath ? nil : try Data(contentsOf: url, options: .mappedIfSafe)
+                // Interleaved Super Magic Drive dumps (.smd) are re-ordered into the plain image the cores read.
+                if system?.id == "genesis", let d = romData, let plain = ROMHasher.deinterleaveSMD(d) { romData = plain }
                 try r.load(path: url.path, data: romData)
             } else {
                 try r.load(path: "", data: nil)
@@ -96,7 +187,7 @@ final class PlayerSession: @unchecked Sendable {
         apply()
         if netplay == nil, let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
         // Hardcore RetroAchievements forbids loading states, so the automatic resume is skipped then.
-        if netplay == nil, info.autoResume, !RAService.shared.hardcoreLikely, SyncHooks.stateLoadable(.auto(syncMeta.gameID), currentCoreTag: syncMeta.coreTag), let st = try? Data(contentsOf: autoStateURL) {
+        if netplay == nil, Self.autoResumes(info), !RAService.shared.hardcoreLikely, SyncHooks.stateLoadable(.auto(syncMeta.gameID), currentCoreTag: syncMeta.coreTag), let st = try? Data(contentsOf: autoStateURL) {
             // Several cores only initialise video/audio state during the first frame; restoring before
             // that leaves them black or silent, so run one frame first.
             r.run()
@@ -156,6 +247,7 @@ final class PlayerSession: @unchecked Sendable {
         for port in 0..<InputManager.maxPorts {
             let s = input.state(port: port)
             r.setInput(port: port, mask: s.mask, lx: s.analog.lx, ly: s.analog.ly, rx: s.analog.rx, ry: s.analog.ry)
+            if port == 0 && hasTouchScreen { pollPointer(r, pad: s) }
         }
         r.run()
         RAService.shared.frame()
@@ -163,6 +255,12 @@ final class PlayerSession: @unchecked Sendable {
         _ = r.withFrame(after: lastSeq) { px, f in
             lastSeq = f.seq
             renderer?.submit(px, width: f.width, height: f.height)
+            if hasTouchScreen, (f.width, f.height) != lastFrameDims, f.height > 0 {
+                // The DS frame changes shape with the screen arrangement: draw it at its own proportions.
+                lastFrameDims = (f.width, f.height)
+                frameAspect = Float(f.width) / Float(f.height)
+                renderer?.configure(settings: display, aspect: frameAspect ?? 1)
+            }
             if !firstFrameShown { DispatchQueue.main.async { [weak self] in self?.firstFrameShown = true } }
         }
         coreLock.unlock()
@@ -207,7 +305,13 @@ final class PlayerSession: @unchecked Sendable {
 
     func writeAutosave() {
         if netplay != nil { return }
-        if let c = CoreInfo.resolve(preferred: game.coreID, system: game.systemID), !c.autoResume { return }
+        let keepsState = CoreInfo.resolve(preferred: game.coreID, system: game.systemID).map(Self.autoResumes) ?? true
+        if !keepsState {
+            // No resume state for this core (manual slots only), but the library still gets its last-frame cover.
+            let lastFrameURL = LastFrame.url(for: game)
+            Task { @MainActor [capture] in _ = await capture.writeLastFrameThumbnail(to: lastFrameURL, maxEdge: 480) }
+            return
+        }
         coreLock.lock(); let d = runner?.serialize(); let thumb = runner?.thumbnailJPEG(); coreLock.unlock()
         if let d { try? d.write(to: autoStateURL, options: .atomic); writeRASidecar(autoStateURL); SyncHooks.saved(.auto(syncMeta.gameID), meta: syncMeta, thumbnail: thumb) }
         // Clean last frame for the library cover (and 'Last frame' cover mode); skipped in streamer mode by the capture layer.

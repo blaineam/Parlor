@@ -70,10 +70,16 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @Query private var games: [Game]
     @AppStorage("onboarded") private var onboarded = false
+    #if DEBUG
+    /// `--install-starter` / `--autoplay*` check runs go straight to the library (without touching the saved preference).
+    private static let debugSkipOnboarding = ProcessInfo.processInfo.arguments.contains { $0 == "--install-starter" || $0.hasPrefix("--autoplay") }
+    #else
+    private static let debugSkipOnboarding = false
+    #endif
 
     var body: some View {
         Group {
-            if onboarded || !games.isEmpty { LibraryView() } else { OnboardingView { onboarded = true } }
+            if onboarded || !games.isEmpty || Self.debugSkipOnboarding { LibraryView() } else { OnboardingView { onboarded = true } }
         }
         .task {
             if ProcessInfo.processInfo.arguments.contains("--seed-demo") { DebugSeed.insert(into: context) }

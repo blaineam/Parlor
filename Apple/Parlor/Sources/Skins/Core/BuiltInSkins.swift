@@ -9,16 +9,18 @@ enum BuiltInSkins {
         let background: String, body: String, pressed: String, text: String, stroke: String?
     }
     enum Family: String, CaseIterable {
-        case twoButton, fourButton, shoulders, dualStick
+        case twoButton, fourButton, shoulders, dualStick, sixButton, ds
         var systems: [String] {
             switch self {
-            case .twoButton: ["nes", "gb", "gbc", "atari2600", "atari7800", "pce", "lynx"]
+            case .twoButton: ["nes", "gb", "gbc", "atari2600", "atari7800", "pce", "lynx", "sms", "gg"]
             case .fourButton: ["snes"]
             case .shoulders: ["gba"]
             case .dualStick: ["psx"]
+            case .sixButton: ["genesis"]
+            case .ds: ["nds"]
             }
         }
-        var hasShoulders: Bool { self != .twoButton }
+        var hasShoulders: Bool { self != .twoButton && self != .sixButton }
     }
 
     static let palettes: [Palette] = [
@@ -75,7 +77,15 @@ enum BuiltInSkins {
         case .twoButton, .shoulders:
             return [circle("b", .b, cx: cx - 46 * u, cy: cy + 26 * u, d: d, label: "B", p: p, anchor: anchor),
                     circle("a", .a, cx: cx + 40 * u, cy: cy - 22 * u, d: d, label: "A", p: p, anchor: anchor)]
-        case .fourButton:
+        case .sixButton:
+            // Mega Drive pad: A B C along the bottom, X Y Z above (RetroPad Y B A / L X R, as the core's own descriptors say).
+            let dd = 50 * u, sp = 56 * u
+            func b(_ id: String, _ pad: PadID, _ label: String, _ col: Int, _ row: Int) -> SkinControl {
+                circle(id, pad, cx: cx + Double(col) * sp, cy: cy + (row == 0 ? -sp * 0.55 : sp * 0.55) + (col == 0 ? 8 * u : col == 1 ? 0 : -8 * u), d: dd, label: label, p: p, anchor: anchor)
+            }
+            return [b("x", .l, "X", -1, 0), b("y", .x, "Y", 0, 0), b("z", .r, "Z", 1, 0),
+                    b("a", .y, "A", -1, 1), b("b", .b, "B", 0, 1), b("c", .a, "C", 1, 1)]
+        case .fourButton, .ds:
             let r = 50 * u, dd = 62 * u
             return [circle("x", .x, cx: cx, cy: cy - r, d: dd, label: "X", p: p, anchor: anchor),
                     circle("b", .b, cx: cx, cy: cy + r, d: dd, label: "B", p: p, anchor: anchor),
@@ -96,7 +106,9 @@ enum BuiltInSkins {
         let bottom = SkinAnchor(h: .center, v: .bottom), top = SkinAnchor(h: .center, v: .top)
         let aspect = 4.0 / 3.0
         let sw = W - 32 * u
-        let screen = SkinScreen(index: 0, frame: SkinRect(x: 16 * u, y: 60 * u, w: sw, h: sw / aspect), source: nil, anchor: top)
+        // DS: the box holds both screens (one frame), so it takes all the height above the controls.
+        let screenH = f == .ds ? H - 330 * u - 8 * u - 60 * u : sw / aspect
+        let screen = SkinScreen(index: 0, frame: SkinRect(x: 16 * u, y: 60 * u, w: sw, h: screenH), source: nil, anchor: top)
         var c: [SkinControl] = []
         c.append(pill("menu", .action(.menu), x: 16 * u, y: 14 * u, w: 70 * u, h: 32 * u, label: "Menu", p: p, anchor: top, haptic: .medium))
         c.append(pill("ff", .action(.fastForwardToggle), x: W - 86 * u, y: 14 * u, w: 70 * u, h: 32 * u, label: "Fast", p: p, anchor: top, haptic: .medium))
@@ -112,7 +124,7 @@ enum BuiltInSkins {
             c.append(contentsOf: face(f, p, cx: W - 96 * u, cy: H - 212 * u, u: u, anchor: bottom))
         } else {
             c.append(dpad(x: 24 * u, y: H - 270 * u, d: 150 * u, p: p, anchor: bottom))
-            c.append(contentsOf: face(f, p, cx: W - 96 * u, cy: H - 195 * u, u: u, anchor: bottom))
+            c.append(contentsOf: face(f, p, cx: W - (f == .sixButton ? 106 : 96) * u, cy: H - 195 * u, u: u, anchor: bottom))
         }
         let pw = (f == .dualStick ? 70.0 : 88.0) * u
         c.append(pill("select", .pad(.select), x: W / 2 - 8 * u - pw, y: H - 72 * u, w: pw, h: 34 * u, label: "Select", p: p, anchor: bottom))
@@ -124,7 +136,7 @@ enum BuiltInSkins {
         let lead = SkinAnchor(h: .leading, v: .center), trail = SkinAnchor(h: .trailing, v: .center)
         let gutter = 176 * u
         let aspect = 4.0 / 3.0
-        let sh = min(H - 32 * u, (W - 2 * gutter) / aspect), sw = sh * aspect
+        let sh = f == .ds ? H - 32 * u : min(H - 32 * u, (W - 2 * gutter) / aspect), sw = f == .ds ? W - 2 * gutter : sh * aspect
         let screen = SkinScreen(index: 0, frame: SkinRect(x: (W - sw) / 2, y: (H - sh) / 2, w: sw, h: sh), source: nil, anchor: SkinAnchor())
         var c: [SkinControl] = []
         c.append(pill("menu", .action(.menu), x: 20 * u, y: f.hasShoulders ? 62 * u : 20 * u, w: 70 * u, h: 30 * u, label: "Menu", p: p, anchor: lead, haptic: .medium))
@@ -140,7 +152,7 @@ enum BuiltInSkins {
             c.append(contentsOf: face(f, p, cx: W - 90 * u, cy: 170 * u, u: u, anchor: trail))
         } else {
             c.append(dpad(x: 18 * u, y: H / 2 - 62 * u, d: 140 * u, p: p, anchor: lead))
-            c.append(contentsOf: face(f, p, cx: W - 90 * u, cy: H / 2 - 4 * u, u: u, anchor: trail))
+            c.append(contentsOf: face(f, p, cx: W - (f == .sixButton ? 96 : 90) * u, cy: H / 2 - 4 * u, u: u, anchor: trail))
         }
         c.append(pill("select", .pad(.select), x: 40 * u, y: H - 46 * u, w: 88 * u, h: 32 * u, label: "Select", p: p, anchor: lead))
         c.append(pill("start", .pad(.start), x: W - 128 * u, y: H - 46 * u, w: 88 * u, h: 32 * u, label: "Start", p: p, anchor: trail))

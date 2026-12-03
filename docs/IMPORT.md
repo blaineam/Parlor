@@ -68,3 +68,23 @@ Debug builds of the Mac app are not sandboxed and accept `--import-folder <path>
 | N64 `.z64` | 18 | picture on screen in all 18 (14 by frame 900, the other 4 after a longer boot, by frame 3000); 3x to 13x realtime on an M4 Pro |
 | PSP `.iso` | 1 | recognised as PSP, boots with picture and audio |
 | Disc swap (synthetic two-disc `.m3u`) | 1 | swap OK |
+
+## How a game is identified (and artwork found)
+
+Identification never needs an account and never sends a game file anywhere. After a file is imported Parlor looks it up in the community libretro-database DATs (CC BY-SA 4.0): **No-Intro** lists for cartridge systems, **Redump** lists for disc systems (PlayStation, PSP, Saturn, ...). A list is downloaded once per system the first time it is needed, kept in `Application Support/Parlor/Databases`, and used offline from then on. Importing never blocks on the network: if the list cannot be fetched the game is imported unidentified and Settings > Library can try again.
+
+Matching order, best first:
+
+1. **SHA-1 / CRC-32 of the clean dump.** The databases list the dump without copier tricks, so Parlor hashes the normalised bytes as well as the raw file: iNES and FDS 16-byte headers, SNES 512-byte copier headers, PC Engine 512-byte headers, Lynx and A7800 headers, Super Magic Drive `.smd` (512-byte header, interleaved 16 KiB blocks), and N64 `.v64` / `.n64` byte orders (converted to `.z64`).
+2. **Disc serial number.** A PlayStation `.iso` / `.bin` is read for its `SYSTEM.CNF` (`BOOT = cdrom:\SLUS_006.64;1`) and matched to the Redump serial.
+3. **File name.** Discs in a CHD cannot be hashed without decompressing (and a CHD's SHA-1 is not a Redump hash), so they match by name; "Sonic_The_Hedgehog_(USA,_Europe).md" and "Sonic The Hedgehog (USA, Europe)" compare equal (underscores, `&`, `~`, brackets like `[!]` and case are ignored). If only another region or revision of the same title exists it is used, preferring the region tags the file has, then USA, World, Europe, Japan.
+
+Homebrew, hacks and bad dumps are not in the databases: they stay unidentified and keep their file name as the title. That is expected, not an error; the bundled homebrew carries its own details.
+
+**Artwork** comes from the libretro-thumbnails project only when you ask (Settings > Library > Fetch missing artwork, or a game's Edit info). Names follow the project's rules (`& * / : ` < > ? \ |` and `"` become `_`). For each title Parlor tries box art, then title screen, then in-game snap, on the thumbnail server and then on the project's per-system repository mirror, for the identified name and then its other regions. Pictures are checked to be real PNGs, cached next to the library, and never re-hosted. You can always set your own cover.
+
+**Settings > Library** shows progress ("Identifying games: 7 of 12"), a Stop button, a one-line summary, and a **Why some games were skipped** list with the reason for each game (not in the database; offline; the list for this system is not published; file missing; no artwork for this title). Bundled homebrew is never counted as a failure.
+
+### Mega Drive / Genesis files
+
+`.md`, `.gen` and `.smd` are recognised by extension (`.md` is also Markdown, so it is sniffed first: "SEGA" at 0x100 or an `.smd` header means a game). A plain `.bin` is a Mega Drive game when it has "SEGA" at 0x100 and is not named by a cue sheet (a CD track never has that); 32X images are refused. Interleaved `.smd` dumps are de-interleaved in memory when played, so every core sees the plain image.

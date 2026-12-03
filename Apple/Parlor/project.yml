@@ -197,6 +197,7 @@ targets:
       - path: Sources/Capture/Core
       - path: Sources/Library/StarterCatalog.swift
       - path: Sources/Library/Import
+      - path: Sources/Library/Identify
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.logictests

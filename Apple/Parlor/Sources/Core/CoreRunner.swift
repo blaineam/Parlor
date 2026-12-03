@@ -59,6 +59,13 @@ final class CoreRunner: @unchecked Sendable {
         if let c = core { ph_set_input(c, UInt32(port), mask, lx, ly, rx, ry) }
     }
 
+    /// Absolute pointer / touch for touch-screen cores: `x`, `y` are 0...1 across the whole video frame.
+    func setPointer(x: Double, y: Double, pressed: Bool) {
+        guard let c = core else { return }
+        func q(_ v: Double) -> Int16 { Int16((min(1, max(0, v)) * 2 - 1) * 32767) }
+        ph_set_pointer(c, q(x), q(y), pressed ? 1 : 0)
+    }
+
     /// Calls `body` with the newest BGRA frame if newer than `lastSeq`. Pixels are only valid inside `body`.
     func withFrame(after lastSeq: UInt64, _ body: (UnsafeRawPointer, Frame) -> Void) -> Bool {
         guard let c = core else { return false }
