@@ -120,6 +120,10 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Support/Parlor-mac.entitlements
         INFOPLIST_KEY_NSHumanReadableCopyright: "AGPL-3.0-or-later"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.games
+      configs:
+        Debug:
+          # Debug builds are not sandboxed so `--import-folder <path>` can read a library without the picker. Release stays sandboxed.
+          CODE_SIGN_ENTITLEMENTS: Support/Parlor-mac-debug.entitlements
     postBuildScripts:
       - name: Embed libretro cores
         basedOnDependencyAnalysis: false
@@ -165,6 +169,7 @@ targets:
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core
       - path: Sources/Library/StarterCatalog.swift
+      - path: Sources/Library/Import
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.logictests

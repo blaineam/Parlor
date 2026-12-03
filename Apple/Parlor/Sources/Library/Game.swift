@@ -35,6 +35,12 @@ final class Game {
     var license: String = ""
     var credit: String = ""
     var sourceURL: String = ""
+    /// SHA-1 of the decoded content for CHD discs (read from the container header), empty otherwise.
+    var sha1: String = ""
+    /// Folder under LibraryPaths.roms holding a disc game's files (empty for single-file games).
+    var romFolder: String = ""
+    /// Number of discs (0 or 1 = single disc). More than one means `fileName` is an .m3u playlist.
+    var discCount: Int = 0
 
     init(title: String, systemID: String, fileName: String, crc32: String = "", sizeBytes: Int = 0) {
         self.title = title
@@ -51,6 +57,11 @@ final class Game {
     var systemShort: String { isNative ? "Arcade" : (system?.short ?? "") }
     var systemName: String { isNative ? GameCollection.arcadeTitle : (system?.name ?? systemID) }
     var romURL: URL? { fileName.isEmpty ? nil : LibraryPaths.roms.appendingPathComponent(fileName) }
+    /// Everything that must be removed with the game.
+    var romStorageURL: URL? { romFolder.isEmpty ? romURL : LibraryPaths.roms.appendingPathComponent(romFolder, isDirectory: true) }
+    var isMultiDisc: Bool { discCount > 1 }
+    /// Key for duplicate detection: the CHD SHA-1 when there is one, else the CRC-32.
+    var identityKey: String { (sha1.isEmpty ? crc32 : sha1) + "|" + systemID }
     var coverURL: URL? { coverFileName.isEmpty ? nil : LibraryPaths.covers.appendingPathComponent(coverFileName) }
     var coreID: String { coreOverride.isEmpty ? (system?.defaultCoreID ?? "") : coreOverride }
     var sortTitle: String { title.lowercased().replacingOccurrences(of: "the ", with: "", options: .anchored) }

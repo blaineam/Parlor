@@ -28,6 +28,7 @@ struct LibraryView: View {
     @State private var banner: String?
     @State private var netplayHost: Game?
     @State private var showJoin = false
+    @State private var importRun: ImportRun?
     @State private var showStarter = false
     @AppStorage("starter.offered") private var starterOffered = false
 
@@ -63,12 +64,13 @@ struct LibraryView: View {
         }
         .tint(Theme.cyan)
         #if !os(tvOS)
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: true) { r in
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .folder], allowsMultipleSelection: true) { r in
             if case .success(let urls) = r { Task { await handleImport(urls) } }
         }
         .dropDestination(for: URL.self) { urls, _ in Task { await handleImport(urls) }; return true }
         .onOpenURL { url in Task { await handleImport([url]) } }
         .skinInboxAlert()
+        .sheet(item: $importRun) { run in ImportProgressView(progress: run.progress) { importRun = nil } }
         #endif
         .onChange(of: games.count, initial: true) { _, _ in
             // Test hook: `--autoplay <title>` opens that game on launch (used by simulator checks).
@@ -219,11 +221,16 @@ struct LibraryView: View {
         if !skins.isEmpty { SkinInbox.shared.handle(skins) }
         let urls = allURLs.filter { !SkinInbox.owns($0) }
         guard !urls.isEmpty else { return }
-        let r = await Importer.importFiles(urls, into: context)
+        let progress = ImportProgress()
+        #if !os(tvOS)
+        importRun = ImportRun(progress: progress)
+        #endif
+        let r = await Importer.importFiles(urls, into: context, progress: progress)
         var parts: [String] = []
         if !r.added.isEmpty { parts.append("Added \(r.added.count)") }
         if r.duplicates > 0 { parts.append("\(r.duplicates) already in library") }
-        if !r.unsupported.isEmpty { parts.append("\(r.unsupported.count) not supported") }
+        if !r.unsupported.isEmpty { parts.append("\(r.unsupported.count) not imported") }
+        if r.cancelled { parts.append("stopped early") }
         flash(parts.joined(separator: " · "))
     }
     private func fetchArt(_ g: Game) async {
@@ -231,7 +238,7 @@ struct LibraryView: View {
         if let name = await ArtworkService.fetchCover(for: g) { g.coverFileName = name; try? context.save(); flash("Artwork added") } else { flash("No artwork found. You can add your own in Edit info.") }
     }
     private func delete(_ g: Game) {
-        if let u = g.romURL, !g.isNative { try? FileManager.default.removeItem(at: u) }
+        if let u = g.romStorageURL, !g.isNative { try? FileManager.default.removeItem(at: u) }
         context.delete(g); try? context.save()
     }
     private func flash(_ s: String) {
