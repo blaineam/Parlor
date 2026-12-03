@@ -9,7 +9,7 @@ Parlor uses the **User Management** capability with **Runs as Current User**, an
 
 ```xml
 <key>com.apple.developer.user-management</key>
-<array><string>runs-as-current-user-with-user-independent-keychain</string></array>
+<array><string>runs-as-current-user</string></array>
 ```
 (`Apple/Parlor/Support/Parlor-tvOS.entitlements`, used by the `ParlorTV` target only; iOS/macOS are untouched.)
 
@@ -18,7 +18,7 @@ Why this and not "map profiles yourself":
 - Apple's docs ([Supporting multiple users in your tvOS app](https://developer.apple.com/documentation/tvservices/supporting-multiple-users-in-your-tvos-app), [Personalizing your app for each user](https://developer.apple.com/documentation/tvservices/personalizing-your-app-for-each-user-on-apple-tv), WWDC20 10645, WWDC22 110384) say the entitlement "grants your app access to data for the current user in keychain, preferences, iCloud, and Game Center". Games "with individual progress" need only Runs as Current User. No code changes are required for UserDefaults, Keychain, files or CloudKit: the OS runs the app *as* that user.
 - Parlor's data is personal (saves, states, a private CloudKit database). It is exactly the case the capability is for. A shared/"default user" model would show the household owner's library to everyone and write other people's saves into the owner's iCloud.
 - The `get-current-user` style (`TVUserManager.currentUserIdentifier`, `userIdentifiersForCurrentProfile`, `presentProfilePreferencePanel…`) is the *profile-inside-one-account* pattern for media apps and is **deprecated since tvOS 16**. Neither `get-current-user` nor `userIdentifiers` appear in Apple's current docs, so we do not use them. We do not need `TVUserManager` at all.
-- The "user-independent keychain" variant of the value is the one Apple's sample uses. It only makes the *opt-in* `kSecUseUserIndependentKeychain` items shared. Parlor does not opt in, so every Keychain item (the RetroAchievements token) stays per profile.
+- This is the same entitlement value Enter Space uses (`runs-as-current-user`), so both apps follow the active Apple TV profile the same way. The "user-independent keychain" variant was dropped on 2026-12-03 for that parity: Parlor never shares Keychain items across profiles anyway, so every item (the RetroAchievements token) stays per profile.
 
 ### What the OS does (from Apple's docs)
 

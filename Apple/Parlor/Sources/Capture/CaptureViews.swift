@@ -57,29 +57,29 @@ struct CaptureHealthHUD: View {
     }
 }
 
-/// Pause-menu section.
+/// Pause-menu section. Same rows as every other Parlor list: quiet symbols, no tinted labels except the live-recording red.
 struct CaptureMenuSection: View {
     @Bindable var capture: CaptureController
     @State private var showStream = false
 
     var body: some View {
-        Section {
+        ParlorSection("Capture and stream", tint: Palette.cyan) {
             Button { capture.toggleRecording() } label: {
-                Label(capture.isRecording ? "Stop recording" : "Record clean video", systemImage: capture.isRecording ? "stop.circle.fill" : "record.circle")
-                    .foregroundStyle(capture.isRecording ? CaptureStyle.rec : .primary)
+                ParlorRow(title: capture.isRecording ? "Stop recording" : "Record clean video",
+                          symbol: capture.isRecording ? "stop.circle.fill" : "record.circle", tint: capture.isRecording ? Palette.red : Palette.cyan)
             }
-            Button { capture.screenshot() } label: { Label("Clean screenshot", systemImage: "camera") }
-            Button { capture.saveReplay() } label: { Label("Save the last \(capture.settings.replaySeconds) seconds", systemImage: "gobackward") }
+            Button { capture.screenshot() } label: { ParlorRow(title: "Clean screenshot", symbol: "camera") }
+            Button { capture.saveReplay() } label: { ParlorRow(title: "Save the last \(capture.settings.replaySeconds) seconds", symbol: "gobackward") }
                 .disabled(!capture.settings.replayEnabled)
             Toggle(isOn: Binding(get: { capture.settings.streamerMode }, set: { capture.settings.streamerMode = $0; StreamerMode.shared.isOn = $0 })) {
-                Label("Streamer mode", systemImage: "eye.slash")
-            }
+                ParlorRow(title: "Streamer mode", symbol: "eye.slash")
+            }.toggleStyle(.parlor)
             Button { capture.requireRights { showStream = true } } label: {
-                Label(capture.streamState == .off ? "Go live…" : "Live stream…", systemImage: "dot.radiowaves.left.and.right")
+                ParlorRow(title: capture.streamState == .off ? "Go live" : "Live stream", symbol: "dot.radiowaves.left.and.right")
             }
-            NavigationLink { CaptureSettingsView(capture: capture) } label: { Label("Capture settings", systemImage: "slider.horizontal.3") }
+            NavigationLink { CaptureSettingsView(capture: capture) } label: { ParlorRow(title: "Capture settings", symbol: "slider.horizontal.3") }
             if let url = capture.lastClip { CaptureShareRow(url: url, capture: capture) }
-        } header: { Text("Capture and stream") } footer: {
+        } footer: {
             Text("Only the game's picture and sound are captured. Menus, touch controls, notifications and your name are never in it.")
         }
         .sheet(isPresented: $showStream) { StreamSetupSheet(capture: capture) }
@@ -112,12 +112,12 @@ struct CaptureShareRow: View {
     var capture: CaptureController
     var body: some View {
         #if os(tvOS)
-        Text(url.lastPathComponent).font(.footnote).foregroundStyle(.secondary)
+        ParlorRow(title: url.lastPathComponent, symbol: "film")
         #else
-        ShareLink(item: url) { Label("Share \(url.pathExtension.uppercased())", systemImage: "square.and.arrow.up") }
-        if url.pathExtension == "mp4" { Button { capture.makeGIF(from: url) } label: { Label("Make a GIF of the last 6 seconds", systemImage: "photo.on.rectangle") } }
+        ShareLink(item: url) { ParlorRow(title: "Share \(url.pathExtension.uppercased())", symbol: "square.and.arrow.up") }
+        if url.pathExtension == "mp4" { Button { capture.makeGIF(from: url) } label: { ParlorRow(title: "Make a GIF of the last 6 seconds", symbol: "photo.on.rectangle") } }
         #if os(iOS)
-        Button { PhotosSaver.save(url) { capture.message = $0 } } label: { Label("Save to Photos", systemImage: "photo") }
+        Button { PhotosSaver.save(url) { capture.message = $0 } } label: { ParlorRow(title: "Save to Photos", symbol: "photo") }
         #endif
         #endif
     }
@@ -141,32 +141,33 @@ enum PhotosSaver {
 struct CaptureSettingsView: View {
     @Bindable var capture: CaptureController
     var body: some View {
-        Form {
-            Section("Picture") {
+        List {
+            ParlorSection("Picture") {
                 Picker("Resolution", selection: $capture.settings.resolution) { ForEach(CaptureSettings.Resolution.allCases.filter { $0 != .p480 }) { Text($0.rawValue).tag($0) } }
-                Toggle("Whole-number scaling (crisp pixels)", isOn: $capture.settings.integerScale)
+                Toggle("Whole-number scaling (crisp pixels)", isOn: $capture.settings.integerScale).toggleStyle(.parlor)
                 Toggle("Include CRT / LCD look", isOn: $capture.settings.includeShaders)
                 Picker("Video", selection: $capture.settings.codec) { ForEach(CaptureSettings.Codec.allCases) { Text($0.rawValue).tag($0) } }
                 Picker("Quality", selection: $capture.settings.videoMbps) { ForEach([4.0, 8.0, 12.0, 20.0], id: \.self) { Text("\(Int($0)) Mbps").tag($0) } }
             }
-            Section {
+            ParlorSection("Instant replay") {
                 Toggle("Instant replay", isOn: $capture.settings.replayEnabled)
                 if capture.settings.replayEnabled {
                     Picker("Keep the last", selection: $capture.settings.replaySeconds) { ForEach(CaptureSettings.replayChoices.filter { $0 > 0 }, id: \.self) { Text("\($0) s").tag($0) } }
                 }
-            } header: { Text("Instant replay") } footer: { Text("Keeps the last moments in memory (a few MB). Uses a little battery while on.") }
-            Section {
+            } footer: { Text("Keeps the last moments in memory (a few MB). Uses a little battery while on.") }
+            ParlorSection("Streamer mode") {
                 Toggle("Streamer mode", isOn: Binding(get: { capture.settings.streamerMode }, set: { capture.settings.streamerMode = $0; StreamerMode.shared.isOn = $0 }))
                 if capture.settings.streamerMode {
                     Toggle("Show achievements in the capture", isOn: $capture.settings.captureSafeOverlays)
                 }
             } footer: { Text("Hides your RetroAchievements name and avatar in the app. Achievement banners in the capture show only the title, never who earned it. Turn on Do Not Disturb to keep system notifications off your screen: apps can't do that for you.") }
             #if os(iOS) || os(macOS)
-            Section {
+            ParlorSection("Microphone") {
                 Toggle("Commentary from the microphone", isOn: $capture.settings.microphone)
             } footer: { Text("Off by default. Parlor asks for microphone access only when you turn this on and record. Use headphones so the game's sound doesn't leak into the mic.") }
             #endif
         }
+        .parlorList().parlorRows()
         .navigationTitle("Capture")
         .onChange(of: capture.settings.replayEnabled) { _, _ in capture.replaySettingChanged() }
         .onChange(of: capture.settings.replaySeconds) { _, _ in capture.replaySettingChanged() }
@@ -230,15 +231,15 @@ struct CleanWindowSection: View {
     @State private var borderless = true
     @State private var onTop = true
     var body: some View {
-        Section {
-            Toggle("Borderless", isOn: $borderless)
-            Toggle("Always on top", isOn: $onTop)
-            Button(CleanWindow.shared.isOpen ? "Close game-only window" : "Open game-only window") {
+        ParlorSection("Second window for OBS", tint: Palette.cyan) {
+            Toggle("Borderless", isOn: $borderless).toggleStyle(.parlor)
+            Toggle("Always on top", isOn: $onTop).toggleStyle(.parlor)
+            Button {
                 if CleanWindow.shared.isOpen { CleanWindow.shared.close() } else {
                     CleanWindow.shared.open(device: capture.renderer?.device, title: capture.source?.title ?? "Parlor", aspect: capture.source?.aspect ?? 4.0 / 3.0, borderless: borderless, alwaysOnTop: onTop)
                 }
-            }
-        } header: { Text("Second window for OBS") } footer: { Text("Shows only the game, with no menus. In OBS add a Window Capture source and pick it.") }
+            } label: { ParlorRow(title: CleanWindow.shared.isOpen ? "Close game-only window" : "Open game-only window", symbol: "macwindow") }
+        } footer: { Text("Shows only the game, with no menus. In OBS add a Window Capture source and pick it.") }
     }
 }
 #endif

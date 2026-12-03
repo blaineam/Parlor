@@ -131,10 +131,10 @@ struct PauseMenu: View {
                     Button { session.reset(); dismiss() } label: { ParlorRow(title: "Reset game", symbol: "arrow.counterclockwise", tint: Palette.pink) }
                 }
                 if session.discCount > 1 {
-                    Section("Change disc") {
+                    ParlorSection("Change disc", tint: Palette.cyan) {
                         ForEach(0..<session.discCount, id: \.self) { i in
                             Button { session.changeDisc(to: i); dismiss() } label: {
-                                Label("Disc \(i + 1)", systemImage: session.currentDisc == i ? "opticaldisc.fill" : "opticaldisc")
+                                ParlorRow(title: "Disc \(i + 1)", symbol: session.currentDisc == i ? "opticaldisc.fill" : "opticaldisc")
                             }
                         }
                     }
