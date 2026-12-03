@@ -58,6 +58,10 @@ mic (opt-in) ──────────────────────�
 | Microphone commentary | yes (permission) | yes (permission; entitlement `audio-input`) | no mic API |
 | Hide system banners | no (Do Not Disturb) | no | no |
 
+## Last-frame covers (library)
+
+`session.capture.writeLastFrameThumbnail(to: url, maxEdge: 480)` (async; `.jpg` or `.png`) and `lastCleanFrame(maxEdge:)` return the last game picture at thumbnail size: game texture only, correct aspect, no letterbox, no CRT/LCD look, drawn on the GPU at the small size (no full-size readback, nothing on the emulation thread). A dual-screen core's single framebuffer already contains both screens. While streamer mode is on they write nothing and return nil, so call them at pause/background/exit and treat `false`/nil as "keep the old cover".
+
 ## Rights, App Review and privacy
 
 * The first time the player records or goes live Parlor shows: *"You are responsible for streaming and sharing only games and content you have the rights to…"*. The stream sheet repeats it. The bundled homebrew games are free to stream; the docs and onboarding examples favour them.

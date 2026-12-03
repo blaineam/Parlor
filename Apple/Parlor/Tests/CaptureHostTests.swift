@@ -61,6 +61,21 @@ final class CleanCaptureTests: XCTestCase {
         XCTAssertEqual(green, 0, "UI layers are not in the capture")
     }
 
+    func testLastFrameThumbnailIsSmallCleanAndAspectCorrect() async throws {
+        let (r, _) = try makeRenderer()
+        r.configure(settings: DisplaySettings(), aspect: 4.0 / 3.0)
+        let px = [UInt8](repeating: 200, count: 16 * 12 * 4)
+        px.withUnsafeBytes { r.submit($0.baseAddress!, width: 16, height: 12) }
+        let frame = await r.lastCleanFrame(maxEdge: 120)
+        let img = try XCTUnwrap(frame)
+        XCTAssertEqual(img.width, 120); XCTAssertEqual(img.height, 90)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("thumb-\(UUID().uuidString).jpg")
+        let ok = await r.writeLastFrameThumbnail(to: url, maxEdge: 64)
+        XCTAssertTrue(ok); XCTAssertGreaterThan((try? Data(contentsOf: url).count) ?? 0, 100)
+        try? FileManager.default.removeItem(at: url)
+        XCTAssertEqual(GameRenderer.thumbnailSize(aspect: 0.75, maxEdge: 100).h, 100)
+    }
+
     func testLookIsExcludedUnlessAsked() async throws {
         let (r, _) = try makeRenderer()
         var d = DisplaySettings(); d.look = .crt; d.scanlineStrength = 1
