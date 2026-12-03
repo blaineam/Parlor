@@ -177,6 +177,10 @@ final class PlayerSession: @unchecked Sendable {
                 if p.count == 2 { r.setOption(p[0], p[1]) }
             }
             #endif
+            if let url = game.romURL, !FileManager.default.fileExists(atPath: url.path) {
+                state = .failed("This game's file isn't on this device yet. Open it from the library while you're online (Settings > iCloud > Sync game files) and Parlor will download it first.")
+                return
+            }
             if let url = game.romURL {
                 romData = r.needsFullPath ? nil : try Data(contentsOf: url, options: .mappedIfSafe)
                 // Interleaved Super Magic Drive dumps (.smd) are re-ordered into the plain image the cores read.
