@@ -15,14 +15,14 @@
       "era" : "bit8",
       "id" : "nes",
       "media" : {
-        "aspect" : 0.9,
+        "aspect" : 0.889,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
           0.13,
-          0.25,
+          0.3,
           0.74,
-          0.5
+          0.46
         ],
         "notch" : "none",
         "outline" : "nes",
@@ -66,14 +66,14 @@
       "era" : "bit16",
       "id" : "snes",
       "media" : {
-        "aspect" : 1.25,
+        "aspect" : 1.3,
         "grip" : "none",
         "kind" : "cart",
         "label" : [
-          0.1,
-          0.25,
-          0.8,
-          0.5
+          0.09,
+          0.27,
+          0.82,
+          0.46
         ],
         "notch" : "none",
         "outline" : "snes",
@@ -118,12 +118,12 @@
       "era" : "bit3d",
       "id" : "n64",
       "media" : {
-        "aspect" : 1.1,
+        "aspect" : 1.15,
         "grip" : "lip",
         "kind" : "cart",
         "label" : [
           0.1,
-          0.26,
+          0.27,
           0.8,
           0.5
         ],
@@ -276,14 +276,14 @@
       "era" : "bit16",
       "id" : "genesis",
       "media" : {
-        "aspect" : 1.38,
+        "aspect" : 1.41,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
           0.1,
-          0.28,
+          0.3,
           0.8,
-          0.5
+          0.46
         ],
         "notch" : "none",
         "outline" : "genesis",
@@ -328,7 +328,7 @@
       "era" : "bit8",
       "id" : "sms",
       "media" : {
-        "aspect" : 0.62,
+        "aspect" : 0.628,
         "grip" : "none",
         "kind" : "card",
         "label" : [
@@ -377,14 +377,14 @@
       "era" : "handheld",
       "id" : "gg",
       "media" : {
-        "aspect" : 1.06,
+        "aspect" : 1.36,
         "grip" : "lip",
         "kind" : "cart",
         "label" : [
           0.12,
           0.26,
           0.76,
-          0.5
+          0.46
         ],
         "notch" : "none",
         "outline" : "gg",
@@ -426,7 +426,7 @@
       "era" : "bit8",
       "id" : "atari2600",
       "media" : {
-        "aspect" : 0.98,
+        "aspect" : 0.935,
         "grip" : "grooves",
         "kind" : "cart",
         "label" : [
@@ -476,14 +476,14 @@
       "era" : "bit8",
       "id" : "atari7800",
       "media" : {
-        "aspect" : 1.18,
+        "aspect" : 1.21,
         "grip" : "grooves",
         "kind" : "cart",
         "label" : [
           0.12,
-          0.3,
+          0.36,
           0.76,
-          0.42
+          0.36
         ],
         "notch" : "none",
         "outline" : "atari7800",
@@ -525,7 +525,7 @@
       "era" : "handheld",
       "id" : "lynx",
       "media" : {
-        "aspect" : 1.4,
+        "aspect" : 1.38,
         "grip" : "none",
         "kind" : "card",
         "label" : [
@@ -573,7 +573,7 @@
       "era" : "handheld",
       "id" : "gb",
       "media" : {
-        "aspect" : 0.9,
+        "aspect" : 0.892,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
@@ -623,7 +623,7 @@
       "era" : "handheld",
       "id" : "gbc",
       "media" : {
-        "aspect" : 0.9,
+        "aspect" : 0.892,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
@@ -675,7 +675,7 @@
       "era" : "handheld",
       "id" : "gba",
       "media" : {
-        "aspect" : 1.65,
+        "aspect" : 1.806,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
@@ -727,14 +727,14 @@
       "era" : "handheld",
       "id" : "nds",
       "media" : {
-        "aspect" : 0.94,
+        "aspect" : 0.943,
         "grip" : "none",
         "kind" : "card",
         "label" : [
           0.1,
-          0.13,
-          0.8,
-          0.64
+          0.23,
+          0.76,
+          0.54
         ],
         "notch" : "none",
         "outline" : "ds",
@@ -779,7 +779,7 @@
       "era" : "bit16",
       "id" : "pce",
       "media" : {
-        "aspect" : 0.62,
+        "aspect" : 0.628,
         "grip" : "none",
         "kind" : "card",
         "label" : [

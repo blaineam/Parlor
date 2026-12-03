@@ -193,6 +193,7 @@ targets:
       - path: Sources/Core/SystemRegistry.swift
       - path: Sources/Core/AutosavePolicy.swift
       - path: Sources/Core/CoreDefaults.swift
+      - path: Sources/Core/CoreOptions.swift
       - path: Sources/Core/SystemLooks.swift
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core

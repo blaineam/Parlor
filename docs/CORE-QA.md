@@ -212,3 +212,29 @@ A core that returns a zero serialize size at run time (a future core, or a build
 - The black margins at the left/right/top of 3D scenes are the N64's overscan area (GLideN64 "Overscan"), not lines.
 
 **Not reproduced.** None of the 12 library titles or the homebrew showed a line in any captured frame, so the claim above rests on the plugin source plus the option's own description, not on a before/after image from the owner's titles. I tried to build a minimal ROM that reproduces it (`rdptiles`: 54 textured rects at 16.5 px strides). It renders correctly in the angrylion software RDP (reference) but GLideN64 draws none of its texture rectangles from a hand-built DPC list while fill rectangles work, so it could not serve as the regression picture and was dropped. **Owner: please check the affected titles with this build; if lines remain on one, set Continuous texrect coords to Force for it and tell me which title.**
+
+## Core settings: allow and deny (2026-12-03)
+
+Every core's own options are configurable in Parlor (Settings > Systems and cores > a system > Core settings, the pause menu's Core settings, and per game with "Use for this game only"). The screen is built from what the core declares, so a new core needs no UI work. The host reads all three libretro formats (v0 `SET_VARIABLES`, v1 `SET_CORE_OPTIONS` and `_INTL`, v2 `SET_CORE_OPTIONS_V2` and `_V2_INTL` with categories), the per-option visibility from `SET_CORE_OPTIONS_DISPLAY`, and the update-display callback (`SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK`, called on the emulation thread before the next frame); `GET_CORE_OPTIONS_VERSION` answers 2. Rust keeps nothing on disk: `ph_options_json`, `ph_options_changed`, `ph_option_get`, `ph_option_reset` and the existing `ph_set_option` are the whole ABI.
+
+**Order of values** (lowest to highest): the core's own default < Parlor's default (`CoreDefaults`) < the player's core-wide value < the player's value for one game. Only explicit choices are stored (`display.coreopts.<core>` and `display.coreopts.game.<game id>` in the settings store, JSON per core or game), never a snapshot of defaults, so changing a Parlor default later moves everyone who has not chosen and nobody who has. A choice equal to today's default is still stored. Values are stored under the `display.` prefix the settings sync already carries, so they travel with iCloud sync and the mirror folder (whole blob per core or game, newest edit wins, like the picture settings).
+
+**Live or restart.** A change reaches a running core through `GET_VARIABLE_UPDATE`. The host also watches the core: a changed key that the core reads again within a few frames of the update is marked `live`; one the core saw the update flag for and did not read (or never read within 240 frames) is marked `restart`. Until a core has been seen, the core's own text decides ("(Restart)" in the label or "restart" in the note). The learned state is cached per core (`CoreOptions/<core>.apply.json`), so the next visit knows before a game runs. A restart-only change offers "Restart game", which reopens the core and restores the autosave. A paused game cannot be observed, so options are first classified after the player resumes.
+
+**Hidden options** (checked in `CoreOptionPolicy`; a test fails if a rule is missing from this table, and another if a denied key is not a string in the built core). A value saved before a rule existed is dropped at launch.
+
+| Core | Option | Why hidden |
+|---|---|---|
+| Mupen64Plus-Next | `mupen64plus-rdp-plugin`, category `angrylion` | Renderer choice. Parlor forces GLideN64 on the host GL bridge; the software RDP path is not supported. |
+| Mupen64Plus-Next | `mupen64plus-ThreadedRenderer` | The host GL context is single-threaded (Parlor forces False). |
+| Mupen64Plus-Next | `mupen64plus-cpucore` | Dynamic recompiler is a code-generating CPU core: not allowed on iOS, tvOS or App Store Macs. |
+| Mupen64Plus-Next | `mupen64plus-rsp-plugin` | Parlor owns it (HLE RSP); LLE is untested and far too slow here. |
+| PPSSPP | `ppsspp_backend`, `ppsspp_software_rendering`, `ppsspp_vr_mode` | Renderer and graphics API choice; Parlor provides the GL context. |
+| PPSSPP | `ppsspp_cpu_core`, `ppsspp_fast_memory` | JIT CPU core and its memory-fault trick; Parlor runs the IR interpreter. |
+| PPSSPP | category `network` (WLAN, ad hoc server, MAC, UPnP, ports) | Opens connections to third-party servers from inside the emulator. Parlor's remote play is the supported way. |
+| melonDS | `melonds_console_mode`, `melonds_dsi_sdcard`, `melonds_use_fw_settings` | DSi mode and firmware settings depend on console files Parlor's BIOS handling does not manage. |
+| melonDS | `melonds_screen_layout`, `melonds_touch_mode` | Parlor sets both every launch from its Picture settings and its touch handling. |
+| PCSX-ReARMed | `pcsx_rearmed_bios` | BIOS selection belongs to Parlor's BIOS handling. |
+| any core | key containing `opengl`, `vulkan`, `d3d`, `hw_render`, `dynarec`, `recompiler`, `_jit`, `-jit`, `_drc`, `-drc` | Renderer or code-generating CPU switches in a core nobody has reviewed yet are hidden by default. |
+
+Everything else a core declares is shown: resolutions, filtering, frameskip, audio, input, region, memory pak and so on (about 70 options for N64, 70 for PSP, 55 for PS1). A core can also hide options at run time through its own visibility calls; Parlor follows them. Host test: `cargo test -p parlor-host --test options` opens each built core headlessly, checks every declared catalog (unique keys, default among the allowed values) and drives mGBA through a change, a live detection and a reset (`PARLOR_DUMP_OPTIONS=<dir>` writes the catalogs as JSON). Not hidden but worth knowing: where a core's note says an option needs a game restart, the row says "Applies when the game starts".

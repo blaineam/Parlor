@@ -166,7 +166,8 @@ final class PlayerSession: @unchecked Sendable {
         }
         do {
             let r = try CoreRunner(corePath: corePath, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path)
-            for (k, v) in CoreDefaults.options(core: info.id, tier: CoreDefaults.currentTier) { r.setOption(k, v) }
+            // Parlor's defaults, then the player's own core settings, then this game's (see CoreOptionStore).
+            for (k, v) in CoreOptionStore.shared.resolved(core: info.id, tier: CoreDefaults.currentTier, game: game.id.uuidString) { r.setOption(k, v) }
             if hasTouchScreen {
                 dsSideBySide = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
                 r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: dsSideBySide))
@@ -286,6 +287,37 @@ final class PlayerSession: @unchecked Sendable {
             if !firstFrameShown { DispatchQueue.main.async { [weak self] in self?.firstFrameShown = true } }
         }
         coreLock.unlock()
+    }
+
+    // MARK: core settings (Sources/UI/CoreSettingsView.swift)
+
+    /// The core that actually runs (its id keys the saved settings).
+    var runningCoreID: String? { runningCore?.id }
+    /// The running core's declared options with current values, or nil before the core is open.
+    func coreOptionsJSON() -> Data? { coreLock.lock(); defer { coreLock.unlock() }; return runner?.optionsJSON() }
+    func coreOptionsChanged() -> Bool { coreLock.lock(); defer { coreLock.unlock() }; return runner?.optionsChanged() ?? false }
+    /// Hands the core a new value; it picks it up on its next frame (a paused game: when it resumes).
+    func setCoreOption(_ key: String, _ value: String) { coreLock.lock(); runner?.setOption(key, value); coreLock.unlock() }
+    /// Back to the core's own default (no value from Parlor at all).
+    func clearCoreOption(_ key: String) { coreLock.lock(); runner?.resetOption(key); coreLock.unlock() }
+
+    @ObservationIgnored private var restartAttempts = 0
+    /// Closes the core and opens it again with the current settings, then restores where the player was. For options a core reads only at load.
+    func restartKeepingPlace() {
+        guard netplay == nil, runner != nil else { return }
+        stop()
+        firstFrameShown = false; lastSeq = 0; coreCannotSerialize = false; dsLayoutSent = false; restartAttempts = 0
+        restartWhenCoreFree()
+    }
+    /// The old core closes when its emulation thread lets go of it (within a frame); opening before that fails with AlreadyOpen.
+    private func restartWhenCoreFree() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self else { return }
+            self.start()
+            if case .failed(let m) = self.state, m.contains("AlreadyOpen"), self.restartAttempts < 16 {
+                self.restartAttempts += 1; self.state = .idle; self.restartWhenCoreFree()
+            } else { ExternalOutput.shared.bind(self.capture.tap) }
+        }
     }
 
     func pause() { if netplay != nil { return }; pauseFlag = true; if case .running = state { state = .paused }; writeAutosave(); writeSRAM() }
