@@ -1,0 +1,6 @@
+*.o
+*.d
+*.elf
+*.prx
+*.PBP
+PARAM.SFO

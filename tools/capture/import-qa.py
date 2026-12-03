@@ -19,6 +19,18 @@ GL_CORES = {
     "ppsspp": ["ppsspp_cpu_core=IR JIT"],
 }
 
+def is_psp_pbp(path):
+    """A .pbp is a PSP eboot unless its DATA.PSAR section holds a PlayStation disc image (PSISOIMG / PSTITLEIMG)."""
+    import struct
+    with open(path, "rb") as f:
+        h = f.read(0x28)
+        if h[:4] != b"\0PBP" or len(h) < 0x28: return False
+        psar = struct.unpack("<I", h[0x24:0x28])[0]
+        size = os.fstat(f.fileno()).st_size
+        if psar <= 0 or psar + 16 > size: return True
+        f.seek(psar); tag = f.read(16)
+        return not (tag.startswith(b"PSISOIMG") or tag.startswith(b"PSTITLEIMG"))
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--content", required=True); ap.add_argument("--cores", required=True); ap.add_argument("--report", required=True)
@@ -56,6 +68,7 @@ def main():
         if only and ext[1:] not in only: continue
         sysinfo = by_ext.get(ext[1:])
         if ext in (".iso", ".pbp") and b"PSP GAME" in open(path, "rb").read(0x9400): sysinfo = next((x for x in systems if x["id"] == "psp"), sysinfo)
+        if ext == ".pbp" and is_psp_pbp(path): sysinfo = next((x for x in systems if x["id"] == "psp"), sysinfo)
         key = "%s .%s" % (sysinfo["shortName"] if sysinfo else "?", ext[1:])
         s = summary.setdefault(key, [0, 0, collections.Counter()])
         s[0] += 1

@@ -112,12 +112,27 @@ enum ImportFiles {
     /// Disc system from content when the extension is ambiguous (.iso, .img, .cue/.bin, .chd stays on the registry answer).
     static func sniffDisc(url: URL) -> String? {
         let head = StreamHash.head(url: url, count: 0x9400)
+        if head.prefix(4) == Data([0x00, 0x50, 0x42, 0x50]) { return sniffPBP(url: url, head: head) }
         func has(_ s: String) -> Bool { head.range(of: Data(s.utf8)) != nil }
         if has("PSP GAME") { return "psp" }
         if has("SEGA SEGASATURN") { return "saturn" }
         if has("SEGADISCSYSTEM") { return "segacd" }
         if has("PLAYSTATION") { return "psx" }
         return nil
+    }
+
+    /// `.pbp` is shared by PlayStation eboots (a PSISOIMG / PSTITLEIMG disc image in the DATA.PSAR section) and PSP
+    /// homebrew / game eboots (a PSP program, no PS1 disc image). Reads the PBP header (offset 0x24 = DATA.PSAR).
+    static func sniffPBP(url: URL, head: Data) -> String? {
+        guard head.count >= 0x28 else { return nil }
+        let psar = head.subdata(in: 0x24..<0x28).withUnsafeBytes { Int($0.loadUnaligned(as: UInt32.self).littleEndian) }
+        guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? fh.close() }
+        let size = Int((try? fh.seekToEnd()) ?? 0)
+        guard psar > 0, psar + 16 <= size else { return "psp" }
+        try? fh.seek(toOffset: UInt64(psar))
+        let tag = (try? fh.read(upToCount: 16)) ?? Data()
+        return tag.starts(with: Data("PSISOIMG".utf8)) || tag.starts(with: Data("PSTITLEIMG".utf8)) ? "psx" : "psp"
     }
 
     // MARK: placement

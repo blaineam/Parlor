@@ -133,3 +133,17 @@ Full evidence (what Provenance and Manic EMU ship, Makefile flags, option keys, 
 **Attribution to show** (Settings, Licences): for each core its name, git revision, copyright holders, licence text and a link to the exact source; the melonDS FreeBIOS BSD-2-Clause notice verbatim; PSPSDK BSD notice and FFmpeg LGPL source offer for PPSSPP; GLideN64 and Mupen64Plus credits for N64. `THIRD_PARTY_NOTICES.md` lists them.
 
 **Build, per `scripts/core-recipes.sh`** (each recipe patched by `scripts/patches/<core>.sh` on an out-of-tree copy, upstream untouched): N64 `platform=osx|ios-arm64|tvos-arm64`, `HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0`, `WITH_DYNAREC=` (empty); PSP `platform=osx|ios-arm64|tvos-arm64 TARGET_ARCH=arm64 WITH_DYNAREC=1` (the arm64 emitter sources must link, they never run); DS `platform=unix` (melonDS) and `osx|ios-arm64|tvos-arm64` (DeSmuME), `JIT_ARCH=` and no OpenGL. The patches fix real bugs: libco did not save d8-d15 on arm64; libpng and PPSSPP assumed Linux headers (`fp.h`, `sys/auxv.h`, `system()`); GLideN64 enabled a vertex attribute with no buffer, which Apple's core profile rejects with `GL_INVALID_OPERATION` and which left the whole N64 picture black on Mac.
+
+## 9. Bundled homebrew for the 3D systems (2026-12-03)
+
+Every launch system has at least one bundled, legal title (App Review can test each core; marketing never shows protected IP). N64, PlayStation, PSP and DS had none, so the Parlor project wrote one original game, **Glimmer Dash** (a five-lane neon runner), and ships it once per system. AGPL-3.0-or-later, original code, art drawn and audio synthesised in code. The shared game is `Homebrew/glimmer/` (portable integer C: software renderer, 5x7 font, 4-voice synth); each system adds a thin platform layer and `build.sh`:
+
+| System | Core | Toolchain (licence of what is linked in) | Output | Notes |
+|---|---|---|---|---|
+| N64 | Mupen64Plus-Next | libdragon "classic" (Unlicense) via the `anacierdem/libdragon` image | `.z64`, 1 MiB | CPU draws to the VI framebuffer, audio through the AI registers. No RSP or RDP, so it also runs on HLE-RSP builds. |
+| PlayStation | PCSX-ReARMed | PSn00bSDK v0.24 (libraries MPL-2.0, GCC runtime exception) | `.iso`, 120 KiB | Boots on the HLE BIOS (no BIOS file). Music and effects are SPU ADPCM made by `Homebrew/ps1/gen_audio.py` from the shared synth. |
+| PSP | PPSSPP | PSPDEV / PSPSDK (BSD-style) | `EBOOT.PBP`, 175 KiB | Software framebuffer plus an audio thread, no GU. |
+| DS | melonDS | BlocksDS v1.25 (libnds zlib licence) | `.nds`, 108 KiB | Runs on FreeBIOS. Touch controls on the bottom screen. |
+
+No Sony or Nintendo SDK code or BIOS is used. Verified headlessly with `tools/capture/import-qa.py` (and the `parlor-host` `boot` example for the GL cores): 900 frames each, picture and audio present. The starter-pack manifest (`Showcase/starter-pack.json`) carries one entry per system with licence, credit and source URL; `StarterPackTests` fails if a launch system has no bundled title.
+

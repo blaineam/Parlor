@@ -13,6 +13,7 @@ final class StarterPackTests: XCTestCase {
     private static let realSystems: [String: Set<String>] = [
         "nes": ["nes"], "snes": ["sfc", "smc"], "gb": ["gb"], "gbc": ["gbc", "gb"], "gba": ["gba"], "atari2600": ["a26", "bin"],
         "atari7800": ["a78"], "lynx": ["lnx"], "pce": ["pce"], "genesis": ["md", "gen", "bin"], "sms": ["sms"], "gg": ["gg"],
+        "n64": ["z64", "v64", "n64"], "psx": ["iso", "chd", "cue", "pbp"], "psp": ["iso", "cso", "pbp"], "nds": ["nds"],
     ]
 
     func testCatalogIsComplete() throws {
@@ -44,6 +45,14 @@ final class StarterPackTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(c.entries.filter(\.isArcade).count, 4, "Parlor Arcade has the four original games")
         let systems = Set(c.entries.filter { !$0.isNative }.map(\.systemID))
         XCTAssertGreaterThanOrEqual(systems.count, 8, "games are spread over many real systems")
+    }
+
+    /// App Review must be able to try every launch system with a bundled legal game, and marketing never needs protected IP.
+    func testEveryLaunchSystemHasAHomebrewTitle() throws {
+        let have = Set(try catalog().entries.filter { !$0.isNative }.map(\.systemID))
+        for sys in Self.realSystems.keys {
+            XCTAssertTrue(have.contains(sys), "\(sys) has no bundled homebrew title")
+        }
     }
 
     func testArcadeIsACollectionNotASystem() {

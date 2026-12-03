@@ -14,9 +14,10 @@ MANIFEST = os.path.join(ROOT, "Showcase", "starter-pack.json")
 OUT = os.path.join(ROOT, "Apple", "Parlor", "Resources", "StarterPack")
 BUDGET = 15 * 1000 * 1000
 NAVY = (24, 16, 58)
-SYSTEMS = {"nes", "snes", "gb", "gbc", "gba", "atari2600", "atari7800", "lynx", "pce", "genesis", "sms", "gg", "psx", "parlor"}
+SYSTEMS = {"nes", "snes", "gb", "gbc", "gba", "atari2600", "atari7800", "lynx", "pce", "genesis", "sms", "gg", "psx", "n64", "psp", "nds", "parlor"}
 EXT = {"nes": {"nes"}, "snes": {"sfc", "smc"}, "gb": {"gb"}, "gbc": {"gbc", "gb"}, "gba": {"gba"}, "atari2600": {"a26", "bin"},
-       "atari7800": {"a78"}, "lynx": {"lnx"}, "pce": {"pce"}, "genesis": {"md", "gen", "bin"}, "sms": {"sms"}, "gg": {"gg"}, "psx": {"chd", "pbp", "iso", "cue"}}
+       "atari7800": {"a78"}, "lynx": {"lnx"}, "pce": {"pce"}, "genesis": {"md", "gen", "bin"}, "sms": {"sms"}, "gg": {"gg"}, "psx": {"chd", "pbp", "iso", "cue"},
+       "n64": {"z64", "v64", "n64"}, "psp": {"iso", "cso", "pbp"}, "nds": {"nds"}}
 
 def cover(shot, dest):
     im = Image.open(shot).convert("RGB")
