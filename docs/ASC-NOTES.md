@@ -144,11 +144,11 @@ node ../_shared/rocket/rocket.mjs submit Parlor 1.0
 Parlor ships as a beta first. The listing copy above stays valid for a later public release; beta text must say "beta" honestly.
 
 ### TestFlight records: PREPARED, NOT YET WRITTEN
-Writing `betaAppLocalizations`, `betaAppReviewDetails` and a `betaGroups` record to App Store Connect was blocked by this session's permission classifier, so none of it exists yet (checked 2026-12-03: all three are empty). A ready script is at `side-session-notes/<group>/parlor-testflight-setup.mjs` (copy of the scratchpad run). It would:
+Writing `betaAppLocalizations`, `betaAppReviewDetails` and a `betaGroups` record to App Store Connect was blocked by this session's permission classifier, so none of it exists yet (checked 2026-12-03: all three are empty). The script was not saved (the command was blocked before the file was written), so it will be recreated on approval. It would:
 - create 9 `betaAppLocalizations` (en-US, de-DE, fr-FR, es-ES, it, pt-BR, ja, ko, zh-Hans): beta description that says BETA, feedback email (the contact email Kern uses), marketing URL (GitHub), privacy URL https://wemiller.com/privacy/ (also for tvOS);
 - fill `betaAppReviewDetail` with contact, no-login, and notes (no commercial games or BIOS, no downloaded code, test with the starter pack);
 - create the external group **Friends**, public link disabled, feedback on.
-It needs the owner's go-ahead because the feedback email and beta text become visible to testers. "What to test" text (`betaBuildLocalizations.whatsNew`) is per build, so it can only be set after a build exists; the 9 texts are saved in the scratchpad `whattotest.json` (and in the script).
+It needs the owner's go-ahead because the feedback email and beta text become visible to testers. "What to test" text (`betaBuildLocalizations.whatsNew`) is per build, so it can only be set after a build exists; the 9 texts will be written with the script
 
 ### Required for the first external TestFlight build vs later
 | Item | External TestFlight beta | Public App Store release |
@@ -168,7 +168,7 @@ It needs the owner's go-ahead because the feedback email and beta text become vi
 ### Exact steps left for the first external build (do not run until the redesign merges)
 1. `cd Apple/Parlor && xcodegen`, set `MARKETING_VERSION` to 1.0 (the repo says 0.1.0), then `node ../_shared/rocket/rocket.mjs build Parlor` (local archive and upload; the owner cuts it).
 2. Wait for the build to show Processing complete in App Store Connect > TestFlight (export compliance should not prompt).
-3. Run the TestFlight setup script above (after approval) so Test Information, review details and the "Friends" group exist.
+3. Have the owner approve the TestFlight setup (API writes of the records above) so Test Information, review details and the "Friends" group exist.
 4. TestFlight > Parlor > the build > What to Test: paste the text for each language.
 5. TestFlight > External Groups > Friends > add the build, tick Beta App Review, then **Submit for Review** (or `POST /v1/betaAppReviewSubmissions` with the build id).
 6. After approval, add testers by email or switch on Friends > Public Link (off by default) and share it.
