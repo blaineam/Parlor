@@ -4,7 +4,7 @@ import Foundation
 /// The mirror folder as a `CloudStore`: the same seam CloudKit uses, so one `SyncEngine` (three-way merge,
 /// ledger, conflict policy) runs unchanged against it. `remoteTag` is the head record id, so `upload`'s
 /// optimistic concurrency maps to the format's `expect_head`.
-final class MirrorStore: CloudStore, @unchecked Sendable {
+final class MirrorStore: SyncBackend, @unchecked Sendable {
     let folder: MirrorFolder
     private let root: URL
     private let onWaiting: @Sendable (Int) -> Void

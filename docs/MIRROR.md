@@ -98,7 +98,7 @@ The shim is about 80 lines of `JNIEnv` marshalling around those calls. Android s
 
 ## Apple backend
 
-`Sources/Sync/Mirror/`: `MirrorFolder` (Swift face of the C ABI, one serial queue, never on the main thread), `MirrorStore: CloudStore` (the same seam CloudKit uses), `MirrorService` (schedules a second `SyncEngine` with its own ledger over the same local store), `MirrorUI` (Settings section). The merge engine is **not forked**: it is `Core/SyncEngine` unchanged, with the mirror head's record id as the optimistic-concurrency tag.
+`Sources/Sync/Mirror/`: `MirrorFolder` (Swift face of the C ABI, one serial queue, never on the main thread), `MirrorStore: SyncBackend` (the same seam CloudKit uses), `MirrorService` (schedules a second `SyncEngine` with its own ledger over the same local store), `MirrorUI` (Settings section). The merge engine is **not forked**: it is `Core/SyncEngine` unchanged, with the mirror head's record id as the optimistic-concurrency tag.
 
 ### Running next to CloudKit: the bridge
 
