@@ -14,7 +14,7 @@
         "gbc",
         "gba"
       ],
-      "version" : ""
+      "version" : "0.11 (1cf9aba)"
     },
     {
       "autoResume" : true,
@@ -28,7 +28,7 @@
       "systems" : [
         "nes"
       ],
-      "version" : ""
+      "version" : "fb919fb"
     },
     {
       "autoResume" : true,
@@ -113,36 +113,36 @@
         "sms",
         "gg"
       ],
-      "version" : ""
+      "version" : "ffe0b1c1"
     },
     {
       "autoResume" : true,
-      "bundled" : true,
+      "bundled" : false,
       "id" : "blastem",
       "jit" : "none",
       "jitNote" : "Runs as an interpreter on ARM64.",
       "license" : "GPL-3.0-or-later",
       "name" : "BlastEm",
-      "note" : "Default for Genesis. Also plays Master System cartridges, but Gearsystem is the default for that.",
+      "note" : "Buildable alternate, not bundled: 22 MB of code (about 28x ClownMDEmu) for the same cartridge games. Choose it if auto-resume matters more than size.",
       "systems" : [
         "genesis",
         "sms"
       ],
-      "version" : ""
+      "version" : "1935a96"
     },
     {
       "autoResume" : false,
-      "bundled" : false,
+      "bundled" : true,
       "id" : "clownmdemu",
       "jit" : "none",
       "jitNote" : "Interpreter only.",
       "license" : "AGPL-3.0-or-later",
       "name" : "ClownMDEmu",
-      "note" : "Buildable alternate, not bundled: a second Genesis core is bloat, and its savestates do not restore into a fresh process.",
+      "note" : "Default for Genesis: 0.8 MB, same license as Parlor. Its save states do not restore into a fresh process, so it keeps manual slots only (no auto-resume).",
       "systems" : [
         "genesis"
       ],
-      "version" : ""
+      "version" : "bd9ae56"
     },
     {
       "autoResume" : true,
@@ -156,21 +156,21 @@
       "systems" : [
         "psx"
       ],
-      "version" : ""
+      "version" : "921faa09"
     },
     {
       "autoResume" : true,
-      "bundled" : false,
+      "bundled" : true,
       "id" : "melonds",
       "jit" : "optional",
       "jitNote" : "Built without the ARM64 JIT; interpreter and software renderer.",
       "license" : "GPL-3.0-or-later",
       "name" : "melonDS",
-      "note" : "Planned: see docs/CORE-QA.md for the bring-up result.",
+      "note" : "Built-in FreeBIOS (drastic-compatible, BSD) and generated firmware; real BIOS optional.",
       "systems" : [
         "nds"
       ],
-      "version" : ""
+      "version" : "0.9.3 (4081e83)"
     },
     {
       "autoResume" : true,
@@ -412,7 +412,7 @@
         "kind" : "none",
         "note" : "No BIOS needed."
       },
-      "defaultCore" : "blastem",
+      "defaultCore" : "clownmdemu",
       "extensions" : [
         "md",
         "gen",
@@ -421,7 +421,7 @@
       "hashDatabase" : "Sega - Mega Drive - Genesis",
       "id" : "genesis",
       "jit" : "none",
-      "jitNote" : "BlastEm runs as an interpreter on ARM64; no JIT is involved.",
+      "jitNote" : "ClownMDEmu is a plain interpreter; no JIT is involved.",
       "name" : "Mega Drive / Genesis",
       "performance" : {
         "appleTV" : "great",
@@ -432,7 +432,7 @@
       "shortName" : "MD",
       "status" : "shipping",
       "statusNote" : "",
-      "summary" : "Cartridge games. Sega CD and 32X are not supported."
+      "summary" : "Cartridge games. Sega CD and 32X are not supported. Save states are manual slots only."
     },
     {
       "accent" : "#E5532D",
@@ -724,17 +724,17 @@
       "hashDatabase" : "Nintendo - Nintendo DS",
       "id" : "nds",
       "jit" : "optional",
-      "jitNote" : "melonDS has an ARM64 JIT we cannot use on the App Store; the interpreter with the software renderer runs most games near full speed on A17 Pro (measured status in docs/CORE-QA.md).",
+      "jitNote" : "melonDS has an ARM64 JIT we cannot use on the App Store; this build is interpreter plus software renderer.",
       "name" : "Nintendo DS",
       "performance" : {
-        "appleTV" : "good",
-        "baseline" : "good",
+        "appleTV" : "experimental",
+        "baseline" : "experimental",
         "mac" : "great",
         "newer" : "good"
       },
       "shortName" : "DS",
-      "status" : "planned",
-      "statusNote" : "Core not yet built and measured for the bundle; see docs/CORE-QA.md.",
+      "status" : "experimental",
+      "statusNote" : "The interpreter build loads and initialises on iOS, tvOS and macOS, but no game has been run yet (no redistributable DS homebrew exists in the repo) and speed on iPhone is unmeasured. Labelled Experimental until measured.",
       "summary" : "Two screens, stacked. Touch input is the bottom screen."
     },
     {

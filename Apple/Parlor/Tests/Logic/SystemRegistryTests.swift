@@ -106,9 +106,12 @@ final class SystemRegistryTests: XCTestCase {
         let mgba = rows.first { $0.id == "mgba" }
         XCTAssertEqual(mgba?.systems.map(\.id), ["gb", "gbc", "gba"])
         XCTAssertEqual(mgba?.defaultFor.map(\.id), ["gb", "gbc", "gba"])
-        let blast = rows.first { $0.id == "blastem" }
-        XCTAssertEqual(blast?.defaultFor.map(\.id), ["genesis"])  // plays SMS too, but Gearsystem is its default
+        let clown = rows.first { $0.id == "clownmdemu" }
+        XCTAssertEqual(clown?.defaultFor.map(\.id), ["genesis"])
+        let blast = rows.first { $0.id == "blastem" }  // buildable alternate: plays SMS too, default for nothing, not bundled
+        XCTAssertEqual(blast?.defaultFor.map(\.id), [])
         XCTAssertTrue(blast?.systems.map(\.id).contains("sms") ?? false)
+        XCTAssertEqual(blast?.core.bundled, false)
         XCTAssertNil(rows.first { $0.id == "bumperbash" }, "internal core must not appear in the Cores list")
         // bundled cores come before planned ones
         let firstUnbundled = rows.firstIndex { !$0.core.bundled } ?? rows.count

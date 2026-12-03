@@ -10,4 +10,5 @@ pce_fast
 pcsx_rearmed
 bumperbash
 gearsystem
-blastem
+clownmdemu
+melonds

@@ -99,3 +99,44 @@ Homebrew/<snes|sms|pce>/build.sh      # rebuilds a ROM (brew install wla-dx; pyt
 ```
 
 One core by hand: `build/qacore --core build/cores/qa/mesens_libretro.dylib --rom Homebrew/snes/nebula-orbs.sfc --option "mesen-s_ramstate=All 0s"`. Add `--dump-state-diff 5` to see where two cold runs' blobs differ, and `--press-start` for games that wait at a title screen.
+
+## Launch-list bring-up and size budget (2026-12-02, `parlor-systems`)
+
+Machine: Apple M4 Pro, macOS 27.2.1, shared and heavily loaded (CPU-time numbers are thread CPU time, not wall clock). Cores built with `scripts/build-core.sh <core> macosx` from upstream default-branch tips (commits in `SystemRegistry.cores[].version`). Harness: `tools/capture/smoke-all.sh` (needs `make -C tools/capture`), using only ROMs that are in the repo. "smoke" = loads, video has content, audio non-silent over 1,000 frames. "qa" = `qacore`'s stricter determinism/rollback verdict; "diff" means a known, already documented difference (see the per-system sections above), not a crash.
+
+| Core | System(s) | ROM used | smoke | qa | stripped size KB | ms/frame | peak RSS MB |
+|---|---|---|---|---|---|---|---|
+| mGBA | GB, GBC, GBA | tobu.gb / the-purple-night.gba | PASS / PASS | pass / diff (audio after restore) | 2,778 | 0.07 / 0.18 | 15 / 34 |
+| FCEUmm | NES | annalog.nes | PASS | pass | 4,012 | 0.09 | 8 |
+| bsnes | SNES | nebula-orbs.sfc | PASS | diff (state blob entropy) | 2,217 | 1.35 | 145 |
+| Stella | 2600 | ripple.bin | PASS | diff (audio/state bytes) | 2,964 | 0.35 | 8 |
+| ProSystem | 7800 | prism.a78 | PASS | pass | 219 | 0.10 | 3 |
+| Handy | Lynx | lantern.lnx | PASS | diff (1 frame after restore) | 741 | 0.06 | 4 |
+| Beetle PCE Fast | PCE | comet-orbs.pce | PASS | pass | 3,763 | 0.12 | 7 |
+| Gearsystem | SMS, GG | prism-orbs.sms | PASS | pass | 738 | 0.15 | 6 |
+| ClownMDEmu | Genesis | FIREBRAWL.bin | PASS | pass | 763 | 0.47 | 10 |
+| BlastEm (not bundled) | Genesis, SMS | FIREBRAWL.bin | PASS | pass | **23,521** | 0.80 | 23 |
+| PCSX-ReARMed | PS1 | **none**: no redistributable PS1 homebrew in the repo | UNTESTED | - | 1,586 | - | - |
+| melonDS 0.9.3 | NDS | **none**: no redistributable DS homebrew in the repo | UNTESTED (loads, `retro_get_system_info` = "melonDS 0.9.3 4081e83", exts nds/ids/dsi) | - | 2,608 | - | - |
+| PPSSPP | PSP | not built | PLANNED | - | - | - | - |
+| Mupen64Plus-Next | N64 | not built | PLANNED | - | - | - | - |
+
+Reading it: every shipping core is far below the frame budget (16.7 ms) on a desktop M4 Pro; an A17 Pro is slower, so treat these as ceilings of headroom, not iPhone numbers (nothing was run on a phone). Gearsystem serves two systems and mGBA three, so the 14 playable systems cost 10 cores. The bundle's one outlier was BlastEm at 22 MB of machine code, which is why ClownMDEmu (0.8 MB) is the Genesis default and BlastEm is no longer embedded.
+
+### What did not come up, and why (honest)
+
+- **PSP and N64 are Planned, not hidden.** `parlor-host` implements only the software-framebuffer libretro path (no `RETRO_ENVIRONMENT_SET_HW_RENDER`). Both cores want OpenGL ES or Vulkan: tvOS has no GLES at all, iOS GLES is deprecated, and the software fallbacks (PPSSPP softgpu, angrylion RDP) without a JIT are far below full speed on any phone. Unlocking them is a host project (Metal-backed GL/Vulkan shim, e.g. MoltenVK), not a recipe. Recipes for both exist in `scripts/core-recipes.sh` so the work can start; they are not in `shippable-cores.txt`.
+- **Nintendo DS builds on iOS, tvOS and macOS** (`JIT_ARCH=` empty so the interpreter is used; the stock Makefile otherwise selects the AArch64 JIT, which does not compile for iOS: `pthread_jit_write_protect_np` is unavailable). It is bundled as **Experimental**: no game has been run (no redistributable DS ROM in the repo; the parlor-games session may add one) and its iPhone speed is unmeasured. Gate for dropping the label: run a homebrew ROM for 1,000 frames through `smoke-all.sh` and on an iPhone 15 Pro Max.
+- **PS1 is shipping on the strength of earlier QA**, not a new run: no free PS1 content exists to test with.
+- Nothing here exercised a real BIOS; no BIOS was used or added.
+
+### Size and memory budget (the numbers to defend)
+
+| Item | Budget | Now (macOS, stripped) |
+|---|---|---|
+| One core framework | <= 6 MB stripped (an exception needs a line here) | largest bundled core: FCEUmm 4.0 MB, then PCE Fast 3.8 MB; the rest are under 3.0 MB |
+| All cores together | <= 25 MB uncompressed | about 21.9 MB incl. melonDS (sum of the bundled rows above) |
+| Core peak RSS while playing | <= 64 MB for 8/16-bit systems; bsnes (145 MB, accuracy profile) is the known exception | measured above |
+| Cores loaded at once | exactly one | the host `dlopen`s a core only when a game starts, never at launch; the Cores list checks the file exists and does not load it |
+
+Levers already applied: exactly one default core per system, one core shared across systems wherever it is the same emulator (mGBA x3, Gearsystem x2); non-bundled alternates kept as recipes only; `scripts/embed-cores.sh` now strips local symbols and debug info from every embedded core (`strip -x -S`; the retro_* exports that `dlsym` needs stay). Not used: on-demand resources or any download of executable code (App Review 2.5.2: cores ship in the bundle). `scripts/measure-bundle.sh <Parlor.app>` prints the per-core table for a built app.
