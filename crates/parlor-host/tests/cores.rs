@@ -8,7 +8,8 @@ use std::sync::Mutex;
 static ONE_CORE: Mutex<()> = Mutex::new(());
 
 fn core(name: &str) -> Option<String> {
-    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx").join(format!("{name}_libretro.dylib"));
+    let dir = std::env::var("PARLOR_TEST_CORES_DIR").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx"));
+    let p = dir.join(format!("{name}_libretro.dylib"));
     p.exists().then(|| p.to_string_lossy().into_owned())
 }
 
@@ -180,4 +181,24 @@ fn ds_and_psp_boot_homebrew() {
         ran += 1;
     }
     if ran == 0 { eprintln!("skip: no 3D cores built"); }
+}
+
+/// Regression: PPSSPP boots asynchronously, and `gpu` exists while the loader thread is still building the CPU. A frontend that
+/// serializes/restores or sets options right after load (the app's autosave + resume probes) must not start the emulation thread
+/// over a half-booted CPU (`MIPSState::RunLoopUntil` read a null jit on device).
+#[test]
+fn psp_early_serialize_does_not_start_the_emulation_thread_over_the_boot() {
+    let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
+    let rom = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Showcase/roms/psp/mazethingie.PBP");
+    let (Some(path), true) = (core("ppsspp"), rom.exists()) else { eprintln!("skip: ppsspp or its homebrew missing"); return };
+    let mut h = Host::open(&path, "/tmp", "/tmp").expect("open");
+    h.load(rom.to_str().unwrap(), &[]).expect("load");
+    h.set_option("ppsspp_cpu_core", "IR JIT");
+    for round in 0..400 {
+        if let Some(state) = h.serialize() { let _ = h.unserialize(&state); }
+        h.run_frame();
+        if round % 50 == 0 { std::thread::sleep(std::time::Duration::from_millis(2)); }
+    }
+    for _ in 0..300 { h.run_frame(); }
+    assert!(h.take_frame(0).is_some(), "no frame after an early serialize");
 }
