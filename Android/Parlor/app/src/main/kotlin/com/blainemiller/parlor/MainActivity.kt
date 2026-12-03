@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package com.blainemiller.parlor
 
+import android.annotation.SuppressLint
 import android.net.Uri
 import android.opengl.GLSurfaceView
 import android.os.Bundle
