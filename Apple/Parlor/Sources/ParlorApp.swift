@@ -14,7 +14,7 @@ struct ParlorApp: App {
     var body: some Scene {
         WindowGroup {
             LibraryView()
-                .onAppear { Importer.seedDemoContent(into: container.mainContext) }
+                .onAppear { StarterPack.migrateLegacy(in: container.mainContext) }
                 .task { _ = await Importer.importInbox(into: container.mainContext) }
                 .preferredColorScheme(.dark)
         }

@@ -14,6 +14,8 @@ struct TouchControlsView: View {
     @State private var importing = false
     @State private var error: String?
     @State private var store = SkinStore.shared
+    @State private var maker: MakerRoute?
+    private struct MakerRoute: Identifiable { let id = UUID(); let start: SkinMakerRoot.Start }
     private let prefs = TouchPrefs()
 
     init(systemID: String?, gameID: String?) {
@@ -52,7 +54,7 @@ struct TouchControlsView: View {
                 }
                 .pickerStyle(.segmented)
                 if systemID == nil {
-                    Picker("System", selection: $pickedSystem) { ForEach(GameSystem.all.filter { $0.id != "parlor" }) { Text($0.name).tag($0.id) } }
+                    Picker("System", selection: $pickedSystem) { ForEach(GameSystem.all.filter { !NativeRuntime.isNative($0.id) }) { Text($0.name).tag($0.id) } }
                 }
             } footer: { Text("More specific settings win: game, then system, then all games.") }
 
@@ -63,6 +65,7 @@ struct TouchControlsView: View {
                     skinRow(id: s.id, title: s.name, subtitle: s.origin == .builtIn ? "Included" : s.origin == .importedForeign ? "Imported" : "Installed", skin: s)
                         .swipeActions { if s.origin != .builtIn { Button("Delete", role: .destructive) { store.delete(s); if overrides.skinID == s.id { overrides.skinID = nil } } } }
                 }
+                Button { maker = MakerRoute(start: .new(system: system)) } label: { Label("Make a skin…", systemImage: "paintbrush.pointed") }
                 Button { importing = true } label: { Label("Import skin…", systemImage: "square.and.arrow.down") }
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             }
@@ -84,10 +87,12 @@ struct TouchControlsView: View {
         .onChange(of: level) { _, _ in overrides = prefs.overrides(scope) ?? TouchOverrides() }
         .onChange(of: pickedSystem) { _, _ in overrides = prefs.overrides(scope) ?? TouchOverrides() }
         .onChange(of: overrides) { _, new in prefs.save(new == TouchOverrides() ? nil : new, scope: scope) }
+        .fullScreenCover(item: $maker) { r in SkinMakerRoot(start: r.start) { maker = nil; store.reload() } }
         .fileImporter(isPresented: $importing, allowedContentTypes: Self.skinTypes, allowsMultipleSelection: true) { r in
             switch r {
             case .success(let urls):
                 error = nil
+                SkinInbox.shared.message = nil
                 for u in urls { do { try store.importSkin(from: u) } catch { self.error = error.localizedDescription } }
             case .failure(let e): error = e.localizedDescription
             }
@@ -95,7 +100,7 @@ struct TouchControlsView: View {
     }
 
     static var skinTypes: [UTType] {
-        [UTType(filenameExtension: "deltaskin"), UTType(filenameExtension: "parlorskin"), .zip].compactMap { $0 }
+        [UTType(filenameExtension: "deltaskin"), .parlorSkin, .zip].compactMap { $0 }
     }
 
     private func skinRow(id: String?, title: String, subtitle: String?, skin: Skin?) -> some View {
@@ -111,6 +116,13 @@ struct TouchControlsView: View {
             }
         }
         .foregroundStyle(.primary)
+        .contextMenu {
+            if let skin {
+                if skin.origin != .builtIn { Button { maker = MakerRoute(start: .edit(skin)) } label: { Label("Edit", systemImage: "slider.horizontal.3") } }
+                Button { maker = MakerRoute(start: .duplicate(skin)) } label: { Label(skin.origin == .builtIn ? "Customise a copy" : "Duplicate", systemImage: "plus.square.on.square") }
+                if skin.origin != .builtIn { ShareLink(item: SkinFile(skin: skin), preview: SharePreview(skin.name)) { Label("Share…", systemImage: "square.and.arrow.up") } }
+            }
+        }
     }
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {

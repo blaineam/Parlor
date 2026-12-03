@@ -14,6 +14,36 @@
       "evidence": "2026-12-02: sync-test 1200 frames pass (state 4748 B, 0.78 ms/frame); native vs WASM golden vector identical for 3600 frames x 4 players (crates/parlor-netplay-web/golden/bumperbash.json, web/parity.mjs and the native test bumperbash_native_matches_golden_vector); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss: 0 hash disagreements; forced desync detected and resynced; late spectator joined via snapshot; WASM guest vs WASM guest over the real relay: 0 disagreements."
     },
     {
+      "id": "sliceshowdown",
+      "status": "same_build",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "max_prediction": 12,
+      "input_delay": 2,
+      "evidence": "2026-12-02: Slice Showdown (original Parlor Arcade core, Cores/sliceshowdown): sync-test 1200 frames pass (state 3520 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/sliceshowdown.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 75/37: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified)."
+    },
+    {
+      "id": "pizzapuck",
+      "status": "same_build",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "max_prediction": 12,
+      "input_delay": 2,
+      "evidence": "2026-12-02: Pizza Puck (original Parlor Arcade core, Cores/pizzapuck): sync-test 1200 frames pass (state 3612 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/pizzapuck.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 43/54: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified)."
+    },
+    {
+      "id": "toppingpanic",
+      "status": "same_build",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "max_prediction": 12,
+      "input_delay": 2,
+      "evidence": "2026-12-02: Topping Panic (original Parlor Arcade core, Cores/toppingpanic): sync-test 1200 frames pass (state 4560 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/toppingpanic.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 45/38: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified)."
+    },
+    {
       "id": "fceumm",
       "status": "same_build",
       "platforms": [

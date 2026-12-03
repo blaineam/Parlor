@@ -48,7 +48,7 @@ Researched 2026-12-02 by reading upstream LICENSE/COPYING files, source headers,
 | **bsnes-hd**, **SourMesen/Mesen** upstream | stale (2020) / archived; use libretro forks. |
 | **Flycast** (Dreamcast) | Needs JIT; no workable iOS JIT story. Never on App Store. |
 
-**Biggest gap: Sega.** Both mainstream cores are non-commercial. BlastEm (GPL-3) is the leading candidate but there is no libretro iOS recipe and we have not confirmed an interpreter path. Fallbacks to license-check: clownmdemu, gearsystem, smsplus-gx (not verified). If none pass, Sega ships later.
+*(Superseded by section 7: the Sega gap is closed, BlastEm is the Genesis default.)* **Biggest gap: Sega.** Both mainstream cores are non-commercial. BlastEm (GPL-3) is the leading candidate but there is no libretro iOS recipe and we have not confirmed an interpreter path. Fallbacks to license-check: clownmdemu, gearsystem, smsplus-gx (not verified). If none pass, Sega ships later.
 
 ## 3. JIT on iOS: honest position
 
@@ -89,3 +89,26 @@ Read from source headers by the QA runs; details and per-core numbers are in [CO
 | a5200 | Same Pokey file issue as ProSystem. |
 
 Frontend quirk: Mesen-S crashes if the video callback is registered before `retro_init`; parlor-host registers callbacks after init.
+
+## 7. Launch list decisions (2026-12-02, `SystemRegistry`)
+
+The single source of truth is `Apple/Parlor/Sources/Core/SystemRegistry.swift`; `data/systems.json` is generated from it (`scripts/gen-systems-json.sh`) for Android and the web, and a test fails when they drift. Another test fails if a default core is missing, not in `shippable-cores.txt`, or has a license outside the allowed set. Owner's launch list: NES, SNES, N64, PS1, PSP, Genesis, Atari 7800, GB, GBA, NDS (plus the systems the same cores give for free: GBC, SMS, GG, 2600, Lynx, PCE).
+
+| System | Default core | Status | Why this core |
+|---|---|---|---|
+| NES | FCEUmm (GPL-2.0-or-later) | Shipping | Smallest, full speed. Mesen (GPL-3.0) is larger for no launch benefit. |
+| SNES | bsnes (GPL-3.0-only) | Shipping | Already QA'd; GPL-3-only is fine for an AGPL-3 combination. |
+| GB / GBC / GBA | mGBA (MPL-2.0) | Shipping | One core, three systems. Gambatte is GPL-2.0-only: out. |
+| Genesis | **ClownMDEmu** (AGPL-3.0-or-later) | Shipping | Both ClownMDEmu and BlastEm are license-clean. Measured on macOS arm64: ClownMDEmu is **0.8 MB** (0.47 ms/frame, 10 MB RSS) vs BlastEm **22 MB** of code (0.80 ms/frame, 23 MB RSS), and ClownMDEmu has the same license as Parlor. Cost: its savestates do not restore into a fresh process, so no auto-resume (manual slots work) and a 1.1 MB state. BlastEm stays buildable (`blastem` recipe) as a non-bundled alternate if auto-resume matters more than 21 MB; owner can flip it by editing the registry and `shippable-cores.txt`. Genesis Plus GX and PicoDrive stay out (non-commercial). |
+| SMS / GG | Gearsystem (GPL-3.0-or-later) | Shipping | One core for both. |
+| Atari 2600 / Lynx | Stella / Handy | Shipping | See CORE-QA-ATARI.md. |
+| Atari 7800 | ProSystem | Shipping, **owner decision** | No other libretro 7800 core exists (Atari800 and a5200 do not run 7800). `core/Pokey.c` is LGPL-2.0-only; the effective license of the built core is therefore GPL-2.0-only-or-LGPL-2.0-only, not "or later". We keep it as a separate framework talking to the app only through the libretro API (aggregate, same position as every GPL core here), but counsel should confirm before the first submission. Options if counsel objects: replace Pokey.c with Atari800's `mzpokeysnd.c` (GPL-2.0-or-later, needs an adapter), or ship 7800 later. |
+| PS1 | PCSX-ReARMed (GPL-2.0-or-later) | Shipping (Good) | Interpreter build, HLE BIOS, user BIOS optional. Beetle PSX needs a BIOS and is heavier. |
+| PCE | Beetle PCE Fast | Shipping | |
+| NDS | melonDS (GPL-3.0-or-later) | see docs/CORE-QA.md | Built-in FreeBIOS/firmware, so no files required. DeSmuME (GPL-2.0-or-later) is the fallback if melonDS fails to run in the host. |
+| PSP | PPSSPP (GPL-2.0-or-later) | **Planned** | License is fine. The libretro core needs a GL/Vulkan context from the host, which parlor-host does not implement (it only handles software framebuffers), and an interpreter cannot carry 3D games. Not hidden: listed with this reason. |
+| N64 | Mupen64Plus-Next (GPL-2.0-or-later, plugins carry their own) | **Planned** | Same missing GPU path (no GLES on tvOS at all); angrylion software RDP plus the cached interpreter is far below full speed. Mac-only JIT build is possible later. Plugin license audit (GLideN64, ParaLLEl-RDP/RSP, angrylion) still open. |
+
+Policy for **BIOS files**: we never bundle or download one. Where one is optional or needed, `SystemRegistry` names the exact file and says the user imports their own dump.
+
+**JIT**: no App Store build has JIT. Each core carries `jit: none | optional | required` and a note. "Optional" cores (PCSX-ReARMed, melonDS, PPSSPP, Mupen64Plus-Next) are built with their dynarec off; macOS/sideload builds could turn it on later.

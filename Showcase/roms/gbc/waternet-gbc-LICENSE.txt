@@ -1,0 +1,53 @@
+License evidence for waternet-gbc (fetched 2026-12-02)
+Title: Waternet (Game Boy Color)
+Author: Willems Davy (joyrider3774)
+ROM source: https://raw.githubusercontent.com/gbdev/database/master/entries/waternet/waternet.gbc
+ROM SHA-256: 76bfa37e0db237d5d50a3084fca9a876592aaabfd6a9533adadd2d356998423d
+ROM size: 32768 bytes
+Source repository: https://github.com/joyrider3774/waternet
+Asset license: README: tiles and title screen drawn by the author, music composed by the author in Online Sequencer; no separate asset license, repo is MIT. Cartridge label art (not in the ROM) uses clip-art from third-party sites. Note: the ROMs were checked to be the release builds.
+
+==== LICENSE
+URL: https://github.com/joyrider3774/waternet/blob/HEAD/LICENSE
+----
+MIT License
+
+Copyright (c) 2022 Willems Davy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== README excerpt
+URL: https://github.com/joyrider3774/waternet/blob/HEAD/README.md
+----
+## Graphics 
+Graphics (tiles), i created in [Game Boy Tile Designer](http://www.devrs.com/gb/hmgd/gbtd.html) and the titlescreen graphic is based on a modified title screen image from my waternet game i made for [gp2x](https://www.willemssoft.be/index.php?main=5&sub=6&action=productdetails&id=218) and [windows](https://www.willemssoft.be/index.php?main=46&sub=7&action=productdetails&id=220). I designed the title screen in the [Gimp Image Editor](https://www.gimp.org/) to just have the word waternet, the waterdrop and the menu box to fit it all on the Game Boy screen. Afterwards i used [Game Boy Png Converter](https://github.com/gingemonster/GameBoyPngConverter) to convert the titlescreen to an optimized tilemap and tiles. 
+
+## Music
+Music was made using [Online Sequencer](https://onlinesequencer.net/), i created single channel, non mixed music files and later converted this music to an array storing the frequencies of notes to be used on the gameboy. I got [this idea](https://www.gamedeveloper.com/programming/making-a-game-boy-game-in-2017-a-quot-sheep-it-up-quot-post-mortem-part-2-2-) from the [sheep it up](https://gamejolt.com/games/sheepitup/267335) game developed by Dr. Ludos. He stored the frequencies to be used for the music notes in a first array, containing the registers for the gameboy for channel 2. Later he referenced this array in another array to create the music itself with these notes. So i used the same system and all i had todo was convert the music from onlinesequencer i made to such array (by hand) as well.or the Sega Hardware (Game Gear, Master System) i did something similar but related to the sound chip used (PSG). I just had to use a different array for the values used for frequencies and create a similar function as the one i used on the Game Boy.
+
+You can find the music files i used for the game below:
+
+* Game Music: [https://onlinesequencer.net/2485064](https://onlinesequencer.net/2485064)
+
+==== README excerpt
+URL: https://github.com/joyrider3774/waternet/blob/HEAD/README.md
+----
+## Credits
+Waternet game concept is based on the Net and Netslide game from the [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/),
+it's my own implementation of these 2 game concepts

@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package com.blainemiller.parlor
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.util.Log
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Owns one libretro core on a dedicated emulation thread. The thread is paced by the audio device
+ * (blocking AudioTrack writes), the same "audio clock drives video" model as the Apple host.
+ * libretro cores are process-global, so there is exactly one Emulator at a time.
+ */
+class Emulator(private val corePath: String, private val systemDir: File, private val saveDir: File) {
+    private var h = 0L
+    @Volatile private var running = false
+    private var thread: Thread? = null
+    val touchMask = AtomicInteger(0)
+    /** Per-port mask from physical controllers (up to 8 ports). */
+    val padMasks = Array(8) { AtomicInteger(0) }
+    @Volatile var fastForward = false
+    @Volatile var paused = false
+
+    // Frame handoff to the GL thread (double-buffered under a lock).
+    private val lock = Any()
+    /** Serialises core access: run loop vs save/load/reset/autosave (cores are not thread-safe). */
+    private val runLock = Any()
+    private var back: ByteBuffer? = null
+    private var front: ByteBuffer? = null
+    @Volatile var frameW = 0; private set
+    @Volatile var frameH = 0; private set
+    @Volatile var frameSeq = 0L; private set
+    @Volatile var aspect = 1.5f; private set
+    val av = DoubleArray(7)
+    @Volatile var framesRun = 0L; private set
+    @Volatile var underruns = 0; private set
+    private var romName = ""
+    private var romKey = ""
+
+    fun start(romName: String, rom: ByteArray): String? {
+        Log.i(TAG, "open core $corePath")
+        h = Native.open(corePath, systemDir.absolutePath, saveDir.absolutePath)
+        if (h == 0L) return "open: " + Native.lastError()
+        if (Native.load(h, romName, rom) != 0) return "load: " + Native.lastError()
+        this.romName = romName
+        romKey = romName.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]"), "_")
+        Native.avInfo(h, av)
+        aspect = av[4].toFloat().takeIf { it > 0f } ?: (av[0] / av[1]).toFloat()
+        val cap = (av[2] * av[3] * 4).toInt().coerceAtLeast(256 * 256 * 4)
+        back = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
+        front = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
+        // Battery save restore.
+        File(saveDir, "$romKey.srm").takeIf { it.exists() }?.let { Native.sramWrite(h, it.readBytes()) }
+        // Resume: restore the autosave state if present.
+        File(saveDir, "$romKey.auto.state").takeIf { it.exists() }?.let { Log.i(TAG, "resume rc=" + Native.loadState(h, it.readBytes())) }
+        Log.i(TAG, "av base=${av[0].toInt()}x${av[1].toInt()} fps=${av[5]} rate=${av[6]} aspect=$aspect")
+        running = true
+        thread = Thread(::loop, "parlor-emu").also { it.priority = Thread.MAX_PRIORITY; it.start() }
+        return null
+    }
+
+    private fun loop() {
+        val rate = av[6].toInt().coerceIn(8000, 192000)
+        val minBuf = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+            .setBufferSizeInBytes(minBuf * 2).build()
+        track.play()
+        val pcm = ShortArray(4096 * 2)
+        val dims = IntArray(2)
+        var lastSeq = 0L
+        val frameNs = (1e9 / (av[5].takeIf { it > 1 } ?: 60.0)).toLong()
+        var next = System.nanoTime()
+        var lastUnder = 0
+        while (running) {
+            if (paused) { Thread.sleep(20); next = System.nanoTime(); continue }
+            val back = back!!
+            val s = synchronized(runLock) {
+                val mask = touchMask.get() or padMasks[0].get()
+                Native.input(h, 0, mask, 0, 0, 0, 0)
+                for (p in 1 until 8) Native.input(h, p, padMasks[p].get(), 0, 0, 0, 0)
+                Native.run(h)
+                framesRun++
+                Native.frame(h, lastSeq, back, dims)
+            }
+            if (s >= 0) {
+                lastSeq = s
+                synchronized(lock) {
+                    val t = front; front = back; this.back = t
+                    frameW = dims[0]; frameH = dims[1]; frameSeq = s
+                }
+            }
+            if (fastForward) { synchronized(runLock) { Native.audio(h, pcm, 4096) }; continue }
+            while (true) {
+                val n = synchronized(runLock) { Native.audio(h, pcm, 4096) }
+                if (n <= 0) break
+                track.write(pcm, 0, n * 2, AudioTrack.WRITE_BLOCKING)
+            }
+            val u = track.underrunCount
+            if (u != lastUnder) { underruns += u - lastUnder; lastUnder = u }
+            // Safety pacing if the audio device does not block (e.g. no audio output): never run faster than real time.
+            next += frameNs
+            val sleep = next - System.nanoTime()
+            if (sleep > 2_000_000) Thread.sleep(sleep / 1_000_000) else if (sleep < -frameNs * 4) next = System.nanoTime()
+        }
+        track.stop(); track.release()
+    }
+
+    /** Copy the newest frame into [dst] (GL thread). Returns its dimensions via [dimsOut] or false when unchanged. */
+    fun takeFrame(lastSeq: Long, dst: (ByteBuffer, Int, Int) -> Unit): Long {
+        synchronized(lock) {
+            if (frameSeq == lastSeq || frameW == 0) return lastSeq
+            val f = front!!
+            f.position(0)
+            dst(f, frameW, frameH)
+            return frameSeq
+        }
+    }
+
+    fun reset() { synchronized(runLock) { if (h != 0L) Native.reset(h) } }
+
+    fun quickSave(slot: Int = 0): Boolean = synchronized(runLock) {
+        val s = Native.saveState(h) ?: return false
+        File(saveDir, "$romKey.slot$slot.state").writeBytes(s); true
+    }
+    fun quickLoad(slot: Int = 0): Boolean = synchronized(runLock) {
+        val f = File(saveDir, "$romKey.slot$slot.state"); if (!f.exists()) return false
+        Native.loadState(h, f.readBytes()) == 0
+    }
+
+    /** SRAM + auto-state; called from onPause because Android may kill the process without onDestroy. */
+    fun autosave() {
+        synchronized(runLock) {
+        if (h == 0L) return
+        try {
+            Native.sramRead(h)?.let { File(saveDir, "$romKey.srm").writeBytes(it) }
+            Native.saveState(h)?.let { File(saveDir, "$romKey.auto.state").writeBytes(it) }
+        } catch (e: Exception) { Log.w(TAG, "autosave failed", e) }
+        }
+    }
+
+    /** Persist SRAM + an autosave state, then stop. Called on background/close (resume support). */
+    fun stop() {
+        if (!running) return
+        running = false
+        thread?.join(2000)
+        autosave()
+        Native.close(h); h = 0
+    }
+
+    companion object { const val TAG = "Parlor" }
+}

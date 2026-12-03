@@ -2,7 +2,42 @@
 
 Research date: 2026-12-02. Extends `docs/research/homebrew-and-review.md`. Not legal advice. "Read" means I read the repo README/LICENSE or the author's itch page directly (not only the Homebrew Hub database field). The license text I read for each ROM is saved next to it as `roms/<system>/<name>-LICENSE.txt`, with the ROM's SHA-256. ROMs were downloaded from raw.githubusercontent.com (Homebrew Hub database mirrors or the author's repo) and checked for size and header.
 
-## 1. Verified and downloaded
+## 0. The starter pack (what the app ships, opt-in)
+
+Built by `scripts/build-starter-pack.py` from `Showcase/starter-pack.json` into `Apple/Parlor/Resources/StarterPack/` (ROMs, covers, `catalog.json`). The app shows each game's cover, real system, credit and license before the player taps Add; nothing is installed until then. 37 games, 7.8 MB of ROMs (budget 15 MB), 0.8 MB of covers. Excluded on purpose: The Purple Night (8 MB padded ROM, over budget; stays in `roms/gba/`), Balloon Master (kaiju-style character, not yet reviewed; stays in `roms/sms/`), and the duplicate Master System/Game Gear/Game Boy builds of The Royal Game of Ur and Waternet SMS (kept in `roms/`).
+
+Every game appears under its real system. Parlor's own games carry the **Parlor Arcade** collection tag (a shelf, not a system): Bumper Bash, Slice Showdown, Pizza Puck and Topping Panic (original no-content cores in `Cores/`), plus six original test cartridges for real systems in `Homebrew/`: Nebula Orbs (SNES), Prism Orbs (Master System), Comet Orbs (PC Engine), Ripple Duel (Atari 2600), Prism Chase (Atari 7800), Lantern Drift (Lynx). All AGPL-3.0-or-later, original art and audio.
+
+### Added 2026-12-02 (second pass; license text read from each upstream repo, saved as `roms/<system>/<name>-LICENSE.txt`)
+
+| Title | System | Players | Author | Code/asset license | Source | ROM |
+|---|---|---|---|---|---|---|
+| **The Royal Game of Ur** | nes | 1-2 | slaapliedje | GPL-3.0-or-later | https://github.com/slaapliedje/ur | `nes/royal-game-of-ur.nes` |
+| **The Royal Game of Ur (Mega Drive)** | genesis | 1-2 | slaapliedje | GPL-3.0-or-later | https://github.com/slaapliedje/ur | `genesis/royal-game-of-ur.md` |
+| **robotfindskitten** | nes | 1-2 | Damian Yerrick | zlib | https://github.com/pinobatch/rfk-nes | `nes/robotfindskitten.nes` |
+| **ZorchenRunner** | nes | 1 | Zorchenhimer | MIT | https://github.com/zorchenhimer/nes-runner | `nes/zorchen-runner.nes` |
+| **Libbet and the Magic Floor** | gb | 1 | Damian Yerrick, Martin Korth | zlib | https://github.com/pinobatch/libbet | `gb/libbet.gb` |
+| **Big2Small** | gb | 1 | Matthew Steele | GPL-3.0-or-later | https://github.com/mdsteele/big2small | `gb/big2small.gb` |
+| **Waternet** | gbc | 1 | Willems Davy | MIT | https://github.com/joyrider3774/waternet | `gbc/waternet.gbc` |
+| **Waternet (Game Gear)** | gg | 1 | Willems Davy | MIT | https://github.com/joyrider3774/waternet | `gg/waternet.gg` |
+| **Geometrix** | gbc | 1 | Antonio Nino Diaz | GPL-3.0-or-later | https://github.com/AntonioND/geometrix | `gbc/geometrix.gbc` |
+| **uCity** | gbc | 1 | Antonio Nino Diaz | GPL-3.0-or-later code; CC BY-SA 4.0 graphics and music | https://github.com/AntonioND/ucity | `gbc/ucity.gbc` |
+| **GRIMLIGHT: The Hollow Bell** | gba | 1 | retroromrunner | MIT | https://github.com/retroromrunner/grimlight | `gba/grimlight.gba` |
+| **KleleAtoms MD** | genesis | 1-4 | Nightwolf-47 | MIT | https://github.com/Nightwolf-47/KleleAtoms-MD | `genesis/kleleatoms.md` |
+| **Pong for the Atari 2600** | atari2600 | 1-2 | miertink | MIT | https://github.com/miertink/atari-pong | `atari2600/pong.a26` |
+| **Cyloid** | atari2600 | 1 | Keith Adler | MIT | https://github.com/keithadler/cyloid | `atari2600/cyloid.a26` |
+| **Legendary Spear** | atari2600 | 1 | DChristianson | MIT | https://github.com/DChristianson/legendary-spear | `atari2600/legendary-spear.a26` |
+| **Berta and Butterflies** | atari2600 | 1-2 | vandalton | MIT | https://github.com/vandalton/BertaAndButterflies | `atari2600/berta-and-butterflies.a26` |
+| **Gothicvania** | snes | 1 | donth77 | MIT code; CC0 art (ansimuz) | https://github.com/donth77/snes-homebrew | `snes/gothicvania.sfc` |
+
+Boot verification (headless, `tools/capture` with the core in brackets; screenshots inspected): every new ROM reached a real title, menu or game frame. Royal Game of Ur [fceumm, clownmdemu], robotfindskitten [fceumm], ZorchenRunner [fceumm], Libbet [mgba], Big2Small [mgba], Waternet GBC [mgba] and GG [gearsystem] (menus only), Geometrix [mgba], uCity [mgba] (splash, menu and map generator only), GRIMLIGHT [mgba], KleleAtoms [clownmdemu], the four 2600 ROMs [stella], Gothicvania [bsnes]. The six `Homebrew/` cartridges booted in bsnes, gearsystem, pce_fast, stella (title only), prosystem and handy. Two-player input was not exercised headlessly; player counts come from each README. Not simulator-verified: see the report for the simulator checks.
+
+Caveats: blanket-license-only items (assets not itemised): Libbet, KleleAtoms (title art by GreffMASTER), ZorchenRunner, GRIMLIGHT, Cyloid, Legendary Spear, Berta and Butterflies, Pong. Several 2026 repos are AI-assisted (Royal Game of Ur ships a CLAUDE.md); their licenses are clear grants. GPL titles: the source link is shown in the app. uCity has CC BY-SA media: the ROM must stay unmodified.
+
+### Second-pass rejections
+TreeJumper (Lynx; no named copyright holder, unattributed sprites), Town Patrol (Lynx; no prebuilt ROM), Spacewar 7800 (needs an FPGA math unit), Atari Gamma Force (derived music/maps, no ROM), Dragon Blaster (SMS; third-party art packs not individually read), Batrachomyomachia (rights disclaimer), Lunch Break, battle-4tris and tank-battle (no asset statement, name/IP risk), RoboRun-NES (PAL only), Zap Ruder (light gun), 240p Test Suite (not a game), uCity Advance (NC assets), GBAtris (copyrighted music), Attack on Voxelburg (asset repo unlicensed), Galactic Quest, Solar Guard, Minicraft GBA, Trogdor GBA, Kaz's Knickers (ripped graphics), TurboSnake (CD image), Madpew's Battlegrounds (no license file), Pink Wall (third-party music), Kibalchish. No prebuilt ROM with a clear license was found for N64, NDS or PSP (and Parlor has no core for them yet), nor for a cartridge PC Engine title: the PC Engine, Atari 7800 and Lynx entries in the pack are our own cartridges.
+
+## 1. Verified and downloaded (first pass)
 
 | Title | System | Players | Author | Code license | Asset license (art, music) | License read at | ROM (size, SHA-256 prefix) |
 |---|---|---|---|---|---|---|---|
