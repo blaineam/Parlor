@@ -24,6 +24,7 @@ struct SettingsView: View {
                     LabeledContent("Games", value: "\(games.count)")
                 }
                 SyncSettingsSection()
+                MirrorSettingsSection()
                 RASettingsSection()
                 Section("Cores") {
                     ForEach(CoreInfo.all) { c in

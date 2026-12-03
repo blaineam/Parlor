@@ -17,6 +17,14 @@ enum SyncBootstrap {
                 }
             },
             dedupe: { LibraryDedupe.run(ctx) })
+        let games: @MainActor () -> [GameInfo] = {
+            ((try? ctx.fetch(FetchDescriptor<Game>())) ?? []).map {
+                GameInfo(id: $0.id.uuidString, title: $0.title, systemID: $0.systemID, fileName: $0.fileName, coreTag: $0.coreID,
+                         romPresent: $0.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
+            }
+        }
+        MirrorService.shared.configure(library: games)
         SyncService.shared.start()
+        MirrorService.shared.start()
     }
 }

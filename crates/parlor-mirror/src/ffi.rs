@@ -11,6 +11,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 
 pub struct Handle { m: Mutex<Mirror> }
+/// C name for `Handle` (see parlor_host.h `PMHandle`).
+pub type PMHandle = Handle;
 
 thread_local! { static LAST_ERR: RefCell<CString> = RefCell::new(CString::default()); }
 fn set_err(e: impl ToString) { LAST_ERR.with(|l| *l.borrow_mut() = CString::new(e.to_string().replace('\0', " ")).unwrap_or_default()); }

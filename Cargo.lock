@@ -301,6 +301,7 @@ version = "0.1.0"
 dependencies = [
  "cc",
  "libc",
+ "parlor-mirror",
  "parlor-netplay",
  "serde_json",
 ]
