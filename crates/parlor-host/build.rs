@@ -31,7 +31,7 @@ fn main() {
     // Our shim: strict (GNU-style flags; MSVC gets its own warning level and /WX).
     let strict = |b: &mut cc::Build| {
         if b.get_compiler().is_like_msvc() {
-            b.flag("/W3").flag("/WX");
+            b.define("_CRT_SECURE_NO_WARNINGS", None).flag("/W3").flag("/WX");
         } else {
             b.flag("-Wall").flag("-Wextra").flag("-Werror");
         }
