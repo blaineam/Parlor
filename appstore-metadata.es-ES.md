@@ -1,0 +1,60 @@
+# Neon Parlor — App Store metadata (Spanish)
+
+<!-- es-ES · hand-translated for Neon Parlor.
+     Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=1398610eda58 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
+
+## name
+Neon Parlor
+
+## subtitle
+Juegos retro, en compañía
+
+## description
+Neon Parlor es un reproductor de juegos retro pensado para jugar con amigos. Trae los juegos clásicos de consola y portátil que ya tienes, coge un mando (o dos, u ocho) y juega en iPhone, iPad, Mac y Apple TV.
+
+Tus juegos, tu biblioteca:
+
+Importa los archivos de juego que tengas legalmente o que sean de distribución libre desde Archivos, iCloud Drive o arrastrando y soltando. Neon Parlor los ordena en una estantería, busca las carátulas cuando se lo pides y te deja editar cualquier dato o añadir tus propias imágenes. No se incluye nada salvo juegos homebrew con licencia libre y los juegos originales de Parlor Arcade, así que puedes jugar nada más abrir la app.
+
+Hecho para el sofá:
+
+Conecta hasta ocho mandos a la vez. Pulsa un botón en un mando nuevo y ocupa el siguiente asiento; los controles de cada jugador se recuerdan por mando. En Apple TV toda la biblioteca se maneja desde el sofá.
+
+Juega con amigos, estés donde estés:
+
+Inicia una partida, comparte un enlace de invitación o un código QR y tus amigos se unen desde su propio dispositivo. No hay cuentas que crear ni chat. Un relé gratuito transmite pequeños mensajes de juego entre los jugadores y no guarda ningún registro.
+
+Juega a tu manera:
+
+- Controles táctiles limpios con respuesta háptica y un creador de skins para diseñar tu disposición y tu estilo
+- Partidas guardadas con miniaturas, además de guardado y reanudación automáticos
+- Códigos de trucos, con una base de datos de códigos descargable opcional
+- Inicio de sesión opcional en RetroAchievements para ganar logros de la comunidad en los juegos compatibles
+- Píxeles nítidos, líneas de escaneo y otros filtros de imagen, fluidos en cualquier pantalla de Apple
+
+Hecho con discreción:
+
+Sin anuncios. Sin rastreo. No necesitas cuenta. Funciona sin conexión una vez que tus juegos están en el dispositivo. Las pocas funciones en línea opcionales (carátulas, identificación de juegos, trucos, logros, juego remoto) solo se activan cuando las usas, y el relé gratuito no guarda registros.
+
+Gratis y de código abierto:
+
+Neon Parlor es gratis para siempre y de código abierto bajo la AGPL. Lee el código, consulta exactamente qué juegos con licencia libre y qué núcleos de emulación incluye y envía mejoras en github.com/blaineam/Parlor. No incluimos, alojamos ni enlazamos juegos comerciales ni archivos BIOS, y nunca lo haremos.
+
+## keywords
+emulador,retro,arcade,8 bits,16 bits,portátil,mando,multijugador,cooperativo,sofá,homebrew,clásicos
+
+## promotional_text
+Juegos retro, en compañía. Trae tus juegos, coge un mando e invita a tus amigos con un enlace. Gratis y de código abierto, sin anuncios ni cuentas, funciona sin conexión.
+
+## whats_new
+Te damos la bienvenida a Neon Parlor. Importa tus juegos, disfruta de los homebrew incluidos y de los originales de Parlor Arcade, conecta hasta ocho mandos, crea tus propios skins táctiles, guarda y reanuda donde quieras e invita a tus amigos con un enlace.
+
+## marketing_url
+https://github.com/blaineam/Parlor
+
+## support_url
+https://github.com/blaineam/Parlor
+
+## privacy_policy_url
+https://wemiller.com/privacy/
