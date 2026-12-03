@@ -16,6 +16,9 @@ final class PlayerSession: @unchecked Sendable {
     /// Clean capture, recording, replay and streaming (Sources/Capture).
     let capture = CaptureController()
     var state: State = .idle
+    /// True once the core has produced its first picture; until then the player shows the loading cover instead of black.
+    private(set) var firstFrameShown = false
+    var isLoading: Bool { if case .failed = state { return false }; return !firstFrameShown }
     var message: String?
     var fps: Double = 0
     var display: DisplaySettings { didSet { display.save(system: system); apply() } }
@@ -160,6 +163,7 @@ final class PlayerSession: @unchecked Sendable {
         _ = r.withFrame(after: lastSeq) { px, f in
             lastSeq = f.seq
             renderer?.submit(px, width: f.width, height: f.height)
+            if !firstFrameShown { DispatchQueue.main.async { [weak self] in self?.firstFrameShown = true } }
         }
         coreLock.unlock()
     }

@@ -2,10 +2,33 @@
 import SwiftData
 import SwiftUI
 
+/// Set by presenters that are not a system sheet/cover (the Mac library shows the player over its whole window).
+private struct PlayerCloseKey: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
+extension EnvironmentValues { var playerClose: (() -> Void)? { get { self[PlayerCloseKey.self] } set { self[PlayerCloseKey.self] = newValue } } }
+
+/// What the player shows while the core loads (big cores take a few seconds): the last frame if there is one, else the title.
+struct LoadingCover: View {
+    let game: Game
+    var body: some View {
+        ZStack {
+            Color(red: 0.03, green: 0.02, blue: 0.08)
+            if let img = LastFrame.image(for: game) { img.resizable().scaledToFit().opacity(0.28).blur(radius: 6) }
+            VStack(spacing: 10) {
+                Text(game.title).font(PFont.title).foregroundStyle(Palette.text).multilineTextAlignment(.center).lineLimit(3)
+                if let s = game.system { Text(s.name).font(PFont.caption).foregroundStyle(Palette.textMuted) }
+                Text("Loading").font(PFont.label(11)).tracking(1.2).foregroundStyle(Palette.cyan).padding(.top, 6)
+            }.padding(32)
+        }
+        .ignoresSafeArea()
+        .accessibilityElement(children: .combine).accessibilityLabel("Loading \(game.title)")
+    }
+}
+
 struct PlayerView: View {
     let game: Game
     var netplay: NetplayModel?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.playerClose) private var playerClose
     @Environment(\.modelContext) private var context
     @State private var session: PlayerSession
     @State private var showMenu = false
@@ -29,10 +52,11 @@ struct PlayerView: View {
             } else {
                 GeometryReader { geo in
                     if geo.size.width > geo.size.height {
-                        // No skin (or a controller is in use): landscape fills the screen with just the top bar over it.
-                        ZStack {
-                            MetalGameView { view in session.attach(view: view) }.ignoresSafeArea().accessibilityLabel("Game screen")
-                            VStack { topBar; Spacer() }
+                        // No skin (or a controller is in use): landscape, bar on top and the picture below it.
+                        // The bar sits above the picture, never on it.
+                        VStack(spacing: 0) {
+                            topBar
+                            MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
                         }
                     } else {
                         VStack(spacing: 0) {
@@ -49,9 +73,13 @@ struct PlayerView: View {
                 EmptyState(glyph: "glyph-controller", title: "Can't start this game", message: msg, tint: Palette.pink, actionTitle: "Close") { close() }
                     .background(Palette.ink.opacity(0.92))
             }
+            #if os(macOS)
+            FullScreenButton().frame(width: 0, height: 0).opacity(0)   // Control-Command-F; no button over the picture (it is also in the pause menu)
+            #endif
             RAToastHost()
             CaptureOverlay(capture: session.capture)
             if let netplay { NetplayHUD(model: netplay) }
+            if session.isLoading { LoadingCover(game: game).transition(.opacity).zIndex(10) }
             if let toast {
                 ParlorToast(text: toast).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
                     .transition(.opacity)
@@ -60,7 +88,8 @@ struct PlayerView: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showMenu, onDismiss: { session.resume() }) { PauseMenu(session: session, onQuit: { showMenu = false; close() }).parlorSheetStyle() }
         .onChange(of: session.menuRequests) { _, _ in if !showMenu { openMenu() } }
-        .onAppear { DispatchQueue.main.async { session.start() } }
+        .animation(.easeOut(duration: 0.25), value: session.isLoading)
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.start() } }   // let the loading cover draw before the core load blocks the main thread
         #if DEBUG && os(macOS)
         .task { await DebugAutoplayShot.runIfRequested(session) }
         #endif
@@ -111,13 +140,27 @@ struct PlayerView: View {
         session.pause(); showMenu = true
     }
 
-    private func close() { finish(); dismiss() }
+    private func close() { finish(); if let playerClose { playerClose() } else { dismiss() } }
 
     private func finish() {
         let t = session.stop()
         if t > 0 { game.playSeconds += t; game.lastPlayedAt = Date(); try? context.save() }
     }
 }
+
+#if os(macOS)
+import AppKit
+/// Toggles the window's full screen (the same as View > Enter Full Screen, Control-Command-F). Quiet until hovered.
+struct FullScreenButton: View {
+    @State private var hover = false
+    var body: some View {
+        Button { (NSApp.keyWindow ?? NSApp.windows.first)?.toggleFullScreen(nil) } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
+            .buttonStyle(.parlorIcon()).opacity(hover ? 1 : 0.35).onHover { hover = $0 }
+            .keyboardShortcut("f", modifiers: [.command, .control])
+            .help("Full screen").accessibilityLabel("Full screen")
+    }
+}
+#endif
 
 struct PauseMenu: View {
     let session: PlayerSession
@@ -131,6 +174,9 @@ struct PauseMenu: View {
                     .listRowBackground(Color.clear).hideRowSeparator()
                 ParlorSection("Game", tint: Palette.mint) {
                     Button { dismiss() } label: { ParlorRow(title: "Resume", symbol: "play.fill", tint: Palette.mint) }
+                    #if os(macOS)
+                    Button { (NSApp.keyWindow ?? NSApp.windows.first)?.toggleFullScreen(nil) } label: { ParlorRow(title: "Full screen", symbol: "arrow.up.left.and.arrow.down.right") }
+                    #endif
                     Button { session.reset(); dismiss() } label: { ParlorRow(title: "Reset game", symbol: "arrow.counterclockwise", tint: Palette.pink) }
                 }
                 if session.discCount > 1 {

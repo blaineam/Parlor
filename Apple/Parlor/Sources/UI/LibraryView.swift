@@ -16,7 +16,7 @@ enum LibrarySort: String, CaseIterable, Identifiable {
 }
 
 /// Sidebar destinations (Mac, iPad). On iPhone and Apple TV the same choices are chips.
-enum SidebarItem: Hashable { case all, favorites, system(String) }
+enum SidebarItem: Hashable { case all, favorites, recent, system(String) }
 
 struct LibraryView: View {
     @Environment(\.modelContext) private var context
@@ -55,11 +55,14 @@ struct LibraryView: View {
     }
     private var systemFilter: String? { if case .system(let id) = selection { id } else { nil } }
     private var favoritesOnly: Bool { selection == .favorites }
+    private var recentOnly: Bool { selection == .recent }
+    private var hasPlayed: Bool { games.contains { $0.lastPlayedAt != nil } }
 
     private var visible: [Game] {
         var g = games
         if let f = systemFilter { g = g.filter { f == GameCollection.arcade ? $0.isArcade : $0.systemID == f } }
         if favoritesOnly { g = g.filter(\.isFavorite) }
+        if recentOnly { g = g.filter { $0.lastPlayedAt != nil } }
         if let era { g = g.filter { $0.system?.look.era == era } }
         if !search.isEmpty { g = g.filter { $0.title.localizedCaseInsensitiveContains(search) || $0.publisher.localizedCaseInsensitiveContains(search) } }
         switch sort {
@@ -68,6 +71,7 @@ struct LibraryView: View {
         case .added: g.sort { $0.addedAt > $1.addedAt }
         case .system: g.sort { ($0.systemID, $0.sortTitle) < ($1.systemID, $1.sortTitle) }
         }
+        if recentOnly { g.sort { ($0.lastPlayedAt ?? .distantPast) > ($1.lastPlayedAt ?? .distantPast) } }   // Recently played is always newest first
         return g
     }
     private var systemsInLibrary: [GameSystem] {
@@ -78,7 +82,7 @@ struct LibraryView: View {
     private var erasInLibrary: Set<Era> { Set(systemsInLibrary.map { $0.look.era }) }
     private var hasArcade: Bool { games.contains(where: \.isArcade) }
     private var continuePlaying: [Game] {
-        guard search.isEmpty, systemFilter == nil, !favoritesOnly else { return [] }
+        guard search.isEmpty, systemFilter == nil, !favoritesOnly, !recentOnly else { return [] }
         return Array(games.filter { $0.lastPlayedAt != nil }.sorted { ($0.lastPlayedAt ?? .distantPast) > ($1.lastPlayedAt ?? .distantPast) }.prefix(8))
     }
 
@@ -195,6 +199,7 @@ struct LibraryView: View {
     private var title: String {
         switch selection {
         case .favorites: "Favorites"
+        case .recent: "Recently played"
         case .system(let id): GameSystem.byID(id)?.name ?? "Library"
         default: "Library"
         }
@@ -209,6 +214,7 @@ struct LibraryView: View {
             }
             Section {
                 sidebarRow("All games", symbol: "square.grid.2x2.fill", tint: Palette.pink, count: games.count).tag(SidebarItem.all)
+                sidebarRow("Recently played", symbol: "clock.fill", tint: Palette.cyan, count: games.filter { $0.lastPlayedAt != nil }.count).tag(SidebarItem.recent)
                 sidebarRow("Favorites", symbol: "heart.fill", tint: Palette.red, count: games.filter(\.isFavorite).count).tag(SidebarItem.favorites)
             }
             SystemSidebarSections(systems: systemsInLibrary) { s in
@@ -300,6 +306,7 @@ struct LibraryView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 NeonChip(title: "All", selected: selection == .all || selection == nil, namespace: chipNS) { selection = .all }
+                if hasPlayed { NeonChip(title: "Recent", selected: selection == .recent, namespace: chipNS) { selection = .recent } }
                 if games.contains(where: \.isFavorite) { NeonChip(title: "Favorites", selected: selection == .favorites, namespace: chipNS) { selection = .favorites } }
                 if hasArcade { NeonChip(title: GameCollection.arcadeTitle, color: Palette.pink, dot: true, selected: systemFilter == GameCollection.arcade, namespace: chipNS) { selection = .system(GameCollection.arcade) } }
                 ForEach(systemsInLibrary) { s in
@@ -326,7 +333,7 @@ struct LibraryView: View {
                     case .wall: wall
                     case .grid: grid
                     case .list: list
-                    case .shelf: shelves
+                    case .shelf: if recentOnly { grid } else { shelves }
                     }
                 }
                 .padding(.vertical, 8)
@@ -558,7 +565,13 @@ struct PlayerPresenter: ViewModifier {
     @Binding var game: Game?
     func body(content: Content) -> some View {
         #if os(macOS)
-        content.sheet(item: $game) { PlayerView(game: $0).frame(minWidth: 720, minHeight: 560) }
+        // The player fills the whole window (so Full Screen is the game, not a sheet inside a full-screen window).
+        content.overlay {
+            if let g = game {
+                PlayerView(game: g).id(g.id).environment(\.playerClose, { game = nil })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black).ignoresSafeArea().transition(.opacity)
+            }
+        }
         #else
         content.fullScreenCover(item: $game) { PlayerView(game: $0) }
         #endif
