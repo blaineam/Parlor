@@ -76,8 +76,8 @@ The chime allocates audio only when played and is off by default.
 `data/system-looks.json` is the contract; `scripts/gen-systems-json.sh` regenerates it from `SystemLooks.swift`, and a logic test
 fails when it drifts. A Compose or canvas renderer needs only these steps, all geometry in fractions of the object box:
 
-1. Body: the named `outline` (vertex tables in `MediaGeometry.vertices` in `MediaArt.swift`: x, y fractions of the box and a corner radius
-   as a fraction of the short side; port the tables as-is). Without an outline: polygon from `aspect`, `shoulder` and `notch`.
+1. Body: the named `outline` (vertex tables in `MediaGeometry.vertices` in `MediaArt.swift`: x, y in millimetres of the real object (`sizeMM`) and a corner radius
+   in mm; divide by the size to get box fractions; the table at the top of the file lists each format's real size and features). Without an outline: polygon from `aspect`, `shoulder` and `notch`.
    Construction details per outline are in `MediaDetails.draw` (ribs, grooves, label bay, contact strip positions). Then: Fill a vertical gradient `body` lightened 10% to `body` to `body` darkened
    12%; stroke `shade`.
 2. Material: `gloss` adds a white top-half gradient; `translucent` a diagonal sheen and a darker "board" rectangle at 0.62 width x 0.2

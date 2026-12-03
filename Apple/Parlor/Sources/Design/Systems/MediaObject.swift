@@ -225,7 +225,9 @@ private struct CaddyMedia: View {
             ZStack {
                 body.fill(LinearGradient(colors: [Tone.color(look.shell.body, 0.12), look.body, Tone.color(look.shell.body, -0.15)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 LinearGradient(colors: [.white.opacity(0.22), .clear, .white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing).clipShape(body)
-                Circle().fill(.black.opacity(0.55)).frame(width: w * 0.80, height: w * 0.80).position(x: w * 0.5, y: h * 0.45)
+                // UMD: a rounded-SQUARE plastic case with a rounded window onto the mini disc (not a bare circle).
+                RoundedRectangle(cornerRadius: w * 0.20, style: .continuous).fill(.black.opacity(0.6)).frame(width: w * 0.84, height: w * 0.84).position(x: w * 0.5, y: h * 0.45)
+                RoundedRectangle(cornerRadius: w * 0.20, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: max(1, w * 0.012)).frame(width: w * 0.84, height: w * 0.84).position(x: w * 0.5, y: h * 0.45)
                 DiscMedia(look: discLook, art: art, title: title, inset: 0.0)
                     .frame(width: w * 0.74, height: w * 0.74).position(x: w * 0.5, y: h * 0.45)
                 // Sliding shutter along the bottom edge, with its pull tab and the shell seam above it.
@@ -303,7 +305,8 @@ struct SystemIcon: View {
                 Circle().strokeBorder(plate, lineWidth: size * 0.08).frame(width: size * 0.62, height: size * 0.62)
             case .caddy:
                 MediaBody(spec: { var s = spec; s.notch = .topRight; return s }()).fill(look.iconTone)
-                Circle().fill(plate).frame(width: size * 0.56, height: size * 0.56).offset(y: -size * 0.04)
+                RoundedRectangle(cornerRadius: size * 0.16, style: .continuous).fill(plate).frame(width: size * 0.62, height: size * 0.62).offset(y: -size * 0.04)
+                Circle().fill(look.iconTone.opacity(0.35)).frame(width: size * 0.52, height: size * 0.52).offset(y: -size * 0.04)
                 Circle().fill(look.iconTone).frame(width: size * 0.2, height: size * 0.2).offset(y: -size * 0.04)
             case .cart, .card:
                 MediaBody(spec: spec).fill(look.iconTone)
