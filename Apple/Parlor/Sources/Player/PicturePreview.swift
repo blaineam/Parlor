@@ -14,7 +14,7 @@ struct PicturePreview: View {
 
     var body: some View {
         let sample = PictureSample.make(system: system, game: game)
-        PreviewMetalView(settings: settings, sample: sample)
+        PreviewMetalView(settings: settings, sample: sample, systemID: system?.id)
             .aspectRatio(CGFloat(sample.aspect), contentMode: .fit)
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous))
@@ -118,6 +118,7 @@ private func previewSampleKey(_ s: PictureSample) -> String { "\(s.width)x\(s.he
 private struct PreviewMetalView: NSViewRepresentable {
     let settings: DisplaySettings
     let sample: PictureSample
+    var systemID: String?
     func makeCoordinator() -> PreviewCoordinator { PreviewCoordinator() }
     func makeNSView(context: Context) -> MTKView { let v = MTKView(); setup(v, context.coordinator); return v }
     func updateNSView(_ v: MTKView, context: Context) { update(v, context.coordinator) }
@@ -126,6 +127,7 @@ private struct PreviewMetalView: NSViewRepresentable {
 private struct PreviewMetalView: UIViewRepresentable {
     let settings: DisplaySettings
     let sample: PictureSample
+    var systemID: String?
     func makeCoordinator() -> PreviewCoordinator { PreviewCoordinator() }
     func makeUIView(context: Context) -> MTKView { let v = MTKView(); setup(v, context.coordinator); return v }
     func updateUIView(_ v: MTKView, context: Context) { update(v, context.coordinator) }
@@ -145,7 +147,7 @@ private extension PreviewMetalView {
             c.sampleKey = key
             sample.bgra.withUnsafeBytes { r.submit($0.baseAddress!, width: sample.width, height: sample.height) }
         }
-        r.configure(settings: settings, aspect: sample.aspect)
+        r.configure(settings: settings, aspect: sample.aspect, system: systemID)
         #if os(macOS)
         v.setNeedsDisplay(v.bounds)
         #else

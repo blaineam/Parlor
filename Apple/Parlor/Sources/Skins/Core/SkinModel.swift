@@ -107,6 +107,10 @@ struct SkinLayout: Codable, Equatable, Sendable {
     var background = SkinBackground()
     var screens: [SkinScreen]
     var controls: [SkinControl]
+    /// Landscape: the picture fills the whole screen and the controls are drawn over it (translucent, at the edges) instead of the
+    /// picture keeping to the skin's own screen frame. Skins with background art keep their frame unless the player asks otherwise.
+    /// Older apps ignore it.
+    var overlayControls: Bool?
 }
 
 extension Skin {

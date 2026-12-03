@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import CoreGraphics
+import Foundation
+
+/// How much room the game picture gets on a skinned screen. The skin's own screen rectangle is the starting point; skins drawn with
+/// plain shapes (no background art) let the picture grow:
+/// - portrait: edge to edge, from just under the top buttons down to the first control below it, so there is no gap above the pad;
+/// - landscape with "overlay controls": the whole screen (inside the safe area when that is respected), controls drawn on top.
+/// Skins with background art keep their authored frame (the art is a bezel around it) unless the player chooses "Over the picture".
+enum SkinPictureRegion {
+    static func rect(layout: SkinLayout, geometry g: SkinGeometry, container: CGSize, safe: SkinInsets,
+                     controls: [SkinLayout.ResolvedControl], skinScreen: CGRect, placement: ControlsPlacement = .skinDefault) -> CGRect {
+        let hasArt = layout.background.asset != nil
+        let landscape = container.width > container.height
+        let whole = CGRect(x: safe.left, y: safe.top, width: max(1, container.width - safe.left - safe.right), height: max(1, container.height - safe.top - safe.bottom))
+        switch placement {
+        case .skinFrame: return skinScreen
+        case .overPicture:
+            if landscape { return whole }
+        case .skinDefault:
+            if hasArt { return skinScreen }
+            if landscape { return layout.overlayControls == true ? whole : skinScreen }
+        }
+        // Portrait (or "Over the picture" in portrait, where controls stay below).
+        // Anything that sits above the picture (menu and fast-forward buttons) keeps its strip.
+        let strip = controls.filter { $0.frame.maxY <= skinScreen.minY + 1 }.map(\.frame.maxY).max()
+        let top = (strip.map { $0 + 2 * g.scale }) ?? whole.minY
+        // The picture stops where the first control below it starts.
+        let below = controls.filter { $0.frame.minY >= skinScreen.midY }.map(\.frame.minY).min()
+        let bottom = (below.map { $0 - 2 * g.scale }) ?? whole.maxY
+        guard bottom - top > 40 else { return skinScreen }
+        return CGRect(x: whole.minX, y: max(top, whole.minY), width: whole.width, height: bottom - max(top, whole.minY))
+    }
+}

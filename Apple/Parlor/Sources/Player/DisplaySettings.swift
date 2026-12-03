@@ -3,10 +3,7 @@ import Foundation
 
 /// How the game picture is scaled and filtered. Stored per system in UserDefaults; applied by GameRenderer.
 struct DisplaySettings: Codable, Equatable, Sendable {
-    enum Scaling: String, Codable, CaseIterable, Identifiable, Sendable {
-        case integer = "Integer", aspectFit = "Fit", fill = "Fill"
-        var id: String { rawValue }
-    }
+    typealias Scaling = PictureScaling
     enum Filter: String, Codable, CaseIterable, Identifiable, Sendable {
         case sharp = "Sharp pixels", bilinear = "Smooth", nearest = "Nearest"
         var id: String { rawValue }
@@ -24,6 +21,17 @@ struct DisplaySettings: Codable, Equatable, Sendable {
     var dsLayoutChoice: DSLayout?
     var dsLayout: DSLayout { get { dsLayoutChoice ?? .auto } set { dsLayoutChoice = newValue } }
 
+    /// Optional so settings saved before these existed still decode.
+    var cropChoice: CropMode?
+    var respectSafeAreasChoice: Bool?
+    var controlsChoice: ControlsPlacement?
+    /// Trim the core's black borders (Auto), the per-system TV overscan, or nothing.
+    var crop: CropMode { get { cropChoice ?? .auto } set { cropChoice = newValue } }
+    /// iPhone and iPad: keep the picture out from under the notch, Dynamic Island and home indicator. Off lets it reach the screen edges.
+    var respectSafeAreas: Bool { get { respectSafeAreasChoice ?? true } set { respectSafeAreasChoice = newValue } }
+    /// iPhone and iPad: whether touch controls float over a picture that fills the screen, or stay out of its way.
+    var controls: ControlsPlacement { get { controlsChoice ?? .skinDefault } set { controlsChoice = newValue } }
+
     var scaling: Scaling = .aspectFit
     var filter: Filter = .sharp
     var look: Look = .clean
@@ -34,7 +42,12 @@ struct DisplaySettings: Codable, Equatable, Sendable {
     /// Sensible defaults: handhelds get an LCD grid option, consoles a CRT option, both off until chosen.
     static func defaults(for system: GameSystem?) -> DisplaySettings {
         var d = DisplaySettings()
+        #if os(iOS)
+        // iPhone and iPad: as large as possible. Edge to edge, pinned to the top; "Sharp pixels" keeps the scaling crisp at any size.
+        d.scaling = .fillWidth
+        #else
         if let s = system, ["gb", "gbc", "gba", "lynx"].contains(s.id) { d.scaling = .integer }
+        #endif
         return d
     }
 

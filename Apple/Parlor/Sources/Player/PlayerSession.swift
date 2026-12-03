@@ -92,7 +92,7 @@ final class PlayerSession: @unchecked Sendable {
     }
 
     private func apply() {
-        renderer?.configure(settings: display, aspect: frameAspect ?? runner?.av.aspect ?? system?.aspect ?? 4.0 / 3.0)
+        renderer?.configure(settings: display, aspect: frameAspect ?? runner?.av.aspect ?? system?.aspect ?? 4.0 / 3.0, system: system?.id)
         applyDSLayout()
     }
 
@@ -279,7 +279,7 @@ final class PlayerSession: @unchecked Sendable {
                 // The DS frame changes shape with the screen arrangement: draw it at its own proportions.
                 lastFrameDims = (f.width, f.height)
                 frameAspect = Float(f.width) / Float(f.height)
-                renderer?.configure(settings: display, aspect: frameAspect ?? 1)
+                renderer?.configure(settings: display, aspect: frameAspect ?? 1, system: system?.id)
             }
             if !firstFrameShown { DispatchQueue.main.async { [weak self] in self?.firstFrameShown = true } }
         }
