@@ -1,6 +1,6 @@
 # Sync and continuity
 
-Parlor syncs through the user's **own iCloud account only** (CloudKit private database). There is no server of ours; nothing the user imports is ever uploaded anywhere else. Sync is opt-in (Settings > iCloud) and the app is fully functional offline and signed out.
+Parlor syncs through the user's **own iCloud account only** (CloudKit private database). There is no server of ours; nothing the user imports is ever uploaded anywhere else. Sync is on by default for signed-in iCloud users (toggle in Settings > iCloud) and the app is fully functional offline and signed out.
 
 Code: `Apple/Parlor/Sources/Sync/`
 - `Core/` pure Foundation logic (merge planner, engine, ROM chunking, resume resolver, folder/CloudKit-agnostic protocols). Also built by `swift test` in `Apple/Parlor` (no Rust, no simulator): the fast test lane.

@@ -68,7 +68,7 @@ struct SyncStatusLine: View {
 /// Settings section.
 struct SyncSettingsSection: View {
     @State private var sync = SyncService.shared
-    @AppStorage(SyncConfig.enabledKey) private var enabled = false
+    @AppStorage(SyncConfig.enabledKey) private var enabled = true
     @AppStorage(SyncConfig.romsKey) private var roms = true
     @AppStorage(SyncConfig.cellularKey) private var cellular = false
 

@@ -10,7 +10,7 @@ enum SyncConfig {
     static let enabledKey = "sync.enabled"
     static let romsKey = "sync.roms"
     static let cellularKey = "sync.cellular"
-    static var enabled: Bool { get { UserDefaults.standard.bool(forKey: enabledKey) } set { UserDefaults.standard.set(newValue, forKey: enabledKey) } }
+    static var enabled: Bool { get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: enabledKey) } }
     static var syncROMs: Bool { UserDefaults.standard.object(forKey: romsKey) as? Bool ?? true }
     static var allowCellular: Bool { UserDefaults.standard.bool(forKey: cellularKey) }
 
