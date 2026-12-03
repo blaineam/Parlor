@@ -28,7 +28,8 @@ struct GameSystem: Identifiable, Hashable, Sendable {
         .init(id: "sms", name: "Master System", short: "SMS", extensions: ["sms"], libretroName: "Sega - Master System - Mark III", defaultCoreID: "gearsystem", aspect: 4.0 / 3.0, hue: 0.0),
         .init(id: "gg", name: "Game Gear", short: "GG", extensions: ["gg"], libretroName: "Sega - Game Gear", defaultCoreID: "gearsystem", aspect: 10.0 / 9.0, hue: 0.27),
         .init(id: "psx", name: "PlayStation", short: "PS1", extensions: ["chd", "pbp", "iso", "img", "cue", "m3u"], libretroName: "Sony - PlayStation", defaultCoreID: "pcsx_rearmed", aspect: 4.0 / 3.0, hue: 0.6),
-        .init(id: "parlor", name: "Parlor Originals", short: "Originals", extensions: [], libretroName: "", defaultCoreID: "bumperbash", aspect: 4.0 / 3.0, hue: 0.86),
+        // Runtime slot for our own no-content cores. NOT a console: the library lists these under the Parlor Arcade collection (see NativeRuntime).
+        .init(id: NativeRuntime.systemID, name: "Parlor Arcade", short: "Arcade", extensions: [], libretroName: "", defaultCoreID: "bumperbash", aspect: 4.0 / 3.0, hue: 0.86),
     ]
 
     static func byID(_ id: String) -> GameSystem? { all.first { $0.id == id } }
@@ -63,6 +64,9 @@ struct CoreInfo: Identifiable, Hashable, Sendable {
         .init(id: "clownmdemu", name: "ClownMDEmu", license: "AGPL-3.0-or-later", systems: ["genesis"], autoResume: false),
         .init(id: "pcsx_rearmed", name: "PCSX-ReARMed", license: "GPL-2.0-or-later", systems: ["psx"]),
         .init(id: "bumperbash", name: "Bumper Bash", license: "AGPL-3.0-or-later (ours)", systems: ["parlor"]),
+        .init(id: "sliceshowdown", name: "Slice Showdown", license: "AGPL-3.0-or-later (ours)", systems: ["parlor"]),
+        .init(id: "pizzapuck", name: "Pizza Puck", license: "AGPL-3.0-or-later (ours)", systems: ["parlor"]),
+        .init(id: "toppingpanic", name: "Topping Panic", license: "AGPL-3.0-or-later (ours)", systems: ["parlor"]),
     ]
 
     static func byID(_ id: String) -> CoreInfo? { all.first { $0.id == id } }

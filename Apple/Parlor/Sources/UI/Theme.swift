@@ -21,7 +21,7 @@ struct CoverView: View {
                 let c = game.system?.color ?? Theme.violet
                 LinearGradient(colors: [c.opacity(0.95), c.opacity(0.35), Theme.bg], startPoint: .topLeading, endPoint: .bottomTrailing)
                 VStack(spacing: 6) {
-                    Text(game.system?.short ?? "").font(.system(size: 11, weight: .heavy, design: .monospaced)).padding(.horizontal, 6).padding(.vertical, 2).background(.black.opacity(0.35), in: Capsule())
+                    Text(game.systemShort).font(.system(size: 11, weight: .heavy, design: .monospaced)).padding(.horizontal, 6).padding(.vertical, 2).background(.black.opacity(0.35), in: Capsule())
                     Text(game.title).font(.system(.callout, design: .rounded, weight: .heavy)).multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.7).padding(.horizontal, 8)
                 }
                 .foregroundStyle(.white)

@@ -52,7 +52,7 @@ struct TouchControlsView: View {
                 }
                 .pickerStyle(.segmented)
                 if systemID == nil {
-                    Picker("System", selection: $pickedSystem) { ForEach(GameSystem.all.filter { $0.id != "parlor" }) { Text($0.name).tag($0.id) } }
+                    Picker("System", selection: $pickedSystem) { ForEach(GameSystem.all.filter { !NativeRuntime.isNative($0.id) }) { Text($0.name).tag($0.id) } }
                 }
             } footer: { Text("More specific settings win: game, then system, then all games.") }
 
