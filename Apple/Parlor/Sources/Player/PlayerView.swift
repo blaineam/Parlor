@@ -218,6 +218,9 @@ struct PauseMenu: View {
                     NavigationLink { AchievementsView(game: session.game) } label: { ParlorRow(title: "Achievements", glyph: "glyph-achievements", tint: Palette.mint) }
                     NavigationLink { CheatManagerView(game: session.game, apply: { session.applyCheats($0) }) } label: { ParlorRow(title: "Cheats", glyph: "glyph-cheats", tint: Palette.pink) }
                     NavigationLink { ControllersView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { ParlorRow(title: "Controllers and buttons", glyph: "glyph-controller", tint: Palette.cyan) }
+                    if session.netplay == nil, let online = session.system.flatMap({ OnlineSystem(systemID: $0.id) }) {
+                        NavigationLink { OnlinePlayView(system: online, session: session, onRestart: { dismiss() }) } label: { ParlorRow(title: "Online play", subtitle: "Community servers for \(online.shortName) multiplayer", symbol: "network", tint: Palette.violetText) }
+                    }
                     if session.netplay == nil, let core = session.runningCoreID.flatMap(CoreInfo.byID) {
                         NavigationLink { coreSettingsScreen(core) } label: { ParlorRow(title: "Core settings", subtitle: "\(core.name): the options the emulator offers", symbol: "slider.horizontal.3", tint: Palette.violetText) }
                     }

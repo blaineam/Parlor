@@ -72,6 +72,14 @@ struct SystemPictureView: View {
                     }
                 } footer: { Text("Parlor's own choices for each core are the starting point. Anything you change here is yours, and stays yours when Parlor updates.") }
             }
+            if let online = OnlineSystem(systemID: system.id) {
+                ParlorSection("Online play", tint: Palette.violet) {
+                    NavigationLink { OnlinePlayView(system: online) } label: {
+                        ParlorRow(title: "Online play", subtitle: "Community servers for \(online.shortName) multiplayer. Off until you turn it on.", symbol: "network", tint: Palette.violetText,
+                                  value: OnlineStore.shared.isActive(online, coreInstalled: OnlineLauncher.coreInstalled(online)) ? "On" : "Off")
+                    }
+                }
+            }
             ParlorSection("Reset", tint: Palette.red) {
                 Button(role: .destructive) { settings = DisplaySettings.defaults(for: system) } label: { ParlorRow(title: "Reset to defaults", symbol: "arrow.counterclockwise", tint: Palette.red) }
             }

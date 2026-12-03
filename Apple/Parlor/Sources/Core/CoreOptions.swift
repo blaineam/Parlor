@@ -150,6 +150,8 @@ enum CoreOptionPolicy {
         case parlorOwned = "Parlor sets this itself, from its own Picture or input settings, every time a game starts."
         /// Would make the emulated game talk to servers outside Parlor's own netplay.
         case network = "Opens network connections to outside servers from inside the emulator. Parlor's remote play is the supported way."
+        /// Needed for Online play, but only through Parlor's Online play screen (off by default, behind a one-time privacy notice).
+        case onlineOwned = "Part of Online play. It is set only from the Online play screen, which is off until you turn it on and read the privacy notice."
     }
     struct Rule: Equatable, Sendable {
         let core: String
@@ -165,7 +167,13 @@ enum CoreOptionPolicy {
         Rule(core: "mupen64plus_next", keys: ["mupen64plus-rsp-plugin"], reason: .parlorOwned),
         Rule(core: "ppsspp", keys: ["ppsspp_backend", "ppsspp_software_rendering", "ppsspp_vr_mode"], reason: .renderPath),
         Rule(core: "ppsspp", keys: ["ppsspp_cpu_core", "ppsspp_fast_memory"], reason: .jit),
+        // Online play (Sources/Core/OnlinePlay.swift) owns these; the rest of the network category stays denied.
+        Rule(core: "ppsspp", keys: ["ppsspp_enable_wlan", "ppsspp_change_pro_ad_hoc_server_address"] + OnlineOptions.pspDigitKeys, reason: .onlineOwned),
         Rule(core: "ppsspp", categories: ["network"], reason: .network),
+        Rule(core: "ppsspp", keys: ["ppsspp_enable_builtin_pro_ad_hoc_server", "ppsspp_enable_upnp", "ppsspp_upnp_use_original_port", "ppsspp_port_offset"], reason: .network),
+        // melonDS DS (not bundled yet): the Wi-Fi switch and the Nintendo WFC DNS belong to Online play. Direct mode needs libpcap; the MAC mode can lock saves.
+        Rule(core: "melonds_ds", keys: OnlineOptions.ndsKeys, reason: .onlineOwned),
+        Rule(core: "melonds_ds", keys: ["melonds_direct_network_interface", "melonds_mac_address_mode"], reason: .network),
         Rule(core: "melonds", keys: ["melonds_console_mode", "melonds_dsi_sdcard", "melonds_use_fw_settings"], reason: .bios),
         Rule(core: "melonds", keys: ["melonds_screen_layout", "melonds_touch_mode"], reason: .parlorOwned),
         Rule(core: "pcsx_rearmed", keys: ["pcsx_rearmed_bios"], reason: .bios),

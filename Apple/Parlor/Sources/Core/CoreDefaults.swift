@@ -44,7 +44,14 @@ enum CoreDefaults {
                 "ppsspp_internal_resolution": tier == .high ? "960x544" : "480x272",
                 "ppsspp_software_rendering": "disabled",
                 "ppsspp_auto_frameskip": tier == .high ? "disabled" : "enabled",
+                // Networking is OFF unless the player turns it on in Online play (which then overrides these; see OnlineOptions).
+                "ppsspp_enable_wlan": "disabled",
+                "ppsspp_enable_builtin_pro_ad_hoc_server": "disabled",
+                "ppsspp_enable_upnp": "disabled",
             ]
+        case "melonds_ds":
+            // The newer melonDS DS core turns its Wi-Fi emulation ON by default (Indirect mode, Kaeru WFC); Parlor starts it off.
+            return OnlineOptions.off(core: "melonds_ds")
         case "melonds":
             // Software rasteriser only: this build has no OpenGL renderer (and so no melonds_opengl_renderer option; upstream's
             // default would be "disabled" anyway), GL is only the other cores' business here.
