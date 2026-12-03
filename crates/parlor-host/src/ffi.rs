@@ -51,6 +51,9 @@ pub extern "C" fn ph_open(core_path: *const c_char, system_dir: *const c_char, s
 }
 
 static LAST_ERR: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+pub(crate) fn set_err_pub(m: String) {
+    set_err(m)
+}
 fn set_err(m: String) {
     *LAST_ERR.lock().unwrap_or_else(|e| e.into_inner()) = m;
 }

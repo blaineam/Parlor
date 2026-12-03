@@ -4,6 +4,7 @@ import SwiftUI
 
 struct PlayerView: View {
     let game: Game
+    var netplay: NetplayModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @State private var session: PlayerSession
@@ -11,9 +12,12 @@ struct PlayerView: View {
     @State private var toast: String?
     private let hub = ControllerHub.shared
 
-    init(game: Game) {
+    init(game: Game, netplay: NetplayModel? = nil) {
         self.game = game
-        _session = State(initialValue: PlayerSession(game: game))
+        self.netplay = netplay
+        let s = PlayerSession(game: game)
+        s.netplay = netplay?.driver
+        _session = State(initialValue: s)
     }
 
     var body: some View {
@@ -25,16 +29,15 @@ struct PlayerView: View {
             } else {
                 GeometryReader { geo in
                     if geo.size.width > geo.size.height {
-                        // Landscape: the picture fills the screen, controls float over the corners.
+                        // No skin (or a controller is in use): landscape fills the screen with just the top bar over it.
                         ZStack {
                             MetalGameView { view in session.attach(view: view) }.ignoresSafeArea().accessibilityLabel("Game screen")
-                            VStack { topBar; Spacer(); TouchOverlay(input: session.input, system: session.system).opacity(0.82).padding(.bottom, 8) }
+                            VStack { topBar; Spacer() }
                         }
                     } else {
                         VStack(spacing: 0) {
                             topBar
                             MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
-                            TouchOverlay(input: session.input, system: session.system).padding(.vertical, 12)
                         }
                     }
                 }
@@ -50,6 +53,7 @@ struct PlayerView: View {
                 }.padding(24)
             }
             RAToastHost()
+            if let netplay { NetplayHUD(model: netplay) }
             if let toast {
                 Text(toast).font(.footnote.bold()).padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)

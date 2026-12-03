@@ -153,6 +153,7 @@ struct Shared {
     core_path: CString,
     support_no_game: bool,
     shutdown_requested: bool,
+    audio_muted: bool,
 }
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
@@ -421,6 +422,9 @@ extern "C" fn cb_video(data: *const c_void, w: c_uint, h: c_uint, pitch: size_t)
     });
 }
 fn push_audio(s: &mut Shared, samples: &[i16]) {
+    if s.audio_muted {
+        return;
+    }
     s.audio_total += samples.len() as u64 / 2;
     for &v in samples {
         if s.audio.len() >= s.audio_cap {
@@ -489,6 +493,7 @@ impl Host {
                 core_path: CString::new(core_path).unwrap_or_default(),
                 support_no_game: false,
                 shutdown_requested: false,
+                audio_muted: false,
             });
         }
         let fail = |e: HostError| {
@@ -651,6 +656,10 @@ impl Host {
         with(|s| {
             s.overrides.insert(key.to_string(), value.to_string());
         });
+    }
+    /// Drop audio the core produces while muted (netplay resimulation).
+    pub fn set_audio_muted(&self, muted: bool) {
+        with(|s| s.audio_muted = muted);
     }
     pub fn shutdown_requested(&self) -> bool {
         with(|s| s.shutdown_requested).unwrap_or(false)

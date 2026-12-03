@@ -13,5 +13,7 @@ pub mod ffi;
 pub mod ffi_cheevos;
 mod host;
 pub mod hostmem;
+mod netplay_ffi;
+pub mod netplay;
 
 pub use host::{Frame, Host, HostError};
