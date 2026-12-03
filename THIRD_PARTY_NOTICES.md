@@ -29,3 +29,16 @@ Every third-party game is listed with its license, credit and source in Showcase
 ## Data fetched at runtime on the user's request (not bundled)
 - Community cheat codes: libretro-database `cht/` (CC BY-SA 4.0), downloaded per game when the user taps "Download codes"; attribution is shown in the cheat manager.
 - Achievement data, badges and leaderboards: RetroAchievements.org, only when the user signs in with their own account.
+
+## Test ROMs for the N64, DS and PSP cores (`Showcase/roms/{n64,nds,psp}`)
+
+Details, hashes and licence files: `Showcase/roms/SOURCE-3d-systems.md`.
+
+- JoypadTest-N64 by Christopher Bonhage, Unlicense.
+- Quina (DS) by Coimbrice, MIT. Includes "Gem Waltz" by Haley Halcyon (CC BY 4.0, https://opengameart.org/content/gem-waltz-free-music-loop, converted to mono 16 kHz), Kenney Interface Sounds (CC0 1.0), the Mitr font (SIL Open Font License 1.1, copyright 2015 The Mitr Project Authors) and Maxmod (ISC). Full text in `Showcase/roms/nds/quina-THIRD_PARTY.txt` and `quina-OFL.txt`.
+- Mazethingie (PSP) by Willems Davy, MIT.
+- `rdpfill.z64` is original Parlor work (AGPL-3.0-or-later).
+
+## 3D cores (bundled as separate frameworks)
+
+Mupen64Plus-Next (GPL-2.0-only as built: GLideN64 is "GPL version 2"; mupen64plus-core and the libretro glue are GPL-2.0-or-later; CXD4 RSP is CC0), PPSSPP (GPL-2.0-or-later, FFmpeg LGPL-2.1-or-later, PSPSDK BSD notice), melonDS (GPL-3.0-or-later, FreeBIOS BSD-2-Clause, copyright 2013 Gilead Kutnick). Source for the exact revisions is in `scripts/core-recipes.sh`; see `docs/CORES-LICENSING.md` section 8 for the licensing decision record.
