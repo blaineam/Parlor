@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
+import Security
 import SwiftData
 
 /// Where and whether we sync. Everything is opt-in; with sync off the app never touches CloudKit.
@@ -24,7 +25,19 @@ enum SyncConfig {
 
     /// An iCloud account is signed in and this build carries the iCloud entitlement. (Without the entitlement
     /// `ubiquityIdentityToken` is nil, so unsigned/unprovisioned builds quietly stay local instead of crashing in CloudKit.)
-    static var cloudKitAvailable: Bool { FileManager.default.ubiquityIdentityToken != nil }
+    static var cloudKitAvailable: Bool { FileManager.default.ubiquityIdentityToken != nil && hasCloudKitEntitlement }
+
+    /// A signed-in iCloud account is not enough: SwiftData traps if the binary lacks the CloudKit entitlement (unsandboxed
+    /// debug builds, ad-hoc signed copies). Read the entitlement from our own signature.
+    static var hasCloudKitEntitlement: Bool {
+        #if os(macOS)
+        guard let task = SecTaskCreateFromSelf(nil),
+              let v = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-services" as CFString, nil) as? [String] else { return false }
+        return v.contains("CloudKit") || v.contains("CloudKit-Anonymous")
+        #else
+        return true
+        #endif
+    }
 
     static var deviceID: String {
         if let s = UserDefaults.standard.string(forKey: "sync.deviceID") { return s }

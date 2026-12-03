@@ -205,6 +205,20 @@ final class ImportPipelineTests: XCTestCase {
         XCTAssertFalse(p.bundles.contains { $0.files.contains("Bad/B.bin") && $0.title != "B" })
     }
 
+    // MARK: .md is both Mega Drive and Markdown
+    func testMarkdownIsNotAMegaDriveGame() {
+        let doc = Data("# Parlor\n\nA free emulator. See [the docs](docs/IMPORT.md) for more.\n".utf8)
+        XCTAssertFalse(ImportPlanner.looksLikeGameData(doc))
+        XCTAssertFalse(ImportPlanner.looksLikeGameData(Data()))
+        var rom = Data(repeating: 0, count: 0x200); rom.replaceSubrange(0x100..<0x110, with: Data("SEGA MEGA DRIVE ".utf8))
+        XCTAssertTrue(ImportPlanner.looksLikeGameData(rom))
+        var padded = Data(repeating: 0, count: 0x200); padded.replaceSubrange(0x101..<0x105, with: Data("SEGA".utf8))
+        XCTAssertTrue(ImportPlanner.looksLikeGameData(padded))   // " SEGA" variant
+        var smd = Data(repeating: 0, count: 0x200); smd[8] = 0xAA; smd[9] = 0xBB
+        XCTAssertTrue(ImportPlanner.looksLikeGameData(smd))
+        XCTAssertTrue(ImportPlanner.looksLikeGameData(Data((0..<0x200).map { UInt8(($0 * 37 + 1) & 255) }) + Data([0])))   // headerless binary homebrew
+    }
+
     // MARK: progress / cancel
     @MainActor func testProgressAndCancel() {
         let p = ImportProgress()

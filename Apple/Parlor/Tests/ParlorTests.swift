@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import XCTest
+import SwiftData
 @testable import Parlor
 
 final class LibraryLogicTests: XCTestCase {
@@ -91,5 +92,20 @@ final class CoreIntegrationTests: XCTestCase {
         let state = try XCTUnwrap(r.serialize())
         XCTAssertEqual(state.count, 202_816)
         XCTAssertTrue(r.unserialize(state))
+    }
+
+    @MainActor func testPurgeRemovesImportedDocumentsOnly() throws {
+        let c = try ModelContainer(for: Game.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let ctx = c.mainContext
+        let docName = "purge-doc-\(UUID().uuidString).md", romName = "purge-rom-\(UUID().uuidString).md"
+        let docURL = LibraryPaths.roms.appendingPathComponent(docName), romURL = LibraryPaths.roms.appendingPathComponent(romName)
+        try Data("# Notes\nnot a game\n".utf8).write(to: docURL)
+        var rom = Data(repeating: 0, count: 0x200); rom.replaceSubrange(0x100..<0x104, with: Data("SEGA".utf8)); try rom.write(to: romURL)
+        defer { try? FileManager.default.removeItem(at: docURL); try? FileManager.default.removeItem(at: romURL) }
+        ctx.insert(Game(title: "Notes", systemID: "genesis", fileName: docName)); ctx.insert(Game(title: "Real", systemID: "genesis", fileName: romName))
+        XCTAssertEqual(Importer.purgeDocumentsImportedAsGames(from: ctx), 1)
+        let left = try ctx.fetch(FetchDescriptor<Game>())
+        XCTAssertEqual(left.map(\.title), ["Real"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: docURL.path)); XCTAssertTrue(FileManager.default.fileExists(atPath: romURL.path))
     }
 }

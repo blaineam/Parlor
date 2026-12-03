@@ -31,7 +31,10 @@ struct ParlorApp: App {
                 StarterPack.migrateLegacy(in: container.mainContext)
                 SyncBootstrap.start(container)
             }
-            .task { _ = await Importer.importInbox(into: container.mainContext) }
+            .task {
+                Importer.purgeDocumentsImportedAsGames(from: container.mainContext)
+                _ = await Importer.importInbox(into: container.mainContext)
+            }
             .onContinueUserActivity(SyncService.activityType) { SyncService.shared.handleHandoff($0) }
             #if DEBUG && os(macOS)
             .task { await DebugImport.runIfRequested(container.mainContext) }

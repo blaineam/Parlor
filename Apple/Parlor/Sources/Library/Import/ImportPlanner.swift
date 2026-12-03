@@ -25,6 +25,22 @@ enum ImportPlanner {
     static let ignorable: Set<String> = ["txt", "nfo", "jpg", "jpeg", "png", "gif", "sub", "sbi", "ccd", "mds", "mdf", "xml", "dat", "db", "ini", "pdf", "md5", "sha1", "sfv", "log", "ds_store", "url", "html", "htm", "lnk", "m3u8", "srm", "sav", "state", "ips", "bps", "ups"]
     private static let trackExts: Set<String> = ["bin", "img", "iso", "wav", "ape", "flac", "mp3", "ogg", "raw"]
 
+    /// Extensions that real games share with ordinary documents (`.md` is both Mega Drive and Markdown).
+    static let ambiguousExtensions: Set<String> = ["md"]
+
+    /// Whether the first bytes of a file with an `ambiguousExtensions` extension look like game data rather than a text document.
+    /// Mega Drive: "SEGA" at 0x100 (or an interleaved .smd header). Otherwise anything that reads as plain text is not a game.
+    static func looksLikeGameData(_ head: Data) -> Bool {
+        let b = [UInt8](head)
+        func sega(at o: Int) -> Bool { b.count >= o + 4 && Array(b[o..<o + 4]) == Array("SEGA".utf8) }
+        if sega(at: 0x100) || sega(at: 0x101) { return true }
+        if b.count >= 10, b[8] == 0xAA, b[9] == 0xBB { return true }
+        guard !b.isEmpty else { return false }
+        if b.contains(0) { return b.count >= 0x104 }   // binary but no console header: a headerless homebrew; accept
+        let text = b.filter { $0 == 9 || $0 == 10 || $0 == 13 || ($0 >= 32 && $0 < 127) || $0 >= 0xC2 }.count
+        return Double(text) / Double(b.count) < 0.9   // mostly printable = a document
+    }
+
     static func ext(_ p: String) -> String { (p as NSString).pathExtension.lowercased() }
     static func base(_ p: String) -> String { (p as NSString).lastPathComponent }
     static func dir(_ p: String) -> String { (p as NSString).deletingLastPathComponent }

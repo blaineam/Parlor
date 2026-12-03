@@ -55,8 +55,16 @@ enum Importer {
         var jobs: [Job] = []
         var skipped: [(String, String)] = gathered.failures.map { ($0.name, $0.reason) }
         for root in gathered.roots {
+            // Extensions shared with documents (.md = Mega Drive and Markdown): keep only files that look like game data.
+            var rootFiles = root.files
+            for rel in root.files where ImportPlanner.ambiguousExtensions.contains(ImportPlanner.ext(rel)) {
+                let head = StreamHash.head(url: root.base.appendingPathComponent(rel), count: 0x200)
+                if !ImportPlanner.looksLikeGameData(head) {
+                    rootFiles.removeAll { $0 == rel }   // documents are not games: dropped quietly, not listed as failures
+                }
+            }
             let plan = await Task.detached {
-                ImportPlanner.plan(files: root.files, romExtensions: romExts) { rel in
+                ImportPlanner.plan(files: rootFiles, romExtensions: romExts) { rel in
                     let u = root.base.appendingPathComponent(rel)
                     guard let d = try? Data(contentsOf: u, options: .mappedIfSafe), d.count < 4 << 20 else { return nil }
                     return String(data: d, encoding: .utf8) ?? String(data: d, encoding: .isoLatin1)
@@ -156,7 +164,10 @@ enum Importer {
         func isDir(_ u: URL) -> Bool { (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
         let candidates = items.filter { u in
             if isDir(u) { return u.lastPathComponent != "Inbox" }
-            return accept.contains(u.pathExtension.lowercased()) || u.pathExtension.lowercased() == "zip"
+            let e = u.pathExtension.lowercased()
+            // A README.md in Documents is a document, not a Mega Drive game: never import it, never delete it.
+            if ImportPlanner.ambiguousExtensions.contains(e) { return ImportPlanner.looksLikeGameData(StreamHash.head(url: u, count: 0x200)) }
+            return accept.contains(e) || e == "zip"
         }
         guard !candidates.isEmpty else { return Result() }
         let r = await importFiles(candidates, into: context)
@@ -165,6 +176,22 @@ enum Importer {
             for u in candidates where !isDir(u) || clean { try? FileManager.default.removeItem(at: u) }
         }
         return r
+    }
+
+    /// One-time clean-up for libraries built before the sniffing existed: Markdown files that were imported as Mega Drive games.
+    /// Removes only entries whose file is an `ambiguousExtensions` file that reads as a document (never anything else), and their copy in the library.
+    @discardableResult
+    static func purgeDocumentsImportedAsGames(from context: ModelContext) -> Int {
+        let games = (try? context.fetch(FetchDescriptor<Game>())) ?? []
+        var removed = 0
+        for g in games where g.romFolder.isEmpty && ImportPlanner.ambiguousExtensions.contains((g.fileName as NSString).pathExtension.lowercased()) {
+            guard let u = g.romURL, FileManager.default.fileExists(atPath: u.path),
+                  !ImportPlanner.looksLikeGameData(StreamHash.head(url: u, count: 0x200)) else { continue }
+            try? FileManager.default.removeItem(at: u)
+            context.delete(g); removed += 1
+        }
+        if removed > 0 { try? context.save() }
+        return removed
     }
 
     /// Fills metadata from the database when the CRC is known. Safe to call offline.

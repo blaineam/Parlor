@@ -61,6 +61,9 @@ struct PlayerView: View {
         .sheet(isPresented: $showMenu, onDismiss: { session.resume() }) { PauseMenu(session: session, onQuit: { showMenu = false; close() }).parlorSheetStyle() }
         .onChange(of: session.menuRequests) { _, _ in if !showMenu { openMenu() } }
         .onAppear { DispatchQueue.main.async { session.start() } }
+        #if DEBUG && os(macOS)
+        .task { await DebugAutoplayShot.runIfRequested(session) }
+        #endif
         .onDisappear { finish() }
         .onChange(of: session.capture.message) { _, m in if let m { session.message = m; session.capture.message = nil } }
         .onChange(of: RAService.shared.toasts) { old, new in
@@ -210,3 +213,25 @@ struct StrengthControl: View {
         #endif
     }
 }
+
+#if DEBUG && os(macOS)
+/// Debug builds only: `--autoplay <title> --shot <png> [--shot-after <seconds>]` plays the game, writes the renderer's clean last frame
+/// to the PNG after the delay (no screen-recording permission needed), reports whether it is blank, and quits.
+enum DebugAutoplayShot {
+    @MainActor static func runIfRequested(_ session: PlayerSession) async {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "--shot"), i + 1 < a.count else { return }
+        let after = a.firstIndex(of: "--shot-after").flatMap { $0 + 1 < a.count ? Double(a[$0 + 1]) : nil } ?? 30
+        try? await Task.sleep(nanoseconds: UInt64(after * 1e9))
+        let url = URL(fileURLWithPath: a[i + 1])
+        let ok = await session.capture.writeLastFrameThumbnail(to: url, maxEdge: 640)
+        var state = "\(session.state)"
+        if let img = await session.capture.lastCleanFrame(maxEdge: 64), let d = img.dataProvider?.data as Data? {
+            let nonBlack = stride(from: 0, to: d.count, by: 4).filter { d[$0] > 12 || d[$0 + 1] > 12 || d[$0 + 2] > 12 }.count
+            state += " nonblack=\(nonBlack)/\(d.count / 4)"
+        }
+        FileHandle.standardError.write(Data("SHOT written=\(ok) state=\(state)\n".utf8))
+        exit(0)
+    }
+}
+#endif
