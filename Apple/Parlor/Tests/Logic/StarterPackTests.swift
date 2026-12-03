@@ -6,7 +6,7 @@ import XCTest
 /// and the whole pack stays inside the size budget.
 final class StarterPackTests: XCTestCase {
     private var dir: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/StarterPack")
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/StarterPack")
     }
     private func catalog() throws -> StarterCatalog { try StarterCatalog.decode(Data(contentsOf: dir.appendingPathComponent("catalog.json"))) }
 
