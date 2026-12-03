@@ -113,7 +113,7 @@ extension ScreenshotHooks {
         func attempt() {
             attempts += 1
             let wins = NSApp.windows.filter { $0.isVisible && $0.contentView != nil && $0.frame.width > 200 }.sorted { $0.frame.width * $0.frame.height > $1.frame.width * $1.frame.height }
-            let sheet = NSApp.windows.first { $0.isSheet && $0.isVisible }
+            let sheet = ProcessInfo.processInfo.environment["PARLOR_SNAPSHOT_MAIN"] != nil ? nil : NSApp.windows.first { $0.isSheet && $0.isVisible }
             if let w = sheet ?? wins.first, let v = w.contentView?.superview ?? w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
                 v.cacheDisplay(in: v.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))

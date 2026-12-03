@@ -67,7 +67,11 @@ struct PlayerView: View {
                 }
             }
             #else
-            GameSurface(session: session)
+            // Mac: the same bar as on iPhone, above the picture (the library's window toolbar is hidden while a game is up).
+            VStack(spacing: 0) {
+                topBar
+                GameSurface(session: session)
+            }
             #endif
             if case .failed(let msg) = session.state {
                 EmptyState(glyph: "glyph-controller", title: "Can't start this game", message: msg, tint: Palette.pink, actionTitle: "Close") { close() }
@@ -75,6 +79,7 @@ struct PlayerView: View {
             }
             #if os(macOS)
             FullScreenButton().frame(width: 0, height: 0).opacity(0)   // Control-Command-F; no button over the picture (it is also in the pause menu)
+            Button("Pause menu") { openMenu() }.keyboardShortcut(.escape, modifiers: []).frame(width: 0, height: 0).opacity(0)   // Esc, wherever the focus is
             #endif
             RAToastHost()
             CaptureOverlay(capture: session.capture)
