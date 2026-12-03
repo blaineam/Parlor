@@ -65,7 +65,7 @@ struct MediaBody: Shape {
 
 /// A disc with a centre hole (even-odd fill).
 struct DiscShape: Shape {
-    var hole: CGFloat = 0.11
+    var hole: CGFloat = 0.0625  // CD centre hole: 15 mm on a 120 mm disc
     func path(in r: CGRect) -> Path {
         let d = min(r.width, r.height), c = CGPoint(x: r.midX, y: r.midY)
         var p = Path()
@@ -200,9 +200,9 @@ private struct DiscMedia: View {
                     if let art { art.frame(width: ld, height: ld).clipped() } else { GeneratedLabel(title: title, look: look, round: true) }
                 }
                 .frame(width: ld, height: ld).clipShape(Circle())
-                .mask(DiscShape(hole: 0.11 / l[2]).fill(style: FillStyle(eoFill: true)).frame(width: ld, height: ld))
+                .mask(DiscShape(hole: 0.0625 / l[2]).fill(style: FillStyle(eoFill: true)).frame(width: ld, height: ld))
                 // Clear stacking ring around the hub and a bevelled rim, so a disc reads as a disc and not a coaster.
-                DiscShape(hole: 0.40).fill(.white.opacity(0.16), style: FillStyle(eoFill: true)).frame(width: d * 0.27, height: d * 0.27)
+                DiscShape(hole: 0.227).fill(.white.opacity(0.16), style: FillStyle(eoFill: true)).frame(width: d * 0.27, height: d * 0.27)
                 Circle().strokeBorder(.white.opacity(0.35), lineWidth: max(1, d * 0.012)).frame(width: d * 0.27, height: d * 0.27)
                 Circle().strokeBorder(.white.opacity(0.22), lineWidth: max(1, d * 0.014)).frame(width: d * 0.99, height: d * 0.99)
             }
@@ -225,15 +225,11 @@ private struct CaddyMedia: View {
             ZStack {
                 body.fill(LinearGradient(colors: [Tone.color(look.shell.body, 0.12), look.body, Tone.color(look.shell.body, -0.15)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 LinearGradient(colors: [.white.opacity(0.22), .clear, .white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing).clipShape(body)
-                // UMD: a rounded-SQUARE plastic case with a rounded window onto the mini disc (not a bare circle).
-                RoundedRectangle(cornerRadius: w * 0.20, style: .continuous).fill(.black.opacity(0.6)).frame(width: w * 0.84, height: w * 0.84).position(x: w * 0.5, y: h * 0.45)
-                RoundedRectangle(cornerRadius: w * 0.20, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: max(1, w * 0.012)).frame(width: w * 0.84, height: w * 0.84).position(x: w * 0.5, y: h * 0.45)
+                // UMD (traced from photos): a dome-topped case with a flat foot; a clear round window shows the mini disc.
+                Circle().fill(.black.opacity(0.55)).frame(width: w * 0.86, height: w * 0.86).position(x: w * 0.5, y: h * 0.5)
                 DiscMedia(look: discLook, art: art, title: title, inset: 0.0)
-                    .frame(width: w * 0.74, height: w * 0.74).position(x: w * 0.5, y: h * 0.45)
-                // Sliding shutter along the bottom edge, with its pull tab and the shell seam above it.
-                RoundedRectangle(cornerRadius: w * 0.015).fill(Tone.color(look.shell.body, 0.22)).frame(width: w * 0.62, height: h * 0.075).position(x: w * 0.5, y: h * 0.925)
-                RoundedRectangle(cornerRadius: w * 0.01).fill(.black.opacity(0.55)).frame(width: w * 0.16, height: h * 0.03).position(x: w * 0.5, y: h * 0.925)
-                Rectangle().fill(.black.opacity(0.4)).frame(width: w * 0.9, height: max(1, h * 0.008)).position(x: w * 0.5, y: h * 0.865)
+                    .frame(width: w * 0.80, height: w * 0.80).position(x: w * 0.5, y: h * 0.5)
+                Circle().strokeBorder(.white.opacity(0.30), lineWidth: max(1, w * 0.012)).frame(width: w * 0.86, height: w * 0.86).position(x: w * 0.5, y: h * 0.5)
                 body.stroke(look.shade, lineWidth: max(1, w * 0.01))
             }
             .shadow(color: .black.opacity(0.4), radius: w * 0.04, y: w * 0.025)
@@ -305,9 +301,9 @@ struct SystemIcon: View {
                 Circle().strokeBorder(plate, lineWidth: size * 0.08).frame(width: size * 0.62, height: size * 0.62)
             case .caddy:
                 MediaBody(spec: { var s = spec; s.notch = .topRight; return s }()).fill(look.iconTone)
-                RoundedRectangle(cornerRadius: size * 0.16, style: .continuous).fill(plate).frame(width: size * 0.62, height: size * 0.62).offset(y: -size * 0.04)
-                Circle().fill(look.iconTone.opacity(0.35)).frame(width: size * 0.52, height: size * 0.52).offset(y: -size * 0.04)
-                Circle().fill(look.iconTone).frame(width: size * 0.2, height: size * 0.2).offset(y: -size * 0.04)
+                Circle().fill(plate).frame(width: size * 0.66, height: size * 0.66)
+                Circle().fill(look.iconTone.opacity(0.35)).frame(width: size * 0.56, height: size * 0.56)
+                Circle().fill(look.iconTone).frame(width: size * 0.2, height: size * 0.2)
             case .cart, .card:
                 MediaBody(spec: spec).fill(look.iconTone)
                 RoundedRectangle(cornerRadius: size * 0.05).fill(plate)
