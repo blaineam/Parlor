@@ -60,14 +60,14 @@ final class SystemRegistryTests: XCTestCase {
     func testEveryCoreLicenseIsAllowedAndSystemsExist() {
         for c in SystemRegistry.cores {
             XCTAssertTrue(SystemRegistry.isLicenseAllowed(c.license), "\(c.id): \(c.license)")
-            for sid in c.systems { XCTAssertNotNil(SystemRegistry.system(sid), "\(c.id) lists unknown system \(sid)") }
+            for sid in c.systems where sid != "parlor" { XCTAssertNotNil(SystemRegistry.system(sid), "\(c.id) lists unknown system \(sid)") }
         }
         XCTAssertFalse(SystemRegistry.isLicenseAllowed("GPL-2.0-only"))
         XCTAssertFalse(SystemRegistry.isLicenseAllowed("LicenseRef-NonCommercial"))
     }
 
     func testNoBundledCoreIsLeftWithoutAJob() {
-        for c in SystemRegistry.cores where c.bundled && c.id != "bumperbash" {
+        for c in SystemRegistry.cores where c.bundled && !c.systems.contains("parlor") {
             XCTAssertTrue(SystemRegistry.systems.contains { $0.defaultCore == c.id }, "\(c.id) is bundled but is nobody's default (bloat)")
         }
     }
@@ -112,7 +112,7 @@ final class SystemRegistryTests: XCTestCase {
         XCTAssertEqual(blast?.defaultFor.map(\.id), [])
         XCTAssertTrue(blast?.systems.map(\.id).contains("sms") ?? false)
         XCTAssertEqual(blast?.core.bundled, false)
-        XCTAssertNil(rows.first { $0.id == "bumperbash" }, "internal core must not appear in the Cores list")
+        XCTAssertNil(rows.first { $0.core.systems.contains("parlor") }, "internal core must not appear in the Cores list")
         // bundled cores come before planned ones
         let firstUnbundled = rows.firstIndex { !$0.core.bundled } ?? rows.count
         XCTAssertTrue(rows[firstUnbundled...].allSatisfy { !$0.core.bundled })

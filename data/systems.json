@@ -208,9 +208,51 @@
       "jitNote" : "Plain C.",
       "license" : "AGPL-3.0-or-later",
       "name" : "Bumper Bash",
-      "note" : "Our own built-in game; internal, not shown in the Cores list (the games shelf replaces it).",
+      "note" : "Our own built-in game; internal runtime slot parlor, not shown in the Cores list.",
       "systems" : [
-
+        "parlor"
+      ],
+      "version" : "ours"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "sliceshowdown",
+      "jit" : "none",
+      "jitNote" : "Plain C.",
+      "license" : "AGPL-3.0-or-later",
+      "name" : "Slice Showdown",
+      "note" : "Parlor Arcade game core (hidden runtime slot \"parlor\"); not shown in the Cores list.",
+      "systems" : [
+        "parlor"
+      ],
+      "version" : "ours"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "pizzapuck",
+      "jit" : "none",
+      "jitNote" : "Plain C.",
+      "license" : "AGPL-3.0-or-later",
+      "name" : "Pizza Puck",
+      "note" : "Parlor Arcade game core (hidden runtime slot \"parlor\"); not shown in the Cores list.",
+      "systems" : [
+        "parlor"
+      ],
+      "version" : "ours"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "toppingpanic",
+      "jit" : "none",
+      "jitNote" : "Plain C.",
+      "license" : "AGPL-3.0-or-later",
+      "name" : "Topping Panic",
+      "note" : "Parlor Arcade game core (hidden runtime slot \"parlor\"); not shown in the Cores list.",
+      "systems" : [
+        "parlor"
       ],
       "version" : "ours"
     }
