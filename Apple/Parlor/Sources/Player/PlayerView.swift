@@ -48,7 +48,7 @@ struct PlayerView: View {
             Color(red: 0.03, green: 0.02, blue: 0.08).ignoresSafeArea()
             #if os(iOS)
             if let skin = activeSkin {
-                SkinStage(skin: skin, settings: touchSettings, input: session.input) { session.attach(view: $0) }
+                SkinStage(skin: skin, settings: touchSettings, input: session.input, suspended: showMenu) { session.attach(view: $0) }
             } else {
                 GeometryReader { geo in
                     if geo.size.width > geo.size.height {
@@ -63,6 +63,12 @@ struct PlayerView: View {
                             topBar
                             MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
                         }
+                    }
+                }
+                .overlay {
+                    // A controller is in use: the picture has the screen, and only controls the pad lacks float over it.
+                    if let skin = controllerSkin, let pad = controllerPad {
+                        ControllerLeftovers(skin: skin, pad: pad, settings: touchSettings, input: session.input, suspended: showMenu)
                     }
                 }
             }
@@ -112,14 +118,21 @@ struct PlayerView: View {
     #if os(iOS)
     private var touchSettings: TouchSettings { TouchPrefs().resolve(system: session.system?.id, game: game.id.uuidString).settings }
     /// The skin to show, or nil to use the plain full-screen layout (no skin for this system, or a controller is in use).
-    private var activeSkin: Skin? {
+    private var activeSkin: Skin? { controllerPad == nil ? chosenSkin : nil }
+    /// The skin the user (or the default) picked for this game, whether or not a controller is hiding it.
+    private var chosenSkin: Skin? {
         guard let sys = session.system?.id else { return nil }
         let r = TouchPrefs().resolve(system: sys, game: game.id.uuidString)
-        if r.settings.hideWithController && !hub.controllers.isEmpty { return nil }
         if let id = r.skinID, id != "none", let s = SkinStore.shared.skin(id: id), s.supports(system: sys) { return s }
         if r.skinID == "none" { return nil }
         return SkinStore.shared.skins(for: sys).first
     }
+    /// What the connected controller can do, when the setting says to let it replace the on-screen controls.
+    private var controllerPad: PadCapabilities? {
+        guard let sys = session.system?.id, touchSettings.hideWithController, TouchPrefs().resolve(system: sys, game: game.id.uuidString).skinID != "none" else { return nil }
+        return hub.primaryPad
+    }
+    private var controllerSkin: Skin? { controllerPad == nil ? nil : chosenSkin }
     #endif
 
     private var topBar: some View {

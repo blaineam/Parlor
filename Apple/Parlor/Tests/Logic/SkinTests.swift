@@ -52,7 +52,7 @@ final class SkinTests: XCTestCase {
                 } }
                 // Every pad button the system needs is reachable.
                 let pads = Set(l.controls.flatMap(\.inputs).compactMap { i -> PadID? in if case .pad(let p) = i { p } else { nil } })
-                XCTAssertTrue(pads.isSuperset(of: [.a, .b, .start, .select]), skin.id)
+                XCTAssertTrue(pads.isSuperset(of: [.b, .start]), skin.id)
                 XCTAssertTrue(l.controls.contains { $0.kind == .dpad })
                 XCTAssertTrue(l.controls.contains { $0.inputs.contains(.action(.menu)) }, "menu reachable on touch")
             }

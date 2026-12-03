@@ -77,7 +77,8 @@ struct TouchControlsView: View {
                 Toggle("Haptics", isOn: bind(\.haptics, effective.haptics))
                 if effective.haptics { slider("Haptic strength", value: bind(\.hapticStrength, effective.hapticStrength), range: 0.1...1) }
                 Toggle("Slide between buttons", isOn: bind(\.slide, effective.slide))
-                Toggle("Hide when a controller is connected", isOn: bind(\.hideWithController, effective.hideWithController))
+                Toggle("Hide controls a connected controller has", isOn: bind(\.hideWithController, effective.hideWithController))
+                Text("With a controller connected, the picture fills the screen. Controls it cannot replace, such as a missing Select button, stay.").font(PFont.caption).foregroundStyle(Palette.textMuted)
             }
             ParlorSection("Reset", tint: Palette.red) { Button(role: .destructive) { overrides = TouchOverrides() } label: { ParlorRow(title: "Reset this level", symbol: "arrow.counterclockwise", tint: Palette.red) }.parlorRows() }
         }
