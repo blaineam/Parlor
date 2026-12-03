@@ -20,9 +20,9 @@ fn main() {
             h.set_option(k, v);
         }
     }
-    let data = std::fs::read(&a[2]).expect("read rom");
+    let data = if a[2].is_empty() { Vec::new() } else { std::fs::read(&a[2]).expect("read rom") };
     let load_t = Instant::now();
-    let r = if h.need_fullpath { h.load(&a[2], &[]) } else { h.load(&a[2], &data) };
+    let r = if a[2].is_empty() { h.load("", &[]) } else if h.need_fullpath { h.load(&a[2], &[]) } else { h.load(&a[2], &data) };
     r.expect("load game");
     let av = h.av_info();
     println!("{} {} loaded in {:.2}s; geometry {}x{} max {}x{} fps {:.2}; gpu: {:?}", h.name, h.version, load_t.elapsed().as_secs_f64(),
@@ -40,6 +40,12 @@ fn main() {
     let fps = frames as f64 / secs;
     let need = av.timing.fps.max(1.0);
     println!("ran {frames} frames in {secs:.2}s = {fps:.1} fps ({:.0}% of {need:.1}); worst frame {:.1} ms; audio frames {}", fps / need * 100.0, worst * 1000.0, h.audio_total_frames());
+    if let Ok(path) = std::env::var("PARLOR_DUMP_RAM") {
+        match h.system_ram() {
+            Some(r) => { std::fs::write(&path, &r).expect("write ram"); println!("dumped {} bytes of system RAM", r.len()); }
+            None => println!("core exposes no system RAM"),
+        }
+    }
     match h.take_frame(0) {
         Some(f) => {
             let nonblank = f.bgra.chunks_exact(4).filter(|p| p[0] != 0 || p[1] != 0 || p[2] != 0).count();

@@ -3,6 +3,7 @@
 #include "parlor_gl.h"
 #include <TargetConditionals.h>
 #include <dlfcn.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #if TARGET_OS_OSX
@@ -15,7 +16,7 @@ static CGLContextObj g_ctx;
 static EAGLContext *g_ctx;
 #endif
 
-static GLuint g_fbo, g_tex, g_rb;
+static GLuint g_fbo, g_tex, g_rb, g_vao;
 static unsigned g_w, g_h;
 static int g_depth, g_stencil;
 static uint8_t *g_scratch;
@@ -51,6 +52,9 @@ int parlor_gl_create(unsigned kind, unsigned major, unsigned minor, int depth, i
     if (e != kCGLNoError || !c) return 0;
     g_ctx = c;
     CGLSetCurrentContext(g_ctx);
+    // Core profile draws need a vertex array object. libretro-common's glsm (Mupen64Plus-Next) draws without one
+    // unless the frontend keeps a default VAO bound, so we do (re-bound at every make_current).
+    if (core) glGenVertexArrays(1, &g_vao);
 #else
     // An ES 3.0 context runs ES 2.0 clients too (PPSSPP asks for ES2 and then uses ES3 features when present).
     EAGLContext *c = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
@@ -66,6 +70,7 @@ void parlor_gl_make_current(void) {
     if (!g_ctx) return;
 #if TARGET_OS_OSX
     CGLSetCurrentContext(g_ctx);
+    if (g_vao) glBindVertexArray(g_vao);
 #else
     if ([EAGLContext currentContext] != g_ctx) [EAGLContext setCurrentContext:g_ctx];
 #endif
@@ -91,7 +96,10 @@ int parlor_gl_resize(unsigned w, unsigned h) {
         glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, (GLsizei)w, (GLsizei)h);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, g_rb);
     }
-    return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) return 0;
+    glClearColor(0, 0, 0, 1);   // never show uninitialised memory around what the core draws
+    glClear(GL_COLOR_BUFFER_BIT | (g_rb ? GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT : 0));
+    return 1;
 }
 
 uintptr_t parlor_gl_fbo(void) { return (uintptr_t)g_fbo; }
@@ -105,9 +113,14 @@ int parlor_gl_read_bgra(unsigned w, unsigned h, int bottom_left, uint8_t *dst) {
     parlor_gl_make_current();
     size_t n = (size_t)w * h * 4;
     if (g_scratch_cap < n) { free(g_scratch); g_scratch = malloc(n); g_scratch_cap = g_scratch ? n : 0; if (!g_scratch) return 0; }
+    GLenum pre = glGetError();
     glBindFramebuffer(GL_FRAMEBUFFER, g_fbo);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadPixels(0, 0, (GLsizei)w, (GLsizei)h, GL_RGBA, GL_UNSIGNED_BYTE, g_scratch);
+    if (getenv("PARLOR_GL_DEBUG")) {
+        size_t nz = 0; for (size_t i = 0; i < n; i += 4) if (g_scratch[i] | g_scratch[i+1] | g_scratch[i+2]) nz++;
+        fprintf(stderr, "[gl] read %ux%u fbo %u pre-err 0x%x err 0x%x status 0x%x nonblack %zu\n", w, h, g_fbo, pre, glGetError(), glCheckFramebufferStatus(GL_FRAMEBUFFER), nz);
+    }
     for (unsigned y = 0; y < h; y++) {
         const uint8_t *s = g_scratch + (size_t)(bottom_left ? h - 1 - y : y) * w * 4;
         uint8_t *d = dst + (size_t)y * w * 4;
@@ -127,6 +140,10 @@ void parlor_gl_destroy(void) {
     if (!g_ctx) return;
     parlor_gl_make_current();
     if (g_fbo) { glDeleteFramebuffers(1, &g_fbo); glDeleteTextures(1, &g_tex); if (g_rb) glDeleteRenderbuffers(1, &g_rb); }
+#if TARGET_OS_OSX
+    if (g_vao) glDeleteVertexArrays(1, &g_vao);
+    g_vao = 0;
+#endif
     g_fbo = g_tex = g_rb = 0; g_w = g_h = 0;
     free(g_scratch); g_scratch = NULL; g_scratch_cap = 0;
 #if TARGET_OS_OSX

@@ -855,6 +855,20 @@ impl Host {
             Some(std::slice::from_raw_parts(p as *const u8, n).to_vec())
         }
     }
+    /// The core's main RAM (RETRO_MEMORY_SYSTEM_RAM), for debugging tools.
+    pub fn system_ram(&self) -> Option<Vec<u8>> {
+        if !self.loaded {
+            return None;
+        }
+        unsafe {
+            let n = (self.fns.get_memory_size)(2);
+            let p = (self.fns.get_memory_data)(2);
+            if n == 0 || p.is_null() {
+                return None;
+            }
+            Some(std::slice::from_raw_parts(p as *const u8, n).to_vec())
+        }
+    }
     pub fn set_sram(&mut self, data: &[u8]) {
         if !self.loaded {
             return;

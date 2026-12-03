@@ -20,3 +20,13 @@ if "stp d8" not in s:
     assert "stp d8" in s and "ldp d8" in s
     open(p, "w").write(s)
 PY
+# Debug aid: GLIDEN64_LOG=1 prints GLideN64 errors/warnings (LOG_ERROR..LOG_WARNING) to stderr; off by default.
+if [ -n "${GLIDEN64_LOG:-}" ]; then
+  python3 - "$B/GLideN64/src/Log.h" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+s = s.replace("#define LOG(A, ...)\n", '#define LOG(A, ...) do { if ((A) <= 4) { fprintf(stderr, "[GLideN64] "); fprintf(stderr, __VA_ARGS__); fprintf(stderr, "\\n"); } } while (0)\n')
+open(p, "w").write(s)
+PY
+fi
