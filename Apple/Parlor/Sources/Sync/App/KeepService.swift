@@ -176,9 +176,14 @@ final class KeepService {
 
     nonisolated static func freeBytes() -> Int64 {
         let u = LibraryPaths.roms
+        #if os(tvOS)
+        let v = try? u.resourceValues(forKeys: [.volumeAvailableCapacityKey])   // the "important usage" key does not exist on tvOS
+        return Int64(v?.volumeAvailableCapacity ?? .max)
+        #else
         let v = try? u.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
         if let n = v?.volumeAvailableCapacityForImportantUsage, n > 0 { return n }
         return Int64(v?.volumeAvailableCapacity ?? .max)
+        #endif
     }
     nonisolated static func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
 }
