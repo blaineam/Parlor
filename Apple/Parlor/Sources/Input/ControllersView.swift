@@ -64,7 +64,7 @@ private struct HotkeySection: View {
                     ForEach(PhysicalButton.remappable.filter { $0 != hub.hotkeyConfig.modifier }, id: \.self) { Text($0.title).tag(Optional($0)) }
                 }
             }
-            Button(role: .destructive) { hub.hotkeyConfig = .standard } label: { ParlorRow(title: "Reset hotkeys", symbol: "arrow.counterclockwise", tint: Palette.red) }.buttonStyle(.plain)
+            Button(role: .destructive) { hub.hotkeyConfig = .standard } label: { ParlorRow(title: "Reset hotkeys", symbol: "arrow.counterclockwise", tint: Palette.red) }.parlorRows()
         } footer: {
             Text("Hold the first button and press another. Home on its own opens the menu.")
         }
@@ -117,7 +117,7 @@ struct RemapView: View {
                     }
                 }
             }
-            ParlorSection("Reset", tint: Palette.red) { Button(role: .destructive) { hub.bindings.save(BindingOverride(), scope: scope); tick += 1 } label: { ParlorRow(title: "Reset this level", symbol: "arrow.counterclockwise", tint: Palette.red) }.buttonStyle(.plain) }
+            ParlorSection("Reset", tint: Palette.red) { Button(role: .destructive) { hub.bindings.save(BindingOverride(), scope: scope); tick += 1 } label: { ParlorRow(title: "Reset this level", symbol: "arrow.counterclockwise", tint: Palette.red) }.parlorRows() }
         }
         .parlorList()
         .parlorScreen(tint: Palette.cyan, floor: false)

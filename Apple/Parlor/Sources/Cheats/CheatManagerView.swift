@@ -51,8 +51,7 @@ struct CheatManagerView: View {
             if let a = store.attribution { ParlorSection("Credits", tint: Palette.violet) { Text("Downloaded codes: \(a)").font(PFont.caption).foregroundStyle(Palette.textMuted) } }
         }
         .parlorList()
-        .toggleStyle(.parlor)
-        .buttonStyle(.plain)
+        .toggleStyle(.parlor).parlorRows()
         .parlorScreen(tint: Palette.pink, floor: false)
         .navigationTitle("Cheats")
         #if os(iOS)
@@ -103,7 +102,7 @@ private struct CheatEditor: View {
                     }
                 }
             }
-            .parlorList().buttonStyle(.plain)
+            .parlorList().parlorRows()
             .navigationTitle(isNew ? "New cheat" : "Edit cheat")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -147,7 +146,7 @@ private struct CheatDownloadView: View {
                     ParlorSection("Matches", tint: Palette.pink) { ForEach(files) { f in Button { Task { await get(f) } } label: { ParlorRow(title: f.title, symbol: "arrow.down.circle", tint: Palette.pink) } } }
                 }
             }
-            .parlorList().buttonStyle(.plain)
+            .parlorList().parlorRows()
             .navigationTitle("Download codes")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

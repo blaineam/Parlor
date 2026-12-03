@@ -12,7 +12,7 @@ enum PFont {
 
     /// Short arcade label. Scales with Dynamic Type relative to `style`.
     static func arcade(_ size: CGFloat, relativeTo style: Font.TextStyle = .caption) -> Font {
-        .custom("PressStart2P-Regular", size: size, relativeTo: style)
+        .custom("PressStart2P-Regular", size: size * ten, relativeTo: style)
     }
 
     // Rounded system scale

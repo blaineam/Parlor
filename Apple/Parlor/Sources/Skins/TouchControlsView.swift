@@ -63,7 +63,7 @@ struct TouchControlsView: View {
                     skinRow(id: s.id, title: s.name, subtitle: s.origin == .builtIn ? "Included" : s.origin == .importedForeign ? "Imported" : "Installed", skin: s)
                         .swipeActions { if s.origin != .builtIn { Button("Delete", role: .destructive) { store.delete(s); if overrides.skinID == s.id { overrides.skinID = nil } } } }
                 }
-                Button { importing = true } label: { ParlorRow(title: "Import skin…", symbol: "square.and.arrow.down", tint: Palette.mint) }.buttonStyle(.plain)
+                Button { importing = true } label: { ParlorRow(title: "Import skin…", symbol: "square.and.arrow.down", tint: Palette.mint) }.parlorRows()
                 SkinMakerEntryRow()
                 if let error { Text(error).font(PFont.caption).foregroundStyle(Palette.red) }
             }
@@ -77,7 +77,7 @@ struct TouchControlsView: View {
                 Toggle("Slide between buttons", isOn: bind(\.slide, effective.slide))
                 Toggle("Hide when a controller is connected", isOn: bind(\.hideWithController, effective.hideWithController))
             }
-            ParlorSection("Reset", tint: Palette.red) { Button(role: .destructive) { overrides = TouchOverrides() } label: { ParlorRow(title: "Reset this level", symbol: "arrow.counterclockwise", tint: Palette.red) }.buttonStyle(.plain) }
+            ParlorSection("Reset", tint: Palette.red) { Button(role: .destructive) { overrides = TouchOverrides() } label: { ParlorRow(title: "Reset this level", symbol: "arrow.counterclockwise", tint: Palette.red) }.parlorRows() }
         }
         .parlorList().toggleStyle(.parlor)
         .parlorScreen(tint: Palette.pink, floor: false)
@@ -114,7 +114,7 @@ struct TouchControlsView: View {
                 if overrides.skinID == id { Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.pink).neonGlow(Palette.pink, radius: 6, strength: 0.6) }
             }
         }
-        .buttonStyle(.plain)
+        .parlorRows()
         .accessibilityAddTraits(overrides.skinID == id ? .isSelected : [])
     }
 

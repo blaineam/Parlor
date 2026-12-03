@@ -27,7 +27,7 @@ shot library-list --seed-demo --layout list
 shot library-shelves --seed-demo --layout shelf
 shot settings --seed-demo --screen settings
 shot controllers --seed-demo --screen controllers
-shot touch --seed-demo --screen touch
+case "$PFX" in tv*) ;; *) shot touch --seed-demo --screen touch ;; esac
 shot cheats --seed-demo --screen cheats
 shot achievements --seed-demo --screen achievements
 shot systems --seed-demo --screen systems

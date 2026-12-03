@@ -147,8 +147,7 @@ struct PauseMenu: View {
                     Button(role: .destructive) { onQuit() } label: { ParlorRow(title: "Quit game", symbol: "xmark.circle", tint: Palette.red) }
                 } footer: { Text("Your progress is saved automatically.") }
             }
-            .parlorList()
-            .buttonStyle(.plain)
+            .parlorList().parlorRows()
             .navigationTitle("Paused")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

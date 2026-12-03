@@ -123,6 +123,36 @@ struct NeonChip: View {
     }
 }
 
+/// List-row button style: tinted outline and glow on focus (tvOS) instead of the system's white card; flat otherwise.
+struct ParlorRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Inner(configuration: configuration) }
+    private struct Inner: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isFocused) private var focused
+        var body: some View {
+            configuration.label
+                .padding(.horizontal, focused ? 6 : 0)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.cyan.opacity(focused ? 0.18 : 0)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.cyan, lineWidth: focused ? 3 : 0))
+                .opacity(configuration.isPressed ? 0.7 : 1)
+                #if os(tvOS)
+                .focusEffectDisabled()
+                #endif
+        }
+    }
+}
+
+extension View {
+    /// Button style for rows inside a parlor List: on tvOS the parlor focus ring, elsewhere plain.
+    func parlorRows() -> some View {
+        #if os(tvOS)
+        return buttonStyle(ParlorRowStyle())
+        #else
+        return buttonStyle(.plain)
+        #endif
+    }
+}
+
 /// Plain press/focus feedback for custom-drawn buttons: tiny lift on focus (tvOS), dip on press.
 struct FocusLiftStyle: ButtonStyle {
     var lift: CGFloat = 1.08

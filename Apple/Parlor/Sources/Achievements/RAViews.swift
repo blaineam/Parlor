@@ -288,7 +288,7 @@ struct RALoginView: View {
                 } footer: { Text("Create a free account at retroachievements.org. Parlor sends your password to RetroAchievements once to get a token, then forgets it.") }
                 if case .failed(let m) = ra.login { Text(m).font(PFont.caption).foregroundStyle(Palette.pink) }
             }
-            .parlorList().buttonStyle(.plain)
+            .parlorList().parlorRows()
             .navigationTitle("RetroAchievements")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

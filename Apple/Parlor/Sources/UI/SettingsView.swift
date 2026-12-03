@@ -40,8 +40,7 @@ struct SettingsView: View {
                 }
             }
             .parlorList()
-            .toggleStyle(.parlor)
-            .buttonStyle(.plain)
+            .toggleStyle(.parlor).parlorRows()
             .navigationTitle("Settings")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

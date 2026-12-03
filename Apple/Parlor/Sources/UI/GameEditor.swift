@@ -57,8 +57,7 @@ struct GameEditor: View {
                 }
             }
             .parlorList()
-            .toggleStyle(.parlor)
-            .buttonStyle(.plain)
+            .toggleStyle(.parlor).parlorRows()
             .navigationTitle("Edit game")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
