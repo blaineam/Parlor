@@ -40,7 +40,9 @@ struct CheatManagerView: View {
                         .disabled(blocked)
                         if c.enabled, let m = modes[c.id] { Text(m.label).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background((m == .none ? Theme.pink : Theme.mint).opacity(0.22), in: Capsule()) }
                     }
+                    #if !os(tvOS)
                     .swipeActions { Button("Edit") { editing = c }.tint(Theme.violet) }
+                    #endif
                     .contextMenu { Button("Edit") { editing = c } }
                 }
                 .onDelete { store.remove(at: $0); reapply() }

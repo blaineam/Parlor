@@ -48,11 +48,11 @@ struct NetplayFlow: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Join a friend's game").font(.system(.title2, design: .rounded, weight: .heavy))
             Text("Ask your friend for the room code, or open their invite link.").foregroundStyle(.secondary)
-            TextField("Room code", text: $code).textFieldStyle(.roundedBorder)
+            TextField("Room code", text: $code).modifier(FieldStyle())
                 #if os(iOS)
                 .textInputAutocapitalization(.characters).autocorrectionDisabled()
                 #endif
-            TextField("Your name", text: $name).textFieldStyle(.roundedBorder)
+            TextField("Your name", text: $name).modifier(FieldStyle())
             Toggle("Just watch", isOn: $model.spectate)
             if let e = model.errorText { Text(e).foregroundStyle(Theme.pink).font(.footnote) }
             HStack {
@@ -94,7 +94,7 @@ private struct LobbyScreen: View {
                     ForEach(model.roster.members) { m in row(m) }
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    TextField("Your name", text: $name).textFieldStyle(.roundedBorder).onSubmit { model.rename(name) }
+                    TextField("Your name", text: $name).modifier(FieldStyle()).onSubmit { model.rename(name) }
                     #if !os(tvOS)
                     if !(model.myMember?.spectator ?? false) {
                         HStack { Text("Players on this device"); Spacer(); Picker("Players on this device", selection: $model.couch) { ForEach(1...4, id: \.self) { Text("\($0)").tag($0) } }.labelsHidden() }
@@ -172,5 +172,16 @@ struct NetplayHUD: View {
     }
     private func chip(_ t: String, _ c: Color) -> some View {
         Text(t).font(.system(.caption, design: .monospaced, weight: .bold)).padding(.horizontal, 10).padding(.vertical, 4).background(c.opacity(0.9), in: Capsule()).foregroundStyle(.black)
+    }
+}
+
+/// `.roundedBorder` does not exist on tvOS; the default field style looks right there.
+private struct FieldStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(tvOS)
+        content
+        #else
+        content.textFieldStyle(.roundedBorder)
+        #endif
     }
 }

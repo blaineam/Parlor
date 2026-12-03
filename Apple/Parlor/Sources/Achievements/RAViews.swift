@@ -129,7 +129,11 @@ struct AchievementsView: View {
                 if !isLive { statusNote }
             }
             if !boards.isEmpty || isLive {
+                #if os(tvOS)
+                Picker("Show", selection: $tab) { Text("Achievements").tag(0); Text("Leaderboards").tag(1) }.pickerStyle(.segmented)
+                #else
                 Picker("Show", selection: $tab) { Text("Achievements").tag(0); Text("Leaderboards").tag(1) }.pickerStyle(.segmented).listRowSeparator(.hidden)
+                #endif
             }
             if tab == 0 {
                 Section {
