@@ -105,7 +105,7 @@ struct LibraryView: View {
         .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
         .task {
             // First launch with an empty library: offer the starter pack once. Opt-in; dismissing it changes nothing.
-            if games.isEmpty && !starterOffered { starterOffered = true; showStarter = true }
+            if games.isEmpty && !starterOffered && !ProcessInfo.processInfo.arguments.contains("--seed-demo") { starterOffered = true; showStarter = true }
         }
         .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))

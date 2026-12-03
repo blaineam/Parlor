@@ -13,6 +13,7 @@ xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --ba
 xcrun simctl install "$UDID" "$APP"
 shot() { # name, args...
   local n="$1"; shift
+  [ -n "${ONLY:-}" ] && [ "$ONLY" != "$n" ] && return
   xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
   xcrun simctl launch "$UDID" $BID "$@" >/dev/null 2>&1
   sleep "${WAIT:-3}"
