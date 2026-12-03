@@ -162,7 +162,7 @@ struct LibraryView: View {
         .onChange(of: sync.pendingLaunch) { _, id in
             guard let id else { return }
             sync.pendingLaunch = nil
-            if let g = games.first(where: { $0.id == id }) { playing = g }
+            if let g = games.first(where: { $0.id == id }) { play(g) }
         }
     }
 
@@ -431,7 +431,7 @@ struct LibraryView: View {
     private var shelves: some View {
         VStack(alignment: .leading, spacing: 26 * ten) {
             arcadeShelf(rows: visible.filter(\.isArcade))
-            MediaShelves(games: visible.filter { !$0.isArcade }, era: era, onPlay: { playing = $0 }, onInfo: { detailSystem = $0 },
+            MediaShelves(games: visible.filter { !$0.isArcade }, era: era, onPlay: { play($0) }, onInfo: { detailSystem = $0 },
                          menu: { AnyView(menu($0)) })
         }
     }

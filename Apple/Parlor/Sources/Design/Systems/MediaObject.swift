@@ -34,41 +34,14 @@ extension GameSystem {
 
 // MARK: - Shapes
 
-/// Cartridge / card outline: a rounded polygon with optional shoulders and one cut corner. Generic by construction:
-/// no stepped bumps, no slot geometry, no moulded details of any real product.
+/// Cartridge / card outline: the named silhouette from `MediaGeometry` when the spec has one, otherwise a rounded polygon with
+/// optional shoulders and one cut corner (the neutral card).
 struct MediaBody: Shape {
     let spec: MediaSpec
-    /// Outline points as (x, y) fractions of the box, clockwise from the top-left. Contact end at the bottom.
-    static func outlinePoints(_ o: MediaOutline) -> [(Double, Double)] {
-        func stepped(at y: Double, inset: Double, top: [(Double, Double)]) -> [(Double, Double)] {
-            top + [(1, y), (1 - inset, y), (1 - inset, 1), (inset, 1), (inset, y), (0, y)]
-        }
-        switch o {
-        case .nes: return stepped(at: 0.86, inset: 0.06, top: [(0, 0), (1, 0)])
-        case .snes: return [(0.05, 0), (0.95, 0), (1, 0.07), (1, 0.74), (0.91, 0.84), (0.91, 1), (0.09, 1), (0.09, 0.84), (0, 0.74), (0, 0.07)]
-        case .gb: return stepped(at: 0.88, inset: 0.07, top: [(0, 0), (0.80, 0), (1, 0.17)])
-        case .gba: return stepped(at: 0.80, inset: 0.07, top: [(0.04, 0), (0.96, 0), (1, 0.06)])
-        case .gg: return stepped(at: 0.86, inset: 0.08, top: [(0.04, 0), (0.96, 0), (1, 0.06)])
-        case .genesis: return [(0, 0.12), (0.12, 0.12), (0.16, 0), (0.84, 0), (0.88, 0.12), (1, 0.12), (1, 0.86), (0.93, 0.86), (0.93, 1), (0.07, 1), (0.07, 0.86), (0, 0.86)]
-        case .n64: return [(0.04, 0), (0.37, 0), (0.40, 0.06), (0.60, 0.06), (0.63, 0), (0.96, 0), (1, 0.06), (1, 0.84), (0.9, 0.84), (0.9, 1), (0.1, 1), (0.1, 0.84), (0, 0.84), (0, 0.06)]
-        case .ds: return [(0, 0), (0.74, 0), (1, 0.26), (1, 0.90), (0.94, 1), (0.06, 1), (0, 0.90)]
-        case .umd: return [(0, 0), (0.82, 0), (1, 0.18), (1, 1), (0, 1)]
-        case .atari: return [(0.08, 0), (0.92, 0), (0.92, 0.12), (1, 0.12), (1, 1), (0, 1), (0, 0.12), (0.08, 0.12)]
-        }
-    }
 
     func path(in r: CGRect) -> Path {
         let w = r.width, h = r.height
-        if let o = spec.outline {
-            let pts = Self.outlinePoints(o).map { CGPoint(x: $0.0 * w, y: $0.1 * h) }
-            let radius = min(w, h) * 0.03
-            var p = Path()
-            let last = pts[pts.count - 1], first = pts[0]
-            p.move(to: CGPoint(x: (last.x + first.x) / 2, y: (last.y + first.y) / 2))
-            for i in 0..<pts.count { p.addArc(tangent1End: pts[i], tangent2End: pts[(i + 1) % pts.count], radius: radius) }
-            p.closeSubpath()
-            return p.offsetBy(dx: r.minX, dy: r.minY)
-        }
+        if let o = spec.outline { return MediaGeometry.path(o, in: r) }
         let s = spec.shoulder * w, n = 0.17 * min(w, h)
         var pts: [CGPoint] = []
         switch spec.notch {
@@ -135,30 +108,34 @@ private struct CartMedia: View {
             let w = g.size.width, h = g.size.height, spec = look.media
             let body = MediaBody(spec: spec)
             ZStack(alignment: .topLeading) {
-                body.fill(LinearGradient(colors: [Tone.color(look.shell.body, 0.10), look.body, Tone.color(look.shell.body, -0.12)], startPoint: .top, endPoint: .bottom))
-                materialLayer(w: w, h: h).clipShape(body)
-                gripLayer(w: w, h: h).clipShape(body)
+                body.fill(LinearGradient(colors: [Tone.color(look.shell.body, 0.12), look.body, Tone.color(look.shell.body, -0.14)], startPoint: .top, endPoint: .bottom))
+                materialLayer.clipShape(body)
+                if let o = spec.outline {
+                    Canvas { ctx, size in MediaDetails.draw(o, Pen(ctx: ctx, w: size.width, h: size.height), label: spec.label) }.clipShape(body)
+                } else {
+                    gripLayer(w: w, h: h).clipShape(body)
+                    contacts(h: h).clipShape(body)
+                }
                 label(w: w, h: h, spec: spec)
-                contacts(w: w, h: h).clipShape(body)
+                // Moulded edge: a lit rim along the top, a shaded one along the bottom, so the shell reads as thick plastic.
+                body.stroke(LinearGradient(colors: [.white.opacity(0.40), .white.opacity(0.06), .black.opacity(0.35)], startPoint: .top, endPoint: .bottom), lineWidth: max(1, w * 0.016)).clipShape(body)
                 body.stroke(look.shade, lineWidth: max(1, w * 0.008))
             }
             .shadow(color: .black.opacity(0.4), radius: w * 0.04, y: w * 0.025)
         }
     }
 
-    @ViewBuilder private func materialLayer(w: CGFloat, h: CGFloat) -> some View {
+    @ViewBuilder private var materialLayer: some View {
         switch look.shell.material {
         case .gloss:
             LinearGradient(colors: [.white.opacity(0.26), .white.opacity(0)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.5))
         case .translucent:
-            ZStack {
-                LinearGradient(colors: [.white.opacity(0.20), .clear, .white.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                RoundedRectangle(cornerRadius: w * 0.02).fill(look.shade.opacity(0.35)).frame(width: w * 0.62, height: h * 0.2).position(x: w * 0.5, y: h * 0.8)
-            }
+            LinearGradient(colors: [.white.opacity(0.20), .clear, .white.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing)
         default: Color.clear
         }
     }
 
+    /// Fallback grip texture for the neutral card (named outlines draw their own).
     @ViewBuilder private func gripLayer(w: CGFloat, h: CGFloat) -> some View {
         switch look.media.grip {
         case .ridges:
@@ -166,50 +143,35 @@ private struct CartMedia: View {
                 for i in 0..<5 {
                     let y = h * (0.075 + 0.036 * CGFloat(i))
                     ctx.fill(Path(CGRect(x: w * 0.12, y: y, width: w * 0.76, height: max(1, h * 0.014))), with: .color(look.shade.opacity(0.95)))
-                    ctx.fill(Path(CGRect(x: w * 0.12, y: y + h * 0.014, width: w * 0.76, height: max(0.5, h * 0.006))), with: .color(.white.opacity(0.14)))
                 }
             }
         case .lip:
             VStack(spacing: 0) {
                 Rectangle().fill(look.shade.opacity(0.55)).frame(height: h * 0.11)
-                Rectangle().fill(.black.opacity(0.22)).frame(height: max(1, h * 0.012))
                 Spacer()
             }
-        case .grooves:
-            ZStack {
-                ForEach([0.045, 0.915], id: \.self) { x in
-                    RoundedRectangle(cornerRadius: w * 0.02).fill(look.shade.opacity(0.9)).frame(width: w * 0.04, height: h * 0.52).position(x: w * (x + 0.02), y: h * 0.4)
-                }
-            }
-        case .none: Color.clear
+        default: Color.clear
         }
     }
 
     private func label(w: CGFloat, h: CGFloat, spec: MediaSpec) -> some View {
         let l = spec.label
         let rw = w * l[2], rh = h * l[3]
+        let rad = w * (spec.outline.map(MediaGeometry.labelRadius) ?? 0.02)
         return ZStack {
             Rectangle().fill(look.plate)
             if let art { art.frame(width: rw, height: rh).clipped() } else { GeneratedLabel(title: title, look: look) }
         }
         .frame(width: rw, height: rh)
-        .clipShape(RoundedRectangle(cornerRadius: w * 0.02, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: w * 0.02, style: .continuous).strokeBorder(.black.opacity(0.4), lineWidth: max(1, w * 0.008)))
+        .clipShape(RoundedRectangle(cornerRadius: rad, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: rad, style: .continuous).strokeBorder(.black.opacity(0.4), lineWidth: max(1, w * 0.008)))
         .offset(x: w * l[0], y: h * l[1])
     }
 
-    private func contacts(w: CGFloat, h: CGFloat) -> some View {
+    private func contacts(h: CGFloat) -> some View {
         VStack(spacing: 0) {
             Spacer()
-            ZStack {
-                Rectangle().fill(.black.opacity(0.5))
-                Canvas { ctx, size in
-                    let n = 18, x0 = size.width * 0.14, span = size.width * 0.72
-                    for i in 0..<n {
-                        ctx.fill(Path(CGRect(x: x0 + span * CGFloat(i) / CGFloat(n), y: size.height * 0.2, width: max(0.8, span / CGFloat(n) * 0.5), height: size.height * 0.6)), with: .color(.white.opacity(0.3)))
-                    }
-                }
-            }.frame(height: h * 0.075)
+            Rectangle().fill(.black.opacity(0.5)).frame(height: h * 0.075)
         }
     }
 }
@@ -228,7 +190,11 @@ private struct DiscMedia: View {
             ZStack {
                 DiscShape().fill(AngularGradient(colors: [look.body, Tone.color(look.shell.body, 0.55), look.body, look.shade, look.body, Tone.color(look.shell.body, 0.45), look.body], center: .center), style: FillStyle(eoFill: true))
                 DiscShape().stroke(look.shade, lineWidth: max(1, d * 0.008))
-                Circle().strokeBorder(look.plate.opacity(0.22), lineWidth: d * 0.07).frame(width: d * 0.92, height: d * 0.92)
+                Canvas { ctx, size in
+                    // fine data tracks outside the label and a soft cross-glint, so it reads as polished disc
+                    for i in 0..<5 { let r = size.width * (0.485 - 0.012 * CGFloat(i)); ctx.stroke(Path(ellipseIn: CGRect(x: size.width / 2 - r, y: size.height / 2 - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(0.07)), lineWidth: 0.6) }
+                }.frame(width: d, height: d)
+                Circle().strokeBorder(look.plate.opacity(0.22), lineWidth: d * 0.04).frame(width: d * 0.96, height: d * 0.96)
                 ZStack {
                     Circle().fill(look.plate)
                     if let art { art.frame(width: ld, height: ld).clipped() } else { GeneratedLabel(title: title, look: look, round: true) }
@@ -262,7 +228,10 @@ private struct CaddyMedia: View {
                 Circle().fill(.black.opacity(0.55)).frame(width: w * 0.80, height: w * 0.80).position(x: w * 0.5, y: h * 0.45)
                 DiscMedia(look: discLook, art: art, title: title, inset: 0.0)
                     .frame(width: w * 0.74, height: w * 0.74).position(x: w * 0.5, y: h * 0.45)
-                RoundedRectangle(cornerRadius: w * 0.02).fill(look.shade.opacity(0.9)).frame(width: w * 0.5, height: h * 0.035).position(x: w * 0.5, y: h * 0.91)
+                // Sliding shutter along the bottom edge, with its pull tab and the shell seam above it.
+                RoundedRectangle(cornerRadius: w * 0.015).fill(Tone.color(look.shell.body, 0.22)).frame(width: w * 0.62, height: h * 0.075).position(x: w * 0.5, y: h * 0.925)
+                RoundedRectangle(cornerRadius: w * 0.01).fill(.black.opacity(0.55)).frame(width: w * 0.16, height: h * 0.03).position(x: w * 0.5, y: h * 0.925)
+                Rectangle().fill(.black.opacity(0.4)).frame(width: w * 0.9, height: max(1, h * 0.008)).position(x: w * 0.5, y: h * 0.865)
                 body.stroke(look.shade, lineWidth: max(1, w * 0.01))
             }
             .shadow(color: .black.opacity(0.4), radius: w * 0.04, y: w * 0.025)
