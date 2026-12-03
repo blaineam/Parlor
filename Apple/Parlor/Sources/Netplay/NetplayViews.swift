@@ -97,7 +97,7 @@ private struct LobbyScreen: View {
                     TextField("Your name", text: $name).textFieldStyle(.roundedBorder).onSubmit { model.rename(name) }
                     #if !os(tvOS)
                     if !(model.myMember?.spectator ?? false) {
-                        Picker("Players on this device", selection: $model.couch) { ForEach(1...4, id: \.self) { Text("\($0)").tag($0) } }
+                        HStack { Text("Players on this device"); Spacer(); Picker("Players on this device", selection: $model.couch) { ForEach(1...4, id: \.self) { Text("\($0)").tag($0) } }.labelsHidden() }
                     }
                     #endif
                 }

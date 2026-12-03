@@ -34,6 +34,20 @@ pub trait Sim {
     fn load(&mut self, data: &[u8]) -> bool;
 }
 
+/// Scripted inputs shared by the native and WASM golden-vector parity runs.
+pub fn golden_inputs(frame: u32, slots: usize) -> Vec<u16> {
+    (0..slots)
+        .map(|s| {
+            let mut x = (frame / 9) as u64 * 0x9E37_79B9_7F4A_7C15 + s as u64 * 0xD1B5_4A32_D192_ED03 + 1;
+            x ^= x >> 33;
+            x = x.wrapping_mul(0xFF51_AFD7_ED55_8CCD);
+            x ^= x >> 33;
+            // D-pad, dash buttons and Start (joins/starts the match); never Select (leaves)
+            (x as u16) & 0x0FFB
+        })
+        .collect()
+}
+
 /// 64-bit FNV-1a, bit-identical to `tether_core::fnv1a64` (Tether's default `state_hash`).
 /// Duplicated here so the Parlor workspace builds without the Tether checkout; a test pins the
 /// published FNV-1a test vectors that Tether's implementation also satisfies.

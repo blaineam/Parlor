@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn embedded_parses_and_gates() {
         let a = Allowlist::embedded();
-        assert!(a.check("bumperbash", false).is_ok());
+        assert!(a.check("bumperbash", true).is_ok(), "verified cores may play with browser guests");
         assert!(a.check("fceumm", false).is_ok());
         assert!(matches!(a.check("fceumm", true), Err(AllowError::NeedsNativePeers { .. })));
         assert!(matches!(a.check("not-a-core", true), Err(AllowError::Unknown(_))));

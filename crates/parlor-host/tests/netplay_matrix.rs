@@ -8,6 +8,9 @@ use parlor_netplay::synctest::sync_test;
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// Cores are process-global: serialize the tests in this file.
+static CORE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn core(name: &str) -> Option<String> {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx").join(format!("{name}_libretro.dylib"));
     p.exists().then(|| p.to_string_lossy().into_owned())
@@ -15,6 +18,7 @@ fn core(name: &str) -> Option<String> {
 
 #[test]
 fn sync_test_matrix_on_real_cores() {
+    let _g = CORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Showcase/roms");
     let cases: [(&str, Option<&str>, u32); 8] = [
         ("bumperbash", None, 1200),
@@ -50,4 +54,32 @@ fn sync_test_matrix_on_real_cores() {
         ran += 1;
     }
     assert!(ran > 0 || core("bumperbash").is_none());
+}
+
+/// Golden-vector parity: the native macOS build of Bumper Bash must hash exactly like the WASM build
+/// (crates/parlor-netplay-web, checked by web/parity.mjs against the same file). Regenerate with
+/// PARLOR_WRITE_GOLDEN=1. This is the cross-architecture evidence behind the allow-list's `verified` status.
+#[test]
+fn bumperbash_native_matches_golden_vector() {
+    let _g = CORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(path) = core("bumperbash") else { eprintln!("skip: bumperbash not built"); return };
+    let mut h = Host::open(&path, "/tmp", "/tmp").expect("open");
+    h.load("", &[]).expect("load");
+    let mut sim = HostSim(&mut h);
+    let mut got = Vec::new();
+    let mut buf = Vec::new();
+    for f in 0..3600u32 {
+        parlor_netplay::Sim::step(&mut sim, &parlor_netplay::golden_inputs(f, 4), false);
+        if f % 60 == 59 {
+            buf.clear();
+            parlor_netplay::Sim::save(&sim, &mut buf);
+            got.push(format!("{:016x}", parlor_netplay::fnv1a64(&buf)));
+        }
+    }
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../parlor-netplay-web/golden/bumperbash.json");
+    if std::env::var_os("PARLOR_WRITE_GOLDEN").is_some() {
+        std::fs::write(&file, serde_json::to_string(&got).unwrap() + "\n").unwrap();
+    }
+    let want: Vec<String> = serde_json::from_str(&std::fs::read_to_string(&file).expect("golden file")).unwrap();
+    assert_eq!(got, want, "native Bumper Bash drifted from the golden vector");
 }
