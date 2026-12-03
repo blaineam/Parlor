@@ -17,17 +17,19 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         var pad: Float = 0
     }
 
-    private let device: MTLDevice
-    private let queue: MTLCommandQueue
-    private let pipeline: MTLRenderPipelineState
-    private let linear: MTLSamplerState
-    private let nearest: MTLSamplerState
-    private var texture: MTLTexture?
+    let device: MTLDevice
+    let queue: MTLCommandQueue
+    let pipeline: MTLRenderPipelineState
+    let linear: MTLSamplerState
+    let nearest: MTLSamplerState
+    private(set) var texture: MTLTexture?
     private let lock = NSLock()
     private var pending: (bytes: [UInt8], w: Int, h: Int)?
-    private var settings = DisplaySettings()
-    private var aspect: Float = 4.0 / 3.0
+    private(set) var settings = DisplaySettings()
+    private(set) var aspect: Float = 4.0 / 3.0
     private(set) var presentedFrames = 0
+    /// Clean capture / external output (Sources/Capture). Taps the finished game texture; never sees any UI.
+    var captureTap: CaptureRenderTap?
 
     static let shaderSource = """
     #include <metal_stdlib>
@@ -122,16 +124,24 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
-    func draw(in view: MTKView) {
-        lock.lock(); let frame = pending; pending = nil; let s = settings; let aspect = aspect; lock.unlock()
-        if let f = frame {
-            if texture == nil || texture!.width != f.w || texture!.height != f.h {
-                let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: f.w, height: f.h, mipmapped: false)
-                texture = device.makeTexture(descriptor: td)
-            }
-            f.bytes.withUnsafeBytes { texture?.replace(region: MTLRegionMake2D(0, 0, f.w, f.h), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: f.w * 4) }
-            presentedFrames += 1
+    /// Uploads the newest core frame (if any) to the GPU texture. Returns true when there was one.
+    @discardableResult
+    func flushPending() -> Bool {
+        lock.lock(); let frame = pending; pending = nil; lock.unlock()
+        guard let f = frame else { return false }
+        if texture == nil || texture!.width != f.w || texture!.height != f.h {
+            let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: f.w, height: f.h, mipmapped: false)
+            texture = device.makeTexture(descriptor: td)
         }
+        f.bytes.withUnsafeBytes { texture?.replace(region: MTLRegionMake2D(0, 0, f.w, f.h), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: f.w * 4) }
+        presentedFrames += 1
+        return true
+    }
+
+    func draw(in view: MTKView) {
+        lock.lock(); let s = settings; let aspect = aspect; lock.unlock()
+        let newFrame = flushPending()
+        defer { if let tap = captureTap, let t = texture { tap.afterDraw(renderer: self, texture: t, newFrame: newFrame) } }
         guard let tex = texture, let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
               let cb = queue.makeCommandBuffer(), let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
         let vw = Float(view.drawableSize.width), vh = Float(view.drawableSize.height)

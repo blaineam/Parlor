@@ -244,7 +244,7 @@ struct RASettingsSection: View {
         ParlorSection(title: "RetroAchievements", tint: Palette.mint) {
             switch ra.login {
             case .signedIn(let name):
-                ParlorRow(title: "Signed in", symbol: "person.crop.circle.badge.checkmark", tint: Palette.mint, value: name)
+                ParlorRow(title: "Signed in", symbol: "person.crop.circle.badge.checkmark", tint: Palette.mint, value: StreamerMode.shared.redact(name))
                 if ra.displayScore > 0 { ParlorRow(title: "Points", value: "\(ra.displayScore)") }
             case .signingIn: HStack { ProgressView(); Text("Signing in…").font(PFont.body).foregroundStyle(Palette.textMuted) }
             case .failed(let m): Text(m).font(PFont.caption).foregroundStyle(Palette.pink)

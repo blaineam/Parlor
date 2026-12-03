@@ -52,6 +52,8 @@ targetTemplates:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Parlor
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Parlor uses the microphone only if you turn on commentary for recordings and streams."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Parlor saves your clean game recordings and screenshots to Photos when you ask it to."
         LD_RUNPATH_SEARCH_PATHS: ["@executable_path/Frameworks", "@loader_path/Frameworks"]
 targets:
   Parlor:
@@ -77,6 +79,15 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [parlorskin]
         UIFileSharingEnabled: true
+        UIApplicationSceneManifest:
+          # One core per process, so no extra app windows; the external-display role below is the only extra scene.
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+            UIWindowSceneSessionRoleExternalDisplayNonInteractive:
+              - UISceneConfigurationName: Game only
+                UISceneDelegateClassName: Parlor.ExternalSceneDelegate
     sources:
       - path: Resources/Assets-iOS.xcassets
     settings:
@@ -87,7 +98,8 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Support/Parlor.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        # The scene manifest is written explicitly in `info` above (it adds the game-only external display scene).
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: NO
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
@@ -174,6 +186,7 @@ targets:
       - path: Sources/Core/SystemLooks.swift
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core
+      - path: Sources/Capture/Core
       - path: Sources/Library/StarterCatalog.swift
     settings:
       base:

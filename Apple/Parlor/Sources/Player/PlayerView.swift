@@ -50,6 +50,7 @@ struct PlayerView: View {
                     .background(Palette.ink.opacity(0.92))
             }
             RAToastHost()
+            CaptureOverlay(capture: session.capture)
             if let netplay { NetplayHUD(model: netplay) }
             if let toast {
                 ParlorToast(text: toast).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
@@ -61,6 +62,11 @@ struct PlayerView: View {
         .onChange(of: session.menuRequests) { _, _ in if !showMenu { openMenu() } }
         .onAppear { DispatchQueue.main.async { session.start() } }
         .onDisappear { finish() }
+        .onChange(of: session.capture.message) { _, m in if let m { session.message = m; session.capture.message = nil } }
+        .onChange(of: RAService.shared.toasts) { old, new in
+            // Capture-safe banner: achievement title only (no name/avatar), and only if streamer mode + overlays are on.
+            for t in new where t.kind == .achievement && !old.contains(where: { $0.id == t.id }) { session.capture.noteAchievement(title: t.title, points: t.points) }
+        }
         .onChange(of: session.message) { _, m in
             guard let m else { return }
             withAnimation { toast = m }
@@ -90,6 +96,7 @@ struct PlayerView: View {
             Spacer()
             Text(game.title).font(PFont.caption).lineLimit(1).foregroundStyle(Palette.textMuted).padding(.horizontal, 12).padding(.vertical, 6).background(Palette.ink.opacity(0.7), in: Capsule())
             Spacer()
+            Button { session.capture.toggleRecording() } label: { Image(systemName: session.capture.isRecording ? "stop.circle.fill" : "record.circle") }.buttonStyle(.parlorIcon(session.capture.isRecording ? CaptureStyle.rec : Palette.text)).accessibilityLabel(session.capture.isRecording ? "Stop recording" : "Record")
             Button { session.fastForward.toggle() } label: { Image(systemName: session.fastForward ? "forward.fill" : "forward") }.buttonStyle(.parlorIcon(session.fastForward ? Palette.mint : Palette.text)).accessibilityLabel("Fast forward")
         }
         .padding(.horizontal, 16).padding(.top, 6)
@@ -134,6 +141,10 @@ struct PauseMenu: View {
                         }
                     }
                 }
+                CaptureMenuSection(capture: session.capture)
+                #if os(macOS)
+                CleanWindowSection(capture: session.capture)
+                #endif
                 ParlorSection("Extras", tint: Palette.pink) {
                     NavigationLink { AchievementsView(game: session.game) } label: { ParlorRow(title: "Achievements", glyph: "glyph-achievements", tint: Palette.mint) }
                     NavigationLink { CheatManagerView(game: session.game, apply: { session.applyCheats($0) }) } label: { ParlorRow(title: "Cheats", glyph: "glyph-cheats", tint: Palette.pink) }
