@@ -72,6 +72,7 @@
 		428DE81F587CABEAE35E2D78 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
 		437FB1E4F25B51F0FD23911D /* ControllerHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */; };
 		43A37F2B2279A1A077A5BDD6 /* Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185CE611E1C1659C0AB5C176 /* Hotkeys.swift */; };
+		43D38EF1AC9C4C29DBDA6BE0 /* CoreDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4744EEDC23F725ABE6228B09 /* CoreDefaults.swift */; };
 		45DE43AEF6CE0F2BF9430E2E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
 		48E6509DCEB61D016ED10FD9 /* Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155186C86676A74FB8A98BD6 /* Bindings.swift */; };
 		4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
@@ -152,6 +153,7 @@
 		A09831A86049FE11E9F79854 /* MakerCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28591E1ED3B790F446671B8F /* MakerCanvas.swift */; };
 		A167823FC19EBDB8BA75D703 /* TouchRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */; };
 		A1AC736F09B97C3F12836638 /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
+		A264A323E321F157E2476203 /* CoreDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4744EEDC23F725ABE6228B09 /* CoreDefaults.swift */; };
 		A3FCE711614CD91BB0825F10 /* HitTestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD23A6848447221004842B61 /* HitTestTests.swift */; };
 		A4857387BD158D829BA2E3EC /* SkinOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */; };
 		A4AD2CD8F07DC7227EE6A07E /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
@@ -212,6 +214,7 @@
 		E6185E60512E21406F8C5D97 /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
 		E65E629AFBA54E4FB5D389F5 /* MakerPanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53BE667CD92FC8FEF2609B25 /* MakerPanels.swift */; };
 		E7A784156CC1846C6DD198E5 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
+		E8DFCB276DBF7F98EFA45878 /* CoreDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4744EEDC23F725ABE6228B09 /* CoreDefaults.swift */; };
 		E901B8BFB7512192B21FB20F /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
 		E95E4D76F0277CEBB48C201C /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
 		EACACE428728F45C4441A3E8 /* RANetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F0471F77837FC49E644F4 /* RANetwork.swift */; };
@@ -267,6 +270,7 @@
 		3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkService.swift; sourceTree = "<group>"; };
 		416603D0A74CA64566B3B4D5 /* Assets-iOS.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets-iOS.xcassets"; sourceTree = "<group>"; };
 		4712786A3A640269ABED09B6 /* SkinMakerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinMakerView.swift; sourceTree = "<group>"; };
+		4744EEDC23F725ABE6228B09 /* CoreDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDefaults.swift; sourceTree = "<group>"; };
 		4EDF77C17F6521B1459A2728 /* GameEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEditor.swift; sourceTree = "<group>"; };
 		5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSession.swift; sourceTree = "<group>"; };
 		53BE667CD92FC8FEF2609B25 /* MakerPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakerPanels.swift; sourceTree = "<group>"; };
@@ -563,6 +567,7 @@
 			isa = PBXGroup;
 			children = (
 				26063DF770F350C87C373F91 /* CoreCatalog.swift */,
+				4744EEDC23F725ABE6228B09 /* CoreDefaults.swift */,
 				E145F0DFA354F0165E9467FA /* CoreRunner.swift */,
 				DA3CB7008FACF1AF7E87EED8 /* SystemRegistry.swift */,
 				2DD9535E81744B9FF2161994 /* Systems.swift */,
@@ -939,6 +944,7 @@
 				437FB1E4F25B51F0FD23911D /* ControllerHub.swift in Sources */,
 				6B1D804AF534B5C3981E3433 /* ControllersView.swift in Sources */,
 				0B2CA089224C086EE7F1965A /* CoreCatalog.swift in Sources */,
+				A264A323E321F157E2476203 /* CoreDefaults.swift in Sources */,
 				4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */,
 				81A3EC4EBF112AA2FD948697 /* DeltaSkinImporter.swift in Sources */,
 				C16CF603105FFF041F2DD4B5 /* DisplaySettings.swift in Sources */,
@@ -1008,6 +1014,7 @@
 				3F1BCFAF1CBC9AC76C91B461 /* ControllerHub.swift in Sources */,
 				BD1AFEE930EE05390433E1AA /* ControllersView.swift in Sources */,
 				998FF2059A62307D910E4CEB /* CoreCatalog.swift in Sources */,
+				43D38EF1AC9C4C29DBDA6BE0 /* CoreDefaults.swift in Sources */,
 				E6185E60512E21406F8C5D97 /* CoreRunner.swift in Sources */,
 				2126A2102D1B32D025175739 /* DeltaSkinImporter.swift in Sources */,
 				F396AC0388E8F04C59DAADB0 /* DisplaySettings.swift in Sources */,
@@ -1087,6 +1094,7 @@
 				EBDA2B9F09C4D268C2E8B9C1 /* ControllerHub.swift in Sources */,
 				CBE9B39BA38D2402BD6AF473 /* ControllersView.swift in Sources */,
 				FED2CE8F8693E0CE72ADADEE /* CoreCatalog.swift in Sources */,
+				E8DFCB276DBF7F98EFA45878 /* CoreDefaults.swift in Sources */,
 				9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */,
 				DE6AEF29F2D81BA1A3FF2BBE /* DeltaSkinImporter.swift in Sources */,
 				CCE184435CC67B66E5384473 /* DisplaySettings.swift in Sources */,
@@ -1199,6 +1207,21 @@
 				OTHER_LDFLAGS = (
 					"-lparlor_host",
 				);
+				"OTHER_LDFLAGS[sdk=appletv*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=iphone*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=macosx*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGL,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
 				PRODUCT_NAME = Parlor;
 				SDKROOT = macosx;
@@ -1231,6 +1254,21 @@
 				);
 				OTHER_LDFLAGS = (
 					"-lparlor_host",
+				);
+				"OTHER_LDFLAGS[sdk=appletv*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=iphone*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=macosx*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGL,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
 				PRODUCT_NAME = Parlor;
@@ -1287,6 +1325,21 @@
 				);
 				OTHER_LDFLAGS = (
 					"-lparlor_host",
+				);
+				"OTHER_LDFLAGS[sdk=appletv*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=iphone*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=macosx*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGL,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
 				SDKROOT = iphoneos;
@@ -1399,6 +1452,21 @@
 				OTHER_LDFLAGS = (
 					"-lparlor_host",
 				);
+				"OTHER_LDFLAGS[sdk=appletv*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=iphone*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=macosx*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGL,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
 				PRODUCT_NAME = Parlor;
 				SDKROOT = appletvos;
@@ -1428,6 +1496,21 @@
 				);
 				OTHER_LDFLAGS = (
 					"-lparlor_host",
+				);
+				"OTHER_LDFLAGS[sdk=appletv*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=iphone*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=macosx*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGL,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
 				PRODUCT_NAME = Parlor;
@@ -1553,6 +1636,21 @@
 				);
 				OTHER_LDFLAGS = (
 					"-lparlor_host",
+				);
+				"OTHER_LDFLAGS[sdk=appletv*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=iphone*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGLES,
+				);
+				"OTHER_LDFLAGS[sdk=macosx*]" = (
+					"-lparlor_host",
+					"-framework",
+					OpenGL,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
 				SDKROOT = iphoneos;

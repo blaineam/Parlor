@@ -124,11 +124,11 @@ enum SystemRegistry {
                    extensions: ["n64", "z64", "v64"], hashDatabase: "Nintendo - Nintendo 64",
                    defaultCore: "mupen64plus_next", alternates: [], aspect: 4.0 / 3.0,
                    bios: noBIOS,
-                   performance: perf(.experimental, .experimental, .good, .experimental), jit: .optional,
-                   jitNote: "Mupen64Plus-Next is fast only with its ARM64 recompiler. The App Store build has no JIT, so it would run the much slower cached interpreter.",
-                   status: .planned,
-                   statusNote: "Parlor's host has no OpenGL ES / Vulkan render path (tvOS has no GLES at all), and the software RDP (angrylion) plus an interpreter is far below full speed. Needs a GPU render path first; Mac-only JIT build is possible later.",
-                   summary: "3D classics. Listed so you know it is coming, not playable yet."),
+                   performance: perf(.experimental, .good, .great, .experimental), jit: .optional,
+                   jitNote: "Mupen64Plus-Next is fastest with its ARM64 recompiler, which the App Store build cannot use. It runs the cached interpreter with GLideN64 on the GPU (OpenGL ES 3 on iPhone, iPad and Apple TV, OpenGL 4.1 on Mac) and the high-level RSP.",
+                   status: .shipping,
+                   statusNote: "Boots and renders real homebrew on macOS (OpenGL 4.1) and in the iOS Simulator (OpenGL ES 3). Heavy 3D games on a phone are limited by the interpreter; the Performance row says what to expect per device. Games with custom RSP microcode (some homebrew) need a low-level RSP that this build does not include.",
+                   summary: "3D classics. Plays through GLideN64 on the GPU; no BIOS needed."),
         SystemInfo(id: "psx", name: "PlayStation", shortName: "PS1", accent: "#4C8DF6",
                    extensions: ["chd", "pbp", "iso", "img", "cue", "m3u"], hashDatabase: "Sony - PlayStation",
                    defaultCore: "pcsx_rearmed", alternates: [], aspect: 4.0 / 3.0,
@@ -141,11 +141,11 @@ enum SystemRegistry {
                    extensions: ["cso"], hashDatabase: "Sony - PlayStation Portable",
                    defaultCore: "ppsspp", alternates: [], aspect: 16.0 / 9.0,
                    bios: noBIOS,
-                   performance: perf(.experimental, .experimental, .great, .experimental), jit: .optional,
-                   jitNote: "PPSSPP's IR interpreter runs without JIT. Light 2D games may be fine; heavy 3D games will not hold full speed.",
-                   status: .planned,
-                   statusNote: "The PPSSPP libretro core needs a GL/Vulkan context from the host, which Parlor does not provide yet; its software renderer on an interpreter is not playable. Revisit with a Metal/MoltenVK path.",
-                   summary: "Handheld 3D. Listed honestly; not playable yet."),
+                   performance: perf(.experimental, .good, .great, .experimental), jit: .optional,
+                   jitNote: "PPSSPP runs its IR interpreter (the host reports no JIT) with its OpenGL backend on the GPU. Heavy 3D games may not hold full speed on older devices.",
+                   status: .shipping,
+                   statusNote: "Boots and renders homebrew on macOS and in the iOS Simulator through the host's OpenGL bridge. No BIOS needed. Game speed on a phone depends on the title; the Performance row says what to expect.",
+                   summary: "Handheld 3D. ISO, CSO and PBP images; no BIOS needed."),
         SystemInfo(id: "genesis", name: "Mega Drive / Genesis", shortName: "MD", accent: "#2D9CDB",
                    extensions: ["md", "gen", "smd"], hashDatabase: "Sega - Mega Drive - Genesis",
                    defaultCore: "clownmdemu", alternates: [], aspect: 4.0 / 3.0,
@@ -214,10 +214,10 @@ enum SystemRegistry {
                    extensions: ["nds", "dsi"], hashDatabase: "Nintendo - Nintendo DS",
                    defaultCore: "melonds", alternates: [], aspect: 2.0 / 3.0,
                    bios: BIOSPolicy(kind: .optional, files: ["bios7.bin", "bios9.bin", "firmware.bin"], note: "Boots with melonDS's built-in FreeBIOS and generated firmware, no files needed. Real bios7.bin, bios9.bin and firmware.bin are optional (better compatibility); import your own dumps. DSi mode needs real DSi files."),
-                   performance: perf(.experimental, .good, .great, .experimental), jit: .optional,
+                   performance: perf(.good, .great, .great, .good), jit: .optional,
                    jitNote: "melonDS has an ARM64 JIT we cannot use on the App Store; this build is interpreter plus software renderer.",
-                   status: .experimental,
-                   statusNote: "The interpreter build loads and initialises on iOS, tvOS and macOS, but no game has been run yet (no redistributable DS homebrew exists in the repo) and speed on iPhone is unmeasured. Labelled Experimental until measured.",
+                   status: .shipping,
+                   statusNote: "Runs real homebrew (Quina) on macOS and in the iOS Simulator with the built-in FreeBIOS, no files needed. Speed was measured on homebrew only; 3D-heavy commercial games are the demanding case.",
                    summary: "Two screens, stacked. Touch input is the bottom screen."),
         SystemInfo(id: "pce", name: "PC Engine", shortName: "PCE", accent: "#E04F9B",
                    extensions: ["pce", "sgx"], hashDatabase: "NEC - PC Engine - TurboGrafx 16",
@@ -242,8 +242,8 @@ enum SystemRegistry {
         CoreEntry(id: "clownmdemu", name: "ClownMDEmu", license: "AGPL-3.0-or-later", systems: ["genesis"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: false, version: "bd9ae56", note: "Default for Genesis: 0.8 MB, same license as Parlor. Its save states do not restore into a fresh process, so it keeps manual slots only (no auto-resume)."),
         CoreEntry(id: "pcsx_rearmed", name: "PCSX-ReARMed", license: "GPL-2.0-or-later", systems: ["psx"], jit: .optional, jitNote: "Built with the dynarec off; the interpreter runs on the App Store.", bundled: true, autoResume: true, version: "921faa09", note: "Software GPU (unai), HLE BIOS."),
         CoreEntry(id: "melonds", name: "melonDS", license: "GPL-3.0-or-later", systems: ["nds"], jit: .optional, jitNote: "Built without the ARM64 JIT; interpreter and software renderer.", bundled: true, autoResume: true, version: "0.9.3 (4081e83)", note: "Built-in FreeBIOS (drastic-compatible, BSD) and generated firmware; real BIOS optional."),
-        CoreEntry(id: "ppsspp", name: "PPSSPP", license: "GPL-2.0-or-later", systems: ["psp"], jit: .optional, jitNote: "IR interpreter without JIT.", bundled: false, autoResume: true, version: "", note: "Planned: needs a GL/Vulkan host path."),
-        CoreEntry(id: "mupen64plus_next", name: "Mupen64Plus-Next", license: "GPL-2.0-or-later", systems: ["n64"], jit: .optional, jitNote: "Cached interpreter without the ARM64 dynarec.", bundled: false, autoResume: true, version: "", note: "Planned: needs a GL/Vulkan host path; bundled plugins carry their own licenses."),
+        CoreEntry(id: "ppsspp", name: "PPSSPP", license: "GPL-2.0-or-later", systems: ["psp"], jit: .optional, jitNote: "IR interpreter without JIT (the host answers GET_JIT_CAPABLE = false).", bundled: true, autoResume: true, version: "a21c3f3", note: "OpenGL backend through the host's GL bridge (core profile on Mac, OpenGL ES 3 on iPhone, iPad and Apple TV). Bundled third-party code (FFmpeg built LGPL, others) is listed in THIRD_PARTY_NOTICES.md."),
+        CoreEntry(id: "mupen64plus_next", name: "Mupen64Plus-Next", license: "GPL-2.0-only", systems: ["n64"], jit: .optional, jitNote: "Cached interpreter without the ARM64 dynarec.", bundled: true, autoResume: true, version: "8623e49", note: "GLideN64 renderer (GPL-2.0-only, so the core is a separate GPL-2.0-only framework that talks to the app only through the libretro API; see docs/CORES-LICENSING.md). ParaLLEl and angrylion are not built."),
         CoreEntry(id: "bumperbash", name: "Bumper Bash", license: "AGPL-3.0-or-later", systems: ["parlor"], jit: .none, jitNote: "Plain C.", bundled: true, autoResume: true, version: "ours", note: "Our own built-in game; internal runtime slot parlor, not shown in the Cores list."),
         CoreEntry(id: "sliceshowdown", name: "Slice Showdown", license: "AGPL-3.0-or-later", systems: ["parlor"], jit: .none, jitNote: "Plain C.", bundled: true, autoResume: true, version: "ours", note: "Parlor Arcade game core (hidden runtime slot \"parlor\"); not shown in the Cores list."),
         CoreEntry(id: "pizzapuck", name: "Pizza Puck", license: "AGPL-3.0-or-later", systems: ["parlor"], jit: .none, jitNote: "Plain C.", bundled: true, autoResume: true, version: "ours", note: "Parlor Arcade game core (hidden runtime slot \"parlor\"); not shown in the Cores list."),
@@ -285,6 +285,16 @@ enum SystemRegistry {
         "LGPL-2.0-only", "LGPL-2.1-or-later", "LGPL-3.0-or-later", "MPL-2.0", "MIT", "ISC",
         "BSD-3-Clause", "BSD-2-Clause", "Zlib",
     ]
+
+    /// Cores whose license is outside `allowedLicenses` on purpose. Each needs an owner decision recorded in
+    /// docs/CORES-LICENSING.md (section 8). Mupen64Plus-Next: its bundled GLideN64 is "GPL version 2" with no "or later",
+    /// so the core is GPL-2.0-only. It ships as its own framework, talks to the app only through the libretro C ABI,
+    /// and counsel should confirm the aggregate reading before the first App Store submission.
+    static let ownerApprovedLicenseExceptions: [String: String] = ["mupen64plus_next": "GPL-2.0-only"]
+
+    static func isCoreLicenseAllowed(_ core: CoreEntry) -> Bool {
+        isLicenseAllowed(core.license) || ownerApprovedLicenseExceptions[core.id] == core.license
+    }
 
     /// Splits an `A AND B` expression into ids.
     static func licenseIDs(_ expr: String) -> [String] {

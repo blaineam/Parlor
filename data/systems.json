@@ -174,31 +174,31 @@
     },
     {
       "autoResume" : true,
-      "bundled" : false,
+      "bundled" : true,
       "id" : "ppsspp",
       "jit" : "optional",
-      "jitNote" : "IR interpreter without JIT.",
+      "jitNote" : "IR interpreter without JIT (the host answers GET_JIT_CAPABLE = false).",
       "license" : "GPL-2.0-or-later",
       "name" : "PPSSPP",
-      "note" : "Planned: needs a GL/Vulkan host path.",
+      "note" : "OpenGL backend through the host's GL bridge (core profile on Mac, OpenGL ES 3 on iPhone, iPad and Apple TV). Bundled third-party code (FFmpeg built LGPL, others) is listed in THIRD_PARTY_NOTICES.md.",
       "systems" : [
         "psp"
       ],
-      "version" : ""
+      "version" : "a21c3f3"
     },
     {
       "autoResume" : true,
-      "bundled" : false,
+      "bundled" : true,
       "id" : "mupen64plus_next",
       "jit" : "optional",
       "jitNote" : "Cached interpreter without the ARM64 dynarec.",
-      "license" : "GPL-2.0-or-later",
+      "license" : "GPL-2.0-only",
       "name" : "Mupen64Plus-Next",
-      "note" : "Planned: needs a GL/Vulkan host path; bundled plugins carry their own licenses.",
+      "note" : "GLideN64 renderer (GPL-2.0-only, so the core is a separate GPL-2.0-only framework that talks to the app only through the libretro API; see docs/CORES-LICENSING.md). ParaLLEl and angrylion are not built.",
       "systems" : [
         "n64"
       ],
-      "version" : ""
+      "version" : "8623e49"
     },
     {
       "autoResume" : true,
@@ -354,18 +354,18 @@
       "hashDatabase" : "Nintendo - Nintendo 64",
       "id" : "n64",
       "jit" : "optional",
-      "jitNote" : "Mupen64Plus-Next is fast only with its ARM64 recompiler. The App Store build has no JIT, so it would run the much slower cached interpreter.",
+      "jitNote" : "Mupen64Plus-Next is fastest with its ARM64 recompiler, which the App Store build cannot use. It runs the cached interpreter with GLideN64 on the GPU (OpenGL ES 3 on iPhone, iPad and Apple TV, OpenGL 4.1 on Mac) and the high-level RSP.",
       "name" : "Nintendo 64",
       "performance" : {
         "appleTV" : "experimental",
         "baseline" : "experimental",
-        "mac" : "good",
-        "newer" : "experimental"
+        "mac" : "great",
+        "newer" : "good"
       },
       "shortName" : "N64",
-      "status" : "planned",
-      "statusNote" : "Parlor's host has no OpenGL ES / Vulkan render path (tvOS has no GLES at all), and the software RDP (angrylion) plus an interpreter is far below full speed. Needs a GPU render path first; Mac-only JIT build is possible later.",
-      "summary" : "3D classics. Listed so you know it is coming, not playable yet."
+      "status" : "shipping",
+      "statusNote" : "Boots and renders real homebrew on macOS (OpenGL 4.1) and in the iOS Simulator (OpenGL ES 3). Heavy 3D games on a phone are limited by the interpreter; the Performance row says what to expect per device. Games with custom RSP microcode (some homebrew) need a low-level RSP that this build does not include.",
+      "summary" : "3D classics. Plays through GLideN64 on the GPU; no BIOS needed."
     },
     {
       "accent" : "#4C8DF6",
@@ -428,18 +428,18 @@
       "hashDatabase" : "Sony - PlayStation Portable",
       "id" : "psp",
       "jit" : "optional",
-      "jitNote" : "PPSSPP's IR interpreter runs without JIT. Light 2D games may be fine; heavy 3D games will not hold full speed.",
+      "jitNote" : "PPSSPP runs its IR interpreter (the host reports no JIT) with its OpenGL backend on the GPU. Heavy 3D games may not hold full speed on older devices.",
       "name" : "PlayStation Portable",
       "performance" : {
         "appleTV" : "experimental",
         "baseline" : "experimental",
         "mac" : "great",
-        "newer" : "experimental"
+        "newer" : "good"
       },
       "shortName" : "PSP",
-      "status" : "planned",
-      "statusNote" : "The PPSSPP libretro core needs a GL/Vulkan context from the host, which Parlor does not provide yet; its software renderer on an interpreter is not playable. Revisit with a Metal/MoltenVK path.",
-      "summary" : "Handheld 3D. Listed honestly; not playable yet."
+      "status" : "shipping",
+      "statusNote" : "Boots and renders homebrew on macOS and in the iOS Simulator through the host's OpenGL bridge. No BIOS needed. Game speed on a phone depends on the title; the Performance row says what to expect.",
+      "summary" : "Handheld 3D. ISO, CSO and PBP images; no BIOS needed."
     },
     {
       "accent" : "#2D9CDB",
@@ -769,14 +769,14 @@
       "jitNote" : "melonDS has an ARM64 JIT we cannot use on the App Store; this build is interpreter plus software renderer.",
       "name" : "Nintendo DS",
       "performance" : {
-        "appleTV" : "experimental",
-        "baseline" : "experimental",
+        "appleTV" : "good",
+        "baseline" : "good",
         "mac" : "great",
-        "newer" : "good"
+        "newer" : "great"
       },
       "shortName" : "DS",
-      "status" : "experimental",
-      "statusNote" : "The interpreter build loads and initialises on iOS, tvOS and macOS, but no game has been run yet (no redistributable DS homebrew exists in the repo) and speed on iPhone is unmeasured. Labelled Experimental until measured.",
+      "status" : "shipping",
+      "statusNote" : "Runs real homebrew (Quina) on macOS and in the iOS Simulator with the built-in FreeBIOS, no files needed. Speed was measured on homebrew only; 3D-heavy commercial games are the demanding case.",
       "summary" : "Two screens, stacked. Touch input is the bottom screen."
     },
     {

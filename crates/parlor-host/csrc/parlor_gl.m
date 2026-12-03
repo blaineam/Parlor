@@ -16,7 +16,10 @@ static CGLContextObj g_ctx;
 static EAGLContext *g_ctx;
 #endif
 
-static GLuint g_fbo, g_tex, g_rb, g_vao;
+static GLuint g_fbo, g_tex, g_rb;
+#if TARGET_OS_OSX
+static GLuint g_vao;   // default VAO (core profile only)
+#endif
 static unsigned g_w, g_h;
 static int g_depth, g_stencil;
 static uint8_t *g_scratch;
