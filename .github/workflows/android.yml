@@ -159,6 +159,10 @@ jobs:
       - name: 16 KB page-size check (every packaged .so)
         run: ./scripts/check-android-16k.sh Android/Parlor/app/src/main/jniLibs out/*.aab out/*.apk
 
+      - name: zipalign 16 KB check (APK)
+        run: |
+          for a in out/*.apk; do [ -e "$a" ] && "$ANDROID_SDK_ROOT/build-tools/36.0.0/zipalign" -c -P 16 4 "$a"; done; true
+
       - uses: actions/upload-artifact@v4
         with: { name: parlor-android, path: out/*, if-no-files-found: error, retention-days: 30 }
 
