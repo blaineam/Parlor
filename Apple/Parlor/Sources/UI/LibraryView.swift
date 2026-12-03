@@ -36,6 +36,7 @@ struct LibraryView: View {
     @State private var banner: String?
     @State private var netplayHost: Game?
     @State private var showJoin = false
+    @State private var sync = SyncService.shared
     @State private var showStarter = false
     @AppStorage("starter.offered") private var starterOffered = false
     @Namespace private var chipNS
@@ -111,6 +112,32 @@ struct LibraryView: View {
         .modifier(PlayerPresenter(game: $playing))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
         .onOpenURL { url in if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true } }
+        .onChange(of: sync.pendingLaunch) { _, id in
+            guard let id else { return }
+            sync.pendingLaunch = nil
+            if let g = games.first(where: { $0.id == id }) { playing = g }
+        }
+    }
+
+    /// Start a game; if its file lives only in iCloud, download it first.
+    private func play(_ g: Game) {
+        let info = GameInfo(id: g.id.uuidString, title: g.title, systemID: g.systemID, fileName: g.fileName, coreTag: g.coreID,
+                            romPresent: g.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
+        if info.romPresent || !info.hasContent { playing = g; return }
+        flash("Downloading \(g.title) from iCloud…")
+        Task {
+            do { try await sync.ensureROM(info); playing = g }
+            catch { flash("Couldn't download \(g.title). Check your connection and try again.") }
+        }
+    }
+
+    private func resume(_ p: ResumePoint) {
+        guard let g = games.first(where: { $0.id.uuidString == p.gameID }) else { return }
+        flash(p.availability == .needsDownload ? "Fetching your save from \(p.deviceName.isEmpty ? "iCloud" : p.deviceName)…" : "")
+        Task {
+            do { try await sync.prepareResume(gameID: p.gameID); play(g) }
+            catch { flash("Couldn't fetch the latest save. Starting from what's on this device."); play(g) }
+        }
     }
 
     // MARK: shells
@@ -272,7 +299,7 @@ struct LibraryView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22 * ten) {
-                    if !continuePlaying.isEmpty { continueRow }
+                    if !sync.resumePoints.isEmpty { ContinueShelf { resume($0) } } else if !continuePlaying.isEmpty { continueRow }
                     switch layout {
                     case .wall: wall
                     case .grid: grid
@@ -297,7 +324,7 @@ struct LibraryView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12 * ten) {
                     ForEach(continuePlaying) { g in
-                        Button { playing = g } label: { ContinueCard(game: g) }.buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
+                        Button { play(g) } label: { ContinueCard(game: g) }.buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
                     }
                 }.padding(.horizontal, 16 * ten).padding(.vertical, 6)
             }
@@ -317,7 +344,7 @@ struct LibraryView: View {
     private var wall: some View {
         LazyVGrid(columns: columns, spacing: 22 * ten) {
             ForEach(visible) { g in
-                Button { playing = g } label: { WallCell(game: g) }
+                Button { play(g) } label: { WallCell(game: g).syncBadge(g.id) }
                     .buttonStyle(FocusLiftStyle(lift: 1.1))
                     .contextMenu { menu(g) }
             }
@@ -327,7 +354,7 @@ struct LibraryView: View {
     private var grid: some View {
         LazyVGrid(columns: columns, spacing: 20 * ten) {
             ForEach(visible) { g in
-                Button { playing = g } label: { CoverCard(game: g) }
+                Button { play(g) } label: { CoverCard(game: g).syncBadge(g.id) }
                     .buttonStyle(FocusLiftStyle())
                     .contextMenu { menu(g) }
             }
@@ -337,7 +364,7 @@ struct LibraryView: View {
     private var list: some View {
         LazyVStack(spacing: 0) {
             ForEach(visible) { g in
-                Button { playing = g } label: { GameRow(game: g) }
+                Button { play(g) } label: { GameRow(game: g).syncBadge(g.id) }
                     .buttonStyle(FocusLiftStyle(lift: 1.03))
                     .contextMenu { menu(g) }
             }
@@ -363,7 +390,7 @@ struct LibraryView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .bottom, spacing: 14 * ten) {
                         ForEach(rows) { g in
-                            Button { playing = g } label: {
+                            Button { play(g) } label: {
                                 VStack(alignment: .leading, spacing: 6) {
                                     CoverView(game: g, radius: 12).frame(width: 124 * ten, height: 124 * ten)
                                     Text(g.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).frame(width: 124 * ten, alignment: .leading)
@@ -378,7 +405,7 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
-        Button { playing = g } label: { Label("Play", systemImage: "play.fill") }
+        Button { play(g) } label: { Label("Play", systemImage: "play.fill") }
         if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }

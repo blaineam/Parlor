@@ -27,6 +27,8 @@ struct SettingsView: View {
                     ParlorRow(title: "Games", symbol: "square.grid.2x2", tint: Palette.violetText, value: "\(games.count)")
                     NavigationLink { SystemsView() } label: { ParlorRow(title: "Systems and cores", subtitle: "What Parlor can play", glyph: "glyph-family-hexagon", tint: Palette.violetText) }
                 } footer: { if let status { Text(status) } }
+                SyncSettingsSection()
+                MirrorSettingsSection()
                 RASettingsSection()
                 ParlorSection("Look and feel", tint: Palette.mint) {
                     Toggle("Haptics", isOn: $haptics)
@@ -38,7 +40,7 @@ struct SettingsView: View {
                 } footer: { Text("Last frame needs Resume where I left off. The frame stays on this device, is never synced, and falls back to artwork when a game has no saved state.") }
                 ParlorSection("About", tint: Palette.violet) {
                     Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.caption).foregroundStyle(Palette.text)
-                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Interface lettering: Press Start 2P (SIL OFL 1.1).").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Wordmark lettering: Yellowtail (Apache-2.0).").font(PFont.caption).foregroundStyle(Palette.textMuted)
                 }
             }
             .parlorList()

@@ -4,9 +4,7 @@ import SwiftUI
 
 @main
 struct ParlorApp: App {
-    let container: ModelContainer = {
-        do { return try ModelContainer(for: Game.self) } catch { fatalError("Library failed to open: \(error)") }
-    }()
+    let container: ModelContainer = SyncConfig.makeContainer()
 
     init() {
         PFont.registerFonts()
@@ -20,8 +18,12 @@ struct ParlorApp: App {
             Group {
                 if let screen = DebugScreen.requested { DebugScreen.view(screen) } else { RootView() }
             }
-            .onAppear { StarterPack.migrateLegacy(in: container.mainContext) }
+            .onAppear {
+                StarterPack.migrateLegacy(in: container.mainContext)
+                SyncBootstrap.start(container)
+            }
             .task { _ = await Importer.importInbox(into: container.mainContext) }
+            .onContinueUserActivity(SyncService.activityType) { SyncService.shared.handleHandoff($0) }
             .preferredColorScheme(.dark)
         }
         .modelContainer(container)
