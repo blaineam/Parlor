@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
 import SwiftData
 
 /// Wires the sync service to the SwiftData library (one call from the app entry point).
@@ -17,6 +18,14 @@ enum SyncBootstrap {
                 }
             },
             dedupe: { LibraryDedupe.run(ctx) })
+        let games: @MainActor () -> [GameInfo] = {
+            ((try? ctx.fetch(FetchDescriptor<Game>())) ?? []).map {
+                GameInfo(id: $0.id.uuidString, title: $0.title, systemID: $0.systemID, fileName: $0.fileName, coreTag: $0.coreID,
+                         romPresent: $0.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
+            }
+        }
+        MirrorService.shared.configure(library: games)
         SyncService.shared.start()
+        MirrorService.shared.start()
     }
 }

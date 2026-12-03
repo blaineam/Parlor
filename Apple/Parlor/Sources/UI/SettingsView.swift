@@ -24,6 +24,7 @@ struct SettingsView: View {
                     LabeledContent("Games", value: "\(games.count)")
                 }
                 SyncSettingsSection()
+                MirrorSettingsSection()
                 RASettingsSection()
                 // Temporary list; parlor-design owns the final Cores screen (data: CoreCatalog.entries()).
                 Section("Cores") {

@@ -94,6 +94,7 @@ final class SyncService {
 
     // MARK: scheduling
     func localChanged(_ id: ItemID) {
+        MirrorService.shared.localChanged(id)
         guard let engine else { return }
         Task { await engine.markDirty(id) }
         // States of the running game upload when it stops/backgrounds; this just refreshes the shelf's local side.
@@ -118,6 +119,7 @@ final class SyncService {
         else if let p = report.pullError { status = .problem("\(p)") }
         else { status = .idle; lastSync = Date() }
         await refreshAfterPass()
+        MirrorService.shared.syncSoon(delay: 2)   // bridge: what CloudKit just delivered goes on to the mirror folder
         dedupe?()
         if status == .idle { await transferROMs() }
     }

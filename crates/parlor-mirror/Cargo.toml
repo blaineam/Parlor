@@ -1,0 +1,28 @@
+[package]
+name = "parlor-mirror"
+description = "Platform-independent, serverless sync mirror for Parlor: a versioned, optionally encrypted on-disk format designed for dumb synced folders (Enter Space, Dropbox, Syncthing, SMB). C ABI for Swift/Kotlin hosts."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[[bin]]
+name = "parlor-mirror-cli"
+path = "src/bin/parlor-mirror-cli.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+hmac = "0.12"
+chacha20poly1305 = "0.10"
+argon2 = "0.5"
+flate2 = "1"
+getrandom = "0.2"
+base64 = "0.22"
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
