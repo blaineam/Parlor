@@ -84,23 +84,4 @@ enum Importer {
             }
         }
     }
-
-    /// First-run content: the bundled original game and a freely licensed homebrew (see THIRD_PARTY_NOTICES.md).
-    static func seedDemoContent(into context: ModelContext) {
-        let existing = (try? context.fetch(FetchDescriptor<Game>())) ?? []
-        if existing.contains(where: { $0.systemID == "parlor" }) { return }
-        let bash = Game(title: "Bumper Bash", systemID: "parlor", fileName: "")
-        bash.publisher = "The Parlor project"; bash.genre = "Party"; bash.releaseYear = 2026
-        bash.notes = "Original 2-4 player couch game. Shove your friends off the ice."
-        context.insert(bash)
-        if let url = Bundle.main.url(forResource: "tobutobugirl", withExtension: "gb"), let data = try? Data(contentsOf: url) {
-            let stored = "demo-tobutobugirl.gb"
-            try? data.write(to: LibraryPaths.roms.appendingPathComponent(stored), options: .atomic)
-            let g = Game(title: "Tobu Tobu Girl", systemID: "gb", fileName: stored, crc32: CRC32.hex(data), sizeBytes: data.count)
-            g.publisher = "Tangram Games"; g.genre = "Platformer"; g.releaseYear = 2017
-            g.notes = "Free homebrew by Simon Larsen. MIT code, CC BY 4.0 art and music."
-            context.insert(g)
-        }
-        try? context.save()
-    }
 }

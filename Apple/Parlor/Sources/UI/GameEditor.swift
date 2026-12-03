@@ -49,11 +49,12 @@ struct GameEditor: View {
                             ForEach(cores) { Text($0.name).tag($0.id) }
                         }
                     }
-                    LabeledContent("System", value: game.system?.name ?? game.systemID)
+                    LabeledContent("System", value: game.systemName)
+                    if game.isArcade { LabeledContent("Collection", value: GameCollection.arcadeTitle) }
                     if !game.crc32.isEmpty { LabeledContent("CRC32", value: game.crc32) }
                     LabeledContent("Identified", value: game.identified ? "Yes" : "No")
                     LabeledContent("Played", value: Self.format(game.playSeconds))
-                    if !game.identified && game.systemID != "parlor" { Button("Identify now") { Task { await Importer.identify(game, download: true); status = game.identified ? "Identified" : "Not found in the database" } } }
+                    if !game.identified && !game.isNative { Button("Identify now") { Task { await Importer.identify(game, download: true); status = game.identified ? "Identified" : "Not found in the database" } } }
                 }
             }
             .navigationTitle("Edit game")

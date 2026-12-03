@@ -18,7 +18,7 @@ def page(path, title, desc, body, current, depth):
 <nav aria-label="Main">{a("", "Overview", "home")}{a("couch/", "Couch play", "couch")}{a("features/", "Features", "features")}{a("faq/", "FAQ", "faq")}</nav></div></header>
 <main>{body.replace("{UP}", up).replace("{NAME}", NAME)}</main>
 <footer><div class="wrap"><div class="cols"><div>
-<p><b>{NAME}</b> is free and open source (AGPL-3.0-or-later). No ads, no tracking, no accounts. It includes no games: you bring your own, or play the free homebrew games shown here.</p>
+<p><b>{NAME}</b> is free and open source (AGPL-3.0-or-later). No ads, no tracking, no accounts. It includes no commercial games: you bring your own, or add the optional starter pack of free, freely licensed games shown here.</p>
 <p>{NAME} is not affiliated with, endorsed by, or sponsored by Apple, Nintendo, Sony, Sega, Atari, Microsoft, or any console maker or game publisher. All trademarks belong to their owners. Game art on this site is from freely licensed homebrew with credits under each image, or made by us.</p>
 </div><div class="links"><a href="{up}faq/">FAQ</a><a href="{up}couch/">Couch play</a><a href="{up}features/">Features</a></div></div></div></footer>
 <script src="{up}assets/arcade.js" defer></script></body></html>'''
@@ -28,18 +28,20 @@ def page(path, title, desc, body, current, depth):
 
 import json, html as _h
 CREDITS = json.load(open(os.path.join(ROOT, "assets/shots/CREDITS.json")))
-SHELF_ORDER = [("furniture-fight","furniture-fight-2"),("firebrawl","firebrawl-2"),("annalog","annalog-2"),("thwaite","thwaite-2"),("concentration-room","concentration-room-2"),("hat-wizard","hat-wizard-2"),("dawn-will-come","dawn-will-come-2"),("tobu-deluxe","tobu-deluxe-2")]
+MANIFEST = json.load(open(os.path.join(ROOT, "..", "Showcase", "starter-pack.json")))["entries"]
+SYS_NAMES = {"nes": "NES", "snes": "SNES", "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance", "atari2600": "Atari 2600", "atari7800": "Atari 7800", "lynx": "Atari Lynx", "pce": "PC Engine", "genesis": "Mega Drive / Genesis", "sms": "Master System", "gg": "Game Gear", "parlor": "Parlor Arcade"}
 COLS = ["c1", "c2", "c3", "c4"]
-def shelf_html():
-    out = ['<div class="cart"><img src="{UP}assets/shots/bumperbash-play.png" alt="Bumper Bash gameplay" loading="lazy"><div><b class="c1">BUMPER BASH</b><small>2-4 players · original game by the {NAME} project, AGPL-3.0-or-later.</small></div></div>']
-    for i, (slug, img) in enumerate(SHELF_ORDER):
-        c = CREDITS.get(slug)
-        if not c: continue
-        alt = _h.escape(c["title"] + " gameplay")
-        out.append('<div class="cart"><img src="{UP}assets/shots/%s.png" alt="%s" loading="lazy"><div><b class="%s">%s</b><small>%s · %s · by %s.</small><small style="opacity:.75;margin-top:6px">%s</small></div></div>' % (img, alt, COLS[(i + 1) % 4], _h.escape(c["title"].upper()), _h.escape(c["players"]), _h.escape(c["class"]), _h.escape(c["author"]), _h.escape(c["attribution"])))
-    return '<div class="shelf" id="shelf">' + "".join(out) + "</div>"
+def cart(e, i):
+    img = os.path.basename(e["shot"])
+    sysn = "Parlor Arcade original" if e["systemID"] == "parlor" else SYS_NAMES[e["systemID"]] + (" · Parlor Arcade" if e["collection"] == "arcade" else "")
+    return ('<div class="cart"><img src="{UP}assets/shots/%s" alt="%s screenshot" loading="lazy"><div><b class="%s">%s</b><small>%s · %s players · by %s.</small><small>%s</small><small style="opacity:.75;margin-top:6px">%s</small></div></div>'
+            % (img, _h.escape(e["title"]), COLS[(i + 1) % 4], _h.escape(e["title"].upper()), _h.escape(sysn), _h.escape(e["players"]), _h.escape(e["author"]), _h.escape(e["blurb"]), _h.escape("License: " + e["license"])))
+def shelf_html(arcade):
+    es = [e for e in MANIFEST if (e["collection"] == "arcade") == arcade]
+    return '<div class="shelf">' + "".join(cart(e, i) for i, e in enumerate(es)) + "</div>"
 
-SHELF = shelf_html()
+SHELF = shelf_html(False)
+ARCADE = shelf_html(True)
 SEATS = '''<div class="lobby" aria-label="Four players joined">
 <div class="seat c1" style="color:var(--p1)"><b>P1</b><div class="pad"></div><span>READY</span></div>
 <div class="seat" style="color:var(--p2)"><b>P2</b><div class="pad"></div><span>READY</span></div>
@@ -65,7 +67,7 @@ home = f'''
 <p class="hint">Original demo game, drawn live. Tap the screen to dash.</p></div></div>
 
 <section><div class="wrap story"><div><p class="kicker c1 px">LEVEL 1</p><h2 class="px">Your games. Your shelf.</h2>
-<p>Import the classics you own, or grab free homebrew. Covers and details fill in on their own, and you can fix any of them. Nothing is bundled, nothing is sold, nothing is tracked.</p></div>
+<p>Import the classics you own, or grab free homebrew. Covers and details fill in on their own, and you can fix any of them. No commercial games are included, nothing is sold, nothing is tracked. An optional starter pack of free games is one tap away.</p></div>
 <div class="art"><img src="{{UP}}assets/shots/tobu-gameplay.png" alt="A pixel-art platformer running in the app on an iPhone" loading="lazy"></div></div>
 <div class="wrap"><p class="hint" style="text-align:left;margin-top:10px">Shown: Tobu Tobu Girl by Simon Larsen (MIT code, art and music CC BY 4.0).</p></div></section>
 
@@ -73,12 +75,13 @@ home = f'''
 <p>Plug in up to eight controllers and everyone just joins. Play on the big screen with Apple TV on its own, or throw your phone to the TV with AirPlay. Start on the sofa, pick up on the iPad.</p></div>
 <div class="art">{SEATS}</div></div></section>
 
-<section><div class="wrap"><p class="kicker c1 px">GAME NIGHT STARTER</p><h2 class="px">Meet Bumper Bash.</h2>
-<p class="sub">Our own free game, made for {{NAME}}. Up to four bots on one shrinking platform, one dash button, zero mercy. Last bot standing wins.</p>
+<section><div class="wrap"><p class="kicker c1 px">GAME NIGHT STARTER</p><h2 class="px">Meet the Parlor Arcade.</h2>
+<p class="sub">Our own free games, made for {{NAME}} and shelved together as the Parlor Arcade: Bumper Bash (up to four bots on one shrinking platform), Slice Showdown, Pizza Puck and Topping Panic, plus small original cartridges for real consoles. Each one also runs on its own, no accounts, no ads.</p>
 <div class="shelf" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"><div class="cart"><img src="{{UP}}assets/shots/bumperbash-title.png" alt="Bumper Bash title screen with four players ready" loading="lazy"></div>
 <div class="cart"><img src="{{UP}}assets/shots/bumperbash-play.png" alt="Bumper Bash gameplay: round bots on an icy platform" loading="lazy"></div>
 <div class="cart"><img src="{{UP}}assets/shots/bumperbash-winner.png" alt="Bumper Bash winner screen" loading="lazy"></div></div>
-<p class="hint" style="text-align:left">Bumper Bash is an original game by the {{NAME}} project, AGPL-3.0-or-later.</p></div></section>
+<p class="hint" style="text-align:left">All Parlor Arcade games are original work by the {{NAME}} project, AGPL-3.0-or-later.</p>
+{ARCADE}</div></section>
 <section><div class="wrap story"><div><p class="kicker c3 px">LEVEL 3 <span class="tag soon">COMING SOON</span></p><h2 class="px">Friends who are far away.</h2>
 <p>Send a link and you are in the same room. Games talk directly between your devices, so there are no accounts, no servers watching, and no bill for anyone.</p></div>
 <div class="art"><div class="px" style="font-size:12px;line-height:2.2;text-align:center"><span class="c1">YOU</span> <span style="font-family:system-ui">&#8644;</span> <span class="c2">FRIEND</span><br><span style="color:var(--muted);font-size:9px">DIRECT · PRIVATE · FREE</span></div></div></div></section>
@@ -86,7 +89,7 @@ home = f'''
 <section><div class="wrap"><p class="kicker c4 px">FINE PRINT, BIG HEART</p><h2 class="px">Free. Open. Respectful.</h2>
 <p class="sub">No ads. No tracking. No subscription. The code is open source, so anyone can see exactly what it does with your games and your saves.</p>
 <div class="grid"><div class="card"><h3 class="c3">OFFLINE FIRST</h3><p>Everything works with no connection. Syncing through iCloud is a bonus, never a requirement.</p></div>
-<div class="card"><h3 class="c2">NO GAMES INCLUDED</h3><p>You bring your own legally obtained games. Free homebrew is the demo reel.</p></div>
+<div class="card"><h3 class="c2">NO COMMERCIAL GAMES</h3><p>You bring your own legally obtained games. The optional starter pack holds only free, freely licensed homebrew and our own originals.</p></div>
 <div class="card"><h3 class="c1">YOUR DATA STAYS YOURS</h3><p>Saves and settings live on your devices and in your own iCloud. We never see them.</p></div></div></div></section>
 {CLOSING}'''
 page("index.html", f"{NAME}: grab a controller, press start", "Free, open-source retro game player for iPhone, iPad, Mac and Apple TV, built for couch play with friends.", home, "home", 0)
@@ -104,7 +107,7 @@ couch = f'''
 <div class="card"><h3 class="c4">ACROSS TOWN OR OCEANS <span class="tag soon">SOON</span></h3><p>Send a link. Games run in sync on each device and fix lag by rewinding a few frames, the way fighting-game fans like it.</p></div>
 <div class="card"><h3 class="c1">WATCH THE FINAL <span class="tag soon">SOON</span></h3><p>Friends can spectate a match from a link without taking a seat.</p></div></div></div></section>
 <section><div class="wrap"><p class="kicker c3 px">FIRST GAMES TO TRY</p><h2 class="px">Free games, no strings.</h2>
-<p class="sub">These are freely licensed homebrew games and originals we made, so you can show {{NAME}} off to anyone without owning a thing. More arrive as we confirm their licenses.</p>
+<p class="sub">The optional in-app starter pack adds these freely licensed homebrew games (every license was read, and credits are shown in the app) next to the Parlor Arcade originals, so you can show {{NAME}} off without owning a thing. Games appear under their real console. More arrive as we confirm their licenses.</p>
 {SHELF}</div></section>
 <section><div class="wrap"><p class="kicker c4 px">THE PARTY TOOLKIT</p><h2 class="px">Small things that make a night.</h2>
 <div class="grid"><div class="card"><h3 class="c2">SAVE ANYWHERE</h3><p>Quit mid-round and pick up exactly there. Games resume automatically.</p></div>
@@ -134,7 +137,7 @@ page("features/index.html", f"Features · {NAME}", f"Everything {NAME} does and 
 
 def q(a, b): return f"<details><summary>{a}</summary><div>{b}</div></details>"
 Q = [
- ("DOES IT COME WITH GAMES?", "<p>No. {NAME} includes no commercial games, BIOS or firmware, and it never will. You add games you own, or free homebrew. The demo games on this site are freely licensed, with credits.</p>"),
+ ("DOES IT COME WITH GAMES?", "<p>No. {NAME} includes no commercial games, BIOS or firmware, and it never will. You add games you own, or tap once to add the optional starter pack: free, freely licensed homebrew plus our own Parlor Arcade games, each with its credit and license shown. Every game stays under its real console.</p>"),
  ("IS IT REALLY FREE?", "<p>Yes. No ads, no subscription, no tracking, no accounts. The code is open source under AGPL-3.0-or-later, so you can read what it does.</p>"),
  ("WHAT SYSTEMS WILL IT PLAY?", "<p>Planned launch systems are 8-bit and 16-bit consoles and handhelds, including NES, SNES, Game Boy, Game Boy Color and Game Boy Advance, Atari 2600, 7800 and Lynx, PC Engine, and PlayStation. Nintendo DS, PSP, Sega systems and Nintendo 64 follow as each passes testing. Some emulator cores have licenses that do not allow a free app to include them, so a few systems wait for a clean option.</p><p>Console names belong to their owners. {NAME} is not affiliated with any of them.</p>"),
  ("WHICH DEVICES?", "<p>iPhone, iPad, Mac and Apple TV. Android comes after. A web viewer for spectating is planned.</p>"),

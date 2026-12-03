@@ -10,6 +10,10 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+fn core_named(name: &str) -> Option<String> {
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx").join(format!("{name}_libretro.dylib"));
+    p.exists().then(|| p.to_string_lossy().into_owned())
+}
 fn core() -> Option<String> {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx/bumperbash_libretro.dylib");
     p.exists().then(|| p.to_string_lossy().into_owned())
@@ -30,7 +34,11 @@ impl Rng {
 struct Pending { at: std::cmp::Reverse<u64>, seq: u64, to: usize, from: usize, text: String }
 
 fn run(peers: Vec<Peer>, m: Model, seed: u64) -> Vec<serde_json::Value> {
-    let core = core().unwrap();
+    run_core("bumperbash", peers, m, seed)
+}
+
+fn run_core(name: &str, peers: Vec<Peer>, m: Model, seed: u64) -> Vec<serde_json::Value> {
+    let core = core_named(name).unwrap();
     let t0 = Instant::now();
     let ms = || t0.elapsed().as_millis() as u64;
     let (tx, rx) = mpsc::channel::<(usize, String)>();
@@ -134,4 +142,23 @@ fn bumperbash_spectator_joins_mid_match_via_snapshot() {
     assert!(reps[2]["resyncs"].as_u64().unwrap() >= 1);
     let (bad, n) = disagreements(&reps[0], &reps[2], 0);
     assert!(n >= 5 && bad == 0, "spectator hashes match ({bad} bad of {n})");
+}
+
+/// The Parlor Arcade originals (Cores/kit): same two-process soak with 45 ms + 30 ms jitter and 4 % loss.
+#[test]
+fn parlor_arcade_cores_survive_two_process_rollback_soak() {
+    for name in ["sliceshowdown", "pizzapuck", "toppingpanic"] {
+        if core_named(name).is_none() { eprintln!("skip: {name} not built"); continue; }
+        let reps = run_core(name,
+            vec![Peer { args: args(&["--slots", "2", "--local", "0", "--frames", "900", "--seed", "11"]), spawn_ms: 0 },
+                 Peer { args: args(&["--slots", "2", "--local", "1", "--frames", "900", "--seed", "22"]), spawn_ms: 0 }],
+            Model { latency_ms: 45.0, jitter_ms: 30.0, loss: 0.04, rto_ms: 200.0 }, 5);
+        for r in &reps { assert!(r["frame"].as_u64().unwrap() >= 900 && !r["failed"].as_bool().unwrap(), "{name}: {r}"); }
+        let (bad, n) = disagreements(&reps[0], &reps[1], 0);
+        assert!(n >= 20, "{name}: compared {n} hashes");
+        assert_eq!(bad, 0, "{name}: state hashes diverged: {} / {}", reps[0]["events"], reps[1]["events"]);
+        assert_eq!(reps[0]["desyncs"].as_u64().unwrap() + reps[1]["desyncs"].as_u64().unwrap(), 0, "{name}");
+        eprintln!("EVIDENCE {name} soak 900f 45ms+30ms jitter 4% loss: rollbacks {}/{} max depth {} state {} B, 0 disagreements of {n}",
+            reps[0]["rollbacks"], reps[1]["rollbacks"], reps[0]["max_rollback"], reps[0]["state_bytes"]);
+    }
 }

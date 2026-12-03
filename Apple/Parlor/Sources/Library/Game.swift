@@ -26,8 +26,15 @@ final class Game {
     var identified: Bool = false
     /// File name inside LibraryPaths.covers.
     var coverFileName: String = ""
-    /// Preferred core id, empty = system default.
+    /// Preferred core id, empty = system default. Always set for native (no-content) Parlor games.
     var coreOverride: String = ""
+    /// Shelf the game belongs to ("arcade" = Parlor Arcade). A collection, never a system.
+    var collection: String = ""
+    /// Starter pack entry id, empty for games the player added.
+    var starterID: String = ""
+    var license: String = ""
+    var credit: String = ""
+    var sourceURL: String = ""
 
     init(title: String, systemID: String, fileName: String, crc32: String = "", sizeBytes: Int = 0) {
         self.title = title
@@ -38,6 +45,11 @@ final class Game {
     }
 
     var system: GameSystem? { GameSystem.byID(systemID) }
+    var isNative: Bool { NativeRuntime.isNative(systemID) }
+    var isArcade: Bool { collection == GameCollection.arcade }
+    /// Short label for covers and chips: the real system, or "Arcade" for native Parlor games.
+    var systemShort: String { isNative ? "Arcade" : (system?.short ?? "") }
+    var systemName: String { isNative ? GameCollection.arcadeTitle : (system?.name ?? systemID) }
     var romURL: URL? { fileName.isEmpty ? nil : LibraryPaths.roms.appendingPathComponent(fileName) }
     var coverURL: URL? { coverFileName.isEmpty ? nil : LibraryPaths.covers.appendingPathComponent(coverFileName) }
     var coreID: String { coreOverride.isEmpty ? (system?.defaultCoreID ?? "") : coreOverride }

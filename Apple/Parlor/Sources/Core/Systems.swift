@@ -27,7 +27,7 @@ struct GameSystem: Identifiable, Hashable, Sendable {
     /// Our own bundled demo game keeps a private id so existing libraries still open. It is not a system:
     /// it is never listed, has no extensions, and goes away when the games shelf replaces it.
     private static let legacyBumperBash = GameSystem(SystemInfo(
-        id: "parlor", name: "Parlor", shortName: "Parlor", accent: "#C06BE8", extensions: [], hashDatabase: "",
+        id: "parlor", name: "Parlor Arcade", shortName: "Arcade", accent: "#C06BE8", extensions: [], hashDatabase: "",
         defaultCore: "bumperbash", alternates: [], aspect: 4.0 / 3.0, bios: BIOSPolicy(kind: .none, files: [], note: ""),
         performance: Performance(baseline: .great, newer: .great, mac: .great, appleTV: .great), jit: .none, jitNote: "",
         status: .shipping, statusNote: "", summary: ""))

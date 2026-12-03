@@ -28,10 +28,12 @@ struct LibraryView: View {
     @State private var banner: String?
     @State private var netplayHost: Game?
     @State private var showJoin = false
+    @State private var showStarter = false
+    @AppStorage("starter.offered") private var starterOffered = false
 
     private var visible: [Game] {
         var g = games
-        if let f = systemFilter { g = g.filter { $0.systemID == f } }
+        if let f = systemFilter { g = g.filter { f == GameCollection.arcade ? $0.isArcade : $0.systemID == f } }
         if !search.isEmpty { g = g.filter { $0.title.localizedCaseInsensitiveContains(search) || $0.publisher.localizedCaseInsensitiveContains(search) } }
         switch sort {
         case .title: g.sort { $0.sortTitle < $1.sortTitle }
@@ -42,15 +44,17 @@ struct LibraryView: View {
         return g
     }
     private var systemsInLibrary: [GameSystem] {
+        // Real systems only: the Parlor Arcade is a collection shelf, not a console.
         let ids = Set(games.map(\.systemID))
-        return GameSystem.all.filter { ids.contains($0.id) }
+        return GameSystem.all.filter { ids.contains($0.id) && !NativeRuntime.isNative($0.id) }
     }
+    private var hasArcade: Bool { games.contains(where: \.isArcade) }
 
     var body: some View {
         NavigationStack {
             ZStack {
                 Theme.bg.ignoresSafeArea()
-                if games.isEmpty { EmptyLibrary(onImport: { importing = true }) } else { content }
+                if games.isEmpty { EmptyLibrary(onImport: { importing = true }, onStarter: { showStarter = true }) } else { content }
             }
             .navigationTitle("Library")
             .toolbar { toolbar }
@@ -73,6 +77,11 @@ struct LibraryView: View {
                let g = games.first(where: { $0.title.localizedCaseInsensitiveContains(args[i + 1]) }) { playing = g }
         }
         .sheet(item: $editing) { GameEditor(game: $0) }
+        .sheet(isPresented: $showStarter) { StarterPackView() }
+        .task {
+            // First launch with an empty library: offer the starter pack once. It is opt-in; dismissing it changes nothing.
+            if games.isEmpty && !starterOffered { starterOffered = true; showStarter = true }
+        }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .modifier(PlayerPresenter(game: $playing))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
@@ -81,7 +90,7 @@ struct LibraryView: View {
 
     @ViewBuilder private var content: some View {
         VStack(spacing: 0) {
-            if systemsInLibrary.count > 1 { filterBar }
+            if systemsInLibrary.count > 1 || hasArcade { filterBar }
             ScrollView {
                 switch layout {
                 case .grid: grid
@@ -96,6 +105,7 @@ struct LibraryView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 chip("All", color: Theme.violet, selected: systemFilter == nil) { systemFilter = nil }
+                if hasArcade { chip(GameCollection.arcadeTitle, color: Theme.pink, selected: systemFilter == GameCollection.arcade) { systemFilter = GameCollection.arcade } }
                 ForEach(systemsInLibrary) { s in chip(s.short, color: s.color, selected: systemFilter == s.id) { systemFilter = s.id } }
             }.padding(.horizontal, 16).padding(.vertical, 8)
         }
@@ -123,7 +133,7 @@ struct LibraryView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         CoverView(game: g).aspectRatio(1, contentMode: .fit)
                         Text(g.title).font(.system(.subheadline, design: .rounded, weight: .semibold)).lineLimit(2).foregroundStyle(.white)
-                        Text(g.system?.short ?? "").font(.caption).foregroundStyle(.secondary)
+                        Text(g.systemShort).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -140,7 +150,7 @@ struct LibraryView: View {
                         CoverView(game: g).frame(width: 54, height: 54)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(g.title).font(.system(.body, design: .rounded, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                            Text([g.system?.name, g.releaseYear.map(String.init), g.publisher.isEmpty ? nil : g.publisher].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text([g.systemName, g.releaseYear.map(String.init), g.publisher.isEmpty ? nil : g.publisher].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer()
                         if g.isFavorite { Image(systemName: "heart.fill").foregroundStyle(Theme.pink) }
@@ -155,27 +165,29 @@ struct LibraryView: View {
 
     private var shelves: some View {
         LazyVStack(alignment: .leading, spacing: 26) {
-            ForEach(systemsInLibrary) { s in
-                let rows = visible.filter { $0.systemID == s.id }
-                if !rows.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack { Circle().fill(s.color).frame(width: 10, height: 10); Text(s.name).font(.system(.headline, design: .rounded, weight: .heavy)); Text("\(rows.count)").font(.caption).foregroundStyle(.secondary) }.padding(.horizontal, 16)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 14) {
-                                ForEach(rows) { g in
-                                    Button { playing = g } label: {
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            CoverView(game: g).frame(width: tvOrMac ? 170 : 124, height: tvOrMac ? 170 : 124)
-                                            Text(g.title).font(.caption.weight(.semibold)).lineLimit(2).frame(width: tvOrMac ? 170 : 124, alignment: .leading).foregroundStyle(.white)
-                                        }
-                                    }.buttonStyle(.plain).contextMenu { menu(g) }
+            shelf(title: GameCollection.arcadeTitle, color: Theme.pink, rows: visible.filter(\.isArcade))
+            ForEach(systemsInLibrary) { s in shelf(title: s.name, color: s.color, rows: visible.filter { $0.systemID == s.id }) }
+        }.padding(.vertical, 16)
+    }
+
+    @ViewBuilder private func shelf(title: String, color: Color, rows: [Game]) -> some View {
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack { Circle().fill(color).frame(width: 10, height: 10); Text(title).font(.system(.headline, design: .rounded, weight: .heavy)); Text("\(rows.count)").font(.caption).foregroundStyle(.secondary) }.padding(.horizontal, 16)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 14) {
+                        ForEach(rows) { g in
+                            Button { playing = g } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    CoverView(game: g).frame(width: tvOrMac ? 170 : 124, height: tvOrMac ? 170 : 124)
+                                    Text(g.title).font(.caption.weight(.semibold)).lineLimit(2).frame(width: tvOrMac ? 170 : 124, alignment: .leading).foregroundStyle(.white)
                                 }
-                            }.padding(.horizontal, 16)
+                            }.buttonStyle(.plain).contextMenu { menu(g) }
                         }
-                    }
+                    }.padding(.horizontal, 16)
                 }
             }
-        }.padding(.vertical, 16)
+        }
     }
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
@@ -197,6 +209,7 @@ struct LibraryView: View {
         #if !os(tvOS)
         ToolbarItem(placement: .primaryAction) { Button { importing = true } label: { Image(systemName: "plus") }.accessibilityLabel("Add games") }
         #endif
+        ToolbarItem(placement: .primaryAction) { Button { showStarter = true } label: { Image(systemName: "gift") }.accessibilityLabel("Starter pack") }
         ToolbarItem(placement: .primaryAction) { Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.accessibilityLabel("Join a friend's game") }
         ToolbarItem(placement: .primaryAction) { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings") }
     }
@@ -218,7 +231,7 @@ struct LibraryView: View {
         if let name = await ArtworkService.fetchCover(for: g) { g.coverFileName = name; try? context.save(); flash("Artwork added") } else { flash("No artwork found. You can add your own in Edit info.") }
     }
     private func delete(_ g: Game) {
-        if let u = g.romURL, g.systemID != "parlor" { try? FileManager.default.removeItem(at: u) }
+        if let u = g.romURL, !g.isNative { try? FileManager.default.removeItem(at: u) }
         context.delete(g); try? context.save()
     }
     private func flash(_ s: String) {
@@ -230,6 +243,7 @@ struct LibraryView: View {
 
 struct EmptyLibrary: View {
     let onImport: () -> Void
+    let onStarter: () -> Void
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "gamecontroller.fill").font(.system(size: 54)).foregroundStyle(Theme.cyan)
@@ -240,6 +254,8 @@ struct EmptyLibrary: View {
             Text("Add games you own, or free homebrew. Drop files here or tap Add.").multilineTextAlignment(.center).foregroundStyle(.secondary)
             Button("Add games", action: onImport).buttonStyle(.borderedProminent).tint(Theme.mint).foregroundStyle(.black)
             #endif
+            Button { onStarter() } label: { Label("Get the free starter pack", systemImage: "gift.fill") }.buttonStyle(.bordered).tint(Theme.pink)
+            Text("Free, legal homebrew and Parlor's own arcade games. Opt-in, no account.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }.padding(32)
     }
 }

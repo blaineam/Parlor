@@ -14,8 +14,17 @@ Planned cores are listed with licenses in docs/CORES-LICENSING.md and are added 
 
 Parlor is not affiliated with, endorsed by, or sponsored by Apple, Nintendo, Sony, Sega, Atari, Microsoft, Libretro, or any console maker or game publisher. All trademarks belong to their owners.
 
-## First-party games
-**Bumper Bash** (Cores/bumperbash/): original 2-4 player game by the Parlor project, AGPL-3.0-or-later, all art and audio generated in code.
+## First-party games (the Parlor Arcade collection)
+Original work by the Parlor project, AGPL-3.0-or-later. All art is drawn in code and all audio is synthesised in code; no third-party assets.
+- **Bumper Bash** (Cores/bumperbash/), 2-4 players.
+- **Slice Showdown** (Cores/sliceshowdown/), reaction duel, 1-4 players.
+- **Pizza Puck** (Cores/pizzapuck/), table hockey, 1-4 players (2v2 with four).
+- **Topping Panic** (Cores/toppingpanic/), dodge-and-survive, 1-4 players.
+- Shared C kit for the three newer games: Cores/kit/ (rasteriser, 5x7 font, chip synth, libretro glue), extracted from Bumper Bash.
+- Original test cartridges for real systems (Homebrew/): Nebula Orbs (SNES), Prism Orbs (Master System), Comet Orbs (PC Engine), Ripple Duel (Atari 2600), Prism Chase (Atari 7800), Lantern Drift (Lynx).
+
+## Starter pack (optional, bundled in the app, installed only when the player taps Add)
+Every third-party game is listed with its license, credit and source in Showcase/CATALOG.md; the license text read for each is stored beside its ROM under Showcase/roms/. The in-app starter pack shows the credit and license for each game before it is added. Source for GPL titles is at the upstream URLs listed there.
 
 ## Data fetched at runtime on the user's request (not bundled)
 - Community cheat codes: libretro-database `cht/` (CC BY-SA 4.0), downloaded per game when the user taps "Download codes"; attribution is shown in the cheat manager.

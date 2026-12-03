@@ -1,0 +1,43 @@
+License evidence for robotfindskitten-nes (fetched 2026-12-02)
+Title: robotfindskitten (NES, 2 players)
+Author: Damian Yerrick (Pino); original robotfindskitten concept by Leonard Richardson (1997)
+ROM source: https://github.com/pinobatch/rfk-nes/releases/download/v0.10/robotfindskitten.nes
+ROM SHA-256: 13abbea91f553780c88c2a85a40b7e86fd5916026c01bfc4f88a8b9b9a9abfe1
+ROM size: 32784 bytes
+Source repository: https://github.com/pinobatch/rfk-nes
+Asset license: Same zlib statement covers the program; the non-kitten-item text lists are written by the author (src/*.nki). Caveat: default.nki is original text, drugs.nki is a few mild joke lines.
+
+==== LICENSE
+URL: https://github.com/pinobatch/rfk-nes/blob/HEAD/LICENSE
+----
+The zlib License
+================
+
+Copyright (c) 2017 Damian Yerrick
+
+This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use of
+this software.
+
+Permission is granted to anyone to use this software for any purpose, including
+commercial applications, and to alter it and redistribute it freely, subject to
+the following restrictions:
+
+1.  The origin of this software must not be misrepresented; you must not claim
+    that you wrote the original software. If you use this software in a product,
+    an acknowledgment in the product documentation would be appreciated but is
+    not required.
+
+2.  Altered source versions must be plainly marked as such, and must not be
+    misrepresented as being the original software.
+
+3.  This notice may not be removed or altered from any source distribution.
+
+==== README excerpt
+URL: https://github.com/pinobatch/rfk-nes/blob/HEAD/README.md
+----
+Legal
+-----
+Copyright 2014 Damian Yerrick
+
+zlib License
