@@ -44,6 +44,7 @@ targetTemplates:
         OTHER_LDFLAGS: ["-lparlor_host"]
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Parlor
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         LD_RUNPATH_SEARCH_PATHS: ["@executable_path/Frameworks", "@loader_path/Frameworks"]
 targets:
   Parlor:

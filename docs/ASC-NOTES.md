@@ -1,0 +1,140 @@
+# App Store Connect notes: Neon Parlor
+
+ASC app id `6842304681`, bundle `com.blainemiller.parlor`, SKU `parlor`, iOS + macOS + tvOS, version 1.0 (Prepare for Submission).
+Listing name in ASC is **Neon Parlor** (the plain name was taken); the app's home-screen display name stays **Parlor**.
+Copy lives in `appstore-metadata.md` (+ 8 translations). Push: `rocket meta Parlor --locale all`.
+Updated 2026-12-03. Nothing here has been submitted for review, and no build, screenshot or in-app purchase has been added.
+
+## Decisions
+
+### Category: Games (primary), Entertainment (secondary)
+Emulator-style players that run games belong where players look for games. Apple's category guidance is "the main purpose of the app", and the main purpose is playing games. Utilities would hide it from game browsing and Entertainment alone would under-sell it. Games has no extra obligations here: no gambling, no IAP. Applied through the API.
+
+### Copy rules (Guidelines 4.7, 2.3.7)
+- No console names, game titles or other trademarks in name, subtitle, keywords or description. Only generic words: retro, 8-bit, 16-bit, handheld, emulator, homebrew, arcade, co-op. "Emulator" is a plain description that App Review accepts under 4.7 (emulators are allowed; the app must not offer pirated content or run downloaded code).
+- Nothing is promised beyond what the code does. The description says "up to eight controllers" (matches the couch-play doc); netplay is described as invite link and QR only, no player count promised.
+- No other platforms are named in the copy.
+
+### URLs
+- Privacy policy: https://wemiller.com/privacy/ (responds 200).
+- Support and marketing URL: **https://github.com/blaineam/Parlor**. `https://wemiller.com/apps/parlor/` returned 404 on 2026-12-03 because the portfolio mirror has not shipped. Once it is live, change `marketing_url` and `support_url` in `appstore-metadata.md` (and the 8 translations, which copy them) and re-run `rocket meta Parlor --locale all`.
+
+### Pricing and availability
+- Free (`rocket price Parlor free --apply`, applied and read back).
+- Territories: 174 of 175 on. All 27 EU members are on as a non-trader (free app, no IAP, no trader declaration, per the house EU policy). France is on because encryption is exempt.
+- **Mainland China (CHN) excluded** (policy in the `## availability` section, applied with `rocket territories Parlor --apply`). Reason: games in China need a local game licence and an ICP filing, which a free open-source emulator cannot obtain. Hong Kong, Macao and Taiwan stay on.
+- "Automatically make available in new territories" is currently **No** on the record; the API cannot change it. Flip it in ASC > Pricing and Availability if you want yes (the policy says yes).
+
+### Export compliance
+No custom cryptography anywhere (no CryptoKit/CommonCrypto/AES in the sources or crates; only HTTPS/WSS via URLSession, zlib and non-security hashes). `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO` was added to `Apple/Parlor/project.yml` (applies to all three targets). **Run `xcodegen` in `Apple/Parlor` before the first build** so the committed `.xcodeproj` picks it up. `rocket compliance Parlor` reads it as exempt and reports "compliant".
+
+### Content rights
+Set to **Uses third-party content** (the more disclosing answer). The app bundles third-party homebrew under their own free licences (listed in THIRD_PARTY_NOTICES.md), fetches community cover art when the user asks, and plays files the user imports. Owner: confirm you are comfortable stating that you hold the rights to the bundled items (each licence permits redistribution) before submission.
+
+### Age rating (answered 2026-12-03, computes to 12+)
+Questionnaire answers, with reasoning:
+
+| Question | Answer | Why |
+|---|---|---|
+| Cartoon or fantasy violence | **Frequent/intense** | The app runs user-supplied games, which are typically stylised fighting, shooting and action games, and the bundled set includes a fantasy fighting game. Rated for what a player can reach, not only what we ship. |
+| Realistic violence | Infrequent/mild | User-supplied games from the 16-bit era onward can include it. |
+| Prolonged graphic or sadistic realistic violence | None | Nothing bundled; not expected from the supported systems. |
+| Sexual content or nudity, graphic nudity | None | Nothing bundled. |
+| Profanity or crude humor | None | Nothing bundled. |
+| Horror or fear themes | None | Nothing bundled. |
+| Mature or suggestive themes | None | Nothing bundled. |
+| Alcohol, tobacco, drugs | None | |
+| Simulated gambling, contests | None | |
+| Guns or other weapons (realistic) | None | |
+| Medical or treatment information, health or wellness topics | None / No | |
+| Messaging and chat | **No** | Netplay has no chat. Players only exchange controller input and game state. |
+| User-generated content | **No** | Skins and covers are local to the device. Nothing is published to other people. |
+| Social media | No | |
+| Advertising | No | |
+| Loot boxes, gambling | No | |
+| Unrestricted web access | **No** | There is no web view and no browser. |
+| Parental controls, age assurance | No | |
+
+Owner: a stricter reading (since players can load any game they own) could justify 16+ or 17+; a looser one (rating only what we ship) would give 9+. 12+ is the middle path. Change it in ASC > App Information > Age Rating if you disagree.
+
+### App Review details
+Contact name, phone and email were copied from Kern's review detail through the API (not stored in this repo). Sign-in not required. Review notes (in `appstore-metadata.md`, `## review_notes`) explain Guideline 4.7: no commercial games or BIOS, cores ship in the signed bundle (no downloaded code), the starter pack of homebrew and Parlor Arcade games for testing, optional netplay and RetroAchievements, link to the source and to `ANTI_PIRACY.md`.
+
+### Copyright
+`2026 Blaine Miller` set on all three versions (the API only; `rocket meta` does not push it).
+
+## App Privacy questionnaire: NOT DONE (needs the owner)
+
+The built-in browser was not signed in to App Store Connect (redirected to the login page), so this form was not filled out. The API cannot do it. Open https://appstoreconnect.apple.com/apps/6842304681/distribution/privacy and enter the answers below.
+
+What the code actually sends (read from `Apple/Parlor/Sources/**`, 2026-12-03):
+
+| Feature | Where it goes | What is sent | Our collection? |
+|---|---|---|---|
+| Cover art (`Library/ArtworkService.swift`), user taps to fetch | thumbnails.libretro.com | The system and the matched game title in the URL | No. Public static host, no account, nothing stored by us. |
+| Game identification (`Library/GameDatabase.swift`), user taps Identify | raw.githubusercontent.com (libretro-database) | A file name for the system; the game's CRC is matched on device | No. |
+| Cheat database (`Cheats/CheatDatabase.swift`), user taps download | raw.githubusercontent.com and api.github.com | A file name for the system or game | No. |
+| RetroAchievements (`Achievements/RANetwork.swift`, `RAKeychain.swift`), optional | retroachievements.org | Username, password once (token is kept in the Keychain and the password is forgotten), game hash, unlock and leaderboard events | **Yes, collected by a third party for the app's feature.** Linked to the user's RetroAchievements account. |
+| Netplay via Tether relay (`Netplay/*`), optional | Free relay Worker | Small JSON messages: a player-chosen display name, game title, core id and CRC, controller inputs and state hashes | Not collected: real-time pass-through, the relay stores and logs nothing (docs/NETPLAY.md). |
+| CloudKit | not present in this build (only a code comment about a future sync) | - | n/a |
+| Analytics, ads, crash reporting, tracking SDKs | none found | - | n/a |
+
+Answers to enter:
+1. "Do you or your third-party partners collect data from this app?" **Yes** (because of RetroAchievements).
+2. Data types: **Identifiers > User ID**, and **User Content > Gameplay Content** (unlocks and leaderboard entries).
+3. For both: **Linked to the user's identity: Yes**. **Used for tracking: No**. Purpose: **App Functionality** only.
+4. Nothing else: no contact info, no location, no usage analytics, no diagnostics, no purchases, no health data.
+5. Tracking: **No** (no tracking domains, no ATT prompt).
+
+Uncertain points where I chose the more disclosing answer (owner to confirm):
+- IP addresses are seen by the relay and by the third-party hosts for ordinary network requests. Apple's definition does not count data processed only in real time and not stored; if you want the most cautious form, also tick **Other Data**.
+- The player's display name goes through the relay but is not stored; not declared.
+
+If you prefer "Data Not Collected", RetroAchievements would have to be removed or described as third-party-only; I kept the disclosing answer.
+
+## Other forms still to check in the ASC web UI
+
+- **App Accessibility** (Accessibility Nutrition Labels, if the form is shown for this app): not touched. Declare only what the redesigned app actually supports; leave everything unset until `parlor-design` merges, then verify VoiceOver, Larger Text, Reduce Motion, controller-only navigation and captions per screen before ticking.
+- **China-mainland compliance banners**: the app is excluded from mainland China, so nothing is required for that storefront. Honest assessment for the record: AIGC does not apply (no generative AI); the Security Assessment is for apps with user-generated content or real-time interaction, and netplay is real-time but has no chat or published content. With the app excluded, no declaration should be needed. If ASC still shows a banner, read it and do not tick anything that is not true.
+- DSA trader status: left undeclared (free app, non-trader policy).
+
+## Screenshots and previews: NOT uploaded (UI is being redesigned by `parlor-design`)
+
+Capture plan, to run once the redesign merges (use the owner's pipeline: Monkr frames + `rocket shots Parlor --upload`; set up `.local-screenshots.conf` first, `rocket parity` shows it missing):
+
+| Device set | Size (px) | Notes |
+|---|---|---|
+| iPhone 6.9" | 1320 x 2868 (6.5" fallback 1284 x 2778 if needed) | Portrait, 3 to 10 shots |
+| iPad 13" | 2064 x 2752 | Portrait or landscape, 3 to 10 shots |
+| Mac | 2880 x 1800 | 3 to 10 shots |
+| Apple TV | 3840 x 2160 | 3 to 10 shots (tvOS requires a 1920 x 1080 or 3840 x 2160) |
+
+Screens, in this order: (1) the neon library shelf with the starter pack, (2) a game playing with touch controls (Mac/TV: controller overlay), (3) the invite link / QR lobby with friends joined, (4) the skin maker, (5) save states with thumbnails, (6) couch play with several controllers (Apple TV, Mac), (7) achievements. Use only the bundled homebrew and Parlor Arcade games on screen. No third-party trademarks, box art of commercial games, or other platforms in frames or captions.
+Languages: capture en-US first; localise captions for the 8 other locales (de-DE, fr-FR, es-ES, it, ja, ko, pt-BR, zh-Hans) with the same pipeline.
+
+## Checklist
+
+DONE
+- [x] Name, subtitle, description, keywords, promo text, what's new, URLs, privacy URL in 9 locales (pushed; lint clean)
+- [x] Copyright, category, content rights, age rating, price (free), territories (China excluded), review contact and notes
+- [x] Export compliance answer (`ITSAppUsesNonExemptEncryption = NO`) in `project.yml`; `rocket compliance Parlor` compliant
+
+STILL NEEDED before submission
+- [ ] App Privacy questionnaire in the ASC web UI (answers above); also App Accessibility if offered
+- [ ] Regenerate the Xcode project (`xcodegen` in `Apple/Parlor`) so the encryption key is in the build
+- [ ] Builds for iOS, macOS and tvOS uploaded (`rocket build Parlor`); the repo MARKETING_VERSION is still 0.1.0 and must become 1.0
+- [ ] Screenshots (and optional previews) after the redesign merges (plan above)
+- [ ] Support and marketing URLs: switch from GitHub to https://wemiller.com/apps/parlor/ when the site is live
+- [ ] "New territories" toggle in ASC if you want it on
+- [ ] Re-check the review notes against the final app (starter pack names, where skins and cheats live) and the bundled games' licences in THIRD_PARTY_NOTICES.md
+- [ ] Final `rocket compliance Parlor` and `rocket status Parlor`, then submit
+
+Commands left:
+```
+cd Apple/Parlor && xcodegen
+node ../_shared/rocket/rocket.mjs build Parlor
+node ../_shared/rocket/rocket.mjs shots Parlor --upload
+node ../_shared/rocket/rocket.mjs meta Parlor --locale all     # after any copy or URL change
+node ../_shared/rocket/rocket.mjs compliance Parlor
+node ../_shared/rocket/rocket.mjs submit Parlor 1.0
+```
