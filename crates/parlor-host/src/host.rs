@@ -161,21 +161,24 @@ fn with<R>(f: impl FnOnce(&mut Shared) -> R) -> Option<R> {
     g.as_mut().map(f)
 }
 
-struct Fns {
-    handle: *mut c_void,
-    run: unsafe extern "C" fn(),
-    reset: unsafe extern "C" fn(),
-    serialize_size: unsafe extern "C" fn() -> size_t,
-    serialize: unsafe extern "C" fn(*mut c_void, size_t) -> bool,
-    unserialize: unsafe extern "C" fn(*const c_void, size_t) -> bool,
-    unload: unsafe extern "C" fn(),
-    deinit: unsafe extern "C" fn(),
-    get_memory_data: unsafe extern "C" fn(c_uint) -> *mut c_void,
-    get_memory_size: unsafe extern "C" fn(c_uint) -> size_t,
+pub(crate) struct Fns {
+    pub(crate) handle: *mut c_void,
+    pub(crate) run: unsafe extern "C" fn(),
+    pub(crate) reset: unsafe extern "C" fn(),
+    pub(crate) serialize_size: unsafe extern "C" fn() -> size_t,
+    pub(crate) serialize: unsafe extern "C" fn(*mut c_void, size_t) -> bool,
+    pub(crate) unserialize: unsafe extern "C" fn(*const c_void, size_t) -> bool,
+    pub(crate) unload: unsafe extern "C" fn(),
+    pub(crate) deinit: unsafe extern "C" fn(),
+    pub(crate) get_memory_data: unsafe extern "C" fn(c_uint) -> *mut c_void,
+    pub(crate) get_memory_size: unsafe extern "C" fn(c_uint) -> size_t,
+    pub(crate) cheat_reset: Option<unsafe extern "C" fn()>,
+    pub(crate) cheat_set: Option<unsafe extern "C" fn(c_uint, bool, *const c_char)>,
 }
 
 pub struct Host {
-    fns: Fns,
+    pub(crate) fns: Fns,
+
     loaded: bool,
     pub name: String,
     pub version: String,
@@ -196,6 +199,10 @@ unsafe fn sym<T: Copy>(h: *mut c_void, name: &'static str) -> Result<T, HostErro
         return Err(HostError::MissingSymbol(name));
     }
     Ok(std::mem::transmute_copy::<*mut c_void, T>(&p))
+}
+
+unsafe fn opt_sym<T: Copy>(h: *mut c_void, name: &'static str) -> Option<T> {
+    sym(h, name).ok()
 }
 
 fn cstr(p: *const c_char) -> String {
@@ -330,8 +337,9 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             unsafe { std::ptr::copy_nonoverlapping(&PERF as *const PerfCallbacks, data as *mut PerfCallbacks, 1) };
             true
         }
+        ENV_SET_MEMORY_MAPS => crate::hostmem::set_memory_map(data as *const crate::hostmem::MemoryMap),
         ENV_SET_ROTATION | ENV_SET_MESSAGE | ENV_SET_PERFORMANCE_LEVEL | ENV_SET_INPUT_DESCRIPTORS | ENV_SET_CONTROLLER_INFO
-        | ENV_SET_MEMORY_MAPS | ENV_SET_CORE_OPTIONS_DISPLAY | ENV_SET_MINIMUM_AUDIO_LATENCY => true,
+        | ENV_SET_CORE_OPTIONS_DISPLAY | ENV_SET_MINIMUM_AUDIO_LATENCY => true,
         _ => false, // log interface (variadic), VFS, HW render, rumble, ... not offered
     }
 }
@@ -510,6 +518,8 @@ impl Host {
                 deinit: s!("retro_deinit"),
                 get_memory_data: s!("retro_get_memory_data"),
                 get_memory_size: s!("retro_get_memory_size"),
+                cheat_reset: opt_sym(h, "retro_cheat_reset"),
+                cheat_set: opt_sym(h, "retro_cheat_set"),
             };
             set_env(cb_env);
             init();
@@ -683,5 +693,6 @@ impl Drop for Host {
             libc::dlclose(self.fns.handle);
         }
         *SHARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        crate::hostmem::clear_memory_map();
     }
 }
