@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
     private var error by mutableStateOf<String?>(null)
     private var started by mutableStateOf(false)
     private var hud by mutableStateOf("")
+    private var padsConnected by mutableIntStateOf(0)
+    private val onQuest by lazy { Quest.isQuest(this) }
     private enum class Screen { Library, Play, About, Credits }
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
@@ -159,6 +161,7 @@ class MainActivity : ComponentActivity() {
             while (true) {
                 val e = emu; val r = gameRenderer
                 if (e != null && r != null) hud = "frames ${e.framesRun}  shown ${r.presented}  underruns ${e.underruns}  pads ${controllers?.connected ?: 0}"
+                padsConnected = controllers?.connected ?: 0
                 kotlinx.coroutines.delay(500)
             }
         }
@@ -184,9 +187,10 @@ class MainActivity : ComponentActivity() {
                             .size(with(density) { fw.toDp() }, with(density) { fh.toDp() }),
                     )
                 }
-                TouchOverlay(geo, layout, pressed)
+                // Quest: the pointer ray is a single "finger", so the touch skin only helps until a pad or controller shows up.
+                if (!(onQuest && padsConnected > 0)) TouchOverlay(geo, layout, pressed)
                 Column(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                    if (hud.isNotEmpty()) Text(hud, color = Color(0xFF9A8FC8), fontSize = 10.sp)
+                    if (hud.isNotEmpty()) Text(hud, color = Color(0xFF9A8FC8), fontSize = (if (onQuest) 14 else 10).sp)
                     error?.let { Text(it, color = Color(0xFFFF5D6C), fontSize = 12.sp) }
                 }
                 Row(Modifier.align(Alignment.TopStart).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -194,7 +198,7 @@ class MainActivity : ComponentActivity() {
                         "Library" to { leaveGame() }, "Save" to { emu?.quickSave() }, "Load" to { emu?.quickLoad() }, "Reset" to { emu?.reset() })) {
                         Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(Color(0x552B2F3A))
                             .pointerInput(t) { awaitPointerEventScope { while (true) { val ev = awaitPointerEvent(); if (ev.changes.any { it.pressed.not() && it.previousPressed }) f() } } }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)) { Text(t, color = Color(0xFFFFF3EA), fontSize = 11.sp) }
+                            .padding(horizontal = if (onQuest) 16.dp else 10.dp, vertical = if (onQuest) 10.dp else 5.dp)) { Text(t, color = Color(0xFFFFF3EA), fontSize = (if (onQuest) 16 else 11).sp) }
                     }
                 }
             }
