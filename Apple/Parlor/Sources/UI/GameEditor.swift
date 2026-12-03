@@ -55,11 +55,12 @@ struct GameEditor: View {
                             ForEach(cores) { Text($0.name).tag($0.id) }
                         }
                     }
-                    ParlorRow(title: "System", value: game.system?.name ?? game.systemID)
+                    ParlorRow(title: "System", value: game.systemName)
+                    if game.isArcade { ParlorRow(title: "Collection", value: GameCollection.arcadeTitle) }
                     if !game.crc32.isEmpty { ParlorRow(title: "CRC32", value: game.crc32) }
                     ParlorRow(title: "Identified", value: game.identified ? "Yes" : "No")
                     ParlorRow(title: "Played", value: Self.format(game.playSeconds))
-                    if !game.identified && game.systemID != "parlor" { Button { Task { await Importer.identify(game, download: true); status = game.identified ? "Identified" : "Not found in the database" } } label: { ParlorRow(title: "Identify now", symbol: "magnifyingglass", tint: Palette.cyan) } }
+                    if !game.identified && !game.isNative { Button { Task { await Importer.identify(game, download: true); status = game.identified ? "Identified" : "Not found in the database" } } label: { ParlorRow(title: "Identify now", symbol: "magnifyingglass", tint: Palette.cyan) } }
                 }
             }
             .parlorList()

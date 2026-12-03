@@ -60,6 +60,8 @@ struct SkinScreen: Codable, Equatable, Sendable {
 struct SkinBackground: Codable, Equatable, Sendable {
     /// `#RRGGBB` or `#RRGGBBAA`.
     var color: String = "#101114"
+    /// Optional second colour: the background fades from `color` (top) to `color2` (bottom). Older apps ignore it.
+    var color2: String?
     /// File inside the skin folder (PDF, PNG or JPEG), drawn over the whole mapping rectangle.
     var asset: String?
 }

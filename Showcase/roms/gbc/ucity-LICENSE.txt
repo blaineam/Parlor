@@ -1,0 +1,55 @@
+License evidence for ucity (fetched 2026-12-02)
+Title: uCity (Game Boy Color)
+Author: Antonio Nino Diaz (AntonioND / SkyLyrac)
+ROM source: https://raw.githubusercontent.com/gbdev/database/master/entries/ucity/ucity.gbc
+ROM SHA-256: 0d608db175dd8ba22780be5df5fc17bf135876f6964f58ee141e4f8d81c62947
+ROM size: 131072 bytes
+Source repository: https://github.com/AntonioND/ucity
+Asset license: CC BY-SA 4.0 for the media files (graphics and music), stated in the README. Share-alike: keep the ROM unmodified.
+
+==== readme.rst
+URL: https://github.com/AntonioND/ucity/blob/HEAD/readme.rst
+----
+Credits
+=======
+
+Game made by AntonioND/SkyLyrac (Antonio Niño Díaz)
+
+Email:
+
+    antonio_nd@outlook.com
+
+Web:
+
+    https://codeberg.org/SkyLyrac
+
+    www.skylyrac.net
+
+Thanks to:
+
+- beware: For the emulator BGB (http://bgb.bircd.org/), extremely useful tool
+  used to develop this game.
+
+- Pan of Anthrox, Marat Fayzullin, Pascal Felber, Paul Robson, Martin Korth
+  (nocash) and kOOPa for the pandocs.
+
+- Otaku No Zoku (Justin Lloyd) for the Gameboy Crib Sheet.
+
+- Everyone that has contributed to develop ``RGBDS`` over the years, specially
+  Carsten Sorensen, Justin Lloyd, Vegard Nossum and Anthony J. Bentley.
+
+License
+=======
+
+This game is licensed under the GPLv3+ license. You should have received the
+source code of this game along with the ROM file. If not, the source code is
+freely available at the following address:
+
+    https://codeberg.org/SkyLyrac/ucity
+
+Not all source code files are licensed under the GPL v3+, though, only the ones
+with the GPL header are. There other source files are licensed under different
+terms (for example, GBT Player is licensed under the 2-clause BSD license).
+
+The media files (graphics and music) are licensed under a Creative Commons
+license (CC BY-SA 4.0).

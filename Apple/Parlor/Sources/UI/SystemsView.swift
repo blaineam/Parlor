@@ -2,30 +2,29 @@
 import SwiftUI
 
 /// Systems and cores: what Parlor can play, which core runs it, and whether that core is built into this app.
-/// Reads `GameSystem.all` / `CoreInfo.all`; a system registry replaces those sources without touching this view.
+/// Data comes from `SystemRegistry` (systems, status, summaries) and `CoreCatalog` (cores, licences, defaults).
 struct SystemsView: View {
     var body: some View {
         List {
             ParlorSection("Systems", tint: Palette.cyan) {
-                ForEach(GameSystem.all) { s in
-                    let core = CoreInfo.resolve(preferred: s.defaultCoreID, system: s.id)
-                    HStack(spacing: 12 * ten) {
-                        Image(s.neonGlyph).renderingMode(.template).resizable().scaledToFit().frame(width: 26 * ten, height: 26 * ten).foregroundStyle(s.neon)
-                            .frame(width: 40 * ten, height: 40 * ten).background(s.neon.opacity(0.14), in: RoundedRectangle(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(s.neon.opacity(0.6)))
+                ForEach(SystemRegistry.systems) { s in
+                    let core = CoreInfo.resolve(preferred: s.defaultCore, system: s.id)
+                    HStack(alignment: .top, spacing: 12 * ten) {
+                        Circle().fill(GameSystem.byID(s.id)?.neon ?? Palette.violet).frame(width: 9, height: 9).padding(.top, 7)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(s.name).font(PFont.body).foregroundStyle(Palette.text)
-                            Text(core.map { "Core: \($0.name)" } ?? "No core in this build").font(PFont.caption).foregroundStyle(Palette.textMuted)
-                            if !s.extensions.isEmpty { Text(s.extensions.map { ".\($0)" }.joined(separator: " ")).font(PFont.mono).foregroundStyle(Palette.textFaint).lineLimit(1) }
+                            Text(s.summary).font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
+                            Text(core.map { "Core: \($0.name)" } ?? "No core in this build").font(PFont.caption).foregroundStyle(Palette.textFaint)
                         }
-                        Spacer()
-                        NeonBadge(text: core == nil ? "SOON" : "READY", color: core == nil ? Palette.violet : Palette.mint, lit: core != nil)
+                        Spacer(minLength: 8)
+                        NeonBadge(text: core == nil ? "SOON" : "READY", color: Palette.mint, lit: core != nil)
                     }
                     .accessibilityElement(children: .combine)
                 }
             } footer: { Text("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files.") }
             ParlorSection("Cores", tint: Palette.pink) {
-                ForEach(CoreInfo.all) { c in
-                    ParlorRow(title: c.name, subtitle: c.license, symbol: c.isAvailable ? "checkmark.seal.fill" : "hammer", tint: c.isAvailable ? Palette.mint : Palette.textFaint, value: c.isAvailable ? "Installed" : "Not built")
+                ForEach(CoreCatalog.entries()) { c in
+                    ParlorRow(title: c.name, subtitle: "\(c.license) · Plays \(c.systemsSummary)", symbol: c.isInstalled ? "checkmark.seal.fill" : "hammer", tint: Palette.cyan, value: c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned"))
                 }
             }
         }

@@ -27,7 +27,8 @@ targetTemplates:
       - package: TetherKit
     sources:
       - path: Sources
-      - path: Resources/Homebrew
+      - path: Resources/StarterPack
+        type: folder
         buildPhase: resources
       - path: Resources/Glyphs.xcassets
       - path: Resources/Fonts
@@ -59,7 +60,17 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.data]
+          - CFBundleTypeName: Parlor skin
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.blainemiller.parlor.skin]
         LSSupportsOpeningDocumentsInPlace: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.blainemiller.parlor.skin
+            UTTypeDescription: Parlor skin
+            UTTypeConformsTo: [public.data, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [parlorskin]
         UIFileSharingEnabled: true
     sources:
       - path: Resources/Assets-iOS.xcassets
@@ -89,7 +100,17 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.data]
+          - CFBundleTypeName: Parlor skin
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.blainemiller.parlor.skin]
         LSSupportsOpeningDocumentsInPlace: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.blainemiller.parlor.skin
+            UTTypeDescription: Parlor skin
+            UTTypeConformsTo: [public.data, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [parlorskin]
     sources:
       - path: Resources/Assets-macOS.xcassets
     settings:
@@ -142,7 +163,10 @@ targets:
     sources:
       - path: Tests/Logic
       - path: Sources/Skins/Core
+      - path: Sources/Core/SystemRegistry.swift
+      - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core
+      - path: Sources/Library/StarterCatalog.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.logictests
@@ -158,3 +182,10 @@ schemes:
     test:
       config: Debug
       targets: [ParlorTests, ParlorLogicTests]
+  ParlorLogicTests:
+    build:
+      targets:
+        ParlorLogicTests: all
+    test:
+      config: Debug
+      targets: [ParlorLogicTests]

@@ -16,6 +16,23 @@ enum DebugScreen: String {
     static func view(_ s: DebugScreen) -> some View { DebugHost(screen: s) }
 }
 
+/// Demo library for screenshots (`--seed-demo`): invented titles, no ROM files.
+enum DebugSeed {
+    @MainActor static func insert(into context: ModelContext) {
+        guard ((try? context.fetchCount(FetchDescriptor<Game>())) ?? 0) == 0 else { return }
+        let rows: [(String, String, Bool)] = [("Bumper Bash", NativeRuntime.systemID, true), ("Tobu Tobu Girl", "gb", false), ("Nova Drift", "nes", false), ("Lantern Run", "snes", false),
+                                              ("Tidepool", "gba", false), ("Neon Alley", "genesis", false), ("Moonwake", "psx", false), ("Pocket Orchard", "gbc", false)]
+        for (i, r) in rows.enumerated() {
+            let g = Game(title: r.0, systemID: r.1, fileName: "")
+            if r.2 { g.collection = GameCollection.arcade }
+            if i < 3 { g.lastPlayedAt = Date().addingTimeInterval(Double(-i) * 3600) }
+            g.isFavorite = i == 1
+            context.insert(g)
+        }
+        try? context.save()
+    }
+}
+
 private struct DebugHost: View {
     let screen: DebugScreen
     @Environment(\.modelContext) private var context
@@ -25,7 +42,7 @@ private struct DebugHost: View {
 
     var body: some View {
         Group {
-            if games.isEmpty { Color.clear.onAppear { Importer.seedDemoContent(into: context) } }
+            if games.isEmpty { Color.clear.onAppear { DebugSeed.insert(into: context) } }
             else { screenView }
         }
     }
@@ -34,7 +51,7 @@ private struct DebugHost: View {
 
     @ViewBuilder private var screenView: some View {
         switch screen {
-        case .onboarding: OnboardingView { _ in }
+        case .onboarding: OnboardingView { }
         case .room: RoomView(state: .demo(), name: $name, couch: $couch).parlorScreen()
         case .settings: SettingsView()
         case .controllers: NavigationStack { ControllersView(systemID: nil, gameID: nil) }

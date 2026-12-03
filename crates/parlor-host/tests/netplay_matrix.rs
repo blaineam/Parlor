@@ -20,8 +20,11 @@ fn core(name: &str) -> Option<String> {
 fn sync_test_matrix_on_real_cores() {
     let _g = CORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Showcase/roms");
-    let cases: [(&str, Option<&str>, u32); 8] = [
+    let cases: [(&str, Option<&str>, u32); 11] = [
         ("bumperbash", None, 1200),
+        ("sliceshowdown", None, 1200),
+        ("pizzapuck", None, 1200),
+        ("toppingpanic", None, 1200),
         ("fceumm", Some("nes/rhde.nes"), 600),
         ("mgba", Some("gb/tobu.gb"), 600),
         ("mgba", Some("gba/the-hat-chooses-the-wizard.gba"), 600),
@@ -82,4 +85,35 @@ fn bumperbash_native_matches_golden_vector() {
     }
     let want: Vec<String> = serde_json::from_str(&std::fs::read_to_string(&file).expect("golden file")).unwrap();
     assert_eq!(got, want, "native Bumper Bash drifted from the golden vector");
+}
+
+/// Golden hash vectors for the Parlor Arcade originals (3600 frames x 4 players, one hash per second of
+/// play). Guards native determinism across builds and is the file a future WASM parity run must match.
+/// Regenerate with PARLOR_WRITE_GOLDEN=1.
+#[test]
+fn parlor_arcade_native_matches_golden_vectors() {
+    let _g = CORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    for name in ["sliceshowdown", "pizzapuck", "toppingpanic"] {
+        let Some(path) = core(name) else { eprintln!("skip: {name} not built"); continue };
+        let mut h = Host::open(&path, "/tmp", "/tmp").expect("open");
+        h.load("", &[]).expect("load");
+        let mut sim = HostSim(&mut h);
+        let mut got = Vec::new();
+        let mut buf = Vec::new();
+        for f in 0..3600u32 {
+            parlor_netplay::Sim::step(&mut sim, &parlor_netplay::golden_inputs(f, 4), false);
+            if f % 60 == 59 {
+                buf.clear();
+                parlor_netplay::Sim::save(&sim, &mut buf);
+                got.push(format!("{:016x}", parlor_netplay::fnv1a64(&buf)));
+            }
+        }
+        let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/golden/{name}.json"));
+        if std::env::var_os("PARLOR_WRITE_GOLDEN").is_some() {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, serde_json::to_string(&got).unwrap() + "\n").unwrap();
+        }
+        let want: Vec<String> = serde_json::from_str(&std::fs::read_to_string(&file).expect("golden file")).unwrap();
+        assert_eq!(got, want, "native {name} drifted from its golden vector");
+    }
 }

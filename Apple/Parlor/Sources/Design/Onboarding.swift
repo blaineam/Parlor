@@ -2,11 +2,9 @@
 import SwiftData
 import SwiftUI
 
-/// First launch: the wordmark, three lines on what Parlor is, and an opt-in for the starter games
-/// (an original party game and a free homebrew). Nothing is added unless the toggle is on.
+/// First launch: the wordmark and three lines on what Parlor is. The library then offers the opt-in starter pack.
 struct OnboardingView: View {
-    var onDone: (Bool) -> Void
-    @State private var starters = true
+    var onDone: () -> Void
     @State private var lit = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -14,7 +12,7 @@ struct OnboardingView: View {
         #if os(tvOS)
         HStack(alignment: .center, spacing: 80) {
             hero.frame(maxWidth: .infinity)
-            VStack(spacing: 24) { pointsCard; starterCard; cta }.frame(maxWidth: .infinity)
+            VStack(spacing: 24) { pointsCard; cta }.frame(maxWidth: .infinity)
         }
         .padding(60).frame(maxWidth: .infinity, maxHeight: .infinity)
         .parlorScreen()
@@ -24,7 +22,6 @@ struct OnboardingView: View {
             VStack(spacing: 22) {
                 hero.padding(.top, 36)
                 pointsCard
-                starterCard
                 cta.padding(.top, 4)
             }
             .padding(24).frame(maxWidth: .infinity)
@@ -51,30 +48,9 @@ struct OnboardingView: View {
         .frame(maxWidth: 520, alignment: .leading)
     }
 
-    private var starterCard: some View {
-        Group {
-            #if os(tvOS)
-            Button { starters.toggle() } label: {
-                HStack { starterLabel; Spacer(); Text(starters ? "On" : "Off").font(PFont.headline).foregroundStyle(starters ? Palette.mint : Palette.textMuted) }
-            }.buttonStyle(ParlorRowStyle())
-            #else
-            Toggle(isOn: $starters) { starterLabel }.toggleStyle(.parlor)
-            #endif
-        }
-        .parlorCard(padding: 16)
-        .frame(maxWidth: 560)
-    }
-
-    private var starterLabel: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Add the starter games").font(PFont.body).foregroundStyle(Palette.text)
-            Text("Bumper Bash (original party game for 2 to 4) and Tobu Tobu Girl (free homebrew).").font(PFont.caption).foregroundStyle(Palette.textMuted)
-        }
-    }
-
     private var cta: some View {
         VStack(spacing: 10) {
-            Button { onDone(starters) } label: { Text("Open the doors").frame(maxWidth: 320) }
+            Button { onDone() } label: { Text("Open the doors").frame(maxWidth: 320) }
                 .buttonStyle(.parlor())
             Text("Free and open source. No account, no ads, no tracking.").font(PFont.caption).foregroundStyle(Palette.textFaint)
         }
@@ -89,7 +65,7 @@ struct OnboardingView: View {
     }
 }
 
-/// Root view: onboarding on a fresh install, then the library.
+/// Root view: onboarding on a fresh install, then the library (which offers the opt-in starter pack once).
 struct RootView: View {
     @Environment(\.modelContext) private var context
     @Query private var games: [Game]
@@ -97,14 +73,11 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if onboarded || !games.isEmpty { LibraryView() } else { OnboardingView { starters in
-                if starters { Importer.seedDemoContent(into: context) }
-                onboarded = true
-            } }
+            if onboarded || !games.isEmpty { LibraryView() } else { OnboardingView { onboarded = true } }
         }
         .task {
+            if ProcessInfo.processInfo.arguments.contains("--seed-demo") { DebugSeed.insert(into: context) }
             if !games.isEmpty { onboarded = true }
-            if ProcessInfo.processInfo.arguments.contains("--seed-demo") { Importer.seedDemoContent(into: context) }
         }
     }
 }

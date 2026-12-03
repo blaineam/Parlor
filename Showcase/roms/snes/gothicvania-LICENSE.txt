@@ -1,0 +1,52 @@
+License evidence for gothicvania (fetched 2026-12-02)
+Title: Gothicvania (SNES)
+Author: donth77; art adapted from GothicVania Cemetery by ansimuz
+ROM source: https://github.com/donth77/snes-homebrew/releases/download/v1.0.0/gothicvania.sfc
+ROM SHA-256: 11d32045c69839309490676fe2dd46e3385806f79c8dad279c2d1f4ffa6027df
+ROM size: 524288 bytes
+Source repository: https://github.com/donth77/snes-homebrew
+Asset license: Art: CC0 (GothicVania Cemetery by ansimuz, adapted). Music: README says original loops built with snesmod. Engine PVSnesLib (MIT).
+
+==== LICENSE
+URL: https://github.com/donth77/snes-homebrew/blob/HEAD/LICENSE
+----
+MIT License
+
+Copyright (c) 2026 Tom D
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== README excerpt
+URL: https://github.com/donth77/snes-homebrew/blob/HEAD/README.md
+----
+> **Art:** the graphics are adapted from the **[GothicVania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery)**
+> pack by **[ansimuz](https://ansimuz.itch.io/)**, released under CC0, reworked to fit SNES VRAM and
+> palette limits. (Full credits below.)
+
+==== README excerpt
+URL: https://github.com/donth77/snes-homebrew/blob/HEAD/README.md
+----
+## Credits & acknowledgements
+
+- **Art** — [GothicVania Cemetery](https://ansimuz.itch.io/gothicvania-cemetery) by
+  [ansimuz](https://ansimuz.itch.io/), released under CC0. Adapted to fit SNES VRAM and palette
+  limits.
+- **[PVSnesLib](https://github.com/alekmaul/pvsneslib)** by Alekmaul and contributors — the C
+  toolchain and SNES library these games are built on.
+- **[Mesen2](https://github.com/SourMesen/Mesen2)** by SourMesen — emulator and debugger.

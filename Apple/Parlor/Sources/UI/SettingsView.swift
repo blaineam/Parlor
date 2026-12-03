@@ -56,7 +56,7 @@ struct SettingsView: View {
     }
 
     private func identifyAll() async {
-        let todo = games.filter { !$0.identified && $0.systemID != "parlor" }
+        let todo = games.filter { !$0.identified && !$0.isNative }
         for g in todo { await Importer.identify(g, download: true) }
         try? context.save()
         status = "Identified \(todo.filter(\.identified).count) of \(todo.count)"

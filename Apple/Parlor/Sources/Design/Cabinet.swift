@@ -124,7 +124,7 @@ struct CoverCard: View {
 
 extension Game {
     /// Short system name for tags (the games branch replaces this with `systemShort`).
-    var systemLabel: String { system?.short ?? "" }
+    var systemLabel: String { systemShort }
 }
 
 /// Faint contact shadow so cabinets sit on the wall's floor.

@@ -36,6 +36,8 @@ struct LibraryView: View {
     @State private var banner: String?
     @State private var netplayHost: Game?
     @State private var showJoin = false
+    @State private var showStarter = false
+    @AppStorage("starter.offered") private var starterOffered = false
     @Namespace private var chipNS
 
     private var usesSidebar: Bool {
@@ -52,7 +54,7 @@ struct LibraryView: View {
 
     private var visible: [Game] {
         var g = games
-        if let f = systemFilter { g = g.filter { $0.systemID == f } }
+        if let f = systemFilter { g = g.filter { f == GameCollection.arcade ? $0.isArcade : $0.systemID == f } }
         if favoritesOnly { g = g.filter(\.isFavorite) }
         if !search.isEmpty { g = g.filter { $0.title.localizedCaseInsensitiveContains(search) || $0.publisher.localizedCaseInsensitiveContains(search) } }
         switch sort {
@@ -64,9 +66,11 @@ struct LibraryView: View {
         return g
     }
     private var systemsInLibrary: [GameSystem] {
+        // Real systems only: the Parlor Arcade is a collection shelf, not a console.
         let ids = Set(games.map(\.systemID))
-        return GameSystem.all.filter { ids.contains($0.id) }
+        return GameSystem.all.filter { ids.contains($0.id) && !NativeRuntime.isNative($0.id) }
     }
+    private var hasArcade: Bool { games.contains(where: \.isArcade) }
     private var continuePlaying: [Game] {
         guard search.isEmpty, systemFilter == nil, !favoritesOnly else { return [] }
         return Array(games.filter { $0.lastPlayedAt != nil }.sorted { ($0.lastPlayedAt ?? .distantPast) > ($1.lastPlayedAt ?? .distantPast) }.prefix(8))
@@ -88,6 +92,7 @@ struct LibraryView: View {
         }
         .dropDestination(for: URL.self) { urls, _ in Task { await handleImport(urls) }; return true }
         .onOpenURL { url in Task { await handleImport([url]) } }
+        .skinInboxAlert()
         #endif
         .onChange(of: games.count, initial: true) { _, _ in
             // Test hooks used by simulator checks: `--autoplay <title>` opens a game on launch.
@@ -97,6 +102,11 @@ struct LibraryView: View {
         }
         .task { ScreenshotHooks.apply(layout: $layout, showSettings: $showSettings, showJoin: $showJoin, editing: $editing, games: games, selection: $selection) }
         .sheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }
+        .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
+        .task {
+            // First launch with an empty library: offer the starter pack once. Opt-in; dismissing it changes nothing.
+            if games.isEmpty && !starterOffered { starterOffered = true; showStarter = true }
+        }
         .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
@@ -201,7 +211,7 @@ struct LibraryView: View {
             #if !os(tvOS)
             searchField
             #endif
-            if systemsInLibrary.count > 1 || games.contains(where: \.isFavorite) { filterBar }
+            if systemsInLibrary.count > 1 || hasArcade || games.contains(where: \.isFavorite) { filterBar }
         }
         .padding(.horizontal, 16 * ten).padding(.top, 6 * ten).padding(.bottom, 6)
     }
@@ -212,6 +222,7 @@ struct LibraryView: View {
             #if !os(tvOS)
             Button { importing = true } label: { Image(systemName: "plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Add games")
             #endif
+            Button { showStarter = true } label: { Image(systemName: "gift") }.buttonStyle(.parlorIcon()).accessibilityLabel("Starter pack")
             Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Join a friend's game")
             Button { showSettings = true } label: { Image(systemName: "gearshape") }.buttonStyle(.parlorIcon()).accessibilityLabel("Settings")
         }
@@ -242,6 +253,7 @@ struct LibraryView: View {
             HStack(spacing: 8) {
                 NeonChip(title: "All", selected: selection == .all || selection == nil, namespace: chipNS) { selection = .all }
                 if games.contains(where: \.isFavorite) { NeonChip(title: "Favorites", selected: selection == .favorites, namespace: chipNS) { selection = .favorites } }
+                if hasArcade { NeonChip(title: GameCollection.arcadeTitle, color: Palette.pink, dot: true, selected: systemFilter == GameCollection.arcade, namespace: chipNS) { selection = .system(GameCollection.arcade) } }
                 ForEach(systemsInLibrary) { s in
                     SystemChip(system: s, selected: systemFilter == s.id, namespace: chipNS) { selection = .system(s.id) }
                 }
@@ -254,7 +266,7 @@ struct LibraryView: View {
 
     @ViewBuilder private var libraryBody: some View {
         if games.isEmpty {
-            ScrollView { EmptyLibrary(onImport: { importing = true }, onStarters: { Importer.seedDemoContent(into: context) }).padding(.top, 40) }
+            ScrollView { EmptyLibrary(onImport: { importing = true }, onStarters: { showStarter = true }).padding(.top, 40) }
         } else if visible.isEmpty {
             EmptyState(glyph: "glyph-empty-search", title: "Nothing on this wall", message: search.isEmpty ? "No games match this filter yet." : "No games match “\(search)”.", tint: Palette.violet)
         } else {
@@ -334,25 +346,32 @@ struct LibraryView: View {
 
     private var shelves: some View {
         LazyVStack(alignment: .leading, spacing: 26 * ten) {
+            shelf(rows: visible.filter(\.isArcade)) {
+                HStack(spacing: 8) { Circle().fill(Palette.pink).frame(width: 9, height: 9); Text(GameCollection.arcadeTitle).font(PFont.headline).foregroundStyle(Palette.text) }
+            }
             ForEach(systemsInLibrary) { s in
                 let rows = visible.filter { $0.systemID == s.id }
-                if !rows.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        SystemShelfHeader(system: s, count: rows.count).padding(.horizontal, 16 * ten)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(alignment: .bottom, spacing: 14 * ten) {
-                                ForEach(rows) { g in
-                                    Button { playing = g } label: {
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            CoverView(game: g, radius: 12).frame(width: 124 * ten, height: 124 * ten)
-                                            Text(g.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).frame(width: 124 * ten, alignment: .leading)
-                                        }
-                                    }.buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
+                shelf(rows: rows) { SystemShelfHeader(system: s, count: rows.count) }
+            }
+        }
+    }
+
+    @ViewBuilder private func shelf<H: View>(rows: [Game], @ViewBuilder header: () -> H) -> some View {
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                header().padding(.horizontal, 16 * ten)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .bottom, spacing: 14 * ten) {
+                        ForEach(rows) { g in
+                            Button { playing = g } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    CoverView(game: g, radius: 12).frame(width: 124 * ten, height: 124 * ten)
+                                    Text(g.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).frame(width: 124 * ten, alignment: .leading)
                                 }
-                            }
-                            .padding(.horizontal, 16 * ten).padding(.vertical, 6)
+                            }.buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
                         }
                     }
+                    .padding(.horizontal, 16 * ten).padding(.vertical, 6)
                 }
             }
         }
@@ -374,7 +393,11 @@ struct LibraryView: View {
         #endif
     }
 
-    private func handleImport(_ urls: [URL]) async {
+    private func handleImport(_ allURLs: [URL]) async {
+        let skins = allURLs.filter(SkinInbox.owns)
+        if !skins.isEmpty { SkinInbox.shared.handle(skins) }
+        let urls = allURLs.filter { !SkinInbox.owns($0) }
+        guard !urls.isEmpty else { return }
         let r = await Importer.importFiles(urls, into: context)
         var parts: [String] = []
         if !r.added.isEmpty { parts.append("Added \(r.added.count)") }
@@ -387,7 +410,7 @@ struct LibraryView: View {
         if let name = await ArtworkService.fetchCover(for: g) { g.coverFileName = name; try? context.save(); flash("Artwork added") } else { flash("No artwork found. You can add your own in Edit info.") }
     }
     private func delete(_ g: Game) {
-        if let u = g.romURL, g.systemID != "parlor" { try? FileManager.default.removeItem(at: u) }
+        if let u = g.romURL, !g.isNative { try? FileManager.default.removeItem(at: u) }
         context.delete(g); try? context.save()
     }
     private func flash(_ s: String) { if !s.isEmpty { banner = s } }
@@ -473,7 +496,7 @@ struct EmptyLibrary: View {
             EmptyState(glyph: "glyph-empty-library", title: "The wall is empty", message: "Add games you own, or free homebrew. Drop files here or tap Add.", tint: Palette.pink, actionTitle: "Add games", action: onImport)
             #endif
             if let onStarters {
-                Button("Add the starter games", action: onStarters).buttonStyle(.parlor(.secondary))
+                Button("Get the free starter pack", action: onStarters).buttonStyle(.parlor(.secondary))
             }
         }
     }

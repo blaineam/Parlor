@@ -20,6 +20,7 @@ struct ParlorApp: App {
             Group {
                 if let screen = DebugScreen.requested { DebugScreen.view(screen) } else { RootView() }
             }
+            .onAppear { StarterPack.migrateLegacy(in: container.mainContext) }
             .task { _ = await Importer.importInbox(into: container.mainContext) }
             .preferredColorScheme(.dark)
         }

@@ -76,7 +76,7 @@ final class LibraryLogicTests: XCTestCase {
 final class CoreIntegrationTests: XCTestCase {
     func testEmbeddedCoreRunsHomebrewAndRoundTripsState() throws {
         guard let core = CoreInfo.byID("mgba"), let path = core.path else { throw XCTSkip("mgba not embedded") }
-        let rom = try XCTUnwrap(Bundle.main.url(forResource: "tobutobugirl", withExtension: "gb"))
+        let rom = try XCTUnwrap(Bundle.main.url(forResource: "tobu.gb", withExtension: nil, subdirectory: "StarterPack"))
         let dir = NSTemporaryDirectory()
         let r = try CoreRunner(corePath: path, systemDir: dir, saveDir: dir)
         try r.load(path: rom.path, data: try Data(contentsOf: rom))
