@@ -5,18 +5,25 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${PLATFORM_NAME:-iphonesimulator}"
 DEST="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH"
-mkdir -p "$DEST"
+mkdir -p "$DEST"; rm -rf "$DEST"/*_libretro.framework
 # Rust host static library for this SDK
 [ -f "$ROOT/build/host/$SDK/libparlor_host.a" ] || "$ROOT/scripts/build-host.sh" "$SDK" >&2
 for DYLIB in "$ROOT/build/cores/$SDK/"*_libretro.dylib; do
   [ -f "$DYLIB" ] || continue
   CORE="$(basename "$DYLIB" .dylib)"
+  grep -qx "${CORE%_libretro}" <(grep -v '^#' "$ROOT/scripts/shippable-cores.txt") || { echo "skipping non-shippable core $CORE" >&2; continue; }
   FW="$DEST/$CORE.framework"
-  rm -rf "$FW"; mkdir -p "$FW"
-  cp "$DYLIB" "$FW/$CORE"
-  install_name_tool -id "@rpath/$CORE.framework/$CORE" "$FW/$CORE"
+  rm -rf "$FW"
+  if [ "$SDK" = macosx ]; then
+    mkdir -p "$FW/Versions/A/Resources"; PLIST="$FW/Versions/A/Resources/Info.plist"
+    cp "$DYLIB" "$FW/Versions/A/$CORE"
+    ln -s A "$FW/Versions/Current"; ln -s "Versions/Current/$CORE" "$FW/$CORE"; ln -s Versions/Current/Resources "$FW/Resources"
+  else
+    mkdir -p "$FW"; PLIST="$FW/Info.plist"
+    cp "$DYLIB" "$FW/$CORE"
+  fi
   ID="$(echo "${CORE%_libretro}" | tr '_' '-')"
-  cat > "$FW/Info.plist" <<PL
+  cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -28,5 +35,6 @@ for DYLIB in "$ROOT/build/cores/$SDK/"*_libretro.dylib; do
 <key>CFBundleVersion</key><string>1</string>
 </dict></plist>
 PL
+  xattr -cr "$FW" 2>/dev/null || true   # iCloud/Finder xattrs break codesign
   codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --timestamp=none "$FW"
 done

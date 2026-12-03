@@ -70,3 +70,22 @@ Researched 2026-12-02 by reading upstream LICENSE/COPYING files, source headers,
 2. Add the core, its license text and a source-offer link to the in-app Licenses screen.
 3. Pin the commit, build with `-ffp-contract=off` for any netplay-allowed core, record `retro_serialize_size` and determinism results in a core manifest.
 4. Record the legal findings in this file.
+
+## 6. QA-confirmed license and behaviour results (2026-12-03)
+
+Read from source headers by the QA runs; details and per-core numbers are in [CORE-QA.md](CORE-QA.md) and [CORE-QA-ATARI.md](CORE-QA-ATARI.md).
+
+| Core | Verdict |
+|---|---|
+| bsnes | GPL-3.0-only: OK for an AGPL/GPL-3 app. Raw state bytes differ between cold starts (seed from `clock()`); video/audio deterministic. |
+| Mesen-S | GPL-3.0-or-later: OK. Non-deterministic by default (random RAM); set `mesen-s_ramstate=All 0s` for netplay. |
+| Gearsystem (SMS/GG), BlastEm (MD/SMS), ClownMDEmu (MD) | GPL-3.0-or-later, GPL-3.0-or-later, AGPL-3.0-or-later: OK. **Sega gap is closed for cartridges**: Mega Drive = ClownMDEmu or BlastEm, Master System/Game Gear = Gearsystem. Sega CD and 32X not exercised. |
+| Beetle PCE / PCE Fast | GPL-2.0-or-later: OK. Needs `retro_set_controller_port_device` (our host now calls it). |
+| SMS Plus GX | **Not shippable as built** (unlicensed PSG file). |
+| Stella (stella2023) | GPL-2.0-or-later plus BSD-3-Clause: OK. |
+| Handy | zlib plus LGPL-2.1-or-later: OK (a few glue files lack headers). Runs with no BIOS (HLE boot). |
+| ProSystem | Mostly GPL-2.0-or-later, **but `Pokey.c` is LGPL-2.0-only**: a GPLv2-only trap. Replace with Atari800's `mzpokeysnd.c` or get counsel's view before shipping. Runs with no BIOS. |
+| Beetle Lynx | Needs `lynxboot.img`; blank without it. Not shippable; use Handy. |
+| a5200 | Same Pokey file issue as ProSystem. |
+
+Frontend quirk: Mesen-S crashes if the video callback is registered before `retro_init`; parlor-host registers callbacks after init.

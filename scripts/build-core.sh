@@ -12,6 +12,16 @@ RECIPES="$ROOT/scripts/core-recipes.sh"
 source "$RECIPES"
 recipe "$ID"   # sets REPO PIN SUBDIR MAKEFILE MAKEARGS LIBNAME
 if [ "$ID" = mgba ]; then exec "$ROOT/scripts/build-core-mgba.sh" "$SDK"; fi
+if [ "$ID" = bumperbash ]; then
+  case "$SDK" in
+    iphonesimulator) T="arm64-apple-ios17.0-simulator" ;; iphoneos) T="arm64-apple-ios17.0" ;; macosx) T="arm64-apple-macos14.0" ;;
+    appletvsimulator) T="arm64-apple-tvos17.0-simulator" ;; appletvos) T="arm64-apple-tvos17.0" ;; *) exit 2 ;;
+  esac
+  mkdir -p "$OUT"
+  clang -std=c99 -O2 -Wall -Wextra -Werror -fvisibility=hidden -fno-strict-aliasing -dynamiclib -target "$T" -isysroot "$(xcrun --sdk "$SDK" --show-sdk-path)" \
+    "$ROOT/Cores/bumperbash/bumperbash.c" -o "$OUT/bumperbash_libretro.dylib"
+  echo "built $OUT/bumperbash_libretro.dylib"; exit 0
+fi
 
 case "$SDK" in
   iphonesimulator) TARGET="arm64-apple-ios17.0-simulator" ;;
@@ -34,7 +44,7 @@ BUILD="$ROOT/build/core-build/$SDK/$ID"
 rm -rf "$BUILD"; mkdir -p "$BUILD"; cp -R "$SRC/." "$BUILD/"   # out-of-tree so SDKs never share objects
 SHIM="$ROOT/build/shims/$SDK"; mkdir -p "$SHIM"
 for tool in cc cxx; do
-  real=clang; EXTRA='-std=gnu99 -Wno-implicit-function-declaration -Wno-int-conversion'; [ "$tool" = cxx ] && { real=clang++; EXTRA=''; }
+  real=clang; EXTRA='-std=gnu99 -Wno-implicit-function-declaration -Wno-int-conversion -Dfdopen=fdopen'; [ "$tool" = cxx ] && { real=clang++; EXTRA='-Wno-invalid-specialization -Wno-deprecated-declarations'; }
   cat > "$SHIM/$tool" <<SH
 #!/bin/bash
 args=(); skip=0
@@ -44,7 +54,7 @@ for a in "\$@"; do
     -arch) skip=1 ;;
     -isysroot) skip=1 ;;
     -mmacosx-version-min=*|-miphoneos-version-min=*|-mtvos-version-min=*|-march=native|-mcpu=*|-mtune=*) ;;
-    -Wl,--version-script=*|-Wl,-version-script=*|-fopenmp|-lgomp|-fopenmp=*|-Wl,--no-undefined|-Wl,-no-undefined|-Wl,--as-needed|-Wl,-Bsymbolic|-Wl,--gc-sections|-Wl,--no-as-needed|-Wl,-soname=*|-Wl,--no-allow-shlib-undefined|-Wl,-z,*) ;;
+    -Wl,--version-script=*|-Wl,-version-script=*|-fopenmp|-lgomp|-lrt|-fopenmp=*|-Wl,--no-undefined|-Wl,-no-undefined|-Wl,--as-needed|-Wl,-Bsymbolic|-Wl,--gc-sections|-Wl,--no-as-needed|-Wl,-soname=*|-Wl,--no-allow-shlib-undefined|-Wl,-z,*) ;;
     -std=gnu99|-std=c99|-std=c11) ;;
     -shared) args+=(-dynamiclib -Wl,-undefined,dynamic_lookup) ;;
     *) args+=("\$a") ;;
@@ -55,8 +65,9 @@ SH
   chmod +x "$SHIM/$tool"
 done
 cd "$BUILD/$SUBDIR"
+MAKEARGS="${MAKEARGS//@CXX@/$SHIM/cxx}"; MAKEARGS="${MAKEARGS//@CC@/$SHIM/cc}"
 # shellcheck disable=SC2086
-make -f "$MAKEFILE" -j4 platform=unix CC="$SHIM/cc" CXX="$SHIM/cxx" AR=ar $MAKEARGS >"$BUILD/build.log" 2>&1 || { tail -30 "$BUILD/build.log"; exit 1; }
+make -f "$MAKEFILE" -j4 platform=$PLATFORM CC="$SHIM/cc" CXX="$SHIM/cxx" AR=ar $MAKEARGS >"$BUILD/build.log" 2>&1 || { tail -30 "$BUILD/build.log"; exit 1; }
 LIB="$(ls -t ./*_libretro*.so ./*_libretro*.dylib ./*.dylib ./*.so 2>/dev/null | head -1 || true)"
 [ -n "$LIB" ] || { echo "no library produced"; tail -20 "$BUILD/build.log"; exit 1; }
 cp "$LIB" "$OUT/${ID}_libretro.dylib"

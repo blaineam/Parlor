@@ -1,0 +1,14 @@
+# Cores allowed in app bundles. Anything else in build/cores/ (e.g. non-commercial cores used only
+# to capture screenshots or compare behaviour) is NEVER embedded. Keep in sync with CoreInfo.all.
+mgba
+fceumm
+bsnes
+stella
+prosystem
+handy
+pce_fast
+pcsx_rearmed
+bumperbash
+gearsystem
+clownmdemu
+blastem

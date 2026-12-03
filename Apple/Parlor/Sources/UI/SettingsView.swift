@@ -6,15 +6,16 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query private var games: [Game]
-    @State private var input = InputManager()
     @State private var status: String?
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Controllers") {
-                    if input.controllerNames.isEmpty { Text("None connected. Pair a controller in system settings; up to 8 work at once.").foregroundStyle(.secondary) }
-                    ForEach(Array(input.controllerNames.enumerated()), id: \.offset) { i, n in LabeledContent("Player \(i + 1)", value: n) }
+                Section("Controls") {
+                    NavigationLink { ControllersView(systemID: nil, gameID: nil) } label: { Label("Controllers and buttons", systemImage: "gamecontroller") }
+                    #if os(iOS)
+                    NavigationLink { TouchControlsView(systemID: nil, gameID: nil) } label: { Label("Touch controls and skins", systemImage: "hand.tap") }
+                    #endif
                 }
                 Section("Library") {
                     Button { Task { await identifyAll() } } label: { Label("Identify unrecognized games", systemImage: "magnifyingglass") }
@@ -23,6 +24,7 @@ struct SettingsView: View {
                     LabeledContent("Games", value: "\(games.count)")
                 }
                 SyncSettingsSection()
+                RASettingsSection()
                 Section("Cores") {
                     ForEach(CoreInfo.all) { c in
                         HStack { VStack(alignment: .leading) { Text(c.name); Text(c.license).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text(c.isAvailable ? "Installed" : "Not built").font(.caption).foregroundStyle(c.isAvailable ? Theme.mint : .secondary) }

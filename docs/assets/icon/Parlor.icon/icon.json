@@ -1,0 +1,12 @@
+{
+  "fill": {"automatic-gradient": "display-p3:0.11,0.063,0.337,1.0"},
+  "groups": [{
+    "layers": [
+      {"image-name": "core.svg", "name": "core", "glass": true},
+      {"image-name": "petals.svg", "name": "petals", "glass": true}
+    ],
+    "shadow": {"kind": "neutral", "opacity": 0.5},
+    "translucency": {"enabled": true, "value": 0.4}
+  }],
+  "supported-platforms": {"circles": ["watchOS"], "squares": "shared"}
+}

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "_comment": "Netplay allow-list. Evidence comes from `cargo test --release -p parlor-host --test netplay_matrix -- --nocapture` (sync-test: save, step, load, re-step, byte-compare, every frame) and the two-process tests in crates/parlor-host/tests/netplay.rs. Nothing is assumed deterministic. 'verified' additionally needs cross-architecture parity (WASM golden hashes); 'same_build' = passes locally, same Parlor build on Apple devices only.",
+  "cores": [
+    {
+      "id": "bumperbash",
+      "status": "verified",
+      "platforms": [
+        "macos-arm64",
+        "wasm32"
+      ],
+      "max_prediction": 12,
+      "input_delay": 2,
+      "evidence": "2026-12-02: sync-test 1200 frames pass (state 4748 B, 0.78 ms/frame); native vs WASM golden vector identical for 3600 frames x 4 players (crates/parlor-netplay-web/golden/bumperbash.json, web/parity.mjs and the native test bumperbash_native_matches_golden_vector); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss: 0 hash disagreements; forced desync detected and resynced; late spectator joined via snapshot; WASM guest vs WASM guest over the real relay: 0 disagreements."
+    },
+    {
+      "id": "fceumm",
+      "status": "same_build",
+      "platforms": [
+        "macos-arm64"
+      ],
+      "max_prediction": 12,
+      "input_delay": 2,
+      "evidence": "2026-12-02 sync-test 600 frames on nes/rhde.nes pass (state 21958 B, 0.73 ms/frame). No two-process soak and no iOS/WASM parity run yet."
+    },
+    {
+      "id": "mgba",
+      "status": "blocked",
+      "reason": "its save states are not identical between runs yet (the clock and other non-game bytes are stored in them), so peers would report false desyncs. Needs a frozen-clock option and a canonical state hash.",
+      "evidence": "2026-12-02 sync-test FAIL: gb/tobu.gb frame 9 re-run differs at byte 768; gba/the-hat-chooses-the-wizard.gba frame 2 load(save()) differs at byte 306."
+    },
+    {
+      "id": "stella",
+      "status": "blocked",
+      "reason": "loading a saved state does not restore everything the game reads back, so a rollback would change the game.",
+      "evidence": "2026-12-02 sync-test FAIL: atari2600/2048.bin frame 0 load(save()) differs at byte 557."
+    },
+    {
+      "id": "genesis_plus_gx",
+      "status": "blocked",
+      "reason": "re-running a frame from the same saved state gives a different result, so rollbacks would drift.",
+      "evidence": "2026-12-02 sync-test FAIL: genesis/FIREBRAWL.bin frame 0 re-run differs at byte 144284."
+    },
+    {
+      "id": "pcsx_rearmed",
+      "status": "blocked",
+      "reason": "PlayStation games are too heavy to replay several frames per frame on a phone. Remote play for it will use fixed-delay lockstep once it is tested.",
+      "evidence": "Design decision (docs/research/netplay.md section 1): 3.5 MB state, dynarec; not tested."
+    }
+  ]
+}

@@ -13,6 +13,7 @@ struct ParlorApp: App {
                     Importer.seedDemoContent(into: container.mainContext)
                     SyncBootstrap.start(container)
                 }
+                .task { _ = await Importer.importInbox(into: container.mainContext) }
                 .onContinueUserActivity(SyncService.activityType) { SyncService.shared.handleHandoff($0) }
                 .preferredColorScheme(.dark)
         }

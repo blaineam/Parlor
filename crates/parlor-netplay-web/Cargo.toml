@@ -1,0 +1,24 @@
+[package]
+name = "parlor-netplay-web"
+description = "Browser guest: Bumper Bash (C, libretro) + parlor-netplay compiled to WASM"
+edition = "2021"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+parlor-netplay = { path = "../parlor-netplay" }
+wasm-bindgen = "0.2"
+serde_json = "1"
+
+[build-dependencies]
+cc = "1"
+
+# Own workspace: this crate only builds for wasm32 (it compiles the C core with clang's wasm backend).
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = true

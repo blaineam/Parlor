@@ -2,6 +2,10 @@
 //! Smoke tests against real cores built for macOS under build/cores/macosx (skipped if absent).
 use parlor_host::Host;
 use std::path::PathBuf;
+use std::sync::Mutex;
+
+/// Cores are process-global: tests that open one must not overlap.
+static ONE_CORE: Mutex<()> = Mutex::new(());
 
 fn core(name: &str) -> Option<String> {
     let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx").join(format!("{name}_libretro.dylib"));
@@ -10,6 +14,7 @@ fn core(name: &str) -> Option<String> {
 
 #[test]
 fn bumperbash_runs_serializes_and_replays() {
+    let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
     // Cores are process-global, so every scenario lives in this one test.
     let Some(path) = core("bumperbash") else { eprintln!("skip: bumperbash not built"); return };
     let mut h = Host::open(&path, "/tmp", "/tmp").expect("open");
@@ -48,6 +53,7 @@ fn bumperbash_runs_serializes_and_replays() {
 /// One test because cores are process-global; Host::drop closes each core before the next opens.
 #[test]
 fn rom_matrix_runs_serializes_and_replays() {
+    let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Showcase/roms");
     let cases = [
         ("mgba", "gb/tobu.gb"),
@@ -55,10 +61,16 @@ fn rom_matrix_runs_serializes_and_replays() {
         ("fceumm", "nes/rhde.nes"),
         ("fceumm", "nes/thwaite128.nes"),
         ("stella", "atari2600/2048.bin"),
-        ("bsnes", "snes/none.sfc"),
+        ("bsnes", "../../Homebrew/snes/nebula-orbs.sfc"),
+        ("gearsystem", "../../Homebrew/sms/prism-orbs.sms"),
+        ("pce_fast", "../../Homebrew/pce/comet-orbs.pce"),
+        ("prosystem", "../../Homebrew/atari7800/prism.a78"),
+        ("handy", "../../Homebrew/lynx/lantern.lnx"),
+        ("clownmdemu", "genesis/FIREBRAWL.bin"),
     ];
     let mut ran = 0;
     for (core_name, rom_rel) in cases {
+        if let Ok(only) = std::env::var("PARLOR_ONLY") { if !core_name.contains(&only) { continue; } }
         let (Some(path), rom) = (core(core_name), root.join(rom_rel)) else { eprintln!("skip {core_name}"); continue };
         let Ok(data) = std::fs::read(&rom) else { eprintln!("skip {}", rom.display()); continue };
         let mut h = Host::open(&path, "/tmp", "/tmp").expect("open");
@@ -83,10 +95,11 @@ fn rom_matrix_runs_serializes_and_replays() {
             let (mut video, mut state) = (0xcbf29ce484222325u64, 0xcbf29ce484222325u64);
             let mut audio = 0xcbf29ce484222325u64;
             let mut pcm = vec![0i16; 4096];
+            // Frame 0 after a restore may still show the pre-restore picture (bsnes), so it is not hashed.
             for i in 0..60u32 {
                 h.set_input(0, if i % 5 == 0 { 1 << 8 } else { 0 }, 0, 0, 0, 0);
                 h.run_frame();
-                if let Some(fr) = h.take_frame(0) { for b in &fr.bgra { video = (video ^ *b as u64).wrapping_mul(0x100000001b3); } }
+                if let (true, Some(fr)) = (i > 0, h.take_frame(0)) { for b in &fr.bgra { video = (video ^ *b as u64).wrapping_mul(0x100000001b3); } }
                 let n = h.read_audio(&mut pcm);
                 for v in &pcm[..n * 2] { audio = (audio ^ (*v as u16 as u64)).wrapping_mul(0x100000001b3); }
                 for b in h.serialize().unwrap() { state = (state ^ b as u64).wrapping_mul(0x100000001b3); }
@@ -102,4 +115,28 @@ fn rom_matrix_runs_serializes_and_replays() {
         ran += 1;
     }
     assert!(ran > 0, "no core/ROM pairs available");
+}
+
+/// Cross-process restore: run with PARLOR_XP=save:<core>:<rom>:<file> then PARLOR_XP=load:<core>:<rom>:<file>.
+#[test]
+fn cross_process_restore() {
+    let Ok(spec) = std::env::var("PARLOR_XP") else { return };
+    let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
+    let p: Vec<&str> = spec.splitn(4, ':').collect();
+    let (mode, core_name, rom, file) = (p[0], p[1], p[2], p[3]);
+    let path = core(core_name).expect("core");
+    let data = std::fs::read(rom).expect("rom");
+    let mut h = Host::open(&path, "/tmp", "/tmp").unwrap();
+    h.load(rom, &data).unwrap();
+    let colors = |h: &Host| h.take_frame(0).map(|f| f.bgra.chunks_exact(4).map(|p| (p[0], p[1], p[2])).collect::<std::collections::HashSet<_>>().len()).unwrap_or(0);
+    if mode == "save" {
+        for _ in 0..400 { h.run_frame(); }
+        eprintln!("XP save: {} colors, state {} B", colors(&h), h.serialize_size());
+        std::fs::write(file, h.serialize().unwrap()).unwrap();
+    } else {
+        if std::env::var_os("PARLOR_XP_COLD").is_none() { h.run_frame(); }
+        let st = std::fs::read(file).unwrap();
+        assert!(h.unserialize(&st));
+        for i in 0..40 { h.run_frame(); if i % 8 == 0 { eprintln!("XP load frame {i}: {} colors", colors(&h)); } }
+    }
 }

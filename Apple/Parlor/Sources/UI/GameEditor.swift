@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#if !os(tvOS)
 import PhotosUI
+#endif
 import SwiftData
 import SwiftUI
 
@@ -8,7 +10,9 @@ struct GameEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @State private var year = ""
+    #if !os(tvOS)
     @State private var pick: PhotosPickerItem?
+    #endif
     @State private var status: String?
 
     private var cores: [CoreInfo] { CoreInfo.all.filter { $0.systems.contains(game.systemID) && $0.isAvailable } }
@@ -36,6 +40,8 @@ struct GameEditor: View {
                     }
                 }
                 Section("Play") {
+                    NavigationLink { AchievementsView(game: game) } label: { Label("Achievements", systemImage: "trophy") }
+                    NavigationLink { CheatManagerView(game: game) } label: { Label("Cheats", systemImage: "wand.and.stars") }
                     Toggle("Favorite", isOn: $game.isFavorite)
                     if cores.count > 1 {
                         Picker("Core", selection: $game.coreOverride) {
@@ -56,12 +62,14 @@ struct GameEditor: View {
             #endif
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { try? context.save(); dismiss() } } }
             .onAppear { year = game.releaseYear.map(String.init) ?? "" }
+            #if !os(tvOS)
             .onChange(of: pick) { _, item in
                 guard let item else { return }
                 Task {
                     if let data = try? await item.loadTransferable(type: Data.self), let name = ArtworkService.setCover(imageData: data, for: game) { game.coverFileName = name; status = "Cover updated" }
                 }
             }
+            #endif
         }
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 560)

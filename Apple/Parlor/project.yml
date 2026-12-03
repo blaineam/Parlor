@@ -17,13 +17,19 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     ARCHS: arm64
     VALID_ARCHS: arm64
+packages:
+  TetherKit:
+    path: ../../../Tether/swift/TetherKit
 targetTemplates:
   ParlorApp:
     type: application
+    dependencies:
+      - package: TetherKit
     sources:
       - path: Sources
       - path: Resources/Homebrew
         buildPhase: resources
+      - path: Resources/Glyphs.xcassets
     preBuildScripts:
       - name: Build Rust host
         basedOnDependencyAnalysis: false
@@ -47,8 +53,22 @@ targets:
   Parlor:
     templates: [ParlorApp]
     platform: iOS
+    info:
+      path: Support/Info-iOS.plist
+      properties:
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Game file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.data]
+        LSSupportsOpeningDocumentsInPlace: true
+        UIFileSharingEnabled: true
+    sources:
+      - path: Resources/Assets-iOS.xcassets
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
         CODE_SIGN_ENTITLEMENTS: Support/Parlor.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -57,7 +77,6 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
-        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
     postBuildScripts:
       - name: Embed libretro cores
         basedOnDependencyAnalysis: false
@@ -65,8 +84,20 @@ targets:
   ParlorMac:
     templates: [ParlorApp]
     platform: macOS
+    info:
+      path: Support/Info-macOS.plist
+      properties:
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Game file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.data]
+        LSSupportsOpeningDocumentsInPlace: true
+    sources:
+      - path: Resources/Assets-macOS.xcassets
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
         PRODUCT_NAME: Parlor
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
         ENABLE_HARDENED_RUNTIME: YES
@@ -80,8 +111,11 @@ targets:
   ParlorTV:
     templates: [ParlorApp]
     platform: tvOS
+    sources:
+      - path: Resources/Assets-tvOS.xcassets
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
         PRODUCT_NAME: Parlor
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
         CODE_SIGN_ENTITLEMENTS: Support/Parlor.entitlements
@@ -90,3 +124,41 @@ targets:
       - name: Embed libretro cores
         basedOnDependencyAnalysis: false
         script: '"$SRCROOT/../../scripts/embed-cores.sh"'
+  ParlorTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+        excludes: [Logic]
+    dependencies:
+      - target: Parlor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.tests
+        GENERATE_INFOPLIST_FILE: YES
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/../../crates/parlor-host/include"]
+        SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Parlor.app/Parlor"
+  ParlorLogicTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/Logic
+      - path: Sources/Skins/Core
+      - path: Sources/Input/Core
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.logictests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  Parlor:
+    build:
+      targets:
+        Parlor: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [ParlorTests, ParlorLogicTests]

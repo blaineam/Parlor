@@ -5,8 +5,9 @@ use libc::{c_char, c_int, size_t};
 use std::ffi::CStr;
 
 pub struct PHCore {
-    host: Host,
+    pub(crate) host: Host,
     scratch: Frame,
+    pub(crate) cheats: crate::cheats::Engine,
 }
 
 #[repr(C)]
@@ -41,7 +42,7 @@ fn s(p: *const c_char) -> String {
 #[no_mangle]
 pub extern "C" fn ph_open(core_path: *const c_char, system_dir: *const c_char, save_dir: *const c_char) -> *mut PHCore {
     match Host::open(&s(core_path), &s(system_dir), &s(save_dir)) {
-        Ok(host) => Box::into_raw(Box::new(PHCore { host, scratch: Frame::default() })),
+        Ok(host) => Box::into_raw(Box::new(PHCore { host, scratch: Frame::default(), cheats: Default::default() })),
         Err(e) => {
             set_err(format!("{e}"));
             std::ptr::null_mut()
@@ -50,6 +51,9 @@ pub extern "C" fn ph_open(core_path: *const c_char, system_dir: *const c_char, s
 }
 
 static LAST_ERR: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+pub(crate) fn set_err_pub(m: String) {
+    set_err(m)
+}
 fn set_err(m: String) {
     *LAST_ERR.lock().unwrap_or_else(|e| e.into_inner()) = m;
 }
@@ -105,6 +109,9 @@ pub extern "C" fn ph_av_info(core: *mut PHCore, out: *mut PHAvInfo) {
 pub extern "C" fn ph_run(core: *mut PHCore) {
     if let Some(c) = unsafe { core.as_mut() } {
         c.host.run_frame();
+        if !c.cheats.is_empty() {
+            c.cheats.apply(&c.host);
+        }
     }
 }
 #[no_mangle]

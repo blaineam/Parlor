@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Compiles rcheevos (MIT, vendored) and our thin RetroAchievements shim into the host library.
+use std::path::PathBuf;
+
+fn main() {
+    let root = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let rc = root.join("vendor/rcheevos");
+    let mut vendor = cc::Build::new();
+    vendor
+        .warnings(false) // third-party code: not ours to gate on
+        .define("RC_CLIENT_SUPPORTS_HASH", None)
+        .define("RC_DISABLE_LUA", None)
+        .include(rc.join("include"))
+        .include(rc.join("src"))
+        .include(root.join("vendor/libretro"));
+    let mut files = vec![rc.join("src/rc_client.c"), rc.join("src/rc_compat.c"), rc.join("src/rc_libretro.c"), rc.join("src/rc_util.c"), rc.join("src/rc_version.c")];
+    for dir in ["src/rapi", "src/rcheevos", "src/rhash", "src/rurl"] {
+        for e in std::fs::read_dir(rc.join(dir)).unwrap() {
+            let p = e.unwrap().path();
+            if p.extension().is_some_and(|x| x == "c") {
+                files.push(p);
+            }
+        }
+    }
+    files.sort();
+    for f in &files {
+        vendor.file(f);
+    }
+    vendor.compile("rcheevos");
+
+    // Our shim: strict.
+    cc::Build::new()
+        .file(root.join("csrc/parlor_ra.c"))
+        .define("RC_CLIENT_SUPPORTS_HASH", None)
+        .include(rc.join("include"))
+        .include(rc.join("src"))
+        .include(root.join("vendor/libretro"))
+        .flag("-Wall")
+        .flag("-Wextra")
+        .flag("-Werror")
+        .compile("parlor_ra");
+
+    println!("cargo:rerun-if-changed=csrc/parlor_ra.c");
+    println!("cargo:rerun-if-changed=csrc/parlor_ra.h");
+    println!("cargo:rerun-if-changed=vendor");
+}

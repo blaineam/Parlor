@@ -19,6 +19,7 @@ const ENV_SET_VARIABLES: u32 = 16;
 const ENV_GET_VARIABLE_UPDATE: u32 = 17;
 const ENV_SET_SUPPORT_NO_GAME: u32 = 18;
 const ENV_GET_LIBRETRO_PATH: u32 = 19;
+const ENV_GET_LOG_INTERFACE: u32 = 27;
 const ENV_GET_PERF_INTERFACE: u32 = 28;
 const ENV_GET_CORE_ASSETS_DIRECTORY: u32 = 30;
 const ENV_GET_SAVE_DIRECTORY: u32 = 31;
@@ -152,6 +153,7 @@ struct Shared {
     core_path: CString,
     support_no_game: bool,
     shutdown_requested: bool,
+    audio_muted: bool,
 }
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
@@ -161,21 +163,24 @@ fn with<R>(f: impl FnOnce(&mut Shared) -> R) -> Option<R> {
     g.as_mut().map(f)
 }
 
-struct Fns {
-    handle: *mut c_void,
-    run: unsafe extern "C" fn(),
-    reset: unsafe extern "C" fn(),
-    serialize_size: unsafe extern "C" fn() -> size_t,
-    serialize: unsafe extern "C" fn(*mut c_void, size_t) -> bool,
-    unserialize: unsafe extern "C" fn(*const c_void, size_t) -> bool,
-    unload: unsafe extern "C" fn(),
-    deinit: unsafe extern "C" fn(),
-    get_memory_data: unsafe extern "C" fn(c_uint) -> *mut c_void,
-    get_memory_size: unsafe extern "C" fn(c_uint) -> size_t,
+pub(crate) struct Fns {
+    pub(crate) handle: *mut c_void,
+    pub(crate) run: unsafe extern "C" fn(),
+    pub(crate) reset: unsafe extern "C" fn(),
+    pub(crate) serialize_size: unsafe extern "C" fn() -> size_t,
+    pub(crate) serialize: unsafe extern "C" fn(*mut c_void, size_t) -> bool,
+    pub(crate) unserialize: unsafe extern "C" fn(*const c_void, size_t) -> bool,
+    pub(crate) unload: unsafe extern "C" fn(),
+    pub(crate) deinit: unsafe extern "C" fn(),
+    pub(crate) get_memory_data: unsafe extern "C" fn(c_uint) -> *mut c_void,
+    pub(crate) get_memory_size: unsafe extern "C" fn(c_uint) -> size_t,
+    pub(crate) cheat_reset: Option<unsafe extern "C" fn()>,
+    pub(crate) cheat_set: Option<unsafe extern "C" fn(c_uint, bool, *const c_char)>,
 }
 
 pub struct Host {
-    fns: Fns,
+    pub(crate) fns: Fns,
+
     loaded: bool,
     pub name: String,
     pub version: String,
@@ -196,6 +201,10 @@ unsafe fn sym<T: Copy>(h: *mut c_void, name: &'static str) -> Result<T, HostErro
         return Err(HostError::MissingSymbol(name));
     }
     Ok(std::mem::transmute_copy::<*mut c_void, T>(&p))
+}
+
+unsafe fn opt_sym<T: Copy>(h: *mut c_void, name: &'static str) -> Option<T> {
+    sym(h, name).ok()
 }
 
 fn cstr(p: *const c_char) -> String {
@@ -231,7 +240,9 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         ENV_GET_CAN_DUPE => {
-            unsafe { *(data as *mut bool) = true };
+            // Cores must always hand us a picture: after a state restore or when the renderer is
+            // recreated there is no previous frame to repeat, so "duplicate frame" (NULL data) would show black.
+            unsafe { *(data as *mut bool) = false };
             true
         }
         ENV_GET_OVERSCAN => {
@@ -317,6 +328,18 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             with(|s| s.shutdown_requested = true);
             true
         }
+        ENV_GET_LOG_INTERFACE => {
+            // retro_log_printf_t is variadic and stable Rust cannot define variadic functions. On arm64
+            // variadic arguments are passed on the stack and the caller cleans up, so a callee that only
+            // declares the fixed (level, fmt) parameters is ABI-safe. Messages are dropped.
+            #[repr(C)]
+            struct LogCallback {
+                log: extern "C" fn(c_int, *const c_char),
+            }
+            extern "C" fn log_sink(_level: c_int, _fmt: *const c_char) {}
+            unsafe { *(data as *mut LogCallback) = LogCallback { log: log_sink } };
+            true
+        }
         ENV_GET_PERF_INTERFACE => {
             static PERF: PerfCallbacks = PerfCallbacks {
                 get_time_usec: perf_time,
@@ -330,8 +353,9 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             unsafe { std::ptr::copy_nonoverlapping(&PERF as *const PerfCallbacks, data as *mut PerfCallbacks, 1) };
             true
         }
+        ENV_SET_MEMORY_MAPS => crate::hostmem::set_memory_map(data as *const crate::hostmem::MemoryMap),
         ENV_SET_ROTATION | ENV_SET_MESSAGE | ENV_SET_PERFORMANCE_LEVEL | ENV_SET_INPUT_DESCRIPTORS | ENV_SET_CONTROLLER_INFO
-        | ENV_SET_MEMORY_MAPS | ENV_SET_CORE_OPTIONS_DISPLAY | ENV_SET_MINIMUM_AUDIO_LATENCY => true,
+        | ENV_SET_CORE_OPTIONS_DISPLAY | ENV_SET_MINIMUM_AUDIO_LATENCY => true,
         _ => false, // log interface (variadic), VFS, HW render, rumble, ... not offered
     }
 }
@@ -398,6 +422,9 @@ extern "C" fn cb_video(data: *const c_void, w: c_uint, h: c_uint, pitch: size_t)
     });
 }
 fn push_audio(s: &mut Shared, samples: &[i16]) {
+    if s.audio_muted {
+        return;
+    }
     s.audio_total += samples.len() as u64 / 2;
     for &v in samples {
         if s.audio.len() >= s.audio_cap {
@@ -466,6 +493,7 @@ impl Host {
                 core_path: CString::new(core_path).unwrap_or_default(),
                 support_no_game: false,
                 shutdown_requested: false,
+                audio_muted: false,
             });
         }
         let fail = |e: HostError| {
@@ -510,6 +538,8 @@ impl Host {
                 deinit: s!("retro_deinit"),
                 get_memory_data: s!("retro_get_memory_data"),
                 get_memory_size: s!("retro_get_memory_size"),
+                cheat_reset: opt_sym(h, "retro_cheat_reset"),
+                cheat_set: opt_sym(h, "retro_cheat_set"),
             };
             set_env(cb_env);
             init();
@@ -554,6 +584,12 @@ impl Host {
             };
             if !ok {
                 return Err(HostError::LoadFailed);
+            }
+            // Some cores (Beetle PCE) ignore input until a device is chosen for each port.
+            if let Ok(set_dev) = sym::<unsafe extern "C" fn(c_uint, c_uint)>(self.fns.handle, "retro_set_controller_port_device") {
+                for port in 0..2 {
+                    set_dev(port, DEVICE_JOYPAD);
+                }
             }
             let mut av = SystemAvInfo::default();
             get_av(&mut av);
@@ -621,6 +657,10 @@ impl Host {
             s.overrides.insert(key.to_string(), value.to_string());
         });
     }
+    /// Drop audio the core produces while muted (netplay resimulation).
+    pub fn set_audio_muted(&self, muted: bool) {
+        with(|s| s.audio_muted = muted);
+    }
     pub fn shutdown_requested(&self) -> bool {
         with(|s| s.shutdown_requested).unwrap_or(false)
     }
@@ -683,5 +723,6 @@ impl Drop for Host {
             libc::dlclose(self.fns.handle);
         }
         *SHARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        crate::hostmem::clear_memory_map();
     }
 }
