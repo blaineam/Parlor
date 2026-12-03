@@ -4,14 +4,16 @@ import SwiftUI
 
 @main
 struct ParlorApp: App {
-    let container: ModelContainer = {
-        do { return try ModelContainer(for: Game.self) } catch { fatalError("Library failed to open: \(error)") }
-    }()
+    let container: ModelContainer = SyncConfig.makeContainer()
 
     var body: some Scene {
         WindowGroup {
             LibraryView()
-                .onAppear { Importer.seedDemoContent(into: container.mainContext) }
+                .onAppear {
+                    Importer.seedDemoContent(into: container.mainContext)
+                    SyncBootstrap.start(container)
+                }
+                .onContinueUserActivity(SyncService.activityType) { SyncService.shared.handleHandoff($0) }
                 .preferredColorScheme(.dark)
         }
         .modelContainer(container)

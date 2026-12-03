@@ -111,3 +111,21 @@ final class RomAndResumeTests: XCTestCase {
     }
 }
 final class ProgressLog: @unchecked Sendable { var values: [Double] = []; func add(_ d: Double) { values.append(d) } }
+
+final class FolderStoreTests: XCTestCase {
+    func testTwoEnginesOverSharedFolderAndEagerLimit() async {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let cloud = FolderCloudStore(root: dir)
+        let la = MemLocal(), lb = MemLocal()
+        let a = SyncEngine(cloud: cloud, local: la, deviceID: "A", deviceName: "A")
+        let b = SyncEngine(cloud: cloud, local: lb, deviceID: "B", deviceName: "B", eagerStateLimit: 1)
+        let g = "33333333-3333-3333-3333-333333333333"
+        la.play(.sram(g), [1], at: 1); la.play(.slot(g, 1), [2], at: 2); la.play(.auto(g), [3], at: 3)
+        _ = await a.sync()
+        let r = await b.sync()
+        XCTAssertEqual(lb.data(.sram(g)), [1], "SRAM always fetched")
+        XCTAssertEqual(lb.data(.auto(g)), [3], "newest state eager")
+        XCTAssertNil(lb.data(.slot(g, 1))); XCTAssertEqual(r.cloudOnly, [.slot(g, 1)])
+        let ok = await b.fetchNow(.slot(g, 1)); XCTAssertTrue(ok); XCTAssertEqual(lb.data(.slot(g, 1)), [2])
+    }
+}

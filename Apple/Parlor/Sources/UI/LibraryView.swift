@@ -25,6 +25,7 @@ struct LibraryView: View {
     @State private var importing = false
     @State private var showSettings = false
     @State private var banner: String?
+    @State private var sync = SyncService.shared
 
     private var visible: [Game] {
         var g = games
@@ -65,12 +66,39 @@ struct LibraryView: View {
         .sheet(item: $editing) { GameEditor(game: $0) }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .modifier(PlayerPresenter(game: $playing))
+        .onChange(of: sync.pendingLaunch) { _, id in
+            guard let id else { return }
+            sync.pendingLaunch = nil
+            if let g = games.first(where: { $0.id == id }) { playing = g }
+        }
+    }
+
+    /// Start a game; if its file lives only in iCloud, download it first (with progress on the cover).
+    private func play(_ g: Game) {
+        let info = GameInfo(id: g.id.uuidString, title: g.title, systemID: g.systemID, fileName: g.fileName, coreTag: g.coreID,
+                            romPresent: g.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
+        if info.romPresent || !info.hasContent { playing = g; return }
+        flash("Downloading \(g.title) from iCloud…")
+        Task {
+            do { try await sync.ensureROM(info); playing = g }
+            catch { flash("Couldn't download \(g.title). Check your connection and try again.") }
+        }
+    }
+
+    private func resume(_ p: ResumePoint) {
+        guard let g = games.first(where: { $0.id.uuidString == p.gameID }) else { return }
+        flash(p.availability == .needsDownload ? "Fetching your save from \(p.deviceName.isEmpty ? "iCloud" : p.deviceName)…" : "")
+        Task {
+            do { try await sync.prepareResume(gameID: p.gameID); play(g) }
+            catch { flash("Couldn't fetch the latest save. Starting from what's on this device."); play(g) }
+        }
     }
 
     @ViewBuilder private var content: some View {
         VStack(spacing: 0) {
             if systemsInLibrary.count > 1 { filterBar }
             ScrollView {
+                ContinueShelf { resume($0) }
                 switch layout {
                 case .grid: grid
                 case .list: list
@@ -107,9 +135,9 @@ struct LibraryView: View {
     private var grid: some View {
         LazyVGrid(columns: columns, spacing: 20) {
             ForEach(visible) { g in
-                Button { playing = g } label: {
+                Button { play(g) } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        CoverView(game: g).aspectRatio(1, contentMode: .fit)
+                        CoverView(game: g).aspectRatio(1, contentMode: .fit).syncBadge(g.id)
                         Text(g.title).font(.system(.subheadline, design: .rounded, weight: .semibold)).lineLimit(2).foregroundStyle(.white)
                         Text(g.system?.short ?? "").font(.caption).foregroundStyle(.secondary)
                     }
@@ -123,9 +151,9 @@ struct LibraryView: View {
     private var list: some View {
         LazyVStack(spacing: 0) {
             ForEach(visible) { g in
-                Button { playing = g } label: {
+                Button { play(g) } label: {
                     HStack(spacing: 14) {
-                        CoverView(game: g).frame(width: 54, height: 54)
+                        CoverView(game: g).frame(width: 54, height: 54).syncBadge(g.id)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(g.title).font(.system(.body, design: .rounded, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
                             Text([g.system?.name, g.releaseYear.map(String.init), g.publisher.isEmpty ? nil : g.publisher].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -151,9 +179,9 @@ struct LibraryView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 14) {
                                 ForEach(rows) { g in
-                                    Button { playing = g } label: {
+                                    Button { play(g) } label: {
                                         VStack(alignment: .leading, spacing: 6) {
-                                            CoverView(game: g).frame(width: tvOrMac ? 170 : 124, height: tvOrMac ? 170 : 124)
+                                            CoverView(game: g).frame(width: tvOrMac ? 170 : 124, height: tvOrMac ? 170 : 124).syncBadge(g.id)
                                             Text(g.title).font(.caption.weight(.semibold)).lineLimit(2).frame(width: tvOrMac ? 170 : 124, alignment: .leading).foregroundStyle(.white)
                                         }
                                     }.buttonStyle(.plain).contextMenu { menu(g) }
@@ -167,7 +195,7 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
-        Button { playing = g } label: { Label("Play", systemImage: "play.fill") }
+        Button { play(g) } label: { Label("Play", systemImage: "play.fill") }
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }
         Button { Task { await fetchArt(g) } } label: { Label("Fetch artwork", systemImage: "photo") }
@@ -189,6 +217,7 @@ struct LibraryView: View {
 
     private func handleImport(_ urls: [URL]) async {
         let r = await Importer.importFiles(urls, into: context)
+        if !r.added.isEmpty { sync.syncSoon(delay: 2) }
         var parts: [String] = []
         if !r.added.isEmpty { parts.append("Added \(r.added.count)") }
         if r.duplicates > 0 { parts.append("\(r.duplicates) already in library") }
@@ -217,7 +246,7 @@ struct EmptyLibrary: View {
             Image(systemName: "gamecontroller.fill").font(.system(size: 54)).foregroundStyle(Theme.cyan)
             Text("Your library is empty").font(.system(.title2, design: .rounded, weight: .heavy))
             #if os(tvOS)
-            Text("Add games on your iPhone, iPad or Mac. iCloud sync for Apple TV is coming.").multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Text("Add games on your iPhone, iPad or Mac, then turn on iCloud sync in Settings here. Your library, game files and saves appear on this Apple TV.").multilineTextAlignment(.center).foregroundStyle(.secondary)
             #else
             Text("Add games you own, or free homebrew. Drop files here or tap Add.").multilineTextAlignment(.center).foregroundStyle(.secondary)
             Button("Add games", action: onImport).buttonStyle(.borderedProminent).tint(Theme.mint).foregroundStyle(.black)

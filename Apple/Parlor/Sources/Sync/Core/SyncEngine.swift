@@ -7,6 +7,7 @@ struct SyncReport: Equatable, Sendable {
     var archived: [ItemID] = []      // a losing version was backed up
     var conflicts: [ConflictRecord] = []
     var deferred: [ItemID] = []      // game running; applied on next pass
+    var cloudOnly: [ItemID] = []     // not downloaded yet (on demand)
     var failed: [ItemID: SyncError] = [:]
     var offline = false
     var pullError: SyncError?       // fetching remote changes failed (rate limit, transient)
@@ -22,12 +23,15 @@ actor SyncEngine {
     private let ledgerURL: URL?
     private let sramPolicy: SRAMConflictPolicy
     private let now: @Sendable () -> Date
+    /// Remote-only states beyond the newest N stay in the cloud until asked for (`fetchNow`); SRAM is always fetched.
+    private let eagerStateLimit: Int
+    private var forced: Set<String> = []
     private(set) var ledger: SyncLedger
 
     init(cloud: CloudStore, local: LocalStore, deviceID: String, deviceName: String, ledgerURL: URL? = nil,
-         sramPolicy: SRAMConflictPolicy = .keepBoth, now: @escaping @Sendable () -> Date = { Date() }) {
+         sramPolicy: SRAMConflictPolicy = .keepBoth, eagerStateLimit: Int = .max, now: @escaping @Sendable () -> Date = { Date() }) {
         self.cloud = cloud; self.local = local; self.deviceID = deviceID; self.deviceName = deviceName
-        self.ledgerURL = ledgerURL; self.sramPolicy = sramPolicy; self.now = now
+        self.ledgerURL = ledgerURL; self.sramPolicy = sramPolicy; self.now = now; self.eagerStateLimit = eagerStateLimit
         self.ledger = ledgerURL.map { SyncLedger.load(from: $0) } ?? SyncLedger()
     }
 
@@ -93,6 +97,24 @@ actor SyncEngine {
         }
     }
 
+    private func wantsDownload(_ id: ItemID) -> Bool {
+        guard id.kind.isState, !forced.contains(id.raw), eagerStateLimit != .max else { return true }
+        let newest = ledger.remote.values.filter { $0.id.kind.isState }.sorted { $0.modifiedAt > $1.modifiedAt }.prefix(eagerStateLimit)
+        return newest.contains { $0.id == id }
+    }
+
+    /// Download one item now regardless of the eager limit (resume on a new device, pause-menu slot). Returns false if offline/failed.
+    func fetchNow(_ id: ItemID) async -> Bool {
+        forced.insert(id.raw); defer { forced.remove(id.raw) }
+        do { try await pullRemote() } catch { return false }
+        var r = SyncReport()
+        do { try await merge(id, into: &r) } catch { return false }
+        return r.downloaded.contains(id) || (try? local.read(id)) != nil
+    }
+
+    /// True when the cloud holds an item for `id` (known from cached metadata, works offline).
+    func remoteEntry(_ id: ItemID) -> SyncEntry? { ledger.remote[id.raw] }
+
     private func pullRemote() async throws {
         let ch = try await cloud.fetchChanges(since: ledger.token)
         if ch.reset { ledger.remote = [:] }
@@ -128,6 +150,7 @@ actor SyncEngine {
             try await pushLocal(id, l!, expectedTag: remoteEntry?.remoteTag)
             report.uploaded.append(id)
         case .download:
+            if l == nil, !wantsDownload(id) { report.cloudOnly.append(id); return }
             if let l, localHash != base { try local.backup(id, data: l.data, entry: nil, reason: "replaced-by-download") ; report.archived.append(id) }
             try await pull(id, remoteEntry!)
             report.downloaded.append(id)

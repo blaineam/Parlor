@@ -29,6 +29,11 @@ targetTemplates:
         basedOnDependencyAnalysis: false
         script: '"$SRCROOT/../../scripts/build-host.sh" "$PLATFORM_NAME"'
     postCompileScripts: []
+    info:
+      path: Support/Info.plist
+      properties:
+        NSUserActivityTypes: ["com.blainemiller.parlor.play"]
+        UIBackgroundModes: [remote-notification]
     settings:
       base:
         SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
@@ -45,6 +50,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
+        CODE_SIGN_ENTITLEMENTS: Support/Parlor.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -78,6 +84,7 @@ targets:
       base:
         PRODUCT_NAME: Parlor
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
+        CODE_SIGN_ENTITLEMENTS: Support/Parlor.entitlements
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     postBuildScripts:
       - name: Embed libretro cores

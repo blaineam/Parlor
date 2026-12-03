@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+/// The few touch points PlayerSession uses. Thread-safe; never blocks emulation.
+enum SyncHooks {
+    struct Meta: Sendable { var gameID: String; var title: String; var systemID: String; var coreTag: String }
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var _active: String?
+    nonisolated(unsafe) private static var _flush: (@Sendable () -> Void)?
+    nonisolated(unsafe) private static var _backgrounded = false
+
+    /// The running game's files are not swapped by sync, except while the app is in the background (we must upload then).
+    static var activeGameID: String? { lock.lock(); defer { lock.unlock() }; return _backgrounded ? nil : _active }
+    static var runningGameID: String? { lock.lock(); defer { lock.unlock() }; return _active }
+    static func setBackgrounded(_ b: Bool) { lock.lock(); _backgrounded = b; lock.unlock() }
+    static func flushRunningSession() { lock.lock(); let f = _flush; lock.unlock(); f?() }
+
+    static func sessionStarted(_ m: Meta, flush: @escaping @Sendable () -> Void) {
+        lock.lock(); _active = m.gameID; _flush = flush; lock.unlock()
+        Task { @MainActor in SyncService.shared.sessionStarted(m) }
+    }
+    static func sessionEnded(_ m: Meta) {
+        lock.lock(); _active = nil; _flush = nil; lock.unlock()
+        Task { @MainActor in SyncService.shared.sessionEnded(m) }
+    }
+
+    static func saved(_ id: ItemID, meta m: Meta, thumbnail: Data? = nil) {
+        var e = SyncEntry(id: id, hash: "", size: 0, modifiedAt: Date(), deviceID: SyncConfig.deviceID, deviceName: SyncConfig.deviceName)
+        e.coreTag = m.coreTag; e.gameTitle = m.title; e.systemID = m.systemID; e.thumbnail = thumbnail
+        FileLocalStore.shared.note(id, e)
+        Task { @MainActor in SyncService.shared.localChanged(id) }
+    }
+
+    /// States are pinned to the core that wrote them; refuse to load a mismatch rather than corrupt the game.
+    static func stateLoadable(_ id: ItemID, currentCoreTag: String) -> Bool {
+        StateCompat.canLoad(stateTag: FileLocalStore.shared.entryMeta(id)?.coreTag ?? "", currentTag: currentCoreTag)
+    }
+}
+
+extension CoreRunner {
+    /// Small JPEG of the newest frame for the Continue shelf (~192 px wide).
+    func thumbnailJPEG(maxWidth: Int = 192) -> Data? {
+        var out: Data?
+        _ = withFrame(after: 0) { px, f in
+            guard f.width > 0, f.height > 0 else { return }
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
+            guard let src = CGContext(data: UnsafeMutableRawPointer(mutating: px), width: f.width, height: f.height, bitsPerComponent: 8, bytesPerRow: f.width * 4, space: cs, bitmapInfo: info),
+                  let img = src.makeImage() else { return }
+            let w = min(maxWidth, f.width), h = max(1, f.height * w / f.width)
+            guard let dst = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: info) else { return }
+            dst.interpolationQuality = .medium
+            dst.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+            guard let small = dst.makeImage() else { return }
+            let data = NSMutableData()
+            guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return }
+            CGImageDestinationAddImage(dest, small, [kCGImageDestinationLossyCompressionQuality: 0.6] as CFDictionary)
+            if CGImageDestinationFinalize(dest) { out = data as Data }
+        }
+        return out
+    }
+}

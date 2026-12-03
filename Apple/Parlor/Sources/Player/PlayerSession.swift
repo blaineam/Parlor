@@ -33,9 +33,11 @@ final class PlayerSession: @unchecked Sendable {
     private var lastSRAMSave = Date()
     private let gameID: UUID
     private let gameTitle: String
+    private let syncMeta: SyncHooks.Meta
 
     init(game: Game) {
         self.game = game
+        self.syncMeta = SyncHooks.Meta(gameID: game.id.uuidString, title: game.title, systemID: game.systemID, coreTag: game.coreID)
         self.system = game.system
         self.gameID = game.id
         self.gameTitle = game.title
@@ -72,9 +74,10 @@ final class PlayerSession: @unchecked Sendable {
         guard let r = runner else { return }
         apply()
         if let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
-        if let st = try? Data(contentsOf: autoStateURL), r.unserialize(st) { resumedFromAutosave = true; message = "Resumed where you left off" }
+        if SyncHooks.stateLoadable(.auto(syncMeta.gameID), currentCoreTag: syncMeta.coreTag), let st = try? Data(contentsOf: autoStateURL), r.unserialize(st) { resumedFromAutosave = true; message = "Resumed where you left off" }
         audio.start(sampleRate: r.av.sampleRate, runner: r)
         state = .running
+        SyncHooks.sessionStarted(syncMeta) { [weak self] in self?.writeAutosave(); self?.writeSRAM() }
         sessionStart = Date()
         stopFlag = false
         let frameNs = UInt64(1_000_000_000 / r.av.fps)
@@ -128,11 +131,13 @@ final class PlayerSession: @unchecked Sendable {
         coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
         guard let d else { message = "This core can't save states"; return }
         try? d.write(to: slotURL(n), options: .atomic)
+        SyncHooks.saved(.slot(syncMeta.gameID, n), meta: syncMeta)
         message = "Saved to slot \(n)"
     }
 
     func loadSlot(_ n: Int) {
         guard let d = try? Data(contentsOf: slotURL(n)) else { message = "Slot \(n) is empty"; return }
+        guard SyncHooks.stateLoadable(.slot(syncMeta.gameID, n), currentCoreTag: syncMeta.coreTag) else { message = "Slot \(n) was saved with a different core version"; return }
         coreLock.lock(); let ok = runner?.unserialize(d) ?? false; coreLock.unlock()
         message = ok ? "Loaded slot \(n)" : "Couldn't load slot \(n)"
     }
@@ -140,13 +145,13 @@ final class PlayerSession: @unchecked Sendable {
     func slotExists(_ n: Int) -> Bool { FileManager.default.fileExists(atPath: slotURL(n).path) }
 
     func writeAutosave() {
-        coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
-        if let d { try? d.write(to: autoStateURL, options: .atomic) }
+        coreLock.lock(); let d = runner?.serialize(); let thumb = runner?.thumbnailJPEG(); coreLock.unlock()
+        if let d { try? d.write(to: autoStateURL, options: .atomic); SyncHooks.saved(.auto(syncMeta.gameID), meta: syncMeta, thumbnail: thumb) }
     }
 
     func writeSRAM() {
         coreLock.lock(); let d = runner?.sram(); coreLock.unlock()
-        if let d { try? d.write(to: srmURL, options: .atomic) }
+        if let d { try? d.write(to: srmURL, options: .atomic); SyncHooks.saved(.sram(syncMeta.gameID), meta: syncMeta) }
     }
 
     /// Stops the game, writes saves and returns the play time for this session.
@@ -158,6 +163,7 @@ final class PlayerSession: @unchecked Sendable {
         writeAutosave(); writeSRAM()
         audio.stop()
         coreLock.lock(); runner = nil; coreLock.unlock()   // deinit closes the core
+        SyncHooks.sessionEnded(syncMeta)
         state = .idle
         return elapsed
     }
