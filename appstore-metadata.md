@@ -1,0 +1,87 @@
+# Neon Parlor — App Store metadata
+
+<!-- en-US source of truth. Edit, then: rocket meta Parlor --locale all
+     ASC name is "Neon Parlor" (the plain name was taken); the app's display name on the home screen stays "Parlor".
+     Copy rules: no third-party console or game trademarks anywhere; only generic words (retro, 8-bit, 16-bit,
+     handheld, emulator). Guideline 4.7 allows emulators; we ship no commercial games or BIOS.
+     Category: Games (primary), Entertainment (secondary). See docs/ASC-NOTES.md. -->
+
+## name
+Neon Parlor
+
+## subtitle
+Retro games, together
+
+## description
+Neon Parlor is a retro game player built for playing with friends. Bring the classic handheld and console games you already own, pick up a controller (or two, or eight), and play on iPhone, iPad, Mac and Apple TV.
+
+Your games, your library:
+
+Import game files you legally own, or that are freely distributable, from Files, iCloud Drive or a drag and drop. Neon Parlor keeps them in a tidy shelf, can look up cover art when you ask, and lets you edit any detail or add your own art. Nothing is included except freely licensed homebrew games and the original Parlor Arcade games, so you can start playing the moment you open the app.
+
+Made for the couch:
+
+Connect up to eight controllers at once. Press a button on a new one and it takes the next seat, with each player's controls remembered per controller. On Apple TV the whole library works from the sofa.
+
+Play with friends, anywhere:
+
+Start a game, share an invite link or QR code, and friends join from their own device. There are no accounts to create and no chat. A free relay passes small game messages between players and logs nothing.
+
+Play it your way:
+
+- Clean touch controls with haptics, and a skin maker to design your own layout and look
+- Save states with thumbnails, plus auto-save and auto-resume when you come back
+- Cheat codes, with an optional downloadable code database
+- Optional RetroAchievements login to earn community achievements in supported games
+- Sharp pixels, scanlines and other display filters, smooth on every Apple screen
+
+Built the quiet way:
+
+No ads. No tracking. No accounts needed. Works fully offline once your games are on your device. The few optional online features (cover art, game lookup, cheats, achievements, remote play) only run when you use them, and the free relay logs nothing.
+
+Free and open source:
+
+Neon Parlor is free, forever, and open source under the AGPL. Read the code, see exactly which freely licensed games and emulation cores are inside, and send improvements at github.com/blaineam/Parlor. We do not include, host or link to commercial games or BIOS files, and we never will.
+
+## keywords
+emulator,retro,arcade,8-bit,16-bit,handheld,controller,multiplayer,co-op,couch,homebrew,classic
+
+## promotional_text
+Retro games, together. Bring your own games, pick up a controller, and invite friends with a link. Free and open source, no ads, no accounts, works offline.
+
+## whats_new
+Welcome to Neon Parlor. Import games you own, play the included homebrew and original Parlor Arcade games, connect up to eight controllers, make your own touch-control skins, save and resume anywhere, and invite friends to play with a link.
+
+## review_notes
+Neon Parlor is a free, open-source retro game player (App Review Guideline 4.7). It contains NO commercial games and NO BIOS or firmware, and it never downloads or runs executable code: the emulation cores are frameworks that ship inside the app bundle and are covered by the app's code signature.
+
+HOW TO TEST WITHOUT ANY OF YOUR OWN FILES: the app includes a starter pack of freely licensed homebrew and original games (the original Parlor Arcade games plus open-source homebrew, each with its license listed in THIRD_PARTY_NOTICES.md in the repository). Open the app, choose a game from the shelf and tap Play. Touch controls appear on screen; on Mac and Apple TV any game controller or the keyboard works. Save states, auto-resume and cheats can be tried from the in-game menu.
+
+No account or login is required for anything.
+
+Optional online features, all off until the user chooses them: (1) RetroAchievements login for community achievements (the user creates a free account at retroachievements.org; the password is sent once to obtain a token that is kept in the Keychain); (2) play-with-friends invite links through a free relay that only forwards small game messages and logs nothing; (3) cover art and game-identification lookups and the cheat code database, fetched from public libretro community servers only when the user taps the matching button. No user content is uploaded, and there is no chat.
+
+The user can import game files they own through the system Files picker. We do not provide, search for or link to any ROM or BIOS download, and there is no web view. Content policy: ANTI_PIRACY.md. Source code and license (AGPL-3.0-or-later): https://github.com/blaineam/Parlor
+
+## marketing_url
+https://github.com/blaineam/Parlor
+
+## support_url
+https://github.com/blaineam/Parlor
+
+## privacy_policy_url
+https://wemiller.com/privacy/
+
+## availability
+<!-- Store policy — applied by: rocket territories "Parlor" --apply
+     (_shared/rocket/docs/compliance.md)
+     Available in the EU as a non-trader (owner policy: free apps stay in the EU, trader status stays undeclared).
+     Encryption is exempt (standard HTTPS only), so no ANSSI filing applies and France rides with the EU.
+     Mainland China is excluded: emulator and game software needs a local game licence and an ICP filing
+     that a free open-source app cannot obtain. -->
+exclude: china
+new_territories: yes
+
+## price
+<!-- Base-territory (USA) customer price — applied by: rocket price "Parlor" --apply -->
+free
