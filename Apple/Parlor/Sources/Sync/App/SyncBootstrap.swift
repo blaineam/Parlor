@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
 import SwiftData
 
 /// Wires the sync service to the SwiftData library (one call from the app entry point).
