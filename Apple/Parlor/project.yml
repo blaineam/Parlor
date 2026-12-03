@@ -44,6 +44,8 @@ targetTemplates:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Parlor
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Parlor uses the microphone only if you turn on commentary for recordings and streams."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Parlor saves your clean game recordings and screenshots to Photos when you ask it to."
         LD_RUNPATH_SEARCH_PATHS: ["@executable_path/Frameworks", "@loader_path/Frameworks"]
 targets:
   Parlor:
@@ -59,6 +61,14 @@ targets:
             LSItemContentTypes: [public.data]
         LSSupportsOpeningDocumentsInPlace: true
         UIFileSharingEnabled: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+            UIWindowSceneSessionRoleExternalDisplayNonInteractive:
+              - UISceneConfigurationName: Game only
+                UISceneDelegateClassName: Parlor.ExternalSceneDelegate
     sources:
       - path: Resources/Assets-iOS.xcassets
     settings:
@@ -141,6 +151,7 @@ targets:
       - path: Tests/Logic
       - path: Sources/Skins/Core
       - path: Sources/Input/Core
+      - path: Sources/Capture/Core
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.logictests

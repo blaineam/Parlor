@@ -4,6 +4,9 @@ import SwiftUI
 
 @main
 struct ParlorApp: App {
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(ParlorAppDelegate.self) private var appDelegate   // game-only external display scene (Sources/Capture)
+    #endif
     let container: ModelContainer = {
         do { return try ModelContainer(for: Game.self) } catch { fatalError("Library failed to open: \(error)") }
     }()

@@ -53,6 +53,7 @@ struct PlayerView: View {
                 }.padding(24)
             }
             RAToastHost()
+            CaptureOverlay(capture: session.capture)
             if let netplay { NetplayHUD(model: netplay) }
             if let toast {
                 Text(toast).font(.footnote.bold()).padding(.horizontal, 14).padding(.vertical, 8)
@@ -65,6 +66,11 @@ struct PlayerView: View {
         .onChange(of: session.menuRequests) { _, _ in if !showMenu { openMenu() } }
         .onAppear { DispatchQueue.main.async { session.start() } }
         .onDisappear { finish() }
+        .onChange(of: session.capture.message) { _, m in if let m { session.message = m; session.capture.message = nil } }
+        .onChange(of: RAService.shared.toasts) { old, new in
+            // Capture-safe banner: achievement title only (no name/avatar), and only if streamer mode + overlays are on.
+            for t in new where t.kind == .achievement && !old.contains(where: { $0.id == t.id }) { session.capture.noteAchievement(title: t.title, points: t.points) }
+        }
         .onChange(of: session.message) { _, m in
             guard let m else { return }
             withAnimation { toast = m }
@@ -94,6 +100,7 @@ struct PlayerView: View {
             Spacer()
             Text(game.title).font(.footnote.bold()).lineLimit(1).foregroundStyle(.secondary)
             Spacer()
+            Button { session.capture.toggleRecording() } label: { Image(systemName: session.capture.isRecording ? "stop.circle.fill" : "record.circle").font(.title3).foregroundStyle(session.capture.isRecording ? CaptureStyle.rec : .white.opacity(0.85)) }.accessibilityLabel("Record")
             Button { session.fastForward.toggle() } label: { Image(systemName: session.fastForward ? "forward.fill" : "forward").font(.title3) }.accessibilityLabel("Fast forward")
         }
         .padding(.horizontal, 16).padding(.top, 6).foregroundStyle(.white.opacity(0.85))
@@ -140,6 +147,10 @@ struct PauseMenu: View {
                     NavigationLink { CheatManagerView(game: session.game, apply: { session.applyCheats($0) }) } label: { Label("Cheats", systemImage: "wand.and.stars") }
                 }
                 Section("Picture") { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
+                CaptureMenuSection(capture: session.capture)
+                #if os(macOS)
+                CleanWindowSection(capture: session.capture)
+                #endif
                 Section("Controls") {
                     NavigationLink { ControllersView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { Label("Controllers and buttons", systemImage: "gamecontroller") }
                     #if os(iOS)

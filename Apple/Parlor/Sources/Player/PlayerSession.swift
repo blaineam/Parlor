@@ -13,6 +13,8 @@ final class PlayerSession: @unchecked Sendable {
     let game: Game
     let system: GameSystem?
     let input = InputManager()
+    /// Clean capture, recording, replay and streaming (Sources/Capture).
+    let capture = CaptureController()
     var state: State = .idle
     var message: String?
     var fps: Double = 0
@@ -59,6 +61,9 @@ final class PlayerSession: @unchecked Sendable {
 
     func attach(view: MTKView) {
         renderer = GameRenderer(view: view)
+        renderer?.captureTap = capture.tap
+        capture.renderer = renderer
+        ExternalOutput.shared.bind(capture.tap)
         apply()
     }
 
@@ -97,7 +102,9 @@ final class PlayerSession: @unchecked Sendable {
         RAService.shared.onResetRequested = { [weak self] in self?.reset() }
         RAService.shared.begin(game: game, coreName: r.coreName, runner: r, data: romData, path: game.romURL?.path ?? "")
         applyCheats()
+        audio.onAudio = { [capture] p, n in capture.pushAudio(p, frames: n) }
         audio.start(sampleRate: r.av.sampleRate, runner: r)
+        capture.configure(CaptureSource(width: r.av.width, height: r.av.height, aspect: Double(r.av.aspect), fps: r.av.fps, sampleRate: r.av.sampleRate, title: gameTitle))
         state = .running
         sessionStart = Date()
         stopFlag = false
@@ -199,6 +206,8 @@ final class PlayerSession: @unchecked Sendable {
         let elapsed = Date().timeIntervalSince(sessionStart)
         stopFlag = true
         writeAutosave(); writeSRAM()
+        capture.sessionEnded(); ExternalOutput.shared.bind(nil)
+        audio.onAudio = nil
         audio.stop()
         coreLock.lock(); RAService.shared.end(); runner = nil; coreLock.unlock()   // deinit closes the core
         state = .idle

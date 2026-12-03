@@ -241,7 +241,7 @@ struct RASettingsSection: View {
         Section {
             switch ra.login {
             case .signedIn(let name):
-                LabeledContent("Signed in", value: name)
+                LabeledContent("Signed in", value: StreamerMode.shared.redact(name))
                 if ra.displayScore > 0 { LabeledContent("Points", value: "\(ra.displayScore)") }
             case .signingIn: HStack { ProgressView(); Text("Signing in…").foregroundStyle(.secondary) }
             case .failed(let m): Text(m).font(.footnote).foregroundStyle(Theme.pink)
