@@ -60,7 +60,9 @@ struct CaptureHealthHUD: View {
 /// Pause-menu section. Same rows as every other Parlor list: quiet symbols, no tinted labels except the live-recording red.
 struct CaptureMenuSection: View {
     @Bindable var capture: CaptureController
-    @State private var showStream = false
+    /// Owned by the pause menu, which presents the sheet: a `.sheet` on a List `Section` attaches to every row of it and the
+    /// duplicates dismiss each other the instant they open.
+    @Binding var showStream: Bool
 
     var body: some View {
         ParlorSection("Capture and stream", tint: Palette.cyan) {
@@ -82,7 +84,6 @@ struct CaptureMenuSection: View {
         } footer: {
             Text("Only the game's picture and sound are captured. Menus, touch controls, notifications and your name are never in it.")
         }
-        .sheet(isPresented: $showStream) { StreamSetupSheet(capture: capture) }
     }
 }
 

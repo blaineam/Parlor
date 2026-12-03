@@ -172,6 +172,7 @@ struct FullScreenButton: View {
 struct PauseMenu: View {
     let session: PlayerSession
     let onQuit: () -> Void
+    @State private var showStream = false
     @Environment(\.dismiss) private var dismiss
     #if os(iOS)
     @State private var detent: PresentationDetent = .medium
@@ -209,7 +210,7 @@ struct PauseMenu: View {
                         }
                     }
                 }
-                CaptureMenuSection(capture: session.capture)
+                CaptureMenuSection(capture: session.capture, showStream: $showStream)
                 #if os(macOS)
                 CleanWindowSection(capture: session.capture)
                 #endif
@@ -236,6 +237,7 @@ struct PauseMenu: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .parlorScreen(tint: Palette.cyan, floor: false)
+        .sheet(isPresented: $showStream) { StreamSetupSheet(capture: session.capture) }
         #if os(iOS)
         .presentationDetents([.fraction(0.42), .medium, .large], selection: $detent)
         .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.42)))
