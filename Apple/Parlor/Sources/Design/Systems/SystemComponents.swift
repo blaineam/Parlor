@@ -273,7 +273,7 @@ struct MediaShelves: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 14 * ten) {
                     ForEach(rows) { g in
-                        Button { onPlay(g) } label: { GameTile(game: g, stand: stand) }
+                        Button { onPlay(g) } label: { GameTile(game: g, stand: stand).syncBadge(g) }
                             .buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
                     }
                 }
