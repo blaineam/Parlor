@@ -25,7 +25,7 @@ struct SettingsView: View {
                     Button { Task { await identifyAll() } } label: { ParlorRow(title: "Identify unrecognized games", symbol: "magnifyingglass", tint: Palette.mint) }
                     Button { Task { await fetchAllArt() } } label: { ParlorRow(title: "Fetch missing artwork", symbol: "photo.stack", tint: Palette.sky) }
                     ParlorRow(title: "Games", symbol: "square.grid.2x2", tint: Palette.violetText, value: "\(games.count)")
-                    NavigationLink { SystemsView() } label: { ParlorRow(title: "Systems and cores", subtitle: "What Parlor can play", glyph: "glyph-family-hexagon", tint: Palette.violetText) }
+                    NavigationLink { SystemsView() } label: { ParlorRow(title: "Systems, cores and picture", subtitle: "What Parlor can play, CRT and LCD looks", glyph: "glyph-family-hexagon", tint: Palette.violetText) }
                 } footer: { if let status { Text(status) } }
                 #if os(tvOS)
                 ProfileSettingsSection()
@@ -42,8 +42,8 @@ struct SettingsView: View {
                     Button(role: .destructive) { LastFrame.clearAll(games); cleared = true } label: { ParlorRow(title: cleared ? "Last frames cleared" : "Clear saved last frames", symbol: "trash", tint: Palette.red) }
                 } footer: { Text("Last frame needs Resume where I left off. The frame stays on this device, is never synced, and falls back to artwork when a game has no saved state.") }
                 ParlorSection("About", tint: Palette.violet) {
-                    Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.caption).foregroundStyle(Palette.text)
-                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Wordmark lettering: Yellowtail (Apache-2.0).").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.callout).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Wordmark lettering: Yellowtail (Apache-2.0).").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .parlorList()
@@ -56,7 +56,7 @@ struct SettingsView: View {
         }
         .parlorScreen(tint: Palette.violet, floor: false)
         #if os(macOS)
-        .frame(minWidth: 480, minHeight: 560)
+        .frame(minWidth: 520, minHeight: 600)
         #endif
     }
 

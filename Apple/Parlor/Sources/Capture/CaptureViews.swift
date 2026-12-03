@@ -167,7 +167,8 @@ struct CaptureSettingsView: View {
             } footer: { Text("Off by default. Parlor asks for microphone access only when you turn this on and record. Use headphones so the game's sound doesn't leak into the mic.") }
             #endif
         }
-        .parlorList().parlorRows()
+        .parlorList().toggleStyle(.parlor).parlorRows()
+        .parlorScreen(tint: Palette.cyan, floor: false)
         .navigationTitle("Capture")
         .onChange(of: capture.settings.replayEnabled) { _, _ in capture.replaySettingChanged() }
         .onChange(of: capture.settings.replaySeconds) { _, _ in capture.replaySettingChanged() }
@@ -182,8 +183,8 @@ struct StreamSetupSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            List {
+                ParlorSection("Where to") {
                     Picker("Service", selection: $service) { ForEach(StreamTarget.presets) { Text($0.name).tag($0.name) } }
                         .onChange(of: service) { _, n in if let p = StreamTarget.presets.first(where: { $0.name == n }), !p.url.isEmpty { capture.target.serverURL = p.url } }
                     TextField("Server address (rtmp:// or rtmps://)", text: $capture.target.serverURL)
@@ -192,35 +193,37 @@ struct StreamSetupSheet: View {
                         .textInputAutocapitalization(.never).keyboardType(.URL)
                         #endif
                     SecureField("Stream key", text: $key)
-                } header: { Text("Where to") } footer: { Text("Your key stays in this device's Keychain. Parlor sends video straight to the service you pick; there is no Parlor server in between.") }
-                Section("Quality") {
+                } footer: { Text("Your key stays in this device's Keychain. Parlor sends video straight to the service you pick; there is no Parlor server in between.") }
+                ParlorSection("Quality") {
                     Picker("Preset", selection: $capture.target.presetID) { ForEach(StreamPreset.all) { Text($0.title).tag($0.id) } }
                     Toggle("Low latency", isOn: $capture.target.lowLatency)
                 }
-                Section("Status") {
+                ParlorSection("Status") {
                     switch capture.streamState {
-                    case .off: Text("Not streaming").foregroundStyle(.secondary)
+                    case .off: Text("Not streaming").font(PFont.callout).foregroundStyle(Palette.textMuted)
                     case .connecting: Label("Connecting…", systemImage: "antenna.radiowaves.left.and.right")
                     case .live: Label("You're live", systemImage: "dot.radiowaves.left.and.right").foregroundStyle(CaptureStyle.live)
-                    case .failed(let m): Text(m).foregroundStyle(CaptureStyle.rec)
+                    case .failed(let m): ParlorNotice(m, summary: "The stream stopped. Check the server address and key, then try again.")
                     }
                     if capture.isCapturing { CaptureHealthHUD(capture: capture) }
                 }
-                Section {
+                ParlorSection("Stream") {
                     if capture.streamState == .off || { if case .failed = capture.streamState { return true }; return false }() {
-                        Button { StreamKeyStore.save(key); capture.startStream(key: key) } label: { Label("Go live", systemImage: "dot.radiowaves.left.and.right") }
+                        Button { StreamKeyStore.save(key); capture.startStream(key: key) } label: { ParlorRow(title: "Go live", symbol: "dot.radiowaves.left.and.right", tint: Palette.mint) }
                             .disabled(key.isEmpty || capture.target.serverURL.isEmpty)
                     } else {
-                        Button(role: .destructive) { capture.stopStream() } label: { Label("End stream", systemImage: "stop.circle") }
+                        Button(role: .destructive) { capture.stopStream() } label: { ParlorRow(title: "End stream", symbol: "stop.circle", tint: Palette.red) }
                     }
                 } footer: { Text(CaptureNotice.rights) }
             }
+            .parlorList().toggleStyle(.parlor).parlorRows()
             .navigationTitle("Go live")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .parlorScreen(tint: Palette.cyan, floor: false).parlorSheetStyle()
     }
 }
 

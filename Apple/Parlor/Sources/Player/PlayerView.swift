@@ -166,6 +166,9 @@ struct PauseMenu: View {
     let session: PlayerSession
     let onQuit: () -> Void
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    @State private var detent: PresentationDetent = .medium
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -211,7 +214,9 @@ struct PauseMenu: View {
                     NavigationLink { TouchControlsView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { ParlorRow(title: "Touch controls and skins", glyph: "glyph-skin", tint: Palette.violetText) }
                     #endif
                 }
-                ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
+                ParlorSection("Picture", tint: Palette.violet) {
+                    NavigationLink { pictureScreen } label: { ParlorRow(title: "Picture", subtitle: "Scaling, filter, CRT and LCD looks", symbol: "tv", tint: Palette.violetText, value: session.display.look.rawValue) }
+                }
                 ParlorSection("Leave", tint: Palette.red) {
                     Button(role: .destructive) { onQuit() } label: { ParlorRow(title: "Quit game", symbol: "xmark.circle", tint: Palette.red) }
                 } footer: { Text("Your progress is saved automatically.") }
@@ -224,7 +229,46 @@ struct PauseMenu: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .parlorScreen(tint: Palette.cyan, floor: false)
+        #if os(iOS)
+        .presentationDetents([.fraction(0.42), .medium, .large], selection: $detent)
+        .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.42)))
+        #else
         .presentationDetents([.medium, .large])
+        #endif
+    }
+
+    private var pictureScreen: some View {
+        #if os(iOS)
+        PictureOptionsScreen(session: session, detent: $detent)
+        #else
+        PictureOptionsScreen(session: session)
+        #endif
+    }
+}
+
+/// Picture options from the pause menu. On iPhone and iPad the sheet drops to a compact detent so the game stays visible behind it and
+/// every change shows on the real picture at once. Where a sheet cannot be shortened (Mac, Apple TV) a preview of the game's last
+/// frame (or a test card) goes through the same renderer instead.
+struct PictureOptionsScreen: View {
+    let session: PlayerSession
+    #if os(iOS)
+    @Binding var detent: PresentationDetent
+    #endif
+
+    var body: some View {
+        List {
+            #if !os(iOS)
+            ParlorSection("Preview", tint: Palette.cyan) { PicturePreview(settings: session.display, system: session.system, game: session.game) }
+            #endif
+            ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
+        }
+        .parlorList().parlorRows()
+        .navigationTitle("Picture")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { withAnimation { detent = .fraction(0.42) } }
+        .onDisappear { withAnimation { detent = .medium } }
+        #endif
     }
 }
 

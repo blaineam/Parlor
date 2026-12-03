@@ -174,6 +174,7 @@ extension View {
     /// List row surface; applied by `ParlorSection`.
     func parlorRowBackground() -> some View {
         listRowBackground(Palette.booth).hideRowSeparator()
+            .listRowInsets(EdgeInsets(top: Metrics.rowV * ten, leading: Metrics.rowH * ten, bottom: Metrics.rowV * ten, trailing: Metrics.rowH * ten))
     }
 }
 
@@ -189,9 +190,9 @@ struct ParlorSection<Content: View, Footer: View>: View {
             content.parlorRowBackground()
         } header: {
             Text(title.uppercased()).font(PFont.label(10)).tracking(0.8).foregroundStyle(Palette.textMuted)
-                .textCase(nil).padding(.top, 6).accessibilityAddTraits(.isHeader)
+                .textCase(nil).padding(.top, 6).padding(.bottom, 2).accessibilityAddTraits(.isHeader)
         } footer: {
-            footer.font(PFont.caption).foregroundStyle(Palette.textMuted)
+            footer.font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
         }
     }
 }
@@ -318,5 +319,54 @@ private struct ToastModifier: ViewModifier {
             }
         }
         .animation(Motion.state(reduceMotion), value: text)
+    }
+}
+
+
+// MARK: - Notices
+
+/// A calm message for things that went wrong or need a word: one short wrapped summary, and the raw text behind a "Details"
+/// disclosure (selectable where the platform allows). Never red; red is for destructive actions only.
+struct ParlorNotice: View {
+    let summary: String
+    var details: String?
+    var symbol = "info.circle"
+    var tint: Color = Palette.pink
+    @State private var open = false
+
+    /// Short text shows as is; long or multi-line raw text becomes a one-line summary plus Details.
+    init(_ raw: String, summary: String? = nil, symbol: String = "info.circle", tint: Color = Palette.pink) {
+        let oneLine = raw.split(separator: "\n").first.map(String.init) ?? raw
+        if let summary { self.summary = summary; self.details = raw }
+        else if raw.count <= 90 && !raw.contains("\n") { self.summary = raw; self.details = nil }
+        else { self.summary = String(oneLine.prefix(80)).trimmingCharacters(in: .whitespaces) + "…"; self.details = raw }
+        self.symbol = symbol; self.tint = tint
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8 * ten) {
+            HStack(alignment: .firstTextBaseline, spacing: 10 * ten) {
+                Image(systemName: symbol).font(PFont.callout).foregroundStyle(tint).accessibilityHidden(true)
+                Text(summary).font(PFont.callout).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            if let details {
+                #if os(tvOS)
+                Text(details).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(6)
+                #else
+                Button { withAnimation(.easeOut(duration: 0.15)) { open.toggle() } } label: {
+                    HStack(spacing: 4) { Text("Details"); Image(systemName: "chevron.right").rotationEffect(.degrees(open ? 90 : 0)) }
+                        .font(PFont.caption).foregroundStyle(Palette.cyan)
+                }.buttonStyle(.plain)
+                if open {
+                    Text(details).font(PFont.mono).foregroundStyle(Palette.textMuted).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10).background(RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous).fill(Palette.ink))
+                }
+                #endif
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
     }
 }

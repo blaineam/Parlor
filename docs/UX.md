@@ -32,6 +32,10 @@ Contrast: text is >= 4.5:1 on navy and surface (muted `B4ABDC` is 8.2:1, faint `
 
 **Cards can show the last frame** (`LastFrame.swift`, Settings > Game cards). Display side of "show the last frame instead of the artwork": a small JPEG stored in the game's state folder (deleted with it), global default plus per-game override, falls back to artwork when no frame exists, never synced, with a "Clear saved last frames" action. The capture seam is `LastFrame.save(jpeg:for:)`, to be called on every autosave once the clean-frame tap from `parlor-capture` lands.
 
+## Layout and picture preview
+
+All list screens use `.parlorList()` plus `ParlorSection`/`ParlorRow`: a centred column capped at `Metrics.readable` (700 pt; 1100 on Apple TV), 16 pt row padding, 22 pt between cards, system safe areas untouched. Never use a plain `Section` or `Form` on a Parlor screen. Problems are shown with `ParlorNotice` (short summary, raw text under "Details", selectable), never as raw red text. `PicturePreview` (`Player/PicturePreview.swift`) draws a sample frame through `GameRenderer`, so the CRT, LCD, filter and scaling previews are the game's own shader path; Settings > Systems > a system uses a generated test card, and the pause menu's Picture screen keeps the live game visible behind a compact sheet on iOS (preview on Mac and Apple TV). Debug hook: `--screen picture --look crt|lcd`.
+
 ## Screens
 
 Onboarding (wordmark, three lines, opt-in starter games toggle) · Library (Wall / Grid / List / Shelves, Continue playing, search, sort, system chips on iPhone and Apple TV, sidebar on Mac and iPad) · Game editor (its own cabinet as hero) · Settings · Systems and cores · Player chrome and pause menu · Controllers · Skins · Cheats · Achievements · Join a booth · Room.
