@@ -217,6 +217,9 @@ struct PauseMenu: View {
                     NavigationLink { AchievementsView(game: session.game) } label: { ParlorRow(title: "Achievements", glyph: "glyph-achievements", tint: Palette.mint) }
                     NavigationLink { CheatManagerView(game: session.game, apply: { session.applyCheats($0) }) } label: { ParlorRow(title: "Cheats", glyph: "glyph-cheats", tint: Palette.pink) }
                     NavigationLink { ControllersView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { ParlorRow(title: "Controllers and buttons", glyph: "glyph-controller", tint: Palette.cyan) }
+                    if session.netplay == nil, let core = session.runningCoreID.flatMap(CoreInfo.byID) {
+                        NavigationLink { coreSettingsScreen(core) } label: { ParlorRow(title: "Core settings", subtitle: "\(core.name): the options the emulator offers", symbol: "slider.horizontal.3", tint: Palette.violetText) }
+                    }
                     #if os(iOS)
                     NavigationLink { TouchControlsView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { ParlorRow(title: "Touch controls and skins", glyph: "glyph-skin", tint: Palette.violetText) }
                     #endif
@@ -241,6 +244,14 @@ struct PauseMenu: View {
         .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.42)))
         #else
         .presentationDetents([.medium, .large])
+        #endif
+    }
+
+    private func coreSettingsScreen(_ core: CoreInfo) -> some View {
+        #if os(iOS)
+        CoreSettingsView(core: core, session: session, game: session.game, onShow: { withAnimation { detent = .large } }, onHide: { withAnimation { detent = .medium } }, onRestart: { dismiss() })
+        #else
+        CoreSettingsView(core: core, session: session, game: session.game, onRestart: { dismiss() })
         #endif
     }
 

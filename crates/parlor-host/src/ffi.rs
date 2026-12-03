@@ -268,3 +268,34 @@ pub extern "C" fn ph_disc_index(core: *mut PHCore) -> u32 {
 pub extern "C" fn ph_disc_set(core: *mut PHCore, index: u32) -> c_int {
     unsafe { core.as_mut() }.map_or(0, |c| c.host.set_disc(index) as c_int)
 }
+
+// ---- core options (src/options.rs) ----
+
+/// The core's declared options as JSON, with current values. Free with `ph_string_free`.
+#[no_mangle]
+pub extern "C" fn ph_options_json(core: *mut PHCore) -> *mut c_char {
+    let Some(c) = (unsafe { core.as_ref() }) else { return std::ptr::null_mut() };
+    std::ffi::CString::new(c.host.options_json()).map(|c| c.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// 1 once after the catalog, an option's visibility or its learned apply state changed.
+#[no_mangle]
+pub extern "C" fn ph_options_changed(core: *mut PHCore) -> c_int {
+    unsafe { core.as_ref() }.map(|c| c.host.take_options_changed() as c_int).unwrap_or(0)
+}
+
+/// Current value of one option, or NULL if the core does not know it. Free with `ph_string_free`.
+#[no_mangle]
+pub extern "C" fn ph_option_get(core: *mut PHCore, key: *const c_char) -> *mut c_char {
+    let Some(c) = (unsafe { core.as_ref() }) else { return std::ptr::null_mut() };
+    match c.host.option_value(&s(key)) {
+        Some(v) => std::ffi::CString::new(v).map(|c| c.into_raw()).unwrap_or(std::ptr::null_mut()),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Drops the value the app set so the option returns to the core's own default. 1 if there was one.
+#[no_mangle]
+pub extern "C" fn ph_option_reset(core: *mut PHCore, key: *const c_char) -> c_int {
+    unsafe { core.as_ref() }.map(|c| c.host.reset_option(&s(key)) as c_int).unwrap_or(0)
+}

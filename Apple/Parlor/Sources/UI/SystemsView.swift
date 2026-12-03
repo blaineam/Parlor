@@ -13,10 +13,13 @@ struct SystemsView: View {
                         NavigationLink { SystemPictureView(system: gs) } label: { row(s, core) }
                     } else { row(s, core) }
                 }
-            } footer: { Text("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files. Open a system to set its picture: scaling, filter, CRT or LCD look.") }
+            } footer: { Text("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files. Open a system to set its picture (scaling, filter, CRT or LCD look) and its core's own settings.") }
             ParlorSection("Cores", tint: Palette.pink) {
                 ForEach(CoreCatalog.entries()) { c in
-                    ParlorRow(title: c.name, subtitle: "\(c.license) · Plays \(c.systemsSummary) · \(c.core.autoResume ? "Resumes where you left off" : "Battery saves and manual slots only")", symbol: c.isInstalled ? "checkmark.seal.fill" : "hammer", tint: Palette.cyan, value: c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned"))
+                    let row = ParlorRow(title: c.name, subtitle: "\(c.license) · Plays \(c.systemsSummary) · \(c.core.autoResume ? "Resumes where you left off" : "Battery saves and manual slots only")", symbol: c.isInstalled ? "checkmark.seal.fill" : "hammer", tint: Palette.cyan, value: c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned"))
+                    if c.isInstalled, let info = CoreInfo.byID(c.id) {
+                        NavigationLink { CoreSettingsView(core: info) } label: { row }
+                    } else { row }
                 }
             }
         }
@@ -59,6 +62,16 @@ struct SystemPictureView: View {
                 PicturePreview(settings: settings, system: system)
             } footer: { Text("A test card drawn with the same filter the game uses. Changes apply to every \(system.name) game.") }
             ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: $settings) }
+            let cores = CoreCatalog.cores(for: system.id).compactMap { CoreInfo.byID($0.id) }.filter(\.isAvailable)
+            if !cores.isEmpty {
+                ParlorSection("Core settings", tint: Palette.cyan) {
+                    ForEach(cores) { c in
+                        NavigationLink { CoreSettingsView(core: c) } label: {
+                            ParlorRow(title: c.name, subtitle: "The options this emulator offers, for every \(system.name) game", symbol: "slider.horizontal.3", tint: Palette.cyan)
+                        }
+                    }
+                } footer: { Text("Parlor's own choices for each core are the starting point. Anything you change here is yours, and stays yours when Parlor updates.") }
+            }
             ParlorSection("Reset", tint: Palette.red) {
                 Button(role: .destructive) { settings = DisplaySettings.defaults(for: system) } label: { ParlorRow(title: "Reset to defaults", symbol: "arrow.counterclockwise", tint: Palette.red) }
             }
