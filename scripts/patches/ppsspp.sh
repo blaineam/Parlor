@@ -12,3 +12,15 @@ sed -i '' 's/-dynamiclib -marm/-dynamiclib/; /CPUFLAGS += -DARMv5_ONLY -DARM/d' 
 sed -i '' 's/int retval = system(iniFile.c_str());/int retval = -1; \/\/ no system() on iOS\/tvOS/' "$B/Common/File/FileUtil.cpp"
 # Lua's os.execute: no shell on iOS/tvOS.
 sed -i '' 's/#define l_system(cmd)	system(cmd)/#define l_system(cmd)	(-1)/' "$B/ext/lua/loslib.c"
+# No code generation, ever (hardened runtime / App Review 2.5.2 / no MAP_JIT): upstream only asks the host on iOS and says
+# "yes" on macOS and tvOS, which left the vertex-decoder JIT running. Answer false on every platform; this also keeps the CPU on the IR interpreter.
+python3 - "$B/libretro/libretro.cpp" <<'PY'
+import sys,re
+p=sys.argv[1]; s=open(p).read()
+a=s.index("case SYSPROP_CAN_JIT:"); b=s.index("case SYSPROP_ENOUGH_RAM_FOR_FULL_ISO:")
+s=s[:a]+"case SYSPROP_CAN_JIT:\n      return false; // Parlor: never generate code\n   "+s[b:]
+open(p,'w').write(s)
+PY
+grep -q "Parlor: never generate code" "$B/libretro/libretro.cpp"
+# Belt and braces: the vertex decoder JIT config default is off too.
+sed -i '' 's/coreParam.bUseVertexDecoderJit = System_GetPropertyBool(SYSPROP_CAN_JIT);/coreParam.bUseVertexDecoderJit = false;/' "$B/libretro/libretro.cpp"
