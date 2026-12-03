@@ -15,6 +15,10 @@ enum Era: String, Codable, CaseIterable, Sendable, Identifiable {
     var title: String {
         switch self { case .bit8: "8-bit"; case .bit16: "16-bit"; case .bit3d: "32/64-bit"; case .handheld: "Handheld" }
     }
+    /// Years the era's hardware was on sale (approximate).
+    var span: String {
+        switch self { case .bit8: "1977–1995"; case .bit16: "1987–2003"; case .bit3d: "1994–2006"; case .handheld: "1989–2014" }
+    }
     /// One plain sentence for the era header.
     var blurb: String {
         switch self {

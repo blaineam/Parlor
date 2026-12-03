@@ -8,7 +8,7 @@ enum LibraryLayout: String, CaseIterable, Identifiable {
     case wall = "Wall", grid = "Grid", list = "List", shelf = "Shelves"
     var id: String { rawValue }
     var icon: String { switch self { case .wall: "square.grid.3x2.fill"; case .grid: "square.grid.2x2"; case .list: "list.bullet"; case .shelf: "books.vertical" } }
-    var blurb: String { switch self { case .wall: "Cabinets"; case .grid: "Covers"; case .list: "List"; case .shelf: "By system" } }
+    var blurb: String { switch self { case .wall: "Cabinets"; case .grid: "Covers"; case .list: "List"; case .shelf: "Media shelf" } }
 }
 enum LibrarySort: String, CaseIterable, Identifiable {
     case title = "Title", recent = "Recently played", added = "Recently added", system = "System"
@@ -25,10 +25,12 @@ struct LibraryView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
     @Query private var games: [Game]
-    @AppStorage("library.layout") private var layout: LibraryLayout = .wall
+    @AppStorage("library.layout") private var layout: LibraryLayout = .shelf
     @AppStorage("library.sort") private var sort: LibrarySort = .title
     @State private var search = ""
     @State private var selection: SidebarItem? = .all
+    @State private var era: Era?
+    @State private var detailSystem: GameSystem?
     @State private var playing: Game?
     @State private var editing: Game?
     @State private var importing = false
@@ -56,6 +58,7 @@ struct LibraryView: View {
         var g = games
         if let f = systemFilter { g = g.filter { f == GameCollection.arcade ? $0.isArcade : $0.systemID == f } }
         if favoritesOnly { g = g.filter(\.isFavorite) }
+        if let era { g = g.filter { $0.system?.look.era == era } }
         if !search.isEmpty { g = g.filter { $0.title.localizedCaseInsensitiveContains(search) || $0.publisher.localizedCaseInsensitiveContains(search) } }
         switch sort {
         case .title: g.sort { $0.sortTitle < $1.sortTitle }
@@ -70,6 +73,7 @@ struct LibraryView: View {
         let ids = Set(games.map(\.systemID))
         return GameSystem.all.filter { ids.contains($0.id) && !NativeRuntime.isNative($0.id) }
     }
+    private var erasInLibrary: Set<Era> { Set(systemsInLibrary.map { $0.look.era }) }
     private var hasArcade: Bool { games.contains(where: \.isArcade) }
     private var continuePlaying: [Game] {
         guard search.isEmpty, systemFilter == nil, !favoritesOnly else { return [] }
@@ -108,6 +112,7 @@ struct LibraryView: View {
             if games.isEmpty && !starterOffered { starterOffered = true; showStarter = true }
         }
         .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
+        .sheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
         .onOpenURL { url in if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true } }
@@ -169,11 +174,17 @@ struct LibraryView: View {
                 sidebarRow("All games", symbol: "square.grid.2x2.fill", tint: Palette.pink, count: games.count).tag(SidebarItem.all)
                 sidebarRow("Favorites", symbol: "heart.fill", tint: Palette.red, count: games.filter(\.isFavorite).count).tag(SidebarItem.favorites)
             }
-            Section {
-                ForEach(systemsInLibrary) { s in
-                    sidebarRow(s.name, glyph: s.neonGlyph, tint: s.neon, count: games.filter { $0.systemID == s.id }.count).tag(SidebarItem.system(s.id))
+            SystemSidebarSections(systems: systemsInLibrary) { s in
+                HStack(spacing: 10) {
+                    SystemIcon(s, size: 20)
+                    Text(s.name).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(1)
+                    Spacer()
+                    Text("\(games.filter { $0.systemID == s.id }.count)").font(PFont.mono).foregroundStyle(Palette.textMuted)
                 }
-            } header: { Text("Systems").font(PFont.label(9)).foregroundStyle(Palette.textMuted) }
+                .contentShape(Rectangle())
+                .contextMenu { Button { detailSystem = s } label: { Label("About \(s.name)", systemImage: "info.circle") } }
+                .tag(SidebarItem.system(s.id))
+            }
             Section {
                 Button { showJoin = true } label: { sidebarRow("Join a friend", symbol: "person.badge.plus", tint: Palette.cyan, count: nil) }.buttonStyle(.plain)
                 Button { showSettings = true } label: { sidebarRow("Settings", symbol: "gearshape.fill", tint: Palette.violet, count: nil) }.buttonStyle(.plain)
@@ -273,6 +284,7 @@ struct LibraryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22 * ten) {
                     if !continuePlaying.isEmpty { continueRow }
+                    if erasInLibrary.count > 1 { EraStrip(selection: $era, available: erasInLibrary).padding(.horizontal, 16 * ten) }
                     switch layout {
                     case .wall: wall
                     case .grid: grid
@@ -345,21 +357,18 @@ struct LibraryView: View {
     }
 
     private var shelves: some View {
-        LazyVStack(alignment: .leading, spacing: 26 * ten) {
-            shelf(rows: visible.filter(\.isArcade)) {
-                HStack(spacing: 8) { Circle().fill(Palette.pink).frame(width: 9, height: 9); Text(GameCollection.arcadeTitle).font(PFont.headline).foregroundStyle(Palette.text) }
-            }
-            ForEach(systemsInLibrary) { s in
-                let rows = visible.filter { $0.systemID == s.id }
-                shelf(rows: rows) { SystemShelfHeader(system: s, count: rows.count) }
-            }
+        VStack(alignment: .leading, spacing: 26 * ten) {
+            arcadeShelf(rows: visible.filter(\.isArcade))
+            MediaShelves(games: visible.filter { !$0.isArcade }, era: era, onPlay: { playing = $0 }, onInfo: { detailSystem = $0 },
+                         menu: { AnyView(menu($0)) })
         }
     }
 
-    @ViewBuilder private func shelf<H: View>(rows: [Game], @ViewBuilder header: () -> H) -> some View {
+    /// The Parlor Arcade is a collection, not a console: it keeps plain cover tiles.
+    @ViewBuilder private func arcadeShelf(rows: [Game]) -> some View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                header().padding(.horizontal, 16 * ten)
+                HStack(spacing: 8) { Circle().fill(Palette.pink).frame(width: 9, height: 9); Text(GameCollection.arcadeTitle).font(PFont.headline).foregroundStyle(Palette.text) }.padding(.horizontal, 16 * ten)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .bottom, spacing: 14 * ten) {
                         ForEach(rows) { g in

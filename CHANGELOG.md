@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- System identity (docs/SYSTEMS-UX.md): every system is its game media drawn as an original, era-proportioned object (cartridge, card, disc, disc in caddy) with the game's cover on the label; era headers and timeline filter, media shelves, era-grouped sidebar, system page with a native-resolution pixel boot card, boot animation per family and an optional synthesized chime (off by default); presentation data in `data/system-looks.json`. No new fonts or images.
 - UX redesign (docs/UX.md): a 1970s-80s pizza-parlor-and-arcade look with a real design system (`Sources/Design/`): neon palette (no yellow/gold/amber), neon lettering with capped glow and a rare flicker, cabinet wall library (Wall/Grid/List/Shelves, Continue row, system sidebar on Mac and iPad), marquee headers, arcade buttons, chips, cards, tube toggles, toasts, haptics (sounds off by default), first-launch onboarding with opt-in starter games, and a booth + neon OPEN sign room screen. Press Start 2P subset (OFL, 19 KB) is the only new asset.
 - RetroAchievements (rcheevos rc_client): sign-in with Keychain token, ROM hashing/identification, unlock/leaderboard/progress notifications, per-game achievements screen, hardcore rules, offline cache and outbox (docs/ACHIEVEMENTS.md).
 - Cheats: libretro `.cht` parser, Game Genie/GameShark/Action Replay/PAR validation and decoding, native `retro_cheat_set` plus memory-poke fallback, cheat manager, on-demand libretro-database download (docs/CHEATS.md).
