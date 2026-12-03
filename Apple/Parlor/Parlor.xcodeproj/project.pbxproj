@@ -7,37 +7,127 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00BDD18E6BF40721AB816068 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
+		0188A634E5C0BC4333284067 /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
+		021C59C8BAEA4EDD977BC5EF /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
+		027FF719C4419A8AA05D4E03 /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
+		0C2EA1C1954E59A981E2B7CF /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
 		0E7AF95AF9EC0820AB6A29A3 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
+		1C0DC5572F318E9A7E230F99 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
+		1F7DE69D8A747F40B0269909 /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
+		2172B0B48113BAB592DAB0BC /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
+		26DFCACDFB017CC51DBD5D55 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
 		2952C3E2381E1A6C9B565866 /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
-		3F8370713DC0A029EB7F3627 /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D778BEA827E5FB235D9B236E /* InputManager.swift */; };
-		54BB0B786FF9BC853A2254AD /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28392721C6E3F4F478BD236D /* ContentView.swift */; };
-		5F09CE5BB76FF9239C3E176A /* LibretroCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B6FF43824E38C32B1177067 /* LibretroCore.swift */; };
-		69D40BD88895C490487A83FE /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9464BEF21368358DE486BE02 /* AudioOut.swift */; };
+		2D2CDD989F4A65D8EC99698A /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
+		32ED19D876480722F57579FB /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
+		33A84A4232413D1FD68290E2 /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
+		3826236A72F62507752F9518 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
+		387A91892A6531ACA0BB3ED4 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
+		428DE81F587CABEAE35E2D78 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
+		45DE43AEF6CE0F2BF9430E2E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
+		4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
+		4DB5646EC10C025B136BE600 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
+		4F8EA693E4159BB8E890573B /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
+		50A01A11AA8887652E21F81B /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
+		54EDCD7DB28E75B4A5F528AE /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
+		57B2EABBEB2F124797AAC9B1 /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
+		601279CF1754D6ABF3D0FCAD /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
+		61EE5D4B9BBDC8ABA841A0B3 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
+		68F290AE561E75948C167D3E /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
+		71024EF11E23642EDF54A6C6 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
+		720F23097ED5BBCE8BAC1478 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
+		729529B7ABAB45564F3326DF /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */; };
+		77BE60F5C2F38F7A2BE44D9F /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
+		7922873984877F4EC6CAF6BC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
 		7A195209478C14CD3ADBE09B /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
-		85EF6BDE94B23DAA0849948B /* EmulatorSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0566572015F4BF3330A17C6D /* EmulatorSession.swift */; };
+		8187A73C940FEDEA8F01FCA8 /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
+		83C4EA086EAD42D960459B50 /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
+		8486BAE830FEA4F0165C129B /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
+		84B837DADA538D3DB452B841 /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */; };
+		90A5AC1A946F5901D1E9F218 /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */; };
+		9241A913D02E89DBD3D66695 /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
+		99A0B16306033F5B97E98E18 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
+		9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
+		9C36E835170548324695884D /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
+		A4AD2CD8F07DC7227EE6A07E /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
+		A609615D3DDF0481B99379BA /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
+		A62F400EF492A2BC5ED0ABEE /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
 		A82A7591E27DEA16E8AAC7E4 /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
-		BB460BA1714B9514A9092E55 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6667EBAF4CCE60F630192FE /* Renderer.swift */; };
+		A9E8C4E706557CD48BF4CCE9 /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
+		AE0870D98DFE1FAADEACB510 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
+		B4A368DB3342246E6BC4FC02 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
+		C16CF603105FFF041F2DD4B5 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
+		C2DF6B212D0AF7F963E68A8B /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
+		C4857454BD550D48BDFC9DFD /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
+		C90CB1D86119609589F317D0 /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
+		CCE184435CC67B66E5384473 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
+		CD9861181DFD36D4E9C3215E /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
+		CFEE39148894B0DA7810DB45 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
+		D0170F618BC17AC03FC807EB /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
+		D8162F686E199FFF2456D2AA /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
+		D8AA8A610F1E1AD64D1C2815 /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
+		DF6C8B1350AAFF41B1E5E597 /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
+		E3D01C22B4F6B95A5B104126 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
+		E6185E60512E21406F8C5D97 /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
+		E7A784156CC1846C6DD198E5 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
+		E901B8BFB7512192B21FB20F /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
+		E95E4D76F0277CEBB48C201C /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
+		F396AC0388E8F04C59DAADB0 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
+		F3EEBD77FB1A75EE8E78D117 /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
+		F843C69EB80AB4B717C8691E /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
+		FEACDA01D48B1D070723FEBC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		0566572015F4BF3330A17C6D /* EmulatorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmulatorSession.swift; sourceTree = "<group>"; };
-		28392721C6E3F4F478BD236D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		25696600FDBA5E512FE34C3B /* DisplaySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplaySettings.swift; sourceTree = "<group>"; };
 		2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "tobutobugirl-LICENSE.txt"; sourceTree = "<group>"; };
-		7B6FF43824E38C32B1177067 /* LibretroCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibretroCore.swift; sourceTree = "<group>"; };
-		9464BEF21368358DE486BE02 /* AudioOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOut.swift; sourceTree = "<group>"; };
+		2DD9535E81744B9FF2161994 /* Systems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Systems.swift; sourceTree = "<group>"; };
+		30735B7F0C65B174266BBEB7 /* Importer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Importer.swift; sourceTree = "<group>"; };
+		32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPaths.swift; sourceTree = "<group>"; };
+		33F6527B9B9421EFE60E375B /* CRC32.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CRC32.swift; sourceTree = "<group>"; };
+		38EEC89CA676C57288356D1E /* Game.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Game.swift; sourceTree = "<group>"; };
+		3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkService.swift; sourceTree = "<group>"; };
+		4EDF77C17F6521B1459A2728 /* GameEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEditor.swift; sourceTree = "<group>"; };
+		5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSession.swift; sourceTree = "<group>"; };
+		77B7EC4897896534621CEF8C /* ParlorTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ParlorTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		9008583C9A46112029CD9A32 /* ParlorMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ParlorMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		95E9C590D1FE6212988B11C1 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
+		A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchOverlay.swift; sourceTree = "<group>"; };
 		B88FD3F837240D2015944539 /* ATTRIBUTION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ATTRIBUTION.md; sourceTree = "<group>"; };
+		C08CC9FAF9E00C775350513A /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */ = {isa = PBXFileReference; path = tobutobugirl.gb; sourceTree = "<group>"; };
+		CE74D94CE2970F4A8D4639AE /* AudioOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOut.swift; sourceTree = "<group>"; };
 		D440EA3C1277B33767BDDF1B /* ParlorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParlorApp.swift; sourceTree = "<group>"; };
-		D778BEA827E5FB235D9B236E /* InputManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputManager.swift; sourceTree = "<group>"; };
+		D797A7613E847F93982354EC /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		DABA0346729EA4EA54EE5D2C /* InputManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputManager.swift; sourceTree = "<group>"; };
+		E145F0DFA354F0165E9467FA /* CoreRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreRunner.swift; sourceTree = "<group>"; };
 		E3DC861A62A201DB8A93E959 /* Parlor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Parlor.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		E6667EBAF4CCE60F630192FE /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
+		EB5730BFE819D432D25C202C /* GameDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDatabase.swift; sourceTree = "<group>"; };
+		EE40C5899B42E88A044E7B1E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		06E1626100DFE9F1DDAC8F23 /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				CE74D94CE2970F4A8D4639AE /* AudioOut.swift */,
+				25696600FDBA5E512FE34C3B /* DisplaySettings.swift */,
+				DABA0346729EA4EA54EE5D2C /* InputManager.swift */,
+				5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */,
+				C08CC9FAF9E00C775350513A /* PlayerView.swift */,
+				95E9C590D1FE6212988B11C1 /* Renderer.swift */,
+				A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */,
+			);
+			path = Player;
+			sourceTree = "<group>";
+		};
 		16BEDF81B03402CF3E43DA3A /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				E3DC861A62A201DB8A93E959 /* Parlor.app */,
+				9008583C9A46112029CD9A32 /* ParlorMac.app */,
+				77B7EC4897896534621CEF8C /* ParlorTV.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -45,15 +135,37 @@
 		27B33AC0BDF2FA4197C5723C /* Sources */ = {
 			isa = PBXGroup;
 			children = (
-				9464BEF21368358DE486BE02 /* AudioOut.swift */,
-				28392721C6E3F4F478BD236D /* ContentView.swift */,
-				0566572015F4BF3330A17C6D /* EmulatorSession.swift */,
-				D778BEA827E5FB235D9B236E /* InputManager.swift */,
-				7B6FF43824E38C32B1177067 /* LibretroCore.swift */,
 				D440EA3C1277B33767BDDF1B /* ParlorApp.swift */,
-				E6667EBAF4CCE60F630192FE /* Renderer.swift */,
+				E10CB12533FC926790B084B7 /* Core */,
+				43987CA3E5A8884922EC9017 /* Library */,
+				06E1626100DFE9F1DDAC8F23 /* Player */,
+				398BB7891D372A350C96A2A8 /* UI */,
 			);
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		398BB7891D372A350C96A2A8 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				4EDF77C17F6521B1459A2728 /* GameEditor.swift */,
+				EE40C5899B42E88A044E7B1E /* LibraryView.swift */,
+				D797A7613E847F93982354EC /* SettingsView.swift */,
+				8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		43987CA3E5A8884922EC9017 /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */,
+				33F6527B9B9421EFE60E375B /* CRC32.swift */,
+				38EEC89CA676C57288356D1E /* Game.swift */,
+				EB5730BFE819D432D25C202C /* GameDatabase.swift */,
+				30735B7F0C65B174266BBEB7 /* Importer.swift */,
+				32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */,
+			);
+			path = Library;
 			sourceTree = "<group>";
 		};
 		9446C67EE0D5E39DE48D2CBA = {
@@ -63,6 +175,15 @@
 				27B33AC0BDF2FA4197C5723C /* Sources */,
 				16BEDF81B03402CF3E43DA3A /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		E10CB12533FC926790B084B7 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				E145F0DFA354F0165E9467FA /* CoreRunner.swift */,
+				2DD9535E81744B9FF2161994 /* Systems.swift */,
+			);
+			path = Core;
 			sourceTree = "<group>";
 		};
 		F686D265D5EDE50268B9264F /* Homebrew */ = {
@@ -83,9 +204,10 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = B2D3195F2D250EA99B18C902 /* Build configuration list for PBXNativeTarget "Parlor" */;
 			buildPhases = (
-				A8768EE1EAAE789EE8650F78 /* Embed libretro cores */,
+				E957BDDC1334A9D59FE2115F /* Build Rust host */,
 				EAE69F791941BEBA2584994F /* Sources */,
 				D14925E1115A53E0BD8FA197 /* Resources */,
+				A8768EE1EAAE789EE8650F78 /* Embed libretro cores */,
 			);
 			buildRules = (
 			);
@@ -98,6 +220,46 @@
 			productReference = E3DC861A62A201DB8A93E959 /* Parlor.app */;
 			productType = "com.apple.product-type.application";
 		};
+		D9C66F893A99D73C0949BA2C /* ParlorTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB79A1611773551B1FD5316F /* Build configuration list for PBXNativeTarget "ParlorTV" */;
+			buildPhases = (
+				2E9C1344851BEA6702FB199B /* Build Rust host */,
+				6E5A6E6E765D924A53F667E9 /* Sources */,
+				BEDC5B497B8C03A587648BED /* Resources */,
+				FEA93558529D7384669FCE59 /* Embed libretro cores */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ParlorTV;
+			packageProductDependencies = (
+			);
+			productName = ParlorTV;
+			productReference = 77B7EC4897896534621CEF8C /* ParlorTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E9FC7B9A18F7B36A0DF39EFE /* ParlorMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 29B0A90870EAA5AD7BE93EEE /* Build configuration list for PBXNativeTarget "ParlorMac" */;
+			buildPhases = (
+				354987B4DB2A52FD9D35D356 /* Build Rust host */,
+				87B3F84C7EC700764F8C47AF /* Sources */,
+				F25CE386F0C0F1951F66DBFF /* Resources */,
+				887DCCA314A87A7B8AEE37D4 /* Embed libretro cores */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ParlorMac;
+			packageProductDependencies = (
+			);
+			productName = ParlorMac;
+			productReference = 9008583C9A46112029CD9A32 /* ParlorMac.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -108,6 +270,12 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					34E16FC415701ADFD2599A8C = {
+						DevelopmentTeam = 8ZVSPZYSVF;
+					};
+					D9C66F893A99D73C0949BA2C = {
+						DevelopmentTeam = 8ZVSPZYSVF;
+					};
+					E9FC7B9A18F7B36A0DF39EFE = {
 						DevelopmentTeam = 8ZVSPZYSVF;
 					};
 				};
@@ -127,11 +295,23 @@
 			projectRoot = "";
 			targets = (
 				34E16FC415701ADFD2599A8C /* Parlor */,
+				E9FC7B9A18F7B36A0DF39EFE /* ParlorMac */,
+				D9C66F893A99D73C0949BA2C /* ParlorTV */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		BEDC5B497B8C03A587648BED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0170F618BC17AC03FC807EB /* ATTRIBUTION.md in Resources */,
+				4DB5646EC10C025B136BE600 /* tobutobugirl-LICENSE.txt in Resources */,
+				F843C69EB80AB4B717C8691E /* tobutobugirl.gb in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D14925E1115A53E0BD8FA197 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -142,9 +322,76 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F25CE386F0C0F1951F66DBFF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				57B2EABBEB2F124797AAC9B1 /* ATTRIBUTION.md in Resources */,
+				1C0DC5572F318E9A7E230F99 /* tobutobugirl-LICENSE.txt in Resources */,
+				DF6C8B1350AAFF41B1E5E597 /* tobutobugirl.gb in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		2E9C1344851BEA6702FB199B /* Build Rust host */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust host";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../../scripts/build-host.sh\" \"$PLATFORM_NAME\"";
+		};
+		354987B4DB2A52FD9D35D356 /* Build Rust host */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust host";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../../scripts/build-host.sh\" \"$PLATFORM_NAME\"";
+		};
+		887DCCA314A87A7B8AEE37D4 /* Embed libretro cores */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed libretro cores";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../../scripts/embed-cores.sh\"";
+		};
 		A8768EE1EAAE789EE8650F78 /* Embed libretro cores */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -162,28 +409,195 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../../scripts/embed-cores.sh\"\n";
+			shellScript = "\"$SRCROOT/../../scripts/embed-cores.sh\"";
+		};
+		E957BDDC1334A9D59FE2115F /* Build Rust host */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust host";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../../scripts/build-host.sh\" \"$PLATFORM_NAME\"";
+		};
+		FEA93558529D7384669FCE59 /* Embed libretro cores */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed libretro cores";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../../scripts/embed-cores.sh\"";
 		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		6E5A6E6E765D924A53F667E9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2172B0B48113BAB592DAB0BC /* ArtworkService.swift in Sources */,
+				8187A73C940FEDEA8F01FCA8 /* AudioOut.swift in Sources */,
+				E95E4D76F0277CEBB48C201C /* CRC32.swift in Sources */,
+				4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */,
+				C16CF603105FFF041F2DD4B5 /* DisplaySettings.swift in Sources */,
+				32ED19D876480722F57579FB /* Game.swift in Sources */,
+				F3EEBD77FB1A75EE8E78D117 /* GameDatabase.swift in Sources */,
+				D8162F686E199FFF2456D2AA /* GameEditor.swift in Sources */,
+				E901B8BFB7512192B21FB20F /* Importer.swift in Sources */,
+				C4857454BD550D48BDFC9DFD /* InputManager.swift in Sources */,
+				61EE5D4B9BBDC8ABA841A0B3 /* LibraryPaths.swift in Sources */,
+				601279CF1754D6ABF3D0FCAD /* LibraryView.swift in Sources */,
+				68F290AE561E75948C167D3E /* ParlorApp.swift in Sources */,
+				0188A634E5C0BC4333284067 /* PlayerSession.swift in Sources */,
+				00BDD18E6BF40721AB816068 /* PlayerView.swift in Sources */,
+				3826236A72F62507752F9518 /* Renderer.swift in Sources */,
+				7922873984877F4EC6CAF6BC /* SettingsView.swift in Sources */,
+				387A91892A6531ACA0BB3ED4 /* Systems.swift in Sources */,
+				99A0B16306033F5B97E98E18 /* Theme.swift in Sources */,
+				90A5AC1A946F5901D1E9F218 /* TouchOverlay.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		87B3F84C7EC700764F8C47AF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9241A913D02E89DBD3D66695 /* ArtworkService.swift in Sources */,
+				A4AD2CD8F07DC7227EE6A07E /* AudioOut.swift in Sources */,
+				77BE60F5C2F38F7A2BE44D9F /* CRC32.swift in Sources */,
+				E6185E60512E21406F8C5D97 /* CoreRunner.swift in Sources */,
+				F396AC0388E8F04C59DAADB0 /* DisplaySettings.swift in Sources */,
+				027FF719C4419A8AA05D4E03 /* Game.swift in Sources */,
+				A9E8C4E706557CD48BF4CCE9 /* GameDatabase.swift in Sources */,
+				33A84A4232413D1FD68290E2 /* GameEditor.swift in Sources */,
+				1F7DE69D8A747F40B0269909 /* Importer.swift in Sources */,
+				4F8EA693E4159BB8E890573B /* InputManager.swift in Sources */,
+				26DFCACDFB017CC51DBD5D55 /* LibraryPaths.swift in Sources */,
+				021C59C8BAEA4EDD977BC5EF /* LibraryView.swift in Sources */,
+				D8AA8A610F1E1AD64D1C2815 /* ParlorApp.swift in Sources */,
+				83C4EA086EAD42D960459B50 /* PlayerSession.swift in Sources */,
+				720F23097ED5BBCE8BAC1478 /* PlayerView.swift in Sources */,
+				B4A368DB3342246E6BC4FC02 /* Renderer.swift in Sources */,
+				AE0870D98DFE1FAADEACB510 /* SettingsView.swift in Sources */,
+				428DE81F587CABEAE35E2D78 /* Systems.swift in Sources */,
+				FEACDA01D48B1D070723FEBC /* Theme.swift in Sources */,
+				84B837DADA538D3DB452B841 /* TouchOverlay.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		EAE69F791941BEBA2584994F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				69D40BD88895C490487A83FE /* AudioOut.swift in Sources */,
-				54BB0B786FF9BC853A2254AD /* ContentView.swift in Sources */,
-				85EF6BDE94B23DAA0849948B /* EmulatorSession.swift in Sources */,
-				3F8370713DC0A029EB7F3627 /* InputManager.swift in Sources */,
-				5F09CE5BB76FF9239C3E176A /* LibretroCore.swift in Sources */,
+				A62F400EF492A2BC5ED0ABEE /* ArtworkService.swift in Sources */,
+				C90CB1D86119609589F317D0 /* AudioOut.swift in Sources */,
+				CD9861181DFD36D4E9C3215E /* CRC32.swift in Sources */,
+				9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */,
+				CCE184435CC67B66E5384473 /* DisplaySettings.swift in Sources */,
+				0C2EA1C1954E59A981E2B7CF /* Game.swift in Sources */,
+				50A01A11AA8887652E21F81B /* GameDatabase.swift in Sources */,
+				A609615D3DDF0481B99379BA /* GameEditor.swift in Sources */,
+				8486BAE830FEA4F0165C129B /* Importer.swift in Sources */,
+				9C36E835170548324695884D /* InputManager.swift in Sources */,
+				E3D01C22B4F6B95A5B104126 /* LibraryPaths.swift in Sources */,
+				CFEE39148894B0DA7810DB45 /* LibraryView.swift in Sources */,
 				7A195209478C14CD3ADBE09B /* ParlorApp.swift in Sources */,
-				BB460BA1714B9514A9092E55 /* Renderer.swift in Sources */,
+				54EDCD7DB28E75B4A5F528AE /* PlayerSession.swift in Sources */,
+				C2DF6B212D0AF7F963E68A8B /* PlayerView.swift in Sources */,
+				2D2CDD989F4A65D8EC99698A /* Renderer.swift in Sources */,
+				E7A784156CC1846C6DD198E5 /* SettingsView.swift in Sources */,
+				71024EF11E23642EDF54A6C6 /* Systems.swift in Sources */,
+				45DE43AEF6CE0F2BF9430E2E /* Theme.swift in Sources */,
+				729529B7ABAB45564F3326DF /* TouchOverlay.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
+		04A4263122D25ED0688BAC2B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "Support/Parlor-mac.entitlements";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../crates/parlor-host/include",
+				);
+				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "AGPL-3.0-or-later";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../../build/host/$(PLATFORM_NAME)",
+				);
+				OTHER_LDFLAGS = (
+					"-lparlor_host",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
+				PRODUCT_NAME = Parlor;
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "Support/Parlor-Bridging-Header.h";
+			};
+			name = Release;
+		};
+		2678C73097FDFF5AAAA8DA39 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "Support/Parlor-mac.entitlements";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../crates/parlor-host/include",
+				);
+				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "AGPL-3.0-or-later";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../../build/host/$(PLATFORM_NAME)",
+				);
+				OTHER_LDFLAGS = (
+					"-lparlor_host",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
+				PRODUCT_NAME = Parlor;
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "Support/Parlor-Bridging-Header.h";
+			};
+			name = Debug;
+		};
 		63F4B9862AC95DDDF5550A80 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -191,16 +605,24 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/Support",
+					"$(SRCROOT)/../../crates/parlor-host/include",
 				);
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIRequiresFullScreen = NO;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
 					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../../build/host/$(PLATFORM_NAME)",
+				);
+				OTHER_LDFLAGS = (
+					"-lparlor_host",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
 				SDKROOT = iphoneos;
@@ -213,6 +635,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -248,6 +671,7 @@
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
@@ -259,23 +683,82 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.0.1;
+				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SWIFT_VERSION = 5.0;
 				TVOS_DEPLOYMENT_TARGET = 17.0;
+				VALID_ARCHS = arm64;
 			};
 			name = Release;
+		};
+		7F3B47C6DFDE0A8C5D8040C9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../crates/parlor-host/include",
+				);
+				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../../build/host/$(PLATFORM_NAME)",
+				);
+				OTHER_LDFLAGS = (
+					"-lparlor_host",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
+				PRODUCT_NAME = Parlor;
+				SDKROOT = appletvos;
+				SWIFT_OBJC_BRIDGING_HEADER = "Support/Parlor-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
+		A8F7FE3D7675A4D5A5C1BAFD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../crates/parlor-host/include",
+				);
+				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../../build/host/$(PLATFORM_NAME)",
+				);
+				OTHER_LDFLAGS = (
+					"-lparlor_host",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
+				PRODUCT_NAME = Parlor;
+				SDKROOT = appletvos;
+				SWIFT_OBJC_BRIDGING_HEADER = "Support/Parlor-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
 		};
 		B6CD7B8A9C83F3DF51D8A047 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -311,6 +794,7 @@
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -328,17 +812,17 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.0.1;
+				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				SWIFT_VERSION = 5.0;
 				TVOS_DEPLOYMENT_TARGET = 17.0;
+				VALID_ARCHS = arm64;
 			};
 			name = Debug;
 		};
@@ -349,16 +833,24 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/Support",
+					"$(SRCROOT)/../../crates/parlor-host/include",
 				);
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIRequiresFullScreen = NO;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
 					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../../build/host/$(PLATFORM_NAME)",
+				);
+				OTHER_LDFLAGS = (
+					"-lparlor_host",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor;
 				SDKROOT = iphoneos;
@@ -375,6 +867,24 @@
 			buildConfigurations = (
 				B6CD7B8A9C83F3DF51D8A047 /* Debug */,
 				674EB77D176CB0BD9E4155B7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		29B0A90870EAA5AD7BE93EEE /* Build configuration list for PBXNativeTarget "ParlorMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2678C73097FDFF5AAAA8DA39 /* Debug */,
+				04A4263122D25ED0688BAC2B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AB79A1611773551B1FD5316F /* Build configuration list for PBXNativeTarget "ParlorTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A8F7FE3D7675A4D5A5C1BAFD /* Debug */,
+				7F3B47C6DFDE0A8C5D8040C9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

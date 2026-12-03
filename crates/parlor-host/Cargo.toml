@@ -1,0 +1,18 @@
+[package]
+name = "parlor-host"
+description = "libretro frontend (core loader, callbacks, video/audio/input, save states) with a C ABI for Swift/Kotlin hosts"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

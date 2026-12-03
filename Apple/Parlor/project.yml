@@ -12,29 +12,74 @@ settings:
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     GCC_TREAT_WARNINGS_AS_ERRORS: YES
     DEVELOPMENT_TEAM: 8ZVSPZYSVF
-    MARKETING_VERSION: "0.0.1"
+    MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-targets:
-  Parlor:
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    ARCHS: arm64
+    VALID_ARCHS: arm64
+targetTemplates:
+  ParlorApp:
     type: application
-    platform: iOS
     sources:
-      - Sources
+      - path: Sources
       - path: Resources/Homebrew
         buildPhase: resources
+    preBuildScripts:
+      - name: Build Rust host
+        basedOnDependencyAnalysis: false
+        script: '"$SRCROOT/../../scripts/build-host.sh" "$PLATFORM_NAME"'
+    postCompileScripts: []
+    settings:
+      base:
+        SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/../../crates/parlor-host/include"]
+        LIBRARY_SEARCH_PATHS: ["$(SRCROOT)/../../build/host/$(PLATFORM_NAME)"]
+        OTHER_LDFLAGS: ["-lparlor_host"]
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Parlor
+        LD_RUNPATH_SEARCH_PATHS: ["@executable_path/Frameworks", "@loader_path/Frameworks"]
+targets:
+  Parlor:
+    templates: [ParlorApp]
+    platform: iOS
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
-        SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
-        HEADER_SEARCH_PATHS: ["$(SRCROOT)/Support"]
-        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_CFBundleDisplayName: Parlor
-        INFOPLIST_KEY_UIRequiresFullScreen: NO
-    preBuildScripts:
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+    postBuildScripts:
       - name: Embed libretro cores
         basedOnDependencyAnalysis: false
-        script: |
-          "$SRCROOT/../../scripts/embed-cores.sh"
+        script: '"$SRCROOT/../../scripts/embed-cores.sh"'
+  ParlorMac:
+    templates: [ParlorApp]
+    platform: macOS
+    settings:
+      base:
+        PRODUCT_NAME: Parlor
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: Support/Parlor-mac.entitlements
+        INFOPLIST_KEY_NSHumanReadableCopyright: "AGPL-3.0-or-later"
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.games
+    postBuildScripts:
+      - name: Embed libretro cores
+        basedOnDependencyAnalysis: false
+        script: '"$SRCROOT/../../scripts/embed-cores.sh"'
+  ParlorTV:
+    templates: [ParlorApp]
+    platform: tvOS
+    settings:
+      base:
+        PRODUCT_NAME: Parlor
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    postBuildScripts:
+      - name: Embed libretro cores
+        basedOnDependencyAnalysis: false
+        script: '"$SRCROOT/../../scripts/embed-cores.sh"'

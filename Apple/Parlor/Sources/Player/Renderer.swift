@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import MetalKit
+import SwiftUI
+
+/// Metal renderer: uploads the core's software framebuffer and draws it through one configurable
+/// fragment pass (scaling + sharp/bilinear/nearest + CRT or LCD look). Hardware-rendered cores are Phase 5.
+final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
+    struct Uniforms {
+        var scale = SIMD2<Float>(1, 1)
+        var texSize = SIMD2<Float>(1, 1)
+        var outSize = SIMD2<Float>(1, 1)
+        var filter: Float = 0       // 0 sharp, 1 bilinear, 2 nearest
+        var look: Float = 0         // 0 clean, 1 crt, 2 lcd
+        var scanlines: Float = 0
+        var curvature: Float = 0
+        var mask: Float = 0
+        var pad: Float = 0
+    }
+
+    private let device: MTLDevice
+    private let queue: MTLCommandQueue
+    private let pipeline: MTLRenderPipelineState
+    private let linear: MTLSamplerState
+    private let nearest: MTLSamplerState
+    private var texture: MTLTexture?
+    private let lock = NSLock()
+    private var pending: (bytes: [UInt8], w: Int, h: Int)?
+    private var settings = DisplaySettings()
+    private var aspect: Float = 4.0 / 3.0
+    private(set) var presentedFrames = 0
+
+    static let shaderSource = """
+    #include <metal_stdlib>
+    using namespace metal;
+    struct U { float2 scale; float2 texSize; float2 outSize; float filter; float look; float scanlines; float curvature; float mask; float pad; };
+    struct VOut { float4 pos [[position]]; float2 uv; };
+    vertex VOut vs(uint vid [[vertex_id]], constant U &u [[buffer(0)]]) {
+        float2 p[4] = { float2(-1,-1), float2(1,-1), float2(-1,1), float2(1,1) };
+        float2 t[4] = { float2(0,1), float2(1,1), float2(0,0), float2(1,0) };
+        VOut o; o.pos = float4(p[vid] * u.scale, 0, 1); o.uv = t[vid]; return o;
+    }
+    float2 curve(float2 uv, float k) {
+        float2 c = uv * 2.0 - 1.0;
+        c *= 1.0 + k * dot(c, c) * 0.25;
+        return c * 0.5 + 0.5;
+    }
+    fragment float4 fs(VOut in [[stage_in]], texture2d<float> tex [[texture(0)]],
+                       sampler lin [[sampler(0)]], sampler nea [[sampler(1)]], constant U &u [[buffer(0)]]) {
+        float2 uv = in.uv;
+        if (u.curvature > 0.0) {
+            uv = curve(uv, u.curvature);
+            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return float4(0, 0, 0, 1);
+        }
+        float4 c;
+        if (u.filter > 1.5) {
+            c = tex.sample(nea, uv);
+        } else if (u.filter > 0.5) {
+            c = tex.sample(lin, uv);
+        } else {
+            float2 px = uv * u.texSize;
+            float2 f = floor(px), r = fract(px);
+            float2 w = clamp((r - 0.5) / max(fwidth(px), float2(0.0001)) + 0.5, 0.0, 1.0);
+            c = tex.sample(lin, (f + w) / u.texSize);
+        }
+        if (u.look > 0.5 && u.look < 1.5) {          // CRT: scanlines + aperture mask + vignette
+            float y = uv.y * u.texSize.y;
+            float s = 0.5 + 0.5 * cos(6.2831853 * y);
+            c.rgb *= mix(1.0, 0.55 + 0.45 * s, u.scanlines);
+            float m = fmod(in.pos.x, 3.0);
+            float3 mk = float3(m < 1.0 ? 1.0 : 1.0 - u.mask, (m >= 1.0 && m < 2.0) ? 1.0 : 1.0 - u.mask, m >= 2.0 ? 1.0 : 1.0 - u.mask);
+            c.rgb *= mk;
+            float2 q = uv * 2.0 - 1.0;
+            c.rgb *= 1.0 - 0.18 * dot(q, q) * 0.5;
+            c.rgb *= 1.12;
+        } else if (u.look >= 1.5) {                   // LCD: pixel grid with soft gaps
+            float2 g = fract(uv * u.texSize);
+            float2 d = abs(g - 0.5);
+            float edge = smoothstep(0.38, 0.5, max(d.x, d.y));
+            c.rgb *= 1.0 - 0.22 * edge * u.scanlines * 2.0;
+            c.rgb = c.rgb * 0.94 + 0.02;
+        }
+        return float4(c.rgb, 1.0);
+    }
+    """
+
+    init?(view: MTKView) {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
+        self.device = device
+        self.queue = queue
+        view.device = device
+        view.colorPixelFormat = .bgra8Unorm
+        view.clearColor = MTLClearColor(red: 0.03, green: 0.02, blue: 0.08, alpha: 1)
+        view.preferredFramesPerSecond = 60
+        view.framebufferOnly = true
+        do {
+            let lib = try device.makeLibrary(source: GameRenderer.shaderSource, options: nil)
+            let d = MTLRenderPipelineDescriptor()
+            d.vertexFunction = lib.makeFunction(name: "vs")
+            d.fragmentFunction = lib.makeFunction(name: "fs")
+            d.colorAttachments[0].pixelFormat = view.colorPixelFormat
+            pipeline = try device.makeRenderPipelineState(descriptor: d)
+        } catch { return nil }
+        func sampler(_ f: MTLSamplerMinMagFilter) -> MTLSamplerState {
+            let sd = MTLSamplerDescriptor()
+            sd.minFilter = f; sd.magFilter = f; sd.sAddressMode = .clampToEdge; sd.tAddressMode = .clampToEdge
+            return device.makeSamplerState(descriptor: sd)!
+        }
+        linear = sampler(.linear); nearest = sampler(.nearest)
+        super.init()
+        view.delegate = self
+    }
+
+    func configure(settings: DisplaySettings, aspect: Float) {
+        lock.lock(); self.settings = settings; self.aspect = aspect; lock.unlock()
+    }
+
+    /// Called from the emulation thread; copies the pixels.
+    func submit(_ pixels: UnsafeRawPointer, width: Int, height: Int) {
+        let bytes = [UInt8](UnsafeRawBufferPointer(start: pixels, count: width * height * 4))
+        lock.lock(); pending = (bytes, width, height); lock.unlock()
+    }
+
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    func draw(in view: MTKView) {
+        lock.lock(); let frame = pending; pending = nil; let s = settings; let aspect = aspect; lock.unlock()
+        if let f = frame {
+            if texture == nil || texture!.width != f.w || texture!.height != f.h {
+                let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: f.w, height: f.h, mipmapped: false)
+                texture = device.makeTexture(descriptor: td)
+            }
+            f.bytes.withUnsafeBytes { texture?.replace(region: MTLRegionMake2D(0, 0, f.w, f.h), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: f.w * 4) }
+            presentedFrames += 1
+        }
+        guard let tex = texture, let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
+              let cb = queue.makeCommandBuffer(), let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
+        let vw = Float(view.drawableSize.width), vh = Float(view.drawableSize.height)
+        let tw = Float(tex.width), th = Float(tex.height)
+        var w = min(vw, vh * aspect), h = w / aspect
+        switch s.scaling {
+        case .integer:
+            let k = floor(min(vw / tw, vh / (th * (tw / th) / aspect)))
+            if k >= 1 { w = tw * k; h = w / aspect }
+        case .fill: w = vw; h = vh
+        case .aspectFit: break
+        }
+        var u = GameRenderer.Uniforms(scale: SIMD2(w / vw, h / vh), texSize: SIMD2(tw, th), outSize: SIMD2(w, h))
+        u.filter = s.filter == .sharp ? 0 : (s.filter == .bilinear ? 1 : 2)
+        u.look = s.look == .clean ? 0 : (s.look == .crt ? 1 : 2)
+        u.scanlines = Float(s.scanlineStrength); u.curvature = Float(s.curvature); u.mask = Float(s.maskStrength)
+        enc.setRenderPipelineState(pipeline)
+        enc.setVertexBytes(&u, length: MemoryLayout<Uniforms>.size, index: 0)
+        enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.size, index: 0)
+        enc.setFragmentTexture(tex, index: 0)
+        enc.setFragmentSamplerState(linear, index: 0)
+        enc.setFragmentSamplerState(nearest, index: 1)
+        enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        enc.endEncoding()
+        cb.present(drawable)
+        cb.commit()
+    }
+}
+
+#if os(macOS)
+struct MetalGameView: NSViewRepresentable {
+    let make: (MTKView) -> Void
+    func makeNSView(context: Context) -> MTKView { let v = MTKView(); make(v); return v }
+    func updateNSView(_ nsView: MTKView, context: Context) {}
+}
+#else
+struct MetalGameView: UIViewRepresentable {
+    let make: (MTKView) -> Void
+    func makeUIView(context: Context) -> MTKView { let v = MTKView(); make(v); return v }
+    func updateUIView(_ uiView: MTKView, context: Context) {}
+}
+#endif

@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import SwiftData
+import SwiftUI
+
+struct PlayerView: View {
+    let game: Game
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @State private var session: PlayerSession
+    @State private var showMenu = false
+    @State private var toast: String?
+
+    init(game: Game) {
+        self.game = game
+        _session = State(initialValue: PlayerSession(game: game))
+    }
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.03, green: 0.02, blue: 0.08).ignoresSafeArea()
+            VStack(spacing: 0) {
+                #if os(iOS)
+                topBar
+                #endif
+                MetalGameView { view in session.attach(view: view) }
+                    .accessibilityLabel("Game screen")
+                #if os(iOS)
+                TouchOverlay(input: session.input, system: session.system).padding(.vertical, 12)
+                #endif
+            }
+            if case .failed(let msg) = session.state {
+                VStack(spacing: 12) {
+                    Text("Can't start this game").font(.headline)
+                    Text(msg).font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                    Button("Close") { close() }.buttonStyle(.borderedProminent)
+                }.padding(24)
+            }
+            if let toast {
+                Text(toast).font(.footnote.bold()).padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
+                    .transition(.opacity)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showMenu, onDismiss: { session.resume() }) { PauseMenu(session: session, onQuit: { showMenu = false; close() }) }
+        .onAppear { DispatchQueue.main.async { session.start() } }
+        .onDisappear { finish() }
+        .onChange(of: session.message) { _, m in
+            guard let m else { return }
+            withAnimation { toast = m }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { withAnimation { if toast == m { toast = nil } }; if session.message == m { session.message = nil } }
+        }
+        #if os(macOS)
+        .onExitCommand { openMenu() }
+        #endif
+    }
+
+    private var topBar: some View {
+        HStack {
+            Button { openMenu() } label: { Image(systemName: "pause.circle.fill").font(.title2) }.accessibilityLabel("Pause menu")
+            Spacer()
+            Text(game.title).font(.footnote.bold()).lineLimit(1).foregroundStyle(.secondary)
+            Spacer()
+            Button { session.fastForward.toggle() } label: { Image(systemName: session.fastForward ? "forward.fill" : "forward").font(.title3) }.accessibilityLabel("Fast forward")
+        }
+        .padding(.horizontal, 16).padding(.top, 6).foregroundStyle(.white.opacity(0.85))
+    }
+
+    private func openMenu() { session.pause(); showMenu = true }
+
+    private func close() { finish(); dismiss() }
+
+    private func finish() {
+        let t = session.stop()
+        if t > 0 { game.playSeconds += t; game.lastPlayedAt = Date(); try? context.save() }
+    }
+}
+
+struct PauseMenu: View {
+    let session: PlayerSession
+    let onQuit: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button { dismiss() } label: { Label("Resume", systemImage: "play.fill") }
+                    Button { session.reset(); dismiss() } label: { Label("Reset game", systemImage: "arrow.counterclockwise") }
+                }
+                Section("Save states") {
+                    ForEach(1...3, id: \.self) { n in
+                        HStack {
+                            Text("Slot \(n)")
+                            Spacer()
+                            Button("Save") { session.saveSlot(n) }.buttonStyle(.bordered)
+                            Button("Load") { session.loadSlot(n); dismiss() }.buttonStyle(.bordered).disabled(!session.slotExists(n))
+                        }
+                    }
+                }
+                Section("Picture") { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
+                Section("Controllers") {
+                    if session.input.controllerNames.isEmpty { Text("No controllers connected").foregroundStyle(.secondary) }
+                    ForEach(Array(session.input.controllerNames.enumerated()), id: \.offset) { i, n in Text("Player \(i + 1): \(n)") }
+                }
+                Section { Button(role: .destructive) { onQuit() } label: { Label("Quit game", systemImage: "xmark.circle") } } footer: { Text("Your progress is saved automatically.") }
+            }
+            .navigationTitle("Paused")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+struct DisplayOptions: View {
+    @Binding var settings: DisplaySettings
+    var body: some View {
+        Picker("Scaling", selection: $settings.scaling) { ForEach(DisplaySettings.Scaling.allCases) { Text($0.rawValue).tag($0) } }
+        Picker("Filter", selection: $settings.filter) { ForEach(DisplaySettings.Filter.allCases) { Text($0.rawValue).tag($0) } }
+        Picker("Look", selection: $settings.look) { ForEach(DisplaySettings.Look.allCases) { Text($0.rawValue).tag($0) } }
+        if settings.look == .crt {
+            VStack(alignment: .leading) { Text("Scanlines"); Slider(value: $settings.scanlineStrength, in: 0...1) }
+            VStack(alignment: .leading) { Text("Screen curve"); Slider(value: $settings.curvature, in: 0...1) }
+            VStack(alignment: .leading) { Text("Phosphor mask"); Slider(value: $settings.maskStrength, in: 0...0.6) }
+        } else if settings.look == .lcd {
+            VStack(alignment: .leading) { Text("Grid"); Slider(value: $settings.scanlineStrength, in: 0...1) }
+        }
+    }
+}

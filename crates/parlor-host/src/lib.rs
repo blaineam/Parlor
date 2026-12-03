@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! parlor-host: a libretro *frontend* with a C ABI.
+//!
+//! libretro cores are C libraries with process-global state and plain C callbacks without a
+//! user-data pointer, so exactly one core can be open per process. The API takes an opaque
+//! `PHCore*` anyway so callers do not depend on that, and so a future multi-process or
+//! duplicated-framework scheme (run-ahead, netplay resim) can lift the limit.
+
+mod ffi;
+mod host;
+
+pub use host::{Frame, Host, HostError};

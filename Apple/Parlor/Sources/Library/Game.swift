@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
+import SwiftData
+
+/// One library entry. Every property has a default so the schema stays CloudKit-compatible for the sync phase.
+@Model
+final class Game {
+    var id: UUID = UUID()
+    var title: String = ""
+    var systemID: String = ""
+    /// File name inside LibraryPaths.roms (empty for no-content originals).
+    var fileName: String = ""
+    var crc32: String = ""
+    var sizeBytes: Int = 0
+    var addedAt: Date = Date()
+    var lastPlayedAt: Date?
+    var playSeconds: Double = 0
+    var isFavorite: Bool = false
+    var releaseYear: Int?
+    var publisher: String = ""
+    var genre: String = ""
+    var notes: String = ""
+    var region: String = ""
+    /// Title as identified from the database (so edits can be reverted).
+    var databaseTitle: String = ""
+    var identified: Bool = false
+    /// File name inside LibraryPaths.covers.
+    var coverFileName: String = ""
+    /// Preferred core id, empty = system default.
+    var coreOverride: String = ""
+
+    init(title: String, systemID: String, fileName: String, crc32: String = "", sizeBytes: Int = 0) {
+        self.title = title
+        self.systemID = systemID
+        self.fileName = fileName
+        self.crc32 = crc32
+        self.sizeBytes = sizeBytes
+    }
+
+    var system: GameSystem? { GameSystem.byID(systemID) }
+    var romURL: URL? { fileName.isEmpty ? nil : LibraryPaths.roms.appendingPathComponent(fileName) }
+    var coverURL: URL? { coverFileName.isEmpty ? nil : LibraryPaths.covers.appendingPathComponent(coverFileName) }
+    var coreID: String { coreOverride.isEmpty ? (system?.defaultCoreID ?? "") : coreOverride }
+    var sortTitle: String { title.lowercased().replacingOccurrences(of: "the ", with: "", options: .anchored) }
+}
