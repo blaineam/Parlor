@@ -52,9 +52,9 @@ int parlor_gl_create(unsigned kind, unsigned major, unsigned minor, int depth, i
     g_ctx = c;
     CGLSetCurrentContext(g_ctx);
 #else
-    EAGLRenderingAPI api = (kind == 4 || major >= 3) ? kEAGLRenderingAPIOpenGLES3 : kEAGLRenderingAPIOpenGLES2;
-    EAGLContext *c = [[EAGLContext alloc] initWithAPI:api];
-    if (!c && api == kEAGLRenderingAPIOpenGLES3 && kind != 4) c = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES2];
+    // An ES 3.0 context runs ES 2.0 clients too (PPSSPP asks for ES2 and then uses ES3 features when present).
+    EAGLContext *c = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
+    if (!c && kind != 4 && major < 3) c = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES2];
     if (!c) return 0;
     g_ctx = c;
     [EAGLContext setCurrentContext:g_ctx];

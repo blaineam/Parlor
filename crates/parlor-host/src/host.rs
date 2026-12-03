@@ -25,6 +25,7 @@ const ENV_GET_CORE_ASSETS_DIRECTORY: u32 = 30;
 const ENV_GET_SAVE_DIRECTORY: u32 = 31;
 const ENV_SET_HW_RENDER: u32 = 14;
 const ENV_GET_PREFERRED_HW_RENDER: u32 = 56;
+const ENV_GET_JIT_CAPABLE: u32 = 74;
 const ENV_SET_SYSTEM_AV_INFO: u32 = 32;
 const ENV_SET_CONTROLLER_INFO: u32 = 35;
 const ENV_SET_MEMORY_MAPS: u32 = 36;
@@ -400,6 +401,14 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             with(|s| s.hw = Some(st));
             true
         }
+        ENV_GET_JIT_CAPABLE => {
+            // App Store builds cannot map executable memory: cores (PPSSPP) must use their interpreters.
+            if data.is_null() {
+                return false;
+            }
+            unsafe { *(data as *mut bool) = false };
+            true
+        }
         ENV_GET_PREFERRED_HW_RENDER => {
             // Desktop GL core on macOS, GLES 3 on iOS/tvOS (the only GPU APIs libretro cores can use here).
             let kind: c_uint = if cfg!(target_os = "macos") { 3 } else { 4 };
@@ -434,15 +443,15 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         ENV_GET_LOG_INTERFACE => {
-            // retro_log_printf_t is variadic and stable Rust cannot define variadic functions. On arm64
-            // variadic arguments are passed on the stack and the caller cleans up, so a callee that only
-            // declares the fixed (level, fmt) parameters is ABI-safe. Messages are dropped.
+            // retro_log_printf_t is variadic: implemented in C (csrc/parlor_log.c).
+            extern "C" {
+                fn parlor_log_printf(level: c_int, fmt: *const c_char, ...);
+            }
             #[repr(C)]
             struct LogCallback {
-                log: extern "C" fn(c_int, *const c_char),
+                log: unsafe extern "C" fn(c_int, *const c_char, ...),
             }
-            extern "C" fn log_sink(_level: c_int, _fmt: *const c_char) {}
-            unsafe { *(data as *mut LogCallback) = LogCallback { log: log_sink } };
+            unsafe { *(data as *mut LogCallback) = LogCallback { log: parlor_log_printf } };
             true
         }
         ENV_GET_PERF_INTERFACE => {

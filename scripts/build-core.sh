@@ -4,7 +4,7 @@
 # Makefile-based cores are driven through a compiler shim that retargets clang to the SDK and
 # strips Linux/macOS-only linker flags. mGBA uses CMake (scripts/build-core-mgba.sh).
 set -euo pipefail
-ID="$1"; SDK="${2:-iphonesimulator}"
+ID="$1"; SDK="${2:-iphonesimulator}"; export SDK
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build/cores/$SDK"; mkdir -p "$OUT"
 RECIPES="$ROOT/scripts/core-recipes.sh"
@@ -43,7 +43,10 @@ git -C "$SRC" fetch -q --depth 1 origin "$PIN" 2>/dev/null || true
 git -C "$SRC" checkout -q "$PIN" 2>/dev/null || git -C "$SRC" checkout -q FETCH_HEAD
 git -C "$SRC" submodule update -q --init --recursive --depth 1 2>/dev/null || true
 BUILD="$ROOT/build/core-build/$SDK/$ID"
-rm -rf "$BUILD"; mkdir -p "$BUILD"; cp -R "$SRC/." "$BUILD/"   # out-of-tree so SDKs never share objects
+# Out-of-tree copy so SDKs never share objects. KEEP_BUILD=1 reuses objects from an earlier run (rsync keeps mtimes).
+[ -n "${KEEP_BUILD:-}" ] || rm -rf "$BUILD"
+mkdir -p "$BUILD"; rsync -a "$SRC/." "$BUILD/"
+[ -x "$ROOT/scripts/patches/$ID.sh" ] && "$ROOT/scripts/patches/$ID.sh" "$BUILD"
 SHIM="$ROOT/build/shims/$SDK"; mkdir -p "$SHIM"
 for tool in cc cxx; do
   real=clang; EXTRA="-std=gnu99 -Wno-implicit-function-declaration -Wno-int-conversion -Dfdopen=fdopen $CDEFS"; [ "$tool" = cxx ] && { real=clang++; EXTRA='-Wno-invalid-specialization -Wno-deprecated-declarations'; }

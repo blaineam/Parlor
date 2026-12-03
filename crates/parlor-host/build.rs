@@ -40,6 +40,9 @@ fn main() {
         .flag("-Werror")
         .compile("parlor_ra");
 
+    cc::Build::new().file(root.join("csrc/parlor_log.c")).flag("-Wall").flag("-Wextra").flag("-Werror").compile("parlor_log");
+    println!("cargo:rerun-if-changed=csrc/parlor_log.c");
+
     // Offscreen GL for the 3D cores (N64, DS, PSP). GL is deprecated on Apple platforms, hence the warning waiver.
     if std::env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple") {
         cc::Build::new()
