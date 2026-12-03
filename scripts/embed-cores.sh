@@ -23,6 +23,12 @@ for DYLIB in "$ROOT/build/cores/$SDK/"*_libretro.dylib; do
     cp "$DYLIB" "$FW/$CORE"
   fi
   ID="$(echo "${CORE%_libretro}" | tr '_' '-')"
+  # App Store validation needs the minimum OS and the supported platform in every embedded framework (error 90360).
+  case "$SDK" in
+    iphoneos|iphonesimulator) PLAT=iPhoneOS; MIN="${IPHONEOS_DEPLOYMENT_TARGET:-17.0}"; MINKEY=MinimumOSVersion ;;
+    appletvos|appletvsimulator) PLAT=AppleTVOS; MIN="${TVOS_DEPLOYMENT_TARGET:-17.0}"; MINKEY=MinimumOSVersion ;;
+    *) PLAT=MacOSX; MIN="${MACOSX_DEPLOYMENT_TARGET:-14.0}"; MINKEY=LSMinimumSystemVersion ;;
+  esac
   cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -33,6 +39,8 @@ for DYLIB in "$ROOT/build/cores/$SDK/"*_libretro.dylib; do
 <key>CFBundlePackageType</key><string>FMWK</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundleVersion</key><string>1</string>
+<key>CFBundleSupportedPlatforms</key><array><string>$PLAT</string></array>
+<key>$MINKEY</key><string>$MIN</string>
 </dict></plist>
 PL
   # Lean bundle: drop local symbols and debug info (cores export only retro_* globals; dlsym still works).
