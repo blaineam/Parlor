@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "parlor.slate.gb.android",
+  "name": "Slate",
+  "author": "Parlor",
+  "systems": ["gb", "gbc", "gba"],
+  "translucent": true,
+  "layouts": [
+    {
+      "device": "phone", "orientation": "portrait",
+      "mappingSize": {"w": 390, "h": 844}, "fit": "safeArea",
+      "background": {"color": "#0B0720"},
+      "screens": [{"index": 0, "frame": {"x": 16, "y": 24, "w": 358, "h": 322}, "anchor": {"h": "center", "v": "top"}}],
+      "controls": [
+        {"id": "dpad", "kind": "dpad", "inputs": ["up", "down", "left", "right"], "frame": {"x": 20, "y": 520, "w": 160, "h": 160}, "shape": "circle", "style": {"fill": "#2B2F3A99", "pressedFill": "#2EE6C8", "stroke": "#FFFFFF22"}},
+        {"id": "b", "kind": "button", "inputs": ["b"], "frame": {"x": 212, "y": 580, "w": 72, "h": 72}, "shape": "circle", "style": {"label": "B", "fill": "#2B2F3A99", "pressedFill": "#FF5D6C", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "a", "kind": "button", "inputs": ["a"], "frame": {"x": 298, "y": 530, "w": 72, "h": 72}, "shape": "circle", "style": {"label": "A", "fill": "#2B2F3A99", "pressedFill": "#FF4D9D", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "select", "kind": "button", "inputs": ["select"], "frame": {"x": 100, "y": 740, "w": 84, "h": 34}, "shape": "capsule", "style": {"label": "SELECT", "fill": "#2B2F3A99", "pressedFill": "#8658F2", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "start", "kind": "button", "inputs": ["start"], "frame": {"x": 206, "y": 740, "w": 84, "h": 34}, "shape": "capsule", "style": {"label": "START", "fill": "#2B2F3A99", "pressedFill": "#8658F2", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "l", "kind": "button", "inputs": ["l"], "frame": {"x": 20, "y": 440, "w": 80, "h": 40}, "shape": "roundRect", "style": {"label": "L", "fill": "#2B2F3A99", "pressedFill": "#8658F2", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "r", "kind": "button", "inputs": ["r"], "frame": {"x": 290, "y": 440, "w": 80, "h": 40}, "shape": "roundRect", "style": {"label": "R", "fill": "#2B2F3A99", "pressedFill": "#8658F2", "stroke": "#FFFFFF22", "text": "#FFF3EA"}}
+      ]
+    },
+    {
+      "device": "phone", "orientation": "landscape",
+      "mappingSize": {"w": 844, "h": 390}, "fit": "safeArea",
+      "background": {"color": "#0B0720"},
+      "screens": [{"index": 0, "frame": {"x": 242, "y": 8, "w": 360, "h": 324}, "anchor": {"h": "center", "v": "center"}}],
+      "controls": [
+        {"id": "dpad", "kind": "dpad", "inputs": ["up", "down", "left", "right"], "frame": {"x": 24, "y": 190, "w": 170, "h": 170}, "shape": "circle", "anchor": {"h": "leading", "v": "bottom"}, "style": {"fill": "#2B2F3A99", "pressedFill": "#2EE6C8", "stroke": "#FFFFFF22"}},
+        {"id": "b", "kind": "button", "inputs": ["b"], "frame": {"x": 650, "y": 270, "w": 76, "h": 76}, "shape": "circle", "anchor": {"h": "trailing", "v": "bottom"}, "style": {"label": "B", "fill": "#2B2F3A99", "pressedFill": "#FF5D6C", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "a", "kind": "button", "inputs": ["a"], "frame": {"x": 740, "y": 210, "w": 76, "h": 76}, "shape": "circle", "anchor": {"h": "trailing", "v": "bottom"}, "style": {"label": "A", "fill": "#2B2F3A99", "pressedFill": "#FF4D9D", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "select", "kind": "button", "inputs": ["select"], "frame": {"x": 330, "y": 340, "w": 84, "h": 34}, "shape": "capsule", "anchor": {"h": "center", "v": "bottom"}, "style": {"label": "SELECT", "fill": "#2B2F3A99", "pressedFill": "#8658F2", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "start", "kind": "button", "inputs": ["start"], "frame": {"x": 430, "y": 340, "w": 84, "h": 34}, "shape": "capsule", "anchor": {"h": "center", "v": "bottom"}, "style": {"label": "START", "fill": "#2B2F3A99", "pressedFill": "#8658F2", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "l", "kind": "button", "inputs": ["l"], "frame": {"x": 24, "y": 20, "w": 90, "h": 42}, "shape": "roundRect", "anchor": {"h": "leading", "v": "top"}, "style": {"label": "L", "fill": "#2B2F3A99", "pressedFill": "#8658F2", "stroke": "#FFFFFF22", "text": "#FFF3EA"}},
+        {"id": "r", "kind": "button", "inputs": ["r"], "frame": {"x": 730, "y": 20, "w": 90, "h": 42}, "shape": "roundRect", "anchor": {"h": "trailing", "v": "top"}, "style": {"label": "R", "fill": "#2B2F3A99", "pressedFill": "#8658F2", "stroke": "#FFFFFF22", "text": "#FFF3EA"}}
+      ]
+    }
+  ]
+}
