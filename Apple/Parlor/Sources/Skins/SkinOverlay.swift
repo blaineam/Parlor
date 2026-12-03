@@ -114,7 +114,7 @@ struct SkinStage: View {
                 let controls = layout.resolve(in: g, controlScale: settings.scale)
                 let screen = layout.screenRects(in: g).first?.rect ?? CGRect(origin: .zero, size: size)
                 ZStack(alignment: .topLeading) {
-                    RGBA.color(layout.background.color)
+                    SkinBackdrop(background: layout.background)
                     if let art {
                         Image(uiImage: art).resizable().frame(width: g.mappingRect.width, height: g.mappingRect.height).position(x: g.mappingRect.midX, y: g.mappingRect.midY)
                     }
@@ -143,6 +143,16 @@ struct SkinStage: View {
     private func loadArt(layout: SkinLayout, size: CGSize) async {
         guard let name = layout.background.asset, let url = SkinStore.shared.assetURL(skin: skin, name: name) else { art = nil; return }
         art = await Task.detached { SkinAssets.image(at: url, size: size) }.value
+    }
+}
+
+/// Solid colour, or a top-to-bottom fade when the skin sets a second colour.
+struct SkinBackdrop: View {
+    let background: SkinBackground
+    var body: some View {
+        if let c2 = background.color2 {
+            LinearGradient(colors: [RGBA.color(background.color), RGBA.color(c2)], startPoint: .top, endPoint: .bottom)
+        } else { RGBA.color(background.color) }
     }
 }
 
