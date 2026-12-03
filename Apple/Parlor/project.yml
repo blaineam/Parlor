@@ -31,6 +31,8 @@ targetTemplates:
         type: folder
         buildPhase: resources
       - path: Resources/Glyphs.xcassets
+      - path: Resources/Fonts
+        buildPhase: resources
     preBuildScripts:
       - name: Build Rust host
         basedOnDependencyAnalysis: false

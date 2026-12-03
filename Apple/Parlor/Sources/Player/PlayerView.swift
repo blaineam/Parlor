@@ -46,22 +46,18 @@ struct PlayerView: View {
             MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
             #endif
             if case .failed(let msg) = session.state {
-                VStack(spacing: 12) {
-                    Text("Can't start this game").font(.headline)
-                    Text(msg).font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.secondary)
-                    Button("Close") { close() }.buttonStyle(.borderedProminent)
-                }.padding(24)
+                EmptyState(glyph: "glyph-controller", title: "Can't start this game", message: msg, tint: Palette.pink, actionTitle: "Close") { close() }
+                    .background(Palette.ink.opacity(0.92))
             }
             RAToastHost()
             if let netplay { NetplayHUD(model: netplay) }
             if let toast {
-                Text(toast).font(.footnote.bold()).padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
+                ParlorToast(text: toast).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
                     .transition(.opacity)
             }
         }
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showMenu, onDismiss: { session.resume() }) { PauseMenu(session: session, onQuit: { showMenu = false; close() }) }
+        .sheet(isPresented: $showMenu, onDismiss: { session.resume() }) { PauseMenu(session: session, onQuit: { showMenu = false; close() }).parlorSheetStyle() }
         .onChange(of: session.menuRequests) { _, _ in if !showMenu { openMenu() } }
         .onAppear { DispatchQueue.main.async { session.start() } }
         .onDisappear { finish() }
@@ -90,13 +86,13 @@ struct PlayerView: View {
 
     private var topBar: some View {
         HStack {
-            Button { openMenu() } label: { Image(systemName: "pause.circle.fill").font(.title2) }.accessibilityLabel("Pause menu")
+            Button { openMenu() } label: { Image(systemName: "pause.fill") }.buttonStyle(.parlorIcon()).accessibilityLabel("Pause menu")
             Spacer()
-            Text(game.title).font(.footnote.bold()).lineLimit(1).foregroundStyle(.secondary)
+            Text(game.title).font(PFont.caption).lineLimit(1).foregroundStyle(Palette.textMuted).padding(.horizontal, 12).padding(.vertical, 6).background(Palette.ink.opacity(0.7), in: Capsule())
             Spacer()
-            Button { session.fastForward.toggle() } label: { Image(systemName: session.fastForward ? "forward.fill" : "forward").font(.title3) }.accessibilityLabel("Fast forward")
+            Button { session.fastForward.toggle() } label: { Image(systemName: session.fastForward ? "forward.fill" : "forward") }.buttonStyle(.parlorIcon(session.fastForward ? Palette.mint : Palette.text)).accessibilityLabel("Fast forward")
         }
-        .padding(.horizontal, 16).padding(.top, 6).foregroundStyle(.white.opacity(0.85))
+        .padding(.horizontal, 16).padding(.top, 6)
     }
 
     private func openMenu() {
@@ -121,39 +117,44 @@ struct PauseMenu: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Button { dismiss() } label: { Label("Resume", systemImage: "play.fill") }
-                    Button { session.reset(); dismiss() } label: { Label("Reset game", systemImage: "arrow.counterclockwise") }
+                Text(session.game.title).font(PFont.title).foregroundStyle(Palette.text)
+                    .listRowBackground(Color.clear).hideRowSeparator()
+                ParlorSection("Game", tint: Palette.mint) {
+                    Button { dismiss() } label: { ParlorRow(title: "Resume", symbol: "play.fill", tint: Palette.mint) }
+                    Button { session.reset(); dismiss() } label: { ParlorRow(title: "Reset game", symbol: "arrow.counterclockwise", tint: Palette.pink) }
                 }
-                Section("Save states") {
+                ParlorSection("Save states", tint: Palette.cyan) {
                     ForEach(1...3, id: \.self) { n in
-                        HStack {
-                            Text("Slot \(n)")
+                        HStack(spacing: 10) {
+                            Image("glyph-save-state").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundStyle(Palette.cyan).accessibilityHidden(true)
+                            Text("Slot \(n)").font(PFont.body)
                             Spacer()
-                            Button("Save") { session.saveSlot(n) }.buttonStyle(.bordered)
-                            Button("Load") { session.loadSlot(n); dismiss() }.buttonStyle(.bordered).disabled(!session.slotExists(n) || RAService.shared.hardcoreActive)
+                            Button("Save") { session.saveSlot(n); Feedback.play(.success) }.buttonStyle(.parlor(.secondary, compact: true))
+                            Button("Load") { session.loadSlot(n); dismiss() }.buttonStyle(.parlor(.secondary, compact: true)).disabled(!session.slotExists(n) || RAService.shared.hardcoreActive)
                         }
                     }
                 }
-                Section("Game") {
-                    NavigationLink { AchievementsView(game: session.game) } label: { Label("Achievements", systemImage: "trophy") }
-                    NavigationLink { CheatManagerView(game: session.game, apply: { session.applyCheats($0) }) } label: { Label("Cheats", systemImage: "wand.and.stars") }
-                }
-                Section("Picture") { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
-                Section("Controls") {
-                    NavigationLink { ControllersView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { Label("Controllers and buttons", systemImage: "gamecontroller") }
+                ParlorSection("Extras", tint: Palette.pink) {
+                    NavigationLink { AchievementsView(game: session.game) } label: { ParlorRow(title: "Achievements", glyph: "glyph-achievements", tint: Palette.mint) }
+                    NavigationLink { CheatManagerView(game: session.game, apply: { session.applyCheats($0) }) } label: { ParlorRow(title: "Cheats", glyph: "glyph-cheats", tint: Palette.pink) }
+                    NavigationLink { ControllersView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { ParlorRow(title: "Controllers and buttons", glyph: "glyph-controller", tint: Palette.cyan) }
                     #if os(iOS)
-                    NavigationLink { TouchControlsView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { Label("Touch controls and skins", systemImage: "hand.tap") }
+                    NavigationLink { TouchControlsView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { ParlorRow(title: "Touch controls and skins", glyph: "glyph-skin", tint: Palette.violetText) }
                     #endif
                 }
-                Section { Button(role: .destructive) { onQuit() } label: { Label("Quit game", systemImage: "xmark.circle") } } footer: { Text("Your progress is saved automatically.") }
+                ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
+                ParlorSection("Leave", tint: Palette.red) {
+                    Button(role: .destructive) { onQuit() } label: { ParlorRow(title: "Quit game", symbol: "xmark.circle", tint: Palette.red) }
+                } footer: { Text("Your progress is saved automatically.") }
             }
+            .parlorList().parlorRows()
             .navigationTitle("Paused")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .parlorScreen(tint: Palette.cyan, floor: false)
         .presentationDetents([.medium, .large])
     }
 }
@@ -185,7 +186,7 @@ struct StrengthControl: View {
             ForEach(0...4, id: \.self) { Text("\($0 * 25)%").tag($0) }
         }
         #else
-        VStack(alignment: .leading) { Text(title); Slider(value: $value, in: range) }
+        VStack(alignment: .leading) { Text(title).font(PFont.body); Slider(value: $value, in: range).tint(Palette.pink) }
         #endif
     }
 }

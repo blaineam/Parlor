@@ -7,48 +7,51 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @Query private var games: [Game]
     @State private var status: String?
+    @AppStorage("ui.haptics") private var haptics = true
+    @AppStorage("ui.sounds") private var sounds = false
+    @AppStorage(LastFrame.coverModeKey) private var coverMode = LastFrame.Mode.artwork.rawValue
+    @State private var cleared = false
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Controls") {
-                    NavigationLink { ControllersView(systemID: nil, gameID: nil) } label: { Label("Controllers and buttons", systemImage: "gamecontroller") }
+            List {
+                ParlorSection("Controls", tint: Palette.cyan) {
+                    NavigationLink { ControllersView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Controllers and buttons", subtitle: "Players, remapping, hotkeys", glyph: "glyph-controller", tint: Palette.cyan) }
                     #if os(iOS)
-                    NavigationLink { TouchControlsView(systemID: nil, gameID: nil) } label: { Label("Touch controls and skins", systemImage: "hand.tap") }
+                    NavigationLink { TouchControlsView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Touch controls and skins", subtitle: "Pick, import or tune a skin", glyph: "glyph-skin", tint: Palette.pink) }
                     #endif
                 }
-                Section("Library") {
-                    Button { Task { await identifyAll() } } label: { Label("Identify unrecognized games", systemImage: "magnifyingglass") }
-                    Button { Task { await fetchAllArt() } } label: { Label("Fetch missing artwork", systemImage: "photo.stack") }
-                    if let status { Text(status).font(.footnote).foregroundStyle(.secondary) }
-                    LabeledContent("Games", value: "\(games.count)")
-                }
+                ParlorSection("Library", tint: Palette.pink) {
+                    Button { Task { await identifyAll() } } label: { ParlorRow(title: "Identify unrecognized games", symbol: "magnifyingglass", tint: Palette.mint) }
+                    Button { Task { await fetchAllArt() } } label: { ParlorRow(title: "Fetch missing artwork", symbol: "photo.stack", tint: Palette.sky) }
+                    ParlorRow(title: "Games", symbol: "square.grid.2x2", tint: Palette.violetText, value: "\(games.count)")
+                    NavigationLink { SystemsView() } label: { ParlorRow(title: "Systems and cores", subtitle: "What Parlor can play", glyph: "glyph-family-hexagon", tint: Palette.violetText) }
+                } footer: { if let status { Text(status) } }
                 RASettingsSection()
-                // Temporary list; parlor-design owns the final Cores screen (data: CoreCatalog.entries()).
-                Section("Cores") {
-                    ForEach(CoreCatalog.entries()) { c in
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack { Text(c.name); Spacer()
-                                Text(c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned")).font(.caption).foregroundStyle(c.isInstalled ? Theme.mint : .secondary) }
-                            Text("\(c.license) · v\(c.core.version.isEmpty ? "unpinned" : c.core.version)").font(.caption).foregroundStyle(.secondary)
-                            Text("Plays: \(c.systemsSummary)").font(.caption)
-                            Text("Default for: \(c.defaultSummary)").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                Section("About") {
-                    Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(.footnote)
-                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher.").font(.footnote).foregroundStyle(.secondary)
+                ParlorSection("Look and feel", tint: Palette.mint) {
+                    Toggle("Haptics", isOn: $haptics)
+                    Toggle("Interface sounds", isOn: $sounds)
+                } footer: { Text("Haptics are on by default; interface sounds are off.") }
+                ParlorSection("Game cards", tint: Palette.pink) {
+                    Picker("Cover shows", selection: $coverMode) { ForEach(LastFrame.Mode.allCases) { Text($0.rawValue).tag($0.rawValue) } }
+                    Button(role: .destructive) { LastFrame.clearAll(games); cleared = true } label: { ParlorRow(title: cleared ? "Last frames cleared" : "Clear saved last frames", symbol: "trash", tint: Palette.red) }
+                } footer: { Text("Last frame needs Resume where I left off. The frame stays on this device, is never synced, and falls back to artwork when a game has no saved state.") }
+                ParlorSection("About", tint: Palette.violet) {
+                    Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.caption).foregroundStyle(Palette.text)
+                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Interface lettering: Press Start 2P (SIL OFL 1.1).").font(PFont.caption).foregroundStyle(Palette.textMuted)
                 }
             }
+            .parlorList()
+            .toggleStyle(.parlor).parlorRows()
             .navigationTitle("Settings")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .parlorScreen(tint: Palette.violet, floor: false)
         #if os(macOS)
-        .frame(minWidth: 460, minHeight: 520)
+        .frame(minWidth: 480, minHeight: 560)
         #endif
     }
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- UX redesign (docs/UX.md): a 1970s-80s pizza-parlor-and-arcade look with a real design system (`Sources/Design/`): neon palette (no yellow/gold/amber), neon lettering with capped glow and a rare flicker, cabinet wall library (Wall/Grid/List/Shelves, Continue row, system sidebar on Mac and iPad), marquee headers, arcade buttons, chips, cards, tube toggles, toasts, haptics (sounds off by default), first-launch onboarding with opt-in starter games, and a booth + neon OPEN sign room screen. Press Start 2P subset (OFL, 19 KB) is the only new asset.
 - RetroAchievements (rcheevos rc_client): sign-in with Keychain token, ROM hashing/identification, unlock/leaderboard/progress notifications, per-game achievements screen, hardcore rules, offline cache and outbox (docs/ACHIEVEMENTS.md).
 - Cheats: libretro `.cht` parser, Game Genie/GameShark/Action Replay/PAR validation and decoding, native `retro_cheat_set` plus memory-poke fallback, cheat manager, on-demand libretro-database download (docs/CHEATS.md).
 - Remote play (docs/NETPLAY.md): `parlor-netplay` rollback/lockstep netcode on libretro serialize (up to 4 players, spectators, hash desync detection, host resync, per-core allow-list with test evidence), batched-input transport over the Tether relay with a latency/bandwidth harness, "Play with friends" lobby (invite link/QR, roster, rename, ready/start, couch seats), and a WASM browser guest for Bumper Bash.
