@@ -280,9 +280,53 @@ pub struct Host {
 // the raw handle itself is a dlopen handle.
 unsafe impl Send for Host {}
 
+/// Loading a core library: dlopen on Unix, LoadLibrary on Windows (no extra dependency).
+mod dl {
+    use libc::{c_char, c_void};
+    #[cfg(unix)]
+    pub unsafe fn open(path: *const c_char) -> *mut c_void {
+        libc::dlopen(path, libc::RTLD_NOW | libc::RTLD_LOCAL)
+    }
+    #[cfg(unix)]
+    pub unsafe fn sym(h: *mut c_void, name: *const c_char) -> *mut c_void {
+        libc::dlsym(h, name)
+    }
+    #[cfg(unix)]
+    pub unsafe fn close(h: *mut c_void) {
+        libc::dlclose(h);
+    }
+    #[cfg(unix)]
+    pub unsafe fn error() -> String {
+        super::cstr(libc::dlerror())
+    }
+    #[cfg(windows)]
+    extern "system" {
+        fn LoadLibraryA(name: *const c_char) -> *mut c_void;
+        fn GetProcAddress(h: *mut c_void, name: *const c_char) -> *mut c_void;
+        fn FreeLibrary(h: *mut c_void) -> i32;
+        fn GetLastError() -> u32;
+    }
+    #[cfg(windows)]
+    pub unsafe fn open(path: *const c_char) -> *mut c_void {
+        LoadLibraryA(path)
+    }
+    #[cfg(windows)]
+    pub unsafe fn sym(h: *mut c_void, name: *const c_char) -> *mut c_void {
+        GetProcAddress(h, name)
+    }
+    #[cfg(windows)]
+    pub unsafe fn close(h: *mut c_void) {
+        FreeLibrary(h);
+    }
+    #[cfg(windows)]
+    pub unsafe fn error() -> String {
+        format!("LoadLibrary failed (Windows error {})", GetLastError())
+    }
+}
+
 unsafe fn sym<T: Copy>(h: *mut c_void, name: &'static str) -> Result<T, HostError> {
     let c = CString::new(name).unwrap();
-    let p = libc::dlsym(h, c.as_ptr());
+    let p = dl::sym(h, c.as_ptr());
     if p.is_null() {
         return Err(HostError::MissingSymbol(name));
     }
@@ -500,9 +544,7 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
     }
 }
 extern "C" fn perf_time() -> i64 {
-    let mut tv = libc::timeval { tv_sec: 0, tv_usec: 0 };
-    unsafe { libc::gettimeofday(&mut tv, std::ptr::null_mut()) };
-    tv.tv_sec as i64 * 1_000_000 + tv.tv_usec as i64
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_micros() as i64).unwrap_or(0)
 }
 extern "C" fn perf_features() -> u64 {
     0
@@ -658,9 +700,9 @@ impl Host {
         };
         unsafe {
             let c = CString::new(core_path).unwrap();
-            let h = libc::dlopen(c.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
+            let h = dl::open(c.as_ptr());
             if h.is_null() {
-                let err = cstr(libc::dlerror());
+                let err = dl::error();
                 return fail(HostError::Dlopen(err));
             }
             macro_rules! s {
@@ -971,7 +1013,7 @@ impl Drop for Host {
             if hw.is_some() {
                 gl::parlor_gl_destroy();
             }
-            libc::dlclose(self.fns.handle);
+            dl::close(self.fns.handle);
         }
         *SHARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
         crate::hostmem::clear_memory_map();

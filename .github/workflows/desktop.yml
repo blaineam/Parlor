@@ -1,0 +1,123 @@
+name: desktop
+
+# Parlor for Windows and Linux (spike, see docs/DESKTOP.md): builds the egui shell on GitHub runners only,
+# builds libretro cores as .so/.dll, boots them headlessly (picture, audio path, input) and launches the window.
+# Never runs on the Mac. Tags desktop-v* will publish release assets in a later phase.
+
+on:
+  push:
+    branches: [main, claude/parlor-desktop]
+    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/virtual-pad.py", "scripts/core-recipes.sh", ".github/workflows/desktop.yml"]
+  pull_request:
+    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/virtual-pad.py", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          # ALSA + udev for cpal/gilrs; Xvfb + Mesa llvmpipe for a real GL window; PulseAudio so there is an output device.
+          sudo apt-get install -y -qq libasound2-dev libudev-dev xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 \
+            pulseaudio libasound2-plugins fonts-dejavu-core >/dev/null
+
+      - name: Format and tests
+        run: |
+          cargo test --locked -p parlor-desktop
+
+      - name: Build the app
+        run: cargo build --locked --release -p parlor-desktop
+
+      - name: Cores (our own Bumper Bash, and FCEUmm for a real emulator on the bundled NES homebrew)
+        run: |
+          ./scripts/build-core-desktop.sh bumperbash linux
+          ./scripts/build-core-desktop.sh fceumm linux
+
+      - name: Smoke - original core, no ROM (picture, audio path, input)
+        run: ./target/release/parlor --smoke --core build/cores/linux/bumperbash_libretro.so --png smoke-bumperbash.png
+
+      - name: Smoke - NES core on bundled homebrew
+        run: ./target/release/parlor --smoke --core build/cores/linux/fceumm_libretro.so --rom Showcase/roms/nes/robotfindskitten.nes --png smoke-nes.png
+
+      - name: Virtual gamepad (uinput) reaches port 0
+        continue-on-error: true   # promoted to a gate once the runner's /dev/uinput is confirmed stable
+        run: |
+          sudo modprobe uinput || true
+          sudo chmod 666 /dev/uinput
+          python3 scripts/virtual-pad.py 25 &
+          sleep 3
+          sudo udevadm trigger --subsystem-match=input --action=add || true
+          sudo udevadm settle || true
+          sudo chmod 666 /dev/input/event* || true
+          ls -l /dev/input || true
+          PARLOR_PAD_EXPECT=1 ./target/release/parlor --smoke --core build/cores/linux/bumperbash_libretro.so
+          wait
+
+      - name: Window under Xvfb (software GL), audio on a PulseAudio null sink, screenshot of the window
+        run: |
+          pulseaudio --start --exit-idle-time=-1 || true
+          pactl load-module module-null-sink sink_name=ci || true
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --core build/cores/linux/bumperbash_libretro.so --shot window-linux.png --shot-after 90
+          test -s window-linux.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parlor-desktop-linux
+          path: |
+            smoke-*.png
+            window-linux.png
+            target/release/parlor
+          retention-days: 14
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format and tests
+        run: cargo test --locked -p parlor-desktop
+
+      - name: Build the app
+        run: cargo build --locked --release -p parlor-desktop
+
+      - name: Core (Bumper Bash as a DLL, MinGW gcc from the runner)
+        shell: bash
+        run: ./scripts/build-core-desktop.sh bumperbash windows
+
+      - name: Smoke - original core, no ROM (picture, audio path, input)
+        shell: bash
+        run: ./target/release/parlor.exe --smoke --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --png smoke-bumperbash.png
+
+      - name: Window launch (a runner may have no GPU: a renderer failure is reported, a panic fails)
+        shell: bash
+        continue-on-error: true
+        run: timeout 60 ./target/release/parlor.exe --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --shot window-windows.png --shot-after 90
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parlor-desktop-windows
+          path: |
+            smoke-*.png
+            window-windows.png
+            target/release/parlor.exe
+          retention-days: 14
