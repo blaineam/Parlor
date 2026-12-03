@@ -6,7 +6,7 @@ import SwiftUI
 ///   --screen onboarding|room|settings|controllers|touch|cheats|achievements|systems|editor|join|pause
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, settings, controllers, touch, cheats, achievements, systems, editor, join, pause
+    case onboarding, room, settings, controllers, touch, cheats, achievements, systems, editor, join, pause, picture, capture
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -49,6 +49,18 @@ private struct DebugHost: View {
 
     private var game: Game { games.first { $0.systemID == "gb" } ?? games[0] }
 
+    /// `--look crt|lcd` presets the look so screenshots can show a filter.
+    private func pictureDebug() -> some View {
+        let sys = GameSystem.byID("nes") ?? GameSystem.byID("gb")!
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "--look"), i + 1 < a.count {
+            var d = DisplaySettings.defaults(for: sys)
+            d.look = a[i + 1] == "crt" ? .crt : (a[i + 1] == "lcd" ? .lcd : .clean); d.curvature = a[i + 1] == "crt" ? 0.4 : 0
+            d.save(system: sys)
+        }
+        return NavigationStack { SystemPictureView(system: sys) }
+    }
+
     @ViewBuilder private var screenView: some View {
         switch screen {
         case .onboarding: OnboardingView { }
@@ -66,6 +78,8 @@ private struct DebugHost: View {
         case .systems: NavigationStack { SystemsView() }
         case .editor: GameEditor(game: game)
         case .join: NetplayFlow(entry: .join)
+        case .picture: pictureDebug()
+        case .capture: NavigationStack { CaptureSettingsView(capture: CaptureController()) }
         case .pause: PauseMenu(session: PlayerSession(game: game), onQuit: {})
         }
     }

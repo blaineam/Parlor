@@ -42,6 +42,11 @@ enum Metrics {
     static let rCard: CGFloat = 16       // cards, rows, cabinets
     static let rSheet: CGFloat = 24      // signs, sheets
     static let gutter: CGFloat = 16
+    static let rowH: CGFloat = 16        // inside a card row, left and right
+    static let rowV: CGFloat = 11        // inside a card row, top and bottom
+    static let sectionGap: CGFloat = 22  // between cards
+    /// Readable column on wide screens (iPad, Mac, Apple TV): content is centred and capped here.
+    static var readable: CGFloat { ten > 1 ? 1100 : 700 }
 }
 
 extension Color {

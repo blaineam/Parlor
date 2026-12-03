@@ -197,7 +197,7 @@ struct MakerSaveSheet: View {
                         }
                     } header: { Text("Works with") } footer: { Text("Pick at least one. Systems Parlor can't play yet are fine; the skin will be ready when they arrive.") }
                     Section { Toggle("Use it for these systems now", isOn: $assign) }
-                    if let error { Section { Text(error).foregroundStyle(.red) } }
+                    if let error { Section { ParlorNotice(error) } }
                 }
             }
             .navigationTitle(saved == nil ? "Save skin" : "Saved")

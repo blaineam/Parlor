@@ -25,14 +25,23 @@ extension View {
             .foregroundStyle(Palette.text)
     }
 
-    /// List/Form screens: hide the system grouped background so the backdrop shows.
+    /// List screens, one layout everywhere: hidden system background so the backdrop shows, cards in a centred readable column
+    /// (the List itself respects every safe area, including the trailing inset on an iPhone Duo), one gap between cards,
+    /// larger margins on Apple TV.
     func parlorList() -> some View {
         #if os(tvOS)
-        return background(ParlorBackdrop(floor: false))
+        return padding(.horizontal, 40)
+            .frame(maxWidth: Metrics.readable).frame(maxWidth: .infinity)
+            .background(ParlorBackdrop(floor: false))
         #elseif os(macOS)
-        return scrollContentBackground(.hidden).background(ParlorBackdrop(floor: false))
+        return scrollContentBackground(.hidden)
+            .frame(maxWidth: Metrics.readable).frame(maxWidth: .infinity)
+            .background(ParlorBackdrop(floor: false))
         #else
-        return scrollContentBackground(.hidden).background(ParlorBackdrop(floor: false))
+        return scrollContentBackground(.hidden)
+            .listSectionSpacing(.custom(Metrics.sectionGap))
+            .frame(maxWidth: Metrics.readable).frame(maxWidth: .infinity)
+            .background(ParlorBackdrop(floor: false))
         #endif
     }
 

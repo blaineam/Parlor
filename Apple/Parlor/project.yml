@@ -12,8 +12,8 @@ settings:
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     GCC_TREAT_WARNINGS_AS_ERRORS: YES
     DEVELOPMENT_TEAM: 8ZVSPZYSVF
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "3"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     ARCHS: arm64
     VALID_ARCHS: arm64
@@ -191,6 +191,8 @@ targets:
       - path: Tests/Logic
       - path: Sources/Skins/Core
       - path: Sources/Core/SystemRegistry.swift
+      - path: Sources/Core/AutosavePolicy.swift
+      - path: Sources/Core/CoreDefaults.swift
       - path: Sources/Core/SystemLooks.swift
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core

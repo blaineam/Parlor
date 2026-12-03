@@ -12,7 +12,8 @@ struct TouchSettings: Codable, Equatable, Sendable {
     var deadZone = 0.18
     /// A finger that slides from one button onto another presses the new one.
     var slide = true
-    var hideWithController = false
+    /// While a controller is connected, hide the on-screen controls it can replace and give the picture the screen.
+    var hideWithController = true
 }
 
 /// Sparse overrides; nil means "inherit".
@@ -69,7 +70,10 @@ final class TouchRouter {
     private var captured: [Int: Int] = [:]
     private var known: Set<Int> = []
 
-    func setControls(_ c: [SkinLayout.ResolvedControl]) { controls = c; captured.removeAll(); known.removeAll() }
+    func setControls(_ c: [SkinLayout.ResolvedControl]) { controls = c; releaseAll() }
+
+    /// Forget every finger: the next `update` starts from nothing, so nothing can stay captured or pressed.
+    func releaseAll() { captured.removeAll(); known.removeAll() }
 
     /// Control whose hit area contains the point. Overlaps resolve to the nearest centre.
     func control(at p: CGPoint) -> Int? {
@@ -176,5 +180,29 @@ final class TouchRouter {
         let scaled = (mag - deadZone) / (1 - deadZone)
         let k = m > 0 ? scaled / mag : 0
         return (dx * k, dy * k)
+    }
+}
+
+/// Tracks which touches are down and gives each a stable id for `TouchRouter`. Pure logic (no UIKit) so release behaviour is testable:
+/// a touch that has ended, was cancelled, or can no longer report a location is never reported as down.
+struct TouchTracker<Key: Hashable> {
+    private var ids: [Key: Int] = [:]
+    private var next = 1
+
+    var isEmpty: Bool { ids.isEmpty }
+    var count: Int { ids.count }
+
+    mutating func begin(_ keys: some Sequence<Key>) { for k in keys where ids[k] == nil { ids[k] = next; next += 1 } }
+    mutating func end(_ keys: some Sequence<Key>) { for k in keys { ids[k] = nil } }
+    /// Forget everything (app resigned, view left the window, layout changed, menu opened).
+    mutating func reset() { ids.removeAll() }
+
+    /// Current positions by id. `location` returns nil for a touch that is no longer down; it is dropped for good.
+    mutating func snapshot(location: (Key) -> CGPoint?) -> [Int: CGPoint] {
+        var out: [Int: CGPoint] = [:]
+        for (k, id) in ids {
+            if let p = location(k) { out[id] = p } else { ids[k] = nil }
+        }
+        return out
     }
 }

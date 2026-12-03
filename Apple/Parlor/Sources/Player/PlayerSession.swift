@@ -58,13 +58,18 @@ final class PlayerSession: @unchecked Sendable {
     private var lastSRAMSave = Date()
     private let gameID: UUID
     private let gameTitle: String
-    private let syncMeta: SyncHooks.Meta
+    private var syncMeta: SyncHooks.Meta
+    /// The core that actually runs (the preferred one, or the fallback when it is not built for this platform).
+    private var runningCore: CoreInfo?
+    /// Set when the core could not produce a state: stop asking, fall back to battery saves only.
+    private var coreCannotSerialize = false
+    private var lastStateSaveSeconds: TimeInterval = 0
     private var romData: Data?   // for RetroAchievements hashing
     private var cheatStore: CheatStore?
 
     init(game: Game) {
         self.game = game
-        self.syncMeta = SyncHooks.Meta(gameID: game.id.uuidString, title: game.title, systemID: game.systemID, coreTag: game.coreID)
+        self.syncMeta = SyncHooks.Meta(gameID: game.id.uuidString, title: game.title, systemID: game.systemID, coreTag: AutosavePolicy.stateTag(core: game.coreID))
         self.system = game.system
         self.gameID = game.id
         self.gameTitle = game.title
@@ -72,14 +77,6 @@ final class PlayerSession: @unchecked Sendable {
         input.systemID = game.system?.id
         input.gameID = game.id.uuidString
         input.onHotkey = { [weak self] action in self?.handleHotkey(action) }
-    }
-
-    /// Whether the core keeps an automatic resume state. Debug builds can force it (PARLOR_FORCE_AUTORESUME=1) to test a core.
-    static func autoResumes(_ c: CoreInfo) -> Bool {
-        #if DEBUG
-        if ProcessInfo.processInfo.environment["PARLOR_FORCE_AUTORESUME"] != nil { return true }
-        #endif
-        return c.autoResume
     }
 
     var autoStateURL: URL { LibraryPaths.stateDir(gameID).appendingPathComponent("auto.state") }
@@ -173,6 +170,13 @@ final class PlayerSession: @unchecked Sendable {
                 r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: dsSideBySide))
                 dsLayoutSent = true
             }
+            #if DEBUG
+            // Debug hook for A/B checks: PARLOR_CORE_OPTS="key=value;key=value" overrides core options after the defaults.
+            for kv in (ProcessInfo.processInfo.environment["PARLOR_CORE_OPTS"] ?? "").split(separator: ";") {
+                let p = kv.split(separator: "=", maxSplits: 1).map(String.init)
+                if p.count == 2 { r.setOption(p[0], p[1]) }
+            }
+            #endif
             if let url = game.romURL {
                 romData = r.needsFullPath ? nil : try Data(contentsOf: url, options: .mappedIfSafe)
                 // Interleaved Super Magic Drive dumps (.smd) are re-ordered into the plain image the cores read.
@@ -186,8 +190,11 @@ final class PlayerSession: @unchecked Sendable {
         guard let r = runner else { return }
         apply()
         if netplay == nil, let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
-        // Hardcore RetroAchievements forbids loading states, so the automatic resume is skipped then.
-        if netplay == nil, Self.autoResumes(info), !RAService.shared.hardcoreLikely, SyncHooks.stateLoadable(.auto(syncMeta.gameID), currentCoreTag: syncMeta.coreTag), let st = try? Data(contentsOf: autoStateURL) {
+        runningCore = info
+        // Resume where the player left off, unless the policy forbids it: netplay, Hardcore RetroAchievements (loading states is
+        // forbidden), the Settings switch, or a core that cannot restore into a fresh process.
+        if AutosavePolicy.resumeBlocked(autosaveContext()) == nil, SyncHooks.stateLoadable(.auto(syncMeta.gameID), core: game.coreID),
+           let st = try? Data(contentsOf: autoStateURL), AutosavePolicy.isPlausibleStoredState(bytes: st.count) {
             // Several cores only initialise video/audio state during the first frame; restoring before
             // that leaves them black or silent, so run one frame first.
             r.run()
@@ -226,8 +233,8 @@ final class PlayerSession: @unchecked Sendable {
                     frames = 0; windowStart = now
                     DispatchQueue.main.async { self.fps = f }
                     if autotest { print("PARLOR \(self.gameTitle) fps=\(String(format: "%.1f", f)) presented=\(self.renderer?.presentedFrames ?? 0) underruns=\(self.audio.underruns)") }
-                    if Date().timeIntervalSince(self.lastAutosave) > 30 { self.lastAutosave = Date(); self.writeAutosave() }
-                    if Date().timeIntervalSince(self.lastSRAMSave) > 20 { self.lastSRAMSave = Date(); self.writeSRAM() }
+                    if AutosavePolicy.stateDue(lastSave: self.lastAutosave, lastSaveSeconds: self.lastStateSaveSeconds) { self.lastAutosave = Date(); self.writeAutosave(cover: false) }
+                    if AutosavePolicy.sramDue(lastSave: self.lastSRAMSave) { self.lastSRAMSave = Date(); self.writeSRAM() }
                 }
             }
         }
@@ -294,7 +301,7 @@ final class PlayerSession: @unchecked Sendable {
         if netplay != nil { message = "Save states are off during remote play"; return }
         guard !RAService.shared.hardcoreActive else { message = "Hardcore mode: loading save states is off"; return }
         guard let d = try? Data(contentsOf: slotURL(n)) else { message = "Slot \(n) is empty"; return }
-        guard SyncHooks.stateLoadable(.slot(syncMeta.gameID, n), currentCoreTag: syncMeta.coreTag) else { message = "Slot \(n) was saved with a different core version"; return }
+        guard SyncHooks.stateLoadable(.slot(syncMeta.gameID, n), core: game.coreID) else { message = "Slot \(n) was saved with a different core version"; return }
         coreLock.lock(); let ok = runner?.unserialize(d) ?? false
         if ok { RAService.shared.restoreProgress(try? Data(contentsOf: raSidecar(slotURL(n)))) }
         coreLock.unlock()
@@ -303,21 +310,49 @@ final class PlayerSession: @unchecked Sendable {
 
     func slotExists(_ n: Int) -> Bool { FileManager.default.fileExists(atPath: slotURL(n).path) }
 
-    func writeAutosave() {
+    /// What the policy needs to know right now.
+    func autosaveContext() -> AutosavePolicy.Context {
+        let sameCore = runningCore.map { $0.id == game.coreID } ?? true   // a fallback core would write a state under the wrong tag
+        return AutosavePolicy.Context(netplay: netplay != nil,
+                                      hardcore: RAService.shared.hardcoreLikely || RAService.shared.hardcoreActive,
+                                      resumeEnabled: AutosavePolicy.resumeEnabled,
+                                      coreCanResume: (runningCore?.autoResume ?? true) && sameCore && !coreCannotSerialize)
+    }
+
+    /// Resume state (+ the library's last-frame cover). `cover: false` for the periodic write, where only the state matters.
+    /// Called on the 30 s timer, at pause, when the app leaves the foreground and when the game stops.
+    func writeAutosave(cover: Bool = true) {
         if netplay != nil { return }
-        let keepsState = CoreInfo.resolve(preferred: game.coreID, system: game.systemID).map(Self.autoResumes) ?? true
-        if !keepsState {
-            // No resume state for this core (manual slots only), but the library still gets its last-frame cover.
-            let lastFrameURL = LastFrame.url(for: game)
-            Task { @MainActor [capture] in _ = await capture.writeLastFrameThumbnail(to: lastFrameURL, maxEdge: 480) }
-            return
+        let ctx = autosaveContext()
+        if AutosavePolicy.stateWriteBlocked(ctx) == nil, firstFrameShown {
+            let t0 = Date()
+            coreLock.lock(); let d = runner?.serialize(); let thumb = runner?.thumbnailJPEG(); let alive = runner != nil; coreLock.unlock()
+            if let d, AutosavePolicy.isPlausibleState(bytes: d.count) {
+                do {
+                    try d.write(to: autoStateURL, options: .atomic)   // temp file + rename: a crash never leaves half a state
+                    writeRASidecar(autoStateURL)
+                    SyncHooks.saved(.auto(syncMeta.gameID), meta: syncMeta, thumbnail: thumb)
+                } catch { message = "Couldn't save your place: \(error.localizedDescription)" }
+            } else if d == nil, alive { coreCannotSerialize = true }   // battery saves still run; no point asking again
+            lastStateSaveSeconds = Date().timeIntervalSince(t0)
         }
-        coreLock.lock(); let d = runner?.serialize(); let thumb = runner?.thumbnailJPEG(); coreLock.unlock()
-        if let d { try? d.write(to: autoStateURL, options: .atomic); writeRASidecar(autoStateURL); SyncHooks.saved(.auto(syncMeta.gameID), meta: syncMeta, thumbnail: thumb) }
         // Clean last frame for the library cover (and 'Last frame' cover mode); skipped in streamer mode by the capture layer.
+        // Written for every core, including those that cannot resume; only the Settings switch turns it off.
+        guard cover, ctx.resumeEnabled else { return }
         let lastFrameURL = LastFrame.url(for: game)
         Task { @MainActor [capture] in _ = await capture.writeLastFrameThumbnail(to: lastFrameURL, maxEdge: 480) }
     }
+
+    /// One line for the debug hooks and logs: what the autosave left on disk.
+    func autosaveReport() -> String {
+        func size(_ u: URL) -> Int { ((try? FileManager.default.attributesOfItem(atPath: u.path)[.size]) as? NSNumber)?.intValue ?? -1 }
+        let blocked = AutosavePolicy.stateWriteBlocked(autosaveContext()).map { "\($0)" } ?? "none"
+        return "resumed=\(resumedFromAutosave) autoState=\(size(autoStateURL)) tag=\(AutosavePolicy.stateTag(core: game.coreID)) srm=\(size(srmURL)) blocked=\(blocked)"
+    }
+
+    #if DEBUG && os(macOS)
+    func debugPresentedBGRA(width: Int, height: Int) -> [UInt8]? { renderer?.debugPresentedBGRA(width: width, height: height) }
+    #endif
 
     func writeSRAM() {
         if netplay != nil { return }
