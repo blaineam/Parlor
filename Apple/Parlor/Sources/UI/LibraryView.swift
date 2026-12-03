@@ -110,6 +110,8 @@ struct LibraryView: View {
         .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
         .task {
             // First launch with an empty library: offer the starter pack once. Opt-in; dismissing it changes nothing.
+            // A profile whose library is still arriving from iCloud is not "empty": wait for its first load (tvOS profiles).
+            while !ProfileRuntime.model.firstLoadDone { try? await Task.sleep(for: .milliseconds(500)) }
             if games.isEmpty && !starterOffered && !ProcessInfo.processInfo.arguments.contains("--seed-demo") { starterOffered = true; showStarter = true }
         }
         .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }

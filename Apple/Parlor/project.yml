@@ -154,7 +154,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
         PRODUCT_NAME: Parlor
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
-        CODE_SIGN_ENTITLEMENTS: Support/Parlor.entitlements
+        CODE_SIGN_ENTITLEMENTS: Support/Parlor-tvOS.entitlements
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     postBuildScripts:
       - name: Embed libretro cores

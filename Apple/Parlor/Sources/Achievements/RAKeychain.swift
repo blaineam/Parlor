@@ -5,7 +5,7 @@ import Security
 /// The RetroAchievements *token* lives in the Keychain. The password is only ever passed once to
 /// rcheevos' login call and is never stored, logged or kept in a variable beyond that call.
 enum RAKeychain {
-    private static let service = "parlor.retroachievements.token"
+    private static var service: String { "parlor.retroachievements.token" + ProfileRuntime.keychainSuffix }
 
     private static func query(_ user: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: user]

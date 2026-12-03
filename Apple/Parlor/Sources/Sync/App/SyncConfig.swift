@@ -43,11 +43,18 @@ enum SyncConfig {
     /// SwiftData container for the library. Library metadata rides SwiftData+CloudKit (private DB) when sync is on.
     static func makeContainer() -> ModelContainer {
         let useCK = enabled && cloudKitAvailable && folderOverride == nil
-        if useCK {
-            let cfg = ModelConfiguration(cloudKitDatabase: .private(containerID))
-            if let c = try? ModelContainer(for: Game.self, configurations: cfg) { return c }
+        #if os(tvOS)
+        // One store per Apple TV profile, under that profile's folder (never the shared default.store).
+        let storeURL: URL? = LibraryPaths.databases.appendingPathComponent("library.store")
+        #else
+        let storeURL: URL? = nil
+        #endif
+        func config(_ db: ModelConfiguration.CloudKitDatabase) -> ModelConfiguration {
+            if let storeURL { return ModelConfiguration("Library", url: storeURL, cloudKitDatabase: db) }
+            return ModelConfiguration(cloudKitDatabase: db)
         }
-        do { return try ModelContainer(for: Game.self, configurations: ModelConfiguration(cloudKitDatabase: .none)) }
+        if useCK, let c = try? ModelContainer(for: Game.self, configurations: config(.private(containerID))) { return c }
+        do { return try ModelContainer(for: Game.self, configurations: config(.none)) }
         catch { fatalError("Library failed to open: \(error)") }
     }
 }
