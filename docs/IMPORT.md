@@ -36,8 +36,8 @@ Not imported, with a reason shown: formats Parlor does not play (`.7z`, `.rar`),
 | NES, SNES, Game Boy / Color, GBA, Mega Drive, Master System, Game Gear, Atari, Lynx, PC Engine | ROM, or ROM in a zip | per `data/systems.json` | Zips are extracted. |
 | Nintendo DS | `.nds` (also in zip) | melonDS | Runs on the built-in FreeBIOS; no files needed. Real BIOS/firmware dumps are optional (import your own). |
 | PlayStation | `.chd`, `.cue/.bin`, `.iso`, `.pbp`, `.m3u`, zips of those | PCSX-ReARMed | CHD support is built in (libchdr). HLE BIOS works for most games; a few need your own `scph5501.bin`. |
-| Nintendo 64 | `.z64 .v64 .n64` | not playable yet | The files are recognised and reported as "not playable yet". |
-| PSP | `.iso .cso .pbp` | not playable yet | Same. |
+| Nintendo 64 | `.z64 .v64 .n64` | Mupen64Plus-Next (GLideN64 through the host GL bridge) | HLE RSP, cached interpreter. |
+| PSP | `.iso .cso .pbp` | PPSSPP (GL bridge) | `.iso` is told apart from a PlayStation disc by its volume header (`PSP GAME`). |
 
 ## Multi-disc games
 
@@ -45,7 +45,7 @@ A multi-disc game is a single library entry. Pause menu > **Change disc** swaps 
 
 ## Boot-check harness (developers)
 
-`tools/capture/import-qa.py` plus `tools/capture/bootcheck.c` run every game in a folder headlessly (load, run N frames, record picture/audio/CPU time) and write a per-file report. Point `--report` outside the repository: the report names your games.
+`tools/capture/import-qa.py` plus `tools/capture/bootcheck.c` (and, for the GL-rendered N64/PSP cores, the `parlor-host` `boot` example: `cargo build --release -p parlor-host --example boot`) run every game in a folder headlessly (load, run N frames, record picture/audio/CPU time) and write a per-file report. Point `--report` outside the repository: the report names your games.
 
 ```
 make -C tools/capture ../../build/bootcheck
@@ -65,6 +65,6 @@ Debug builds of the Mac app are not sandboxed and accept `--import-folder <path>
 | DS `.nds` | 6 | boot OK, about 3 ms of CPU per 16.7 ms frame on an M4 Pro (FreeBIOS) |
 | PS1 `.chd` | 2 | boot OK (CHD v5) |
 | PS1 `.zip` containing `.cue/.bin` | 4 | extracted, boot OK |
-| N64 `.z64` | 18 | recognised; not playable (no working software-render N64 core yet) |
-| PSP `.iso` | 1 | recognised as PSP; not playable yet |
+| N64 `.z64` | 18 | picture on screen in all 18 (14 by frame 900, the other 4 after a longer boot, by frame 3000); 3x to 13x realtime on an M4 Pro |
+| PSP `.iso` | 1 | recognised as PSP, boots with picture and audio |
 | Disc swap (synthetic two-disc `.m3u`) | 1 | swap OK |

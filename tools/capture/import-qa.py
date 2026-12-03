@@ -12,8 +12,11 @@ import argparse, collections, json, os, subprocess, sys, time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DISC_MAIN = [".m3u", ".cue", ".chd", ".pbp", ".iso", ".img"]
-OPTIONS = {  # per-core headless options (software rendering only; the app offers no GL)
-    "mupen64plus_next": ["mupen64plus-rdp-plugin=angrylion", "mupen64plus-rsp-plugin=cxd4", "mupen64plus-cpucore=cached_interpreter"],
+# Cores that render through the host's GL bridge cannot run in bootcheck; they go through the parlor-host `boot` example
+# (cargo build --release -p parlor-host --example boot) with the options the app uses (CoreDefaults.swift).
+GL_CORES = {
+    "mupen64plus_next": ["mupen64plus-rsp-plugin=hle", "mupen64plus-cpucore=cached_interpreter"],
+    "ppsspp": ["ppsspp_cpu_core=IR JIT"],
 }
 
 def main():
@@ -52,6 +55,7 @@ def main():
         ext = os.path.splitext(path)[1].lower()
         if only and ext[1:] not in only: continue
         sysinfo = by_ext.get(ext[1:])
+        if ext in (".iso", ".pbp") and b"PSP GAME" in open(path, "rb").read(0x9400): sysinfo = next((x for x in systems if x["id"] == "psp"), sysinfo)
         key = "%s .%s" % (sysinfo["shortName"] if sysinfo else "?", ext[1:])
         s = summary.setdefault(key, [0, 0, collections.Counter()])
         s[0] += 1
@@ -59,15 +63,30 @@ def main():
         core = sysinfo["defaultCore"]
         dylib = os.path.join(a.cores, core + "_libretro.dylib")
         if not os.path.exists(dylib): rows.append((path, "core missing: " + core, "")); s[2]["core " + core + " not built"] += 1; continue
+        if core in GL_CORES:
+            boot = os.path.join(ROOT, "target", "release", "examples", "boot")
+            if not os.path.exists(boot): rows.append((path, "boot example not built", "")); s[2]["boot example not built"] += 1; continue
+            t = time.time()
+            try:
+                p = subprocess.run([boot, dylib, path, str(a.frames), "/dev/null"] + GL_CORES[core], capture_output=True, text=True, timeout=a.timeout)
+                out = p.stdout
+            except subprocess.TimeoutExpired:
+                out = ""
+            import re
+            m = re.search(r"frame (\d+)x(\d+): (\d+) non-black", out); r = re.search(r"ran (\d+) frames in ([\d.]+)s = ([\d.]+) fps", out)
+            ok = bool(m and r and int(m.group(3)) > 0)
+            reason = "" if ok else ("black frame" if m else "did not run")
+            if ok: s[1] += 1
+            else: s[2][reason] += 1
+            rows.append((path, "OK" if ok else "FAIL: " + reason, (out.replace("\n", " | ")[:200]) + " wall=%.0fs core=%s" % (time.time() - t, core)))
+            continue
         cmd = [os.path.join(ROOT, "build", "bootcheck"), "--core", dylib, "--content", path, "--frames", str(a.frames), "--system-dir", a.system_dir, "--swap-disc"]
-        for o in OPTIONS.get(core, []): cmd += ["--option", o]
         t = time.time()
         try:
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=a.timeout)
             line = next((l for l in p.stdout.splitlines() if l.startswith("BOOT ")), "BOOT load=FAIL reason=crash rc=%s" % p.returncode)
         except subprocess.TimeoutExpired:
             line = "BOOT load=FAIL reason=timeout(%ss)" % a.timeout
-        ok = p.returncode == 0 if "p" in dir() and "timeout" not in line else False
         fields = dict(kv.split("=", 1) for kv in line[5:].split() if "=" in kv)
         ok = fields.get("load") == "ok" and int(fields.get("content_frames", "0")) > 0
         reason = fields.get("reason", "?") if not ok else ""
