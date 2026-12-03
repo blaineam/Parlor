@@ -2,6 +2,38 @@
 
 Owner goal: submit to Google Play the same day the Apple apps go to App Review. This file is the Play-side checklist, the gap analysis from the Phase 0 spike ([ANDROID.md](ANDROID.md)) to a credible v1, and the split into parallel sessions. Nothing here was uploaded to Play, nothing was sent for review, and no secret was read or printed.
 
+## 0. Scope update (owner, 2026-12-02): BETA on both stores, same day
+
+"Parlor will be a beta only but still I'd like it submitted to both." Target: a **beta live on Play and on TestFlight external (Beta App Review) the same day**; no public production release on either. This supersedes the production framing below (sections 1 and 7 keep the production path for later).
+
+**Earliest honest date the Play beta is live: about 2026-12-04 to 12-09**, i.e. as soon as the app record exists, one signed AAB is on a testing track and Google has approved that first closed release (review "hours to a few days"; the first release on a new app is the slow one). It is gated by the owner creating the app (section 2), the upload key, the declarations below and a build that installs, not by the 14 days. Production, if ever wanted, is still about 2026-12-20 or later because of the 12-testers/14-days rule.
+
+**How the owner starts the 12-testers/14-days clock the same day** (it is only needed for production, but the closed track is the beta track too, so it costs nothing extra):
+1. Create a **Google Group** (or a plain email list in Console > Closed testing > Testers) with **at least 12, ideally 20, friends** each using a Google account tied to an Android phone. Friends are the right pool: Google wants real, engaged testers. Do not buy testers.
+2. Release the first AAB to **Closed testing (alpha)**, add that list, copy the **opt-in link** and send it. Each friend must open the link, **accept**, and ideally install and open the app. Opt-in must stay continuous for 14 days after the 12th has joined.
+3. Ask friends for feedback; the production-access form asks what you learned and changed. Ship updates to the same track by tag (`android-v0.x.y-rc.N`).
+
+**Open testing:** allowed on a personal account, publicly joinable from the Play listing, and **reviewed like a production release** (full listing, all declarations). It does **not** count toward the 12 testers/14 days. Use it only if the owner wants anyone (not just invited friends) to be able to join the beta; start with closed.
+
+**What Google requires before a testing track is publishable (verify in the Console, it shows the checklist on the dashboard):**
+
+| Track | Review | Needs before release |
+|---|---|---|
+| Internal testing (up to 100 testers by email) | Light or none; fastest | app record, an AAB, privacy policy URL set; the full declarations are generally **not** blocking. Good for the very first smoke test today. |
+| Closed testing | Yes, Google reviews the release | **all App content declarations** (privacy policy, App access, Ads, Content rating, Target audience, Data safety, government/financial/health/news and the rest), **store listing** (name, short and full description, icon, feature graphic, at least 2 phone screenshots), contact email, category, **Play App Signing** enrolment with the first AAB, targetSdk 36. |
+| Open testing | Yes, as production | same as closed, listing is publicly visible |
+| What can wait | translations beyond en-US, tablet screenshots, promo video, the 8 other locales, Store settings tags polish, Apple parity items | |
+
+Answers for every declaration are in section 2. The listing says beta honestly: see `play-metadata.md` (short description and the first line of the full description now say "Beta"; the listing title stays "Neon Parlor").
+
+### Beta feature bar (replaces the v1 bar in sections 5 and 7)
+
+Must run in the beta: **import (SAF multi-file and folder) + shelf, hash-based detection, wave-1 launch systems for which a core builds and passes the 16 KB and load checks (target: NES, SNES, Genesis, GB/GBC/GBA, Atari 2600/7800, SMS/GG, PCE, Lynx via the cheap software cores; PSX via pcsx_rearmed dynarec if it passes), touch + gamepad (8 pads), built-in skins, save states and auto-save/auto-resume, SRAM, the bundled homebrew and Parlor Arcade starter pack, netplay through the relay with invite links** (it is the headline of the listing; if it slips, say so in the copy), TalkBack labels on the core controls.
+Deferred (beta says "coming later"): **capture/streaming, skin maker UI and skin import, RetroAchievements (login/overlay polish; keep the Rust code), cheats UI, mirror sync UI (export/import bundle is enough), N64 / PSP / NDS (HW-render path), CRT/LCD shader presets (sharp-bilinear + integer + scanlines stay), Oboe, non-English locales.** Remove the matching bullets from `play-metadata.md` before the first review: Play may reject a listing that describes features the build lacks.
+Beta labelling: versionName `0.x.y`, tags `android-v0.x.y-rc.N`, in-app "Beta" badge on the About screen.
+
+**Revised milestones:** M0 (2026-12-03/04): app created, internal smoke build, upload key, declarations filled. M0b (2026-12-04/05): first AAB to closed testing, testers invited, listing submitted; **beta live when Google approves (est. 12-04 to 12-09)**. M1 (about 12-10): all software cores, controllers, saves. M2 (about 12-16): netplay, redesigned UI; apply for production only if the owner later wants it.
+
 ## 1. Verdict first
 
 | Question | Answer |

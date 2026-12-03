@@ -18,9 +18,11 @@
 Neon Parlor
 
 ## subtitle
-Retro games, together. Free, no ads.
+Beta: retro games, together. Free, no ads.
 
 ## description
+This is an early beta: some features are still on the way, and your feedback shapes what comes next.
+
 Neon Parlor is a retro game player built for playing with friends. Bring the classic handheld and console games you already own, pick up a controller (or two, or eight), and play on your phone or tablet.
 
 Your games, your library:
@@ -52,7 +54,7 @@ Free and open source:
 Neon Parlor is free, forever, and open source under the AGPL. Read the code, see exactly which freely licensed games and emulation cores are inside, and send improvements at github.com/blaineam/Parlor. We do not include, host or link to commercial games or BIOS files, and we never will.
 
 ## whats_new
-Welcome to Neon Parlor. Import games you own, play the included homebrew and original Parlor Arcade games, connect controllers, save and resume anywhere, and invite friends to play with a link.
+Beta: welcome to Neon Parlor. Import games you own, play the included homebrew and original Parlor Arcade games, connect controllers, save and resume anywhere, and invite friends to play with a link.
 
 ## category
 Games > Arcade   <!-- Play has no "emulator" category. Games > Arcade is where the established open-source emulators sit; Tools is the fallback if Google recategorises. Tags (max 5): Emulator, Retro, Multiplayer, Controller support, Offline. Pick from Play's fixed tag list in Console > Store settings; use only the ones it offers. -->
