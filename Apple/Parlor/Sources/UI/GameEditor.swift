@@ -36,6 +36,8 @@ struct GameEditor: View {
                     }
                 }
                 Section("Play") {
+                    NavigationLink { AchievementsView(game: game) } label: { Label("Achievements", systemImage: "trophy") }
+                    NavigationLink { CheatManagerView(game: game) } label: { Label("Cheats", systemImage: "wand.and.stars") }
                     Toggle("Favorite", isOn: $game.isFavorite)
                     if cores.count > 1 {
                         Picker("Core", selection: $game.coreOverride) {

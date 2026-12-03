@@ -99,7 +99,8 @@ impl Format {
 
 /// Lines of a multi-line code (`+` separated in `.cht`), whitespace-trimmed.
 pub fn split_lines(code: &str) -> Vec<String> {
-    code.split(['+', '\n', ';']).map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()
+    // Community files sometimes prefix hex codes with '$'.
+    code.split(['+', '\n', ';']).map(|l| l.trim().replace('$', "")).map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()
 }
 
 fn all_hex(s: &str) -> bool {
@@ -589,6 +590,13 @@ mod tests {
         assert!(matches!(plan("Gambatte", "gb", "00A-17F-3B5"), Plan::Unsupported(_)));
         assert!(matches!(plan("mGBA", "gb", "zzzz"), Plan::Unsupported(_)));
         assert!(matches!(plan("Stella", "atari2600", "0163D0C0"), Plan::Unsupported(_)));
+    }
+
+    #[test]
+    fn dollar_prefixed_community_codes() {
+        // Real entry from libretro-database cht/Nintendo - Game Boy/1942.cht
+        assert_eq!(split_lines("$0D2AC4EF"), vec!["0D2AC4EF".to_string()]);
+        assert_eq!(detect("gb", "0D2AC4EF"), Format::GameSharkGb);
     }
 
     #[test]

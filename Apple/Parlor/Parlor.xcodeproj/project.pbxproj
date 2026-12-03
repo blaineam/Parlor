@@ -13,14 +13,24 @@
 		027FF719C4419A8AA05D4E03 /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
 		0C2EA1C1954E59A981E2B7CF /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
 		0E7AF95AF9EC0820AB6A29A3 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
+		125A018BFB42D0B8C4FE1923 /* RAService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4921106D95ECDF4488E42F8 /* RAService.swift */; };
+		130799127C82E7F7AB2F9C16 /* CheatManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9BDC6814AB086BBC3D7C07 /* CheatManagerView.swift */; };
+		175E939A0EA00B2FF608E888 /* RAModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F8972717A3C73D49C6746B5 /* RAModels.swift */; };
+		181383F121227F7023BFD13F /* CheatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569A3849BA77043761D7AFD4 /* CheatStore.swift */; };
 		1C0DC5572F318E9A7E230F99 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
+		1C92FA84B95B00FF1E53DE98 /* RAViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0CD92686A3714C832753DB /* RAViews.swift */; };
 		1F7DE69D8A747F40B0269909 /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
 		2172B0B48113BAB592DAB0BC /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
 		26DFCACDFB017CC51DBD5D55 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
 		2952C3E2381E1A6C9B565866 /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
+		295DD4D5C11D1D99A7598A10 /* CheatManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9BDC6814AB086BBC3D7C07 /* CheatManagerView.swift */; };
+		29DC68C9B8AC636DF1C7452D /* RAService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4921106D95ECDF4488E42F8 /* RAService.swift */; };
 		2D2CDD989F4A65D8EC99698A /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
+		2FE6FDFC2D94A9FE793A61E0 /* CheatDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACFF07D8957814069098E3F /* CheatDatabase.swift */; };
+		32319B7FFD0867C8CA5D47D1 /* RAModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F8972717A3C73D49C6746B5 /* RAModels.swift */; };
 		32ED19D876480722F57579FB /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
 		33A84A4232413D1FD68290E2 /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
+		364E9CD3BF60F6E372579905 /* RAKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88663D86ADC1212055280 /* RAKeychain.swift */; };
 		3826236A72F62507752F9518 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
 		387A91892A6531ACA0BB3ED4 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
 		428DE81F587CABEAE35E2D78 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
@@ -28,11 +38,15 @@
 		4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
 		4DB5646EC10C025B136BE600 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
 		4F8EA693E4159BB8E890573B /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
+		50798E8FE2AFBA6DFC2F6033 /* CheatDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACFF07D8957814069098E3F /* CheatDatabase.swift */; };
 		50A01A11AA8887652E21F81B /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
 		54EDCD7DB28E75B4A5F528AE /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
 		57B2EABBEB2F124797AAC9B1 /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
+		595039C4DF0700886133E10C /* CheatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569A3849BA77043761D7AFD4 /* CheatStore.swift */; };
 		601279CF1754D6ABF3D0FCAD /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
 		61EE5D4B9BBDC8ABA841A0B3 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
+		664B5C8B53E6894225982257 /* RAKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88663D86ADC1212055280 /* RAKeychain.swift */; };
+		68BDD8EE31D36AB39AABAC69 /* CheatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569A3849BA77043761D7AFD4 /* CheatStore.swift */; };
 		68F290AE561E75948C167D3E /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
 		71024EF11E23642EDF54A6C6 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
 		720F23097ED5BBCE8BAC1478 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
@@ -41,29 +55,37 @@
 		7922873984877F4EC6CAF6BC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
 		7A195209478C14CD3ADBE09B /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
 		8187A73C940FEDEA8F01FCA8 /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
+		82C53F43A998DC1D53EA520E /* RAModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F8972717A3C73D49C6746B5 /* RAModels.swift */; };
 		83C4EA086EAD42D960459B50 /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
 		8486BAE830FEA4F0165C129B /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
 		84B837DADA538D3DB452B841 /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */; };
 		90A5AC1A946F5901D1E9F218 /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */; };
 		9241A913D02E89DBD3D66695 /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
+		93670A9D70555194EE632A87 /* RANetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F0471F77837FC49E644F4 /* RANetwork.swift */; };
 		99A0B16306033F5B97E98E18 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
 		9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
 		9C36E835170548324695884D /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
 		A4AD2CD8F07DC7227EE6A07E /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
 		A609615D3DDF0481B99379BA /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
 		A62F400EF492A2BC5ED0ABEE /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
+		A6EA89217A025AAE252896D2 /* RAViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0CD92686A3714C832753DB /* RAViews.swift */; };
 		A82A7591E27DEA16E8AAC7E4 /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
 		A9E8C4E706557CD48BF4CCE9 /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
 		AE0870D98DFE1FAADEACB510 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
+		B30552CDB30C7ECF4663C685 /* CheatDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACFF07D8957814069098E3F /* CheatDatabase.swift */; };
 		B4A368DB3342246E6BC4FC02 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
+		B9E1A77DBC1201C17E781F70 /* RAKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88663D86ADC1212055280 /* RAKeychain.swift */; };
+		BF4F5E1558300EEE289C4D66 /* RAService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4921106D95ECDF4488E42F8 /* RAService.swift */; };
 		C16CF603105FFF041F2DD4B5 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
 		C2DF6B212D0AF7F963E68A8B /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
 		C4857454BD550D48BDFC9DFD /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
 		C90CB1D86119609589F317D0 /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
+		C9CBEB084AA7B37AF6C3FC11 /* RAViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0CD92686A3714C832753DB /* RAViews.swift */; };
 		CCE184435CC67B66E5384473 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
 		CD9861181DFD36D4E9C3215E /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
 		CFEE39148894B0DA7810DB45 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
 		D0170F618BC17AC03FC807EB /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
+		D37C677DE4D38C97E79B14C7 /* CheatManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9BDC6814AB086BBC3D7C07 /* CheatManagerView.swift */; };
 		D8162F686E199FFF2456D2AA /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
 		D8AA8A610F1E1AD64D1C2815 /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
 		DF6C8B1350AAFF41B1E5E597 /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
@@ -72,9 +94,11 @@
 		E7A784156CC1846C6DD198E5 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
 		E901B8BFB7512192B21FB20F /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
 		E95E4D76F0277CEBB48C201C /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
+		EACACE428728F45C4441A3E8 /* RANetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F0471F77837FC49E644F4 /* RANetwork.swift */; };
 		F396AC0388E8F04C59DAADB0 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
 		F3EEBD77FB1A75EE8E78D117 /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
 		F843C69EB80AB4B717C8691E /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
+		FDCD18EF6C5076C8A50D47DC /* RANetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F0471F77837FC49E644F4 /* RANetwork.swift */; };
 		FEACDA01D48B1D070723FEBC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
 /* End PBXBuildFile section */
 
@@ -82,6 +106,7 @@
 		25696600FDBA5E512FE34C3B /* DisplaySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplaySettings.swift; sourceTree = "<group>"; };
 		2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "tobutobugirl-LICENSE.txt"; sourceTree = "<group>"; };
 		2DD9535E81744B9FF2161994 /* Systems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Systems.swift; sourceTree = "<group>"; };
+		2F8972717A3C73D49C6746B5 /* RAModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAModels.swift; sourceTree = "<group>"; };
 		30735B7F0C65B174266BBEB7 /* Importer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Importer.swift; sourceTree = "<group>"; };
 		32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPaths.swift; sourceTree = "<group>"; };
 		33F6527B9B9421EFE60E375B /* CRC32.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CRC32.swift; sourceTree = "<group>"; };
@@ -89,14 +114,20 @@
 		3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkService.swift; sourceTree = "<group>"; };
 		4EDF77C17F6521B1459A2728 /* GameEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEditor.swift; sourceTree = "<group>"; };
 		5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSession.swift; sourceTree = "<group>"; };
+		569A3849BA77043761D7AFD4 /* CheatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatStore.swift; sourceTree = "<group>"; };
+		5A3F0471F77837FC49E644F4 /* RANetwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RANetwork.swift; sourceTree = "<group>"; };
 		77B7EC4897896534621CEF8C /* ParlorTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ParlorTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		9008583C9A46112029CD9A32 /* ParlorMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ParlorMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		95E9C590D1FE6212988B11C1 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
 		A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchOverlay.swift; sourceTree = "<group>"; };
+		A4921106D95ECDF4488E42F8 /* RAService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAService.swift; sourceTree = "<group>"; };
+		AD9BDC6814AB086BBC3D7C07 /* CheatManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatManagerView.swift; sourceTree = "<group>"; };
 		B88FD3F837240D2015944539 /* ATTRIBUTION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ATTRIBUTION.md; sourceTree = "<group>"; };
 		C08CC9FAF9E00C775350513A /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */ = {isa = PBXFileReference; path = tobutobugirl.gb; sourceTree = "<group>"; };
+		C5C88663D86ADC1212055280 /* RAKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAKeychain.swift; sourceTree = "<group>"; };
+		CD0CD92686A3714C832753DB /* RAViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAViews.swift; sourceTree = "<group>"; };
 		CE74D94CE2970F4A8D4639AE /* AudioOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOut.swift; sourceTree = "<group>"; };
 		D440EA3C1277B33767BDDF1B /* ParlorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParlorApp.swift; sourceTree = "<group>"; };
 		D797A7613E847F93982354EC /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -105,6 +136,7 @@
 		E3DC861A62A201DB8A93E959 /* Parlor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Parlor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB5730BFE819D432D25C202C /* GameDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDatabase.swift; sourceTree = "<group>"; };
 		EE40C5899B42E88A044E7B1E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		FACFF07D8957814069098E3F /* CheatDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatDatabase.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -132,10 +164,22 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		16D7C1BAB4902FBEB75344DE /* Cheats */ = {
+			isa = PBXGroup;
+			children = (
+				FACFF07D8957814069098E3F /* CheatDatabase.swift */,
+				AD9BDC6814AB086BBC3D7C07 /* CheatManagerView.swift */,
+				569A3849BA77043761D7AFD4 /* CheatStore.swift */,
+			);
+			path = Cheats;
+			sourceTree = "<group>";
+		};
 		27B33AC0BDF2FA4197C5723C /* Sources */ = {
 			isa = PBXGroup;
 			children = (
 				D440EA3C1277B33767BDDF1B /* ParlorApp.swift */,
+				88DC3A720C26855EACAA70AD /* Achievements */,
+				16D7C1BAB4902FBEB75344DE /* Cheats */,
 				E10CB12533FC926790B084B7 /* Core */,
 				43987CA3E5A8884922EC9017 /* Library */,
 				06E1626100DFE9F1DDAC8F23 /* Player */,
@@ -166,6 +210,18 @@
 				32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */,
 			);
 			path = Library;
+			sourceTree = "<group>";
+		};
+		88DC3A720C26855EACAA70AD /* Achievements */ = {
+			isa = PBXGroup;
+			children = (
+				C5C88663D86ADC1212055280 /* RAKeychain.swift */,
+				2F8972717A3C73D49C6746B5 /* RAModels.swift */,
+				5A3F0471F77837FC49E644F4 /* RANetwork.swift */,
+				A4921106D95ECDF4488E42F8 /* RAService.swift */,
+				CD0CD92686A3714C832753DB /* RAViews.swift */,
+			);
+			path = Achievements;
 			sourceTree = "<group>";
 		};
 		9446C67EE0D5E39DE48D2CBA = {
@@ -459,6 +515,9 @@
 				2172B0B48113BAB592DAB0BC /* ArtworkService.swift in Sources */,
 				8187A73C940FEDEA8F01FCA8 /* AudioOut.swift in Sources */,
 				E95E4D76F0277CEBB48C201C /* CRC32.swift in Sources */,
+				2FE6FDFC2D94A9FE793A61E0 /* CheatDatabase.swift in Sources */,
+				130799127C82E7F7AB2F9C16 /* CheatManagerView.swift in Sources */,
+				181383F121227F7023BFD13F /* CheatStore.swift in Sources */,
 				4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */,
 				C16CF603105FFF041F2DD4B5 /* DisplaySettings.swift in Sources */,
 				32ED19D876480722F57579FB /* Game.swift in Sources */,
@@ -471,6 +530,11 @@
 				68F290AE561E75948C167D3E /* ParlorApp.swift in Sources */,
 				0188A634E5C0BC4333284067 /* PlayerSession.swift in Sources */,
 				00BDD18E6BF40721AB816068 /* PlayerView.swift in Sources */,
+				664B5C8B53E6894225982257 /* RAKeychain.swift in Sources */,
+				175E939A0EA00B2FF608E888 /* RAModels.swift in Sources */,
+				FDCD18EF6C5076C8A50D47DC /* RANetwork.swift in Sources */,
+				29DC68C9B8AC636DF1C7452D /* RAService.swift in Sources */,
+				C9CBEB084AA7B37AF6C3FC11 /* RAViews.swift in Sources */,
 				3826236A72F62507752F9518 /* Renderer.swift in Sources */,
 				7922873984877F4EC6CAF6BC /* SettingsView.swift in Sources */,
 				387A91892A6531ACA0BB3ED4 /* Systems.swift in Sources */,
@@ -486,6 +550,9 @@
 				9241A913D02E89DBD3D66695 /* ArtworkService.swift in Sources */,
 				A4AD2CD8F07DC7227EE6A07E /* AudioOut.swift in Sources */,
 				77BE60F5C2F38F7A2BE44D9F /* CRC32.swift in Sources */,
+				50798E8FE2AFBA6DFC2F6033 /* CheatDatabase.swift in Sources */,
+				295DD4D5C11D1D99A7598A10 /* CheatManagerView.swift in Sources */,
+				68BDD8EE31D36AB39AABAC69 /* CheatStore.swift in Sources */,
 				E6185E60512E21406F8C5D97 /* CoreRunner.swift in Sources */,
 				F396AC0388E8F04C59DAADB0 /* DisplaySettings.swift in Sources */,
 				027FF719C4419A8AA05D4E03 /* Game.swift in Sources */,
@@ -498,6 +565,11 @@
 				D8AA8A610F1E1AD64D1C2815 /* ParlorApp.swift in Sources */,
 				83C4EA086EAD42D960459B50 /* PlayerSession.swift in Sources */,
 				720F23097ED5BBCE8BAC1478 /* PlayerView.swift in Sources */,
+				B9E1A77DBC1201C17E781F70 /* RAKeychain.swift in Sources */,
+				32319B7FFD0867C8CA5D47D1 /* RAModels.swift in Sources */,
+				EACACE428728F45C4441A3E8 /* RANetwork.swift in Sources */,
+				BF4F5E1558300EEE289C4D66 /* RAService.swift in Sources */,
+				A6EA89217A025AAE252896D2 /* RAViews.swift in Sources */,
 				B4A368DB3342246E6BC4FC02 /* Renderer.swift in Sources */,
 				AE0870D98DFE1FAADEACB510 /* SettingsView.swift in Sources */,
 				428DE81F587CABEAE35E2D78 /* Systems.swift in Sources */,
@@ -513,6 +585,9 @@
 				A62F400EF492A2BC5ED0ABEE /* ArtworkService.swift in Sources */,
 				C90CB1D86119609589F317D0 /* AudioOut.swift in Sources */,
 				CD9861181DFD36D4E9C3215E /* CRC32.swift in Sources */,
+				B30552CDB30C7ECF4663C685 /* CheatDatabase.swift in Sources */,
+				D37C677DE4D38C97E79B14C7 /* CheatManagerView.swift in Sources */,
+				595039C4DF0700886133E10C /* CheatStore.swift in Sources */,
 				9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */,
 				CCE184435CC67B66E5384473 /* DisplaySettings.swift in Sources */,
 				0C2EA1C1954E59A981E2B7CF /* Game.swift in Sources */,
@@ -525,6 +600,11 @@
 				7A195209478C14CD3ADBE09B /* ParlorApp.swift in Sources */,
 				54EDCD7DB28E75B4A5F528AE /* PlayerSession.swift in Sources */,
 				C2DF6B212D0AF7F963E68A8B /* PlayerView.swift in Sources */,
+				364E9CD3BF60F6E372579905 /* RAKeychain.swift in Sources */,
+				82C53F43A998DC1D53EA520E /* RAModels.swift in Sources */,
+				93670A9D70555194EE632A87 /* RANetwork.swift in Sources */,
+				125A018BFB42D0B8C4FE1923 /* RAService.swift in Sources */,
+				1C92FA84B95B00FF1E53DE98 /* RAViews.swift in Sources */,
 				2D2CDD989F4A65D8EC99698A /* Renderer.swift in Sources */,
 				E7A784156CC1846C6DD198E5 /* SettingsView.swift in Sources */,
 				71024EF11E23642EDF54A6C6 /* Systems.swift in Sources */,

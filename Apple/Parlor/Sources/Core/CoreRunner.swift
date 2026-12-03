@@ -11,6 +11,8 @@ final class CoreRunner: @unchecked Sendable {
     }
 
     private var core: OpaquePointer?
+    /// Raw host handle for the RetroAchievements and cheat layers.
+    var handle: OpaquePointer? { core }
     private(set) var av = AV(width: 0, height: 0, aspect: 1, fps: 60, sampleRate: 44100)
     private(set) var coreName = ""
     private(set) var extensions: [String] = []
