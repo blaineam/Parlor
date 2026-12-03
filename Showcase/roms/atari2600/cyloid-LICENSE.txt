@@ -1,0 +1,38 @@
+License evidence for cyloid (fetched 2026-12-02)
+Title: Cyloid
+Author: Keith Adler
+ROM source: https://raw.githubusercontent.com/keithadler/cyloid/HEAD/cyloid.rom
+ROM SHA-256: 1f000378288dedd61cbb4970f53d66cbd82406bad5f48127db683d2c3954e12a
+ROM size: 4096 bytes
+Source repository: https://github.com/keithadler/cyloid
+Asset license: README says the game is written by the author and open source under MIT; no third-party assets named.
+
+==== LICENSE
+URL: https://github.com/keithadler/cyloid/blob/HEAD/LICENSE
+----
+MIT License
+
+Copyright (c) 2026 Keith Adler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== README excerpt
+URL: https://github.com/keithadler/cyloid/blob/HEAD/README.md
+----
+A tank shooter for the Atari 2600, written in 6502 assembly by **Keith Adler**. Open source under the MIT license.

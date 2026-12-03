@@ -1,0 +1,45 @@
+License evidence for royal-game-of-ur-gg (fetched 2026-12-02)
+Title: The Royal Game of Ur (Game Gear)
+Author: slaapliedje (Royal Game of Ur ports)
+ROM source: https://github.com/slaapliedje/ur/releases/download/v0.1.7/ur-gamegear-v0.1.7.gg
+ROM SHA-256: fb427e1afc09b4a37453126e5a53f6caf0c7e57af2ffcc5e7441803da2418d8f
+ROM size: 32768 bytes
+Source repository: https://github.com/slaapliedje/ur
+Asset license: No separate asset license: README states the whole project is GPLv3. Title music is the Hurrian Hymn (ancient melody); rules credited to Dr Finkel (the title screen says so).
+
+==== LICENSE
+URL: https://github.com/slaapliedje/ur/blob/HEAD/LICENSE
+----
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
+
+ Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+                            Preamble
+
+  The GNU General Public License is a free, copyleft license for
+software and other kinds of works.
+
+  The licenses for most software and other practical works are designed
+to take away your freedom to share and change the works.  By contrast,
+the GNU General Public License is intended to guarantee your freedom to
+share and change all versions of a program--to make sure it remains free
+software for all its users.  We, the Free Software Foundation, use the
+GNU General Public License for most of our software; it applies also to
+any other work released this way by its authors.  You can apply it to
+your programs, too.
+
+  When we speak of free software, we are referring to freedom, not
+price.  Our General Public Licenses are designed to make sure that you
+have the freedom to distribute copies of free software (and charge for
+them if you wish), that you receive source code or can get it if you
+
+==== README excerpt
+URL: https://github.com/slaapliedje/ur/blob/HEAD/README.md
+----
+## License
+
+[GNU General Public License v3.0](LICENSE) (GPLv3). New source files should carry
+an `SPDX-License-Identifier: GPL-3.0-or-later` header. See [CONTRIBUTING.md](CONTRIBUTING.md).

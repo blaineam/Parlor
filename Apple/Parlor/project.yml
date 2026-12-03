@@ -27,7 +27,8 @@ targetTemplates:
       - package: TetherKit
     sources:
       - path: Sources
-      - path: Resources/Homebrew
+      - path: Resources/StarterPack
+        type: folder
         buildPhase: resources
       - path: Resources/Glyphs.xcassets
     preBuildScripts:
@@ -140,6 +141,7 @@ targets:
       - path: Tests/Logic
       - path: Sources/Skins/Core
       - path: Sources/Input/Core
+      - path: Sources/Library/StarterCatalog.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.logictests

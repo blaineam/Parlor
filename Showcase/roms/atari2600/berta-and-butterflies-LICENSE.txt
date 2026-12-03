@@ -1,6 +1,18 @@
+License evidence for berta-and-butterflies (fetched 2026-12-02)
+Title: Berta and Butterflies (NTSC, English)
+Author: vandalton
+ROM source: https://github.com/vandalton/BertaAndButterflies/releases/download/v1.00/berta-and-butterflies.v1.00.ntsc.en.bin
+ROM SHA-256: 3e0efbbf4aba069cbe06d5bf2795c2110914aa40e378743cfcc40321aae3928d
+ROM size: 4096 bytes
+Source repository: https://github.com/vandalton/BertaAndButterflies
+Asset license: Original character and graphics by the author; repo is MIT. The game is an homage to the Game & Watch Egg catch-game style (concept only, no Nintendo characters or assets).
+
+==== LICENSE
+URL: https://github.com/vandalton/BertaAndButterflies/blob/HEAD/LICENSE
+----
 MIT License
 
-Copyright (c) 2017 Tangram Games
+Copyright (c) 2024 vandalton
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

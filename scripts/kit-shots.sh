@@ -1,6 +1,6 @@
 #!/bin/bash
 # Capture marketing screenshots + starter-pack covers for the Parlor Arcade kit games (headless, via the test harness).
-# usage: scripts/kit-shots.sh   (writes docs/assets/shots/<slug>-{title,play,win}.png at 640x480 and Apple/Parlor/Resources/StarterPack/cover-<slug>.png)
+# usage: scripts/kit-shots.sh   (writes docs/assets/shots/<slug>-{title,play,win}.png at 640x480 (covers are made by scripts/build-starter-pack.py))
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 python3 -I - "$@" <<'PY'
@@ -38,11 +38,5 @@ for slug,core in games:
     for name,f in frames.items():
         w,h,rgb=ppm(f"{d}/f{f:05d}.ppm")
         png(f"docs/assets/shots/{slug}-{name}.png",w,h,rgb,2)
-        if name=="title":
-            # square cover: the title frame letterboxed on the navy background, 320x320
-            navy=bytes([24,16,58])
-            pad=navy*(w*40)
-            os.makedirs("Apple/Parlor/Resources/StarterPack",exist_ok=True)
-            png(f"Apple/Parlor/Resources/StarterPack/cover-{core}.png",w,h+80,pad+rgb+pad,1)
     print(slug,frames)
 PY
