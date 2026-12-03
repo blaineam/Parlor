@@ -10,12 +10,17 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:theme="@style/Theme.Parlor">
+        <!-- Meta Quest (Horizon OS) runs this same APK as a 2D panel app; see docs/QUEST.md. Ignored by every other device. -->
+        <meta-data android:name="com.oculus.supportedDevices" android:value="quest2|questpro|quest3|quest3s" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="fullUser"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode"
+            android:resizeableActivity="true"
             android:launchMode="singleTask">
+            <!-- Honoured by freeform windows (Quest panels, ChromeOS, tablets): a roomy landscape panel on first open. -->
+            <layout android:defaultWidth="1024dp" android:defaultHeight="640dp" android:minWidth="480dp" android:minHeight="320dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
