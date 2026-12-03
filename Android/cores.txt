@@ -1,0 +1,17 @@
+# Cores built into the AAB, one libretro core id per line (must also be in scripts/shippable-cores.txt).
+# Owned by android-cores. Needs the multi-core scripts/build-core-android.sh from claude/android-cores-86af49;
+# main only has the mgba recipe, so CI fails until that branch lands. melonds is not built for Android.
+mgba
+fceumm
+bsnes
+stella
+prosystem
+handy
+pce_fast
+pcsx_rearmed
+gearsystem
+clownmdemu
+bumperbash
+sliceshowdown
+pizzapuck
+toppingpanic

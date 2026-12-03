@@ -18,46 +18,46 @@
 Neon Parlor
 
 ## subtitle
-Beta: retro games, together. Free, no ads.
+Beta: a retro game shelf with controller support. No ads.
 
 ## description
 This is an early beta: some features are still on the way, and your feedback shapes what comes next.
 
-Neon Parlor is a retro game player built for playing with friends. Bring the classic handheld and console games you already own, pick up a controller (or two, or eight), and play on your phone or tablet.
+Neon Parlor is a retro game player built around playing together. Bring the classic handheld and console games you already own, pick up a controller (or two, or eight), and play on your phone or tablet.
 
 Your games, your library:
 
-Import game files you legally own, or that are freely distributable, from your Files app or any storage provider you use. Neon Parlor keeps them in a tidy shelf, can look up cover art when you ask, and lets you edit any detail or add your own art. Nothing is included except freely licensed homebrew games and the original Parlor Arcade games, so you can start playing the moment you open the app.
+Import game files you legally own, or that are freely distributable, with the Android file picker: choose several files at once, or a whole folder. Neon Parlor sorts them onto a shelf by system, understands zip files and multi-disc sets, and picks up where you left off. Nothing is included except freely licensed homebrew games, so you can start playing the moment you open the app. The credits screen lists each one with its author and licence.
 
 Made for the couch:
 
-Connect up to eight controllers at once. Press a button on a new one and it takes the next seat, with each player's controls remembered per controller.
-
-Play with friends, anywhere:
-
-Start a game, share an invite link or QR code, and friends join from their own device. There are no accounts to create and no chat. A free relay passes small game messages between players and logs nothing.
+Connect up to eight controllers at once. Press a button on a new one and it takes the next seat.
 
 Play it your way:
 
-- Clean touch controls with haptics, and custom skins for your layout and look
-- Save states with thumbnails, plus auto-save and auto-resume when you come back
-- Cheat codes, with an optional downloadable code database
-- Optional RetroAchievements login to earn community achievements in supported games
-- Sharp pixels, scanlines and other display filters
+- Clean touch controls for phone and tablet
+- Save states, plus auto-save and auto-resume when you come back
+- Battery saves that work like the real thing
+- Sharp pixels that stay crisp at any size
 
 Built the quiet way:
 
-No ads. No tracking. No accounts needed. Works fully offline once your games are on your device. The few optional online features (cover art, game lookup, cheats, achievements, remote play) only run when you use them, and the free relay logs nothing.
+No ads. No tracking. No accounts. This beta does not use the internet at all: everything stays on your device.
 
 Free and open source:
 
 Neon Parlor is free, forever, and open source under the AGPL. Read the code, see exactly which freely licensed games and emulation cores are inside, and send improvements at github.com/blaineam/Parlor. We do not include, host or link to commercial games or BIOS files, and we never will.
 
+<!-- RESTORE when the matching feature ships in the AAB (docs/ANDROID-LAUNCH.md section 0 beta bar):
+  * Play with friends, anywhere (invite link / QR, free relay, logs nothing): needs the online session and the INTERNET permission,
+    and a Data safety re-check (docs/PLAY-DATA-SAFETY.md).
+  * Custom skins, cheats, optional RetroAchievements login, cover art lookup: deferred, do not list until built. -->
+
 ## whats_new
-Beta: welcome to Neon Parlor. Import games you own, play the included homebrew and original Parlor Arcade games, connect controllers, save and resume anywhere, and invite friends to play with a link.
+Beta: welcome to Neon Parlor. Import games you own (files or a whole folder), play the included free homebrew, connect controllers, and save and resume anywhere.
 
 ## category
-Games > Arcade   <!-- Play has no "emulator" category. Games > Arcade is where the established open-source emulators sit; Tools is the fallback if Google recategorises. Tags (max 5): Emulator, Retro, Multiplayer, Controller support, Offline. Pick from Play's fixed tag list in Console > Store settings; use only the ones it offers. -->
+Games > Arcade   <!-- Play has no "emulator" category. Games > Arcade is where the established open-source emulators sit; Tools is the fallback if Google recategorises. Tags (max 5): Emulator, Retro, Controller support, Offline (add Multiplayer when netplay ships). Pick from Play's fixed tag list in Console > Store settings; use only the ones it offers. -->
 
 ## contact
 email: the support address already used for the other apps (owner picks in Console)
