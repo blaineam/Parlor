@@ -160,6 +160,8 @@ targets:
     sources:
       - path: Tests/Logic
       - path: Sources/Skins/Core
+      - path: Sources/Core/SystemRegistry.swift
+      - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core
     settings:
       base:

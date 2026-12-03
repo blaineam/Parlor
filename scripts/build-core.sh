@@ -44,7 +44,7 @@ BUILD="$ROOT/build/core-build/$SDK/$ID"
 rm -rf "$BUILD"; mkdir -p "$BUILD"; cp -R "$SRC/." "$BUILD/"   # out-of-tree so SDKs never share objects
 SHIM="$ROOT/build/shims/$SDK"; mkdir -p "$SHIM"
 for tool in cc cxx; do
-  real=clang; EXTRA='-std=gnu99 -Wno-implicit-function-declaration -Wno-int-conversion -Dfdopen=fdopen'; [ "$tool" = cxx ] && { real=clang++; EXTRA='-Wno-invalid-specialization -Wno-deprecated-declarations'; }
+  real=clang; EXTRA="-std=gnu99 -Wno-implicit-function-declaration -Wno-int-conversion -Dfdopen=fdopen $CDEFS"; [ "$tool" = cxx ] && { real=clang++; EXTRA='-Wno-invalid-specialization -Wno-deprecated-declarations'; }
   cat > "$SHIM/$tool" <<SH
 #!/bin/bash
 args=(); skip=0
