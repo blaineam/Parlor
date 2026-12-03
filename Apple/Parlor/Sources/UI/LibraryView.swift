@@ -106,6 +106,12 @@ struct LibraryView: View {
             let args = ProcessInfo.processInfo.arguments
             if playing == nil, let i = args.firstIndex(of: "--autoplay"), i + 1 < args.count,
                let g = games.first(where: { $0.title.localizedCaseInsensitiveContains(args[i + 1]) }) { playing = g }
+            // `--autoplay-system <id> [--autoplay-index n]`: the n-th game of a system (titles are the owner's, so tests pick by system).
+            if playing == nil, let i = args.firstIndex(of: "--autoplay-system"), i + 1 < args.count {
+                let n = args.firstIndex(of: "--autoplay-index").flatMap { $0 + 1 < args.count ? Int(args[$0 + 1]) : nil } ?? 0
+                let of = games.filter { $0.systemID == args[i + 1] && !$0.fileName.isEmpty }.sorted { $0.fileName < $1.fileName }
+                if n < of.count { playing = of[n] }
+            }
         }
         .task { ScreenshotHooks.apply(layout: $layout, showSettings: $showSettings, showJoin: $showJoin, editing: $editing, games: games, selection: $selection) }
         .sheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }

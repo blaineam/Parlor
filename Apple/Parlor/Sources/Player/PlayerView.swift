@@ -221,6 +221,7 @@ enum DebugAutoplayShot {
     @MainActor static func runIfRequested(_ session: PlayerSession) async {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "--shot"), i + 1 < a.count else { return }
+        FileHandle.standardError.write(Data("SHOT armed\n".utf8))
         let after = a.firstIndex(of: "--shot-after").flatMap { $0 + 1 < a.count ? Double(a[$0 + 1]) : nil } ?? 30
         try? await Task.sleep(nanoseconds: UInt64(after * 1e9))
         let url = URL(fileURLWithPath: a[i + 1])
@@ -230,6 +231,11 @@ enum DebugAutoplayShot {
             let nonBlack = stride(from: 0, to: d.count, by: 4).filter { d[$0] > 12 || d[$0 + 1] > 12 || d[$0 + 2] > 12 }.count
             state += " nonblack=\(nonBlack)/\(d.count / 4)"
         }
+        // The same path the real exit/pause uses: auto-resume state + the library's last-frame cover.
+        session.writeAutosave()
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        let cover = FileManager.default.fileExists(atPath: LastFrame.url(for: session.game).path)
+        state += " lastFrameCover=\(cover)"
         FileHandle.standardError.write(Data("SHOT written=\(ok) state=\(state)\n".utf8))
         exit(0)
     }
