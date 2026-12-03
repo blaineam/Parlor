@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import GameController
 
 /// Collects GameController pads (hardware, up to 8) and on-screen touch input into one libretro

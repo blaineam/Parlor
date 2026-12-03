@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import AVFoundation
 
 /// Pull-model audio: the emulation thread pushes interleaved Int16 stereo into a ring and an

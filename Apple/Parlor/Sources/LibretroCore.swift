@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
 
 /// Minimal libretro frontend (Phase 0 spike). libretro cores are C with global state and
