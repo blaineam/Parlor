@@ -6,6 +6,8 @@ use std::sync::Mutex;
 
 // ---- libretro constants (from libretro.h, MIT) ----
 const ENV_SET_ROTATION: u32 = 1;
+const ENV_SET_DISK_CONTROL_INTERFACE: u32 = 13;
+const ENV_SET_DISK_CONTROL_EXT_INTERFACE: u32 = 58;
 const ENV_GET_OVERSCAN: u32 = 2;
 const ENV_GET_CAN_DUPE: u32 = 3;
 const ENV_SET_MESSAGE: u32 = 6;
@@ -107,6 +109,17 @@ struct PerfCallbacks {
     perf_log: extern "C" fn(),
 }
 
+/// The first five entries of `retro_disk_control_callback` (the EXT variant only appends to it).
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct DiskControl {
+    set_eject_state: extern "C" fn(bool) -> bool,
+    get_eject_state: extern "C" fn() -> bool,
+    get_image_index: extern "C" fn() -> c_uint,
+    set_image_index: extern "C" fn(c_uint) -> bool,
+    get_num_images: extern "C" fn() -> c_uint,
+}
+
 type EnvFn = extern "C" fn(c_uint, *mut c_void) -> bool;
 type VideoFn = extern "C" fn(*const c_void, c_uint, c_uint, size_t);
 type AudioFn = extern "C" fn(i16, i16);
@@ -154,6 +167,7 @@ struct Shared {
     support_no_game: bool,
     shutdown_requested: bool,
     audio_muted: bool,
+    disk: Option<DiskControl>,
 }
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
@@ -353,6 +367,14 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             unsafe { std::ptr::copy_nonoverlapping(&PERF as *const PerfCallbacks, data as *mut PerfCallbacks, 1) };
             true
         }
+        ENV_SET_DISK_CONTROL_INTERFACE | ENV_SET_DISK_CONTROL_EXT_INTERFACE => {
+            if data.is_null() {
+                return false;
+            }
+            let d = unsafe { *(data as *const DiskControl) };
+            with(|s| s.disk = Some(d));
+            true
+        }
         ENV_SET_MEMORY_MAPS => crate::hostmem::set_memory_map(data as *const crate::hostmem::MemoryMap),
         ENV_SET_ROTATION | ENV_SET_MESSAGE | ENV_SET_PERFORMANCE_LEVEL | ENV_SET_INPUT_DESCRIPTORS | ENV_SET_CONTROLLER_INFO
         | ENV_SET_CORE_OPTIONS_DISPLAY | ENV_SET_MINIMUM_AUDIO_LATENCY => true,
@@ -494,6 +516,7 @@ impl Host {
                 support_no_game: false,
                 shutdown_requested: false,
                 audio_muted: false,
+                disk: None,
             });
         }
         let fail = |e: HostError| {
@@ -597,6 +620,26 @@ impl Host {
             self.loaded = true;
             Ok(())
         }
+    }
+
+    fn disk(&self) -> Option<DiskControl> {
+        with(|s| s.disk).flatten()
+    }
+    /// Number of discs the core knows about (0 when it has no disk-control interface).
+    pub fn disc_count(&self) -> u32 {
+        self.disk().map_or(0, |d| (d.get_num_images)())
+    }
+    pub fn disc_index(&self) -> u32 {
+        self.disk().map_or(0, |d| (d.get_image_index)())
+    }
+    /// Swaps to disc `index`: open the tray, select, close the tray. Returns false if the core refuses.
+    /// The callbacks are called without holding the host lock (cores call back into the environment).
+    pub fn set_disc(&mut self, index: u32) -> bool {
+        let Some(d) = self.disk() else { return false };
+        if index >= (d.get_num_images)() {
+            return false;
+        }
+        (d.set_eject_state)(true) && (d.set_image_index)(index) && (d.set_eject_state)(false)
     }
 
     pub fn av_info(&self) -> SystemAvInfo {

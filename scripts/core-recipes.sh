@@ -1,7 +1,7 @@
 # Core recipes: id -> repo, pinned commit (or branch/tag), subdir, makefile, extra make args.
 # PIN=HEAD means "current default branch tip at build time" until a commit is recorded in cores.lock.
 recipe() {
-  REPO=""; PLATFORM=unix; PIN=HEAD; SUBDIR="."; MAKEFILE="Makefile.libretro"; MAKEARGS=""; CDEFS=""
+  PREPATCH=""; REPO=""; PLATFORM=unix; PIN=HEAD; SUBDIR="."; MAKEFILE="Makefile.libretro"; MAKEARGS=""; CDEFS=""
   case "$1" in
     fceumm)   REPO=https://github.com/libretro/libretro-fceumm.git ;;
     stella)   REPO=https://github.com/libretro/stella2023.git; SUBDIR=src/os/libretro; MAKEFILE=Makefile ;;
@@ -17,7 +17,7 @@ recipe() {
     # Launch-list cores. Built by build-core.sh but only embedded once listed in shippable-cores.txt.
     melonds)  REPO=https://github.com/libretro/melonDS.git; MAKEFILE=Makefile; MAKEARGS="JIT_ARCH= HAVE_OPENGL=0" ;;
     ppsspp)   REPO=https://github.com/hrydgard/ppsspp.git; SUBDIR=libretro; MAKEFILE=Makefile; MAKEARGS="HAVE_HW_RENDER=0 HAVE_JIT=0" ;;   # PLANNED: needs host GL/Vulkan path
-    mupen64plus_next) REPO=https://github.com/libretro/mupen64plus-libretro-nx.git; MAKEFILE=Makefile; MAKEARGS="HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 WITH_DYNAREC=" ;;   # PLANNED: needs host GL/Vulkan path
+    mupen64plus_next) REPO=https://github.com/libretro/mupen64plus-libretro-nx.git; MAKEFILE=Makefile; PREPATCH='grep -q dyna_stop libretro/libretro.c || for f in dyna_jump dyna_stop dyna_start dynarec_jump_to dynarec_fin_block dynarec_notcompiled; do printf "\nvoid $f(void) {} /* never reached: the cached interpreter is used */\n" >> libretro/libretro.c; done; printf "\n#include <stdlib.h>\nvoid *memalign(size_t a, size_t n) { void *p = 0; return posix_memalign(&p, a, n) ? 0 : p; }\n" >> libretro/libretro.c; mkdir -p shim-inc/GL; : > shim-inc/fp.h; printf "#include <malloc/malloc.h>\n" > shim-inc/malloc.h; printf "#include <stddef.h>\n#define GL_SILENCE_DEPRECATION 1\n#include <OpenGL/gl3.h>\n#include <OpenGL/gl3ext.h>\n#define GL_STACK_OVERFLOW 0x0503\n#define GL_STACK_UNDERFLOW 0x0504\n" > shim-inc/GL/gl.h; printf "#include <OpenGL/gl3ext.h>\n" > shim-inc/GL/glext.h'; MAKEARGS="HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 WITH_DYNAREC= GL_LIB=-Wl,-framework,OpenGL" ;;   # PLANNED: needs host GL/Vulkan path
     bumperbash|sliceshowdown|pizzapuck|toppingpanic) REPO=local ;;
     mgba)     REPO=https://github.com/libretro/mgba.git ;;
     *) echo "unknown core $1" >&2; exit 2 ;;

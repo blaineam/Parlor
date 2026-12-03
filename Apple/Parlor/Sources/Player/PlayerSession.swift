@@ -156,6 +156,15 @@ final class PlayerSession: @unchecked Sendable {
     func pause() { if netplay != nil { return }; pauseFlag = true; if case .running = state { state = .paused }; writeAutosave(); writeSRAM() }
     func resume() { pauseFlag = false; if case .paused = state { state = .running } }
 
+    /// Multi-disc games: number of discs, the current one, and a swap that keeps the shared memory card.
+    var discCount: Int { coreLock.lock(); defer { coreLock.unlock() }; return runner?.discCount ?? 0 }
+    var currentDisc: Int { coreLock.lock(); defer { coreLock.unlock() }; return runner?.discIndex ?? 0 }
+    func changeDisc(to index: Int) {
+        guard netplay == nil else { return }
+        coreLock.lock(); let ok = runner?.setDisc(index) ?? false; coreLock.unlock()
+        message = ok ? "Disc \(index + 1)" : "Could not change disc"
+    }
+
     func reset() { if netplay != nil { return }; coreLock.lock(); runner?.reset(); RAService.shared.reset(); coreLock.unlock(); message = "Reset" }
 
     func saveSlot(_ n: Int) {

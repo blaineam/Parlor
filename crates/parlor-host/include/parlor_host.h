@@ -47,6 +47,10 @@ void ph_sram_write(PHCore *, const uint8_t *buf, size_t len);
 void ph_core_info(PHCore *, char *name, size_t name_cap, char *exts, size_t exts_cap);
 int ph_shutdown_requested(PHCore *);
 int ph_core_need_fullpath(PHCore *);
+/* Disc swapping through the libretro disk-control interface (multi-disc games). */
+uint32_t ph_disc_count(PHCore *);      /* 0 = core has no disk control */
+uint32_t ph_disc_index(PHCore *);
+int ph_disc_set(PHCore *, uint32_t index); /* eject, select, insert; 1 = ok */
 
 /* Cheats (src/cheats.rs). Strings returned are heap-allocated: free with ph_string_free. */
 char *ph_cht_parse(const char *text);                                              /* JSON [{desc,code,enabled}] */

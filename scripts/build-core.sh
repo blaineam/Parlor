@@ -42,7 +42,7 @@ git -C "$SRC" fetch -q --depth 1 origin "$PIN" 2>/dev/null || true
 git -C "$SRC" checkout -q "$PIN" 2>/dev/null || git -C "$SRC" checkout -q FETCH_HEAD
 git -C "$SRC" submodule update -q --init --recursive --depth 1 2>/dev/null || true
 BUILD="$ROOT/build/core-build/$SDK/$ID"
-rm -rf "$BUILD"; mkdir -p "$BUILD"; cp -R "$SRC/." "$BUILD/"   # out-of-tree so SDKs never share objects
+if [ "${KEEP_BUILD:-0}" != 1 ] || [ ! -d "$BUILD" ]; then rm -rf "$BUILD"; mkdir -p "$BUILD"; cp -R "$SRC/." "$BUILD/"; fi   # KEEP_BUILD=1 resumes an interrupted build   # out-of-tree so SDKs never share objects
 SHIM="$ROOT/build/shims/$SDK"; mkdir -p "$SHIM"
 for tool in cc cxx; do
   real=clang; EXTRA="-std=gnu99 -Wno-implicit-function-declaration -Wno-int-conversion -Dfdopen=fdopen $CDEFS"; [ "$tool" = cxx ] && { real=clang++; EXTRA='-Wno-invalid-specialization -Wno-deprecated-declarations'; }
@@ -65,6 +65,8 @@ exec $real $EXTRA -target $TARGET -isysroot "$SYSROOT" "\${args[@]}"
 SH
   chmod +x "$SHIM/$tool"
 done
+( cd "$BUILD" && [ -z "${PREPATCH:-}" ] || eval "$PREPATCH" )   # build-tree-only fixes (macOS has no <malloc.h>)
+[ -d "$BUILD/shim-inc" ] && export C_INCLUDE_PATH="$BUILD/shim-inc" CPLUS_INCLUDE_PATH="$BUILD/shim-inc"
 cd "$BUILD/$SUBDIR"
 MAKEARGS="${MAKEARGS//@CXX@/$SHIM/cxx}"; MAKEARGS="${MAKEARGS//@CC@/$SHIM/cc}"
 # shellcheck disable=SC2086

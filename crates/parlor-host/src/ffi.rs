@@ -245,3 +245,18 @@ pub extern "C" fn ph_shutdown_requested(core: *mut PHCore) -> c_int {
 pub extern "C" fn ph_core_need_fullpath(core: *mut PHCore) -> c_int {
     unsafe { core.as_ref() }.map(|c| c.host.need_fullpath as c_int).unwrap_or(0)
 }
+
+/// Discs known to the core (0 = no disk-control interface, e.g. cartridge systems).
+#[no_mangle]
+pub extern "C" fn ph_disc_count(core: *mut PHCore) -> u32 {
+    unsafe { core.as_ref() }.map_or(0, |c| c.host.disc_count())
+}
+#[no_mangle]
+pub extern "C" fn ph_disc_index(core: *mut PHCore) -> u32 {
+    unsafe { core.as_ref() }.map_or(0, |c| c.host.disc_index())
+}
+/// Swap to disc `index` (eject, select, insert). Returns 1 on success.
+#[no_mangle]
+pub extern "C" fn ph_disc_set(core: *mut PHCore, index: u32) -> c_int {
+    unsafe { core.as_mut() }.map_or(0, |c| c.host.set_disc(index) as c_int)
+}

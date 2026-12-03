@@ -79,6 +79,10 @@ enum Importer {
                 if cancel.isSet { result.cancelled = true; break }
                 progress?.set(i, .unsupported("Could not be identified or read")); result.unsupported.append(b.title); result.reasons.append((b.title, "Could not be identified or read")); continue
             }
+            if prep.problem == nil, prep.system.info?.status == .planned {
+                let why = "\(prep.system.name) is not playable in Parlor yet"
+                progress?.set(i, .unsupported(why)); result.unsupported.append(b.title); result.reasons.append((b.title, why)); continue
+            }
             if let reason = prep.problem {
                 progress?.set(i, .unsupported(reason)); result.unsupported.append(b.title); result.reasons.append((b.title, reason)); continue
             }
@@ -140,6 +144,27 @@ enum Importer {
         guard let sid = systemID, let system = GameSystem.byID(sid) else { return nil }
         if b.discs.count > 1 { crc += String(format: "x%d", b.discs.count) }
         return Prepared(system: system, crcs: [crc], sha1: sha1, problem: nil)
+    }
+
+    /// Games, zips and folders dropped into the app's Documents folder (Files app, Finder file sharing) are imported.
+    /// Loose files are then removed from the inbox; a dropped folder is removed only when everything in the run imported
+    /// cleanly (added or already in the library), so nothing the app could not handle is ever deleted.
+    static func importInbox(into context: ModelContext) async -> Result {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let items = (try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        let accept = ImportFiles.wanted(Set(GameSystem.importableExtensions)).subtracting(["bin", "wav"])
+        func isDir(_ u: URL) -> Bool { (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
+        let candidates = items.filter { u in
+            if isDir(u) { return u.lastPathComponent != "Inbox" }
+            return accept.contains(u.pathExtension.lowercased()) || u.pathExtension.lowercased() == "zip"
+        }
+        guard !candidates.isEmpty else { return Result() }
+        let r = await importFiles(candidates, into: context)
+        if !r.cancelled {
+            let clean = r.unsupported.isEmpty
+            for u in candidates where !isDir(u) || clean { try? FileManager.default.removeItem(at: u) }
+        }
+        return r
     }
 
     /// Fills metadata from the database when the CRC is known. Safe to call offline.

@@ -50,6 +50,11 @@ final class CoreRunner: @unchecked Sendable {
     func run() { if let c = core { ph_run(c) } }
     func reset() { if let c = core { ph_reset(c) } }
 
+    /// Discs the core knows about (0 for cartridge systems). Swapping goes through the libretro disk-control interface.
+    var discCount: Int { core.map { Int(ph_disc_count($0)) } ?? 0 }
+    var discIndex: Int { core.map { Int(ph_disc_index($0)) } ?? 0 }
+    func setDisc(_ index: Int) -> Bool { core.map { ph_disc_set($0, UInt32(index)) == 1 } ?? false }
+
     func setInput(port: Int, mask: UInt16, lx: Int16 = 0, ly: Int16 = 0, rx: Int16 = 0, ry: Int16 = 0) {
         if let c = core { ph_set_input(c, UInt32(port), mask, lx, ly, rx, ry) }
     }

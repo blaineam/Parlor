@@ -125,6 +125,15 @@ struct PauseMenu: View {
                     Button { dismiss() } label: { Label("Resume", systemImage: "play.fill") }
                     Button { session.reset(); dismiss() } label: { Label("Reset game", systemImage: "arrow.counterclockwise") }
                 }
+                if session.discCount > 1 {
+                    Section("Change disc") {
+                        ForEach(0..<session.discCount, id: \.self) { i in
+                            Button { session.changeDisc(to: i); dismiss() } label: {
+                                Label("Disc \(i + 1)", systemImage: session.currentDisc == i ? "opticaldisc.fill" : "opticaldisc")
+                            }
+                        }
+                    }
+                }
                 Section("Save states") {
                     ForEach(1...3, id: \.self) { n in
                         HStack {

@@ -171,7 +171,7 @@ enum ImportFiles {
         let names = Array(rename.values)
         for (rel, n) in rename where ImportPlanner.ext(rel) == "cue" {
             let u = dir.appendingPathComponent(n)
-            guard let text = try? String(contentsOf: u, encoding: .utf8) ?? String(contentsOf: u, encoding: .isoLatin1) else { continue }
+            guard let text = (try? String(contentsOf: u, encoding: .utf8)) ?? (try? String(contentsOf: u, encoding: .isoLatin1)) else { continue }
             let sheet = CueSheet.parse(text)
             let res = sheet.resolve(in: names)
             if res != sheet.referencedFiles.map({ Optional($0) }) { try sheet.rewritten(text, using: res).write(to: u, atomically: true, encoding: .utf8) }
