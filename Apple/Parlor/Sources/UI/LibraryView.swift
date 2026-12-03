@@ -33,6 +33,7 @@ struct LibraryView: View {
     @State private var detailSystem: GameSystem?
     @State private var playing: Game?
     @State private var editing: Game?
+    @State private var identifyingGame: Game?
     @State private var importing = false
     @State private var showSettings = false
     @State private var banner: String?
@@ -139,6 +140,9 @@ struct LibraryView: View {
         }
         .task { ScreenshotHooks.apply(layout: $layout, showSettings: $showSettings, showJoin: $showJoin, editing: $editing, games: games, selection: $selection) }
         .sheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }
+        .sheet(item: $identifyingGame) { g in IdentifySheet(game: g) { flash($0) }.parlorSheetStyle() }
+        // A cover chosen on another device arrives with the library row; write its file here.
+        .task(id: games.map(\.coverFileName)) { ArtworkService.restoreCustomCovers(games) }
         .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
         .task {
             // First launch with an empty library: offer the starter pack once. Opt-in; dismissing it changes nothing.
@@ -459,7 +463,8 @@ struct LibraryView: View {
         if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }
-        Button { Task { await fetchArt(g) } } label: { Label("Fetch artwork", systemImage: "photo") }
+        if !g.isNative && g.starterID.isEmpty { Button { identifyingGame = g } label: { Label("Identify…", systemImage: "magnifyingglass") } }
+        if !g.coverIsCustom { Button { Task { await fetchArt(g) } } label: { Label("Fetch artwork", systemImage: "photo") } }
         Button(role: .destructive) { delete(g) } label: { Label("Remove", systemImage: "trash") }
     }
 
@@ -488,9 +493,9 @@ struct LibraryView: View {
         flash(parts.joined(separator: " · "))
     }
     private func fetchArt(_ g: Game) async {
-        if !g.identified { await Importer.identify(g, download: true) }
-        let r = await ArtworkService.fetchOutcome(for: g)
-        if case .fetched(let name) = r { g.coverFileName = name; try? context.save(); flash("Artwork added") } else { flash("\(r.reason). You can add your own in Edit info.") }
+        if !g.identified && !g.identityPinned { await Importer.identify(g, download: true) }
+        let r = await ArtworkService.refresh(g)
+        if case .fetched = r { try? context.save(); flash("Artwork added") } else { flash("\(r.reason). You can add your own in Edit info.") }
     }
     private func delete(_ g: Game) {
         if let u = g.romStorageURL, !g.isNative { try? FileManager.default.removeItem(at: u) }

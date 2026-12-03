@@ -85,6 +85,21 @@ Homebrew, hacks and bad dumps are not in the databases: they stay unidentified a
 
 **Settings > Library** shows progress ("Identifying games: 7 of 12"), a Stop button, a one-line summary, and a **Why some games were skipped** list with the reason for each game (not in the database; offline; the list for this system is not published; file missing; no artwork for this title). Bundled homebrew is never counted as a failure.
 
+### Identify a game yourself
+
+When automatic matching fails (a renamed file, a hack that is really a known game, a region the file name does not say), open the game's menu (or **Edit info**) and choose **Identify…**.
+
+* The search box starts with the title from the file name and searches as you type. **This system** looks in that system's list; **All systems** looks through every list already on the device (it never downloads dozens of lists at once).
+* Results show title, region, year when the database name carries one, and the system. Ranking is by whole words (articles and punctuation ignored), an exact title first, then titles that start with your words, then the rest; a region you type ("sonic europe") or the game's current region is preferred. **Search again** re-runs it.
+* If the system's list is not on the device, the sheet says so and offers **Download the list** once (the lists come from libretro-database, are cached under Application Support/Parlor/Databases, and work offline afterwards). The game file is never uploaded; only the cached list is searched, on the device.
+* Picking a result sets title, region, year, publisher and genre (only what the list knows; a list that has no publisher never blanks yours), keeps the file name, marks the game identified and **pins** the choice: Settings > Library > Identify and imports leave pinned games alone. Artwork is then refreshed for the new identity (box art, then title screen, then snap), and the library tile updates at once. If the new title has no artwork, the old automatic one (it belonged to another title) is removed.
+* **Not in the list** keeps your title, leaves the game unidentified and stops automatic guessing; **Let Parlor decide again** undoes the pin.
+* A result from another system's list sets the details and fetches that system's artwork; the game keeps its own system and core.
+
+### Your own cover
+
+In **Edit info > Cover**: **Choose from Photos**, **Choose from Files…**, **Paste image**, **Use a screenshot** (the last frame saved when you left the game; needs Resume where I left off), or on Mac drop a picture file on the editor. A framing step lets you keep the whole picture or crop square or portrait with focus sliders. The result is stored at 720 px on the long edge (JPEG, PNG if it has transparency) in the covers folder, flagged as chosen so automatic artwork (Fetch artwork, Settings > Library, Identify) never replaces it, and its bytes sync with the game's library row; other devices write the file again when the row arrives. **Reset to the automatic artwork** removes it and fetches the automatic cover. Apple TV has no picker but shows synced covers.
+
 ### Mega Drive / Genesis files
 
 `.md`, `.gen` and `.smd` are recognised by extension (`.md` is also Markdown, so it is sniffed first: "SEGA" at 0x100 or an `.smd` header means a game). A plain `.bin` is a Mega Drive game when it has "SEGA" at 0x100 and is not named by a cue sheet (a CD track never has that); 32X images are refused. Interleaved `.smd` dumps are de-interleaved in memory when played, so every core sees the plain image.

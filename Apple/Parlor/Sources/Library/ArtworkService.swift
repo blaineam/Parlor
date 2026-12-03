@@ -10,8 +10,10 @@ enum ArtworkService {
         case notAvailable               // reachable, but the project has no picture for this title
         case offline(String)            // could not reach the server
         case failed(String)             // wrote or decoded badly
+        case keptCustom                 // the player chose this cover; automatic artwork never replaces it
         var reason: String {
             switch self {
+            case .keptCustom: "You chose this cover yourself, so it was left as it is"
             case .fetched: "Added"
             case .notIdentified: "Not identified yet, so there is no title to look up"
             case .notAvailable: "The artwork project has no picture for this title"
@@ -65,14 +67,17 @@ enum ArtworkService {
         return (nil, .notAvailable)
     }
 
-    /// Downloads and stores the cover.
-    static func fetchOutcome(for game: Game) async -> Outcome {
-        guard let system = game.system, !game.databaseTitle.isEmpty else { return .notIdentified }
+    /// Downloads and stores the cover under a fresh file name (so the tile redraws), box art first, then title, then snap.
+    /// `system` overrides the game's system for the lookup (an Identify choice from another system's list).
+    /// Never touches a cover the player chose.
+    static func fetchOutcome(for game: Game, using override: GameSystem? = nil) async -> Outcome {
+        if game.coverIsCustom { return .keptCustom }
+        guard let system = override ?? game.system, !game.databaseTitle.isEmpty else { return .notIdentified }
         var names = [game.databaseTitle]
         names += await GameDatabase.shared.siblings(of: game.databaseTitle, system: system).prefix(4)
         let r = await fetch(system: system, names: names)
         guard let data = r.data else { return r.outcome }
-        let name = "\(game.id.uuidString).png"
+        let name = "\(game.id.uuidString)-\(UUID().uuidString.prefix(6).lowercased()).png"
         do {
             try FileManager.default.createDirectory(at: coversDirectory(), withIntermediateDirectories: true)
             try data.write(to: coversDirectory().appendingPathComponent(name), options: .atomic)
@@ -80,15 +85,65 @@ enum ArtworkService {
         return .fetched(name)
     }
 
-    /// Downloads and stores the cover; returns the stored file name.
-    static func fetchCover(for game: Game) async -> String? {
-        if case .fetched(let n) = await fetchOutcome(for: game) { return n }
-        return nil
+    /// Downloads the automatic artwork and sets it as the game's cover. A custom cover is never replaced.
+    /// With `identityChanged`, a stale automatic cover (it belonged to the old identity) is removed when the new title has none.
+    @MainActor @discardableResult
+    static func refresh(_ game: Game, using override: GameSystem? = nil, identityChanged: Bool = false) async -> Outcome {
+        let r = await fetchOutcome(for: game, using: override)
+        switch r {
+        case .fetched(let name):
+            removeOwned(game.coverFileName, for: game, except: name)
+            game.coverFileName = name
+        case .notAvailable where identityChanged && !game.coverIsCustom:
+            removeOwned(game.coverFileName, for: game, except: "")
+            if game.coverFileName.hasPrefix(game.id.uuidString) { game.coverFileName = "" }
+        default: break
+        }
+        return r
     }
 
-    static func setCover(imageData: Data, for game: Game) -> String? {
-        let name = "\(game.id.uuidString)-custom.png"
-        do { try imageData.write(to: coversDirectory().appendingPathComponent(name), options: .atomic) } catch { return nil }
-        return name
+    /// Covers this game owns (named after its id: fetched or chosen). Bundled starter covers and other files are never deleted.
+    static func removeOwned(_ file: String, for game: Game, except keep: String) {
+        guard !file.isEmpty, file != keep, file.hasPrefix(game.id.uuidString) else { return }
+        try? FileManager.default.removeItem(at: coversDirectory().appendingPathComponent(file))
+    }
+
+    // MARK: The player's own cover
+
+    /// Stores already-processed bytes (see `CoverImage.process`) as the game's cover and flags it as chosen.
+    @MainActor @discardableResult
+    static func setCustomCover(_ rendered: Data, for game: Game) -> Bool {
+        let name = "\(game.id.uuidString)-custom-\(UUID().uuidString.prefix(6).lowercased()).\(CoverImage.fileExtension(for: rendered))"
+        do {
+            try FileManager.default.createDirectory(at: coversDirectory(), withIntermediateDirectories: true)
+            try rendered.write(to: coversDirectory().appendingPathComponent(name), options: .atomic)
+        } catch { return false }
+        removeOwned(game.coverFileName, for: game, except: name)
+        game.coverFileName = name
+        game.coverIsCustom = true
+        game.customCoverData = rendered
+        return true
+    }
+
+    /// Back to the automatic artwork: forgets the chosen cover (the file and the synced bytes).
+    @MainActor
+    static func clearCustomCover(_ game: Game) {
+        removeOwned(game.coverFileName, for: game, except: "")
+        game.coverFileName = ""
+        game.coverIsCustom = false
+        game.customCoverData = nil
+    }
+
+    /// A chosen cover that arrived with the library row (another device) has no file here yet: write it from the synced bytes.
+    @MainActor @discardableResult
+    static func restoreCustomCovers(_ games: [Game]) -> Int {
+        var n = 0
+        for g in games where g.coverIsCustom && !g.coverFileName.isEmpty {
+            let url = coversDirectory().appendingPathComponent(g.coverFileName)
+            guard !FileManager.default.fileExists(atPath: url.path), let data = g.customCoverData else { continue }
+            try? FileManager.default.createDirectory(at: coversDirectory(), withIntermediateDirectories: true)
+            if (try? data.write(to: url, options: .atomic)) != nil { n += 1 }
+        }
+        return n
     }
 }
