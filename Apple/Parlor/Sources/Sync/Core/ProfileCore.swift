@@ -64,6 +64,10 @@ public enum ProfileLayout {
     public static let cacheFolders = ["ROMs", "Covers"]
 
     public static func size(of url: URL) -> Int64 {
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue {
+            return Int64((try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey]))?.totalFileAllocatedSize ?? 0)
+        }
         guard let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey]) else { return 0 }
         var n: Int64 = 0
         for case let f as URL in e {
@@ -78,14 +82,26 @@ public enum ProfileLayout {
         let kids = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
         return kids.map { ($0.lastPathComponent, size(of: $0)) }.sorted { $0.namespace < $1.namespace }
     }
+    /// Clears re-downloadable content. `keeping` names top-level entries per folder (ROMs, Covers) that must survive:
+    /// games the user keeps downloaded for offline play are never evicted by clean-up.
     @discardableResult
-    public static func clearCache(root: URL) -> Int64 {
+    public static func clearCache(root: URL, keeping: [String: Set<String>] = [:]) -> Int64 {
         var freed: Int64 = 0
+        let fm = FileManager.default
         for f in cacheFolders {
             let u = root.appendingPathComponent(f, isDirectory: true)
-            freed += size(of: u)
-            try? FileManager.default.removeItem(at: u)
-            try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+            let keep = keeping[f] ?? []
+            if keep.isEmpty {
+                freed += size(of: u)
+                try? fm.removeItem(at: u)
+            } else {
+                for name in (try? fm.contentsOfDirectory(atPath: u.path)) ?? [] where !keep.contains(name) {
+                    let item = u.appendingPathComponent(name)
+                    freed += size(of: item)
+                    try? fm.removeItem(at: item)
+                }
+            }
+            try? fm.createDirectory(at: u, withIntermediateDirectories: true)
         }
         return freed
     }

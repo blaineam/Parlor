@@ -44,6 +44,12 @@ struct GameEditor: View {
                         Button { game.title = TitleCleaner.displayTitle(game.databaseTitle) } label: { ParlorRow(title: "Revert title to database name", symbol: "arrow.uturn.backward", tint: Palette.violetText) }
                     }
                 }
+                if !game.fileName.isEmpty, !game.isNative {
+                    ParlorSection("On this device", tint: Palette.sky) {
+                        ParlorRow(title: GameAvailability.of(game).label, symbol: GameAvailability.of(game).playableOffline ? "checkmark.circle" : "icloud", tint: Palette.sky, value: GameAvailability.of(game).playableOffline ? "Plays offline" : nil)
+                        if SyncService.shared.isEnabled { KeepToggleButton(game: game) }
+                    } footer: { Text("Kept games stay downloaded for offline play, along with their newest save and resume point. Parlor's own clean-up never removes them.") }
+                }
                 ParlorSection("Play", tint: Palette.mint) {
                     NavigationLink { AchievementsView(game: game) } label: { ParlorRow(title: "Achievements", symbol: "trophy", tint: Palette.mint) }
                     NavigationLink { CheatManagerView(game: game) } label: { ParlorRow(title: "Cheats", glyph: "glyph-cheats", tint: Palette.pink) }

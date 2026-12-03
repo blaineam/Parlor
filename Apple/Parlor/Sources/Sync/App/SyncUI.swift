@@ -84,6 +84,7 @@ struct SyncSettingsSection: View {
                 #if os(iOS)
                 Toggle("Use cellular data for game files", isOn: $cellular)
                 #endif
+                KeepSettingsRows()
                 Button { Task { await sync.syncNow() } } label: { ParlorRow(title: "Sync now", symbol: "arrow.triangle.2.circlepath", tint: Palette.cyan) }
                 ForEach(sync.conflicts) { c in
                     VStack(alignment: .leading, spacing: 8 * ten) {
@@ -96,26 +97,40 @@ struct SyncSettingsSection: View {
                 }
             }
         } footer: {
-            Text("Your library, saves and game files sync through your own iCloud account. Nothing is sent to us. Turning sync on or off fully applies the next time you open Parlor.")
+            Text("Your library, saves and game files sync through your own iCloud account. Nothing is sent to us. Turning sync on or off fully applies the next time you open Parlor. Keep games downloaded fetches your game files and newest saves in the background on Wi-Fi (cellular only if allowed above), so you can play with no connection; you can also keep single games from their menu.")
         }
     }
 }
 
+/// Small "Downloaded" / "In iCloud" / "Downloading n%" indicator on a tile; dims games that cannot be played while offline.
+/// "Downloaded" shows once you keep games on this device (otherwise every tile would say it).
 struct CloudBadge: ViewModifier {
-    let gameID: String
+    let game: Game
     @State private var sync = SyncService.shared
+    @State private var keep = KeepService.shared
     func body(content: Content) -> some View {
-        content.overlay(alignment: .topTrailing) {
-            switch sync.romStates[gameID] {
-            case .cloudOnly?: Image(systemName: "icloud.and.arrow.down").font(.caption).padding(5).background(.ultraThinMaterial, in: Circle()).padding(4)
-            case .downloading(let p)?: ProgressView(value: p).progressViewStyle(.circular).padding(5).background(.ultraThinMaterial, in: Circle()).padding(4)
-            case .uploading?: Image(systemName: "icloud.and.arrow.up").font(.caption).padding(5).background(.ultraThinMaterial, in: Circle()).padding(4)
-            default: EmptyView()
-            }
+        let a = GameAvailability.of(game)
+        let dim = sync.isOffline && !a.playableOffline && a != .unavailable
+        content
+            .opacity(dim ? 0.5 : 1)
+            .overlay(alignment: .topTrailing) { badge(a).padding(4) }
+            .accessibilityValue(a.label)
+    }
+    @ViewBuilder private func badge(_ a: GameAvailability) -> some View {
+        switch a {
+        case .inICloud: chip("icloud.and.arrow.down", a.label, Palette.sky)
+        case .downloading(let p): HStack(spacing: 4) { ProgressView(value: p).progressViewStyle(.circular).controlSize(.mini); Text(a.label).font(.caption2) }.padding(.horizontal, 6).padding(.vertical, 3).background(.ultraThinMaterial, in: Capsule())
+        case .downloaded: if keep.isKept(game.id.uuidString) { chip("checkmark.circle.fill", a.label, Palette.mint) }
+        default:
+            if case .uploading? = sync.romStates[game.id.uuidString] { chip("icloud.and.arrow.up", "Uploading", Palette.sky) }
         }
     }
+    private func chip(_ symbol: String, _ text: String, _ tint: Color) -> some View {
+        HStack(spacing: 4) { Image(systemName: symbol).foregroundStyle(tint); Text(text) }
+            .font(.caption2).padding(.horizontal, 6).padding(.vertical, 3).background(.ultraThinMaterial, in: Capsule())
+    }
 }
-extension View { func syncBadge(_ gameID: UUID) -> some View { modifier(CloudBadge(gameID: gameID.uuidString)) } }
+extension View { func syncBadge(_ game: Game) -> some View { modifier(CloudBadge(game: game)) } }
 
 #if canImport(UIKit)
 import UIKit

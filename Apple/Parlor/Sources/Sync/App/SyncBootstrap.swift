@@ -14,14 +14,16 @@ enum SyncBootstrap {
             library: {
                 ((try? ctx.fetch(FetchDescriptor<Game>())) ?? []).map {
                     GameInfo(id: $0.id.uuidString, title: $0.title, systemID: $0.systemID, fileName: $0.fileName, coreTag: $0.coreID,
-                             romPresent: $0.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
+                             romPresent: $0.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true,
+                             romFolder: $0.romFolder, coverFileName: $0.coverFileName, lastPlayedAt: $0.lastPlayedAt)
                 }
             },
             dedupe: { LibraryDedupe.run(ctx) })
         let games: @MainActor () -> [GameInfo] = {
             ((try? ctx.fetch(FetchDescriptor<Game>())) ?? []).map {
                 GameInfo(id: $0.id.uuidString, title: $0.title, systemID: $0.systemID, fileName: $0.fileName, coreTag: $0.coreID,
-                         romPresent: $0.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
+                         romPresent: $0.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true,
+                         romFolder: $0.romFolder, coverFileName: $0.coverFileName, lastPlayedAt: $0.lastPlayedAt)
             }
         }
         MirrorService.shared.configure(library: games)

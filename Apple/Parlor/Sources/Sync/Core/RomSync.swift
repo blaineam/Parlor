@@ -91,8 +91,9 @@ struct RomSync: Sendable {
             throw RomSyncError.checksumMismatch
         }
         try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? fm.removeItem(at: destination)
-        try fm.moveItem(at: assembled, to: destination)
+        // Replace in one step so a crash never leaves the game without a file (the old one stays until the new one is complete).
+        if fm.fileExists(atPath: destination.path) { _ = try fm.replaceItemAt(destination, withItemAt: assembled) }
+        else { try fm.moveItem(at: assembled, to: destination) }
         for p in staged { try? fm.removeItem(at: p) }
     }
 }
