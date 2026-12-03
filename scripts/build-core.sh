@@ -4,7 +4,7 @@
 # Makefile-based cores are driven through a compiler shim that retargets clang to the SDK and
 # strips Linux/macOS-only linker flags. mGBA uses CMake (scripts/build-core-mgba.sh).
 set -euo pipefail
-ID="$1"; SDK="${2:-iphonesimulator}"
+ID="$1"; SDK="${2:-iphonesimulator}"; export SDK
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build/cores/$SDK"; mkdir -p "$OUT"
 RECIPES="$ROOT/scripts/core-recipes.sh"
@@ -12,7 +12,7 @@ RECIPES="$ROOT/scripts/core-recipes.sh"
 source "$RECIPES"
 recipe "$ID"   # sets REPO PIN SUBDIR MAKEFILE MAKEARGS LIBNAME
 if [ "$ID" = mgba ]; then exec "$ROOT/scripts/build-core-mgba.sh" "$SDK"; fi
-case "$ID" in bumperbash|sliceshowdown|pizzapuck|toppingpanic) # our own original no-content cores, built straight from Cores/<id>/<id>.c
+case "$ID" in bumperbash|sliceshowdown|pizzapuck|toppingpanic|gltest) # our own original no-content cores, built straight from Cores/<id>/<id>.c
 
   case "$SDK" in
     iphonesimulator) T="arm64-apple-ios17.0-simulator" ;; iphoneos) T="arm64-apple-ios17.0" ;; macosx) T="arm64-apple-macos14.0" ;;
@@ -20,6 +20,7 @@ case "$ID" in bumperbash|sliceshowdown|pizzapuck|toppingpanic) # our own origina
   esac
   mkdir -p "$OUT"
   clang -std=c99 -O2 -Wall -Wextra -Werror -fvisibility=hidden -fno-strict-aliasing -dynamiclib -target "$T" -isysroot "$(xcrun --sdk "$SDK" --show-sdk-path)" \
+    $([ "$ID" = gltest ] && echo "-Wno-deprecated-declarations -framework $([ "$SDK" = macosx ] && echo OpenGL || echo OpenGLES)") \
     "$ROOT/Cores/$ID/$ID.c" -o "$OUT/${ID}_libretro.dylib"
   echo "built $OUT/${ID}_libretro.dylib"; exit 0 ;;
 esac
@@ -42,7 +43,10 @@ git -C "$SRC" fetch -q --depth 1 origin "$PIN" 2>/dev/null || true
 git -C "$SRC" checkout -q "$PIN" 2>/dev/null || git -C "$SRC" checkout -q FETCH_HEAD
 git -C "$SRC" submodule update -q --init --recursive --depth 1 2>/dev/null || true
 BUILD="$ROOT/build/core-build/$SDK/$ID"
-rm -rf "$BUILD"; mkdir -p "$BUILD"; cp -R "$SRC/." "$BUILD/"   # out-of-tree so SDKs never share objects
+# Out-of-tree copy so SDKs never share objects. KEEP_BUILD=1 reuses objects from an earlier run (rsync keeps mtimes).
+[ -n "${KEEP_BUILD:-}" ] || rm -rf "$BUILD"
+mkdir -p "$BUILD"; rsync -a "$SRC/." "$BUILD/"
+[ -x "$ROOT/scripts/patches/$ID.sh" ] && "$ROOT/scripts/patches/$ID.sh" "$BUILD"
 SHIM="$ROOT/build/shims/$SDK"; mkdir -p "$SHIM"
 for tool in cc cxx; do
   real=clang; EXTRA="-std=gnu99 -Wno-implicit-function-declaration -Wno-int-conversion -Dfdopen=fdopen $CDEFS"; [ "$tool" = cxx ] && { real=clang++; EXTRA='-Wno-invalid-specialization -Wno-deprecated-declarations'; }

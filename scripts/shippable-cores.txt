@@ -15,3 +15,5 @@ melonds
 sliceshowdown
 pizzapuck
 toppingpanic
+ppsspp
+mupen64plus_next

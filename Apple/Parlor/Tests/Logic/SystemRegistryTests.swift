@@ -50,7 +50,7 @@ final class SystemRegistryTests: XCTestCase {
                 XCTAssertTrue(c.systems.contains(s.id), "\(cid) does not list \(s.id)")
             }
             guard let c = SystemRegistry.core(s.defaultCore) else { continue }
-            XCTAssertTrue(SystemRegistry.isLicenseAllowed(c.license), "\(c.id): \(c.license)")
+            XCTAssertTrue(SystemRegistry.isCoreLicenseAllowed(c), "\(c.id): \(c.license)")
             // A system that ships must have a bundled default core; a planned one must not pretend to.
             if s.status == .shipping || s.status == .experimental { XCTAssertTrue(c.bundled, "\(s.id) ships without a bundled core") }
             if s.status == .planned { XCTAssertFalse(c.bundled, "\(s.id) is planned but its core is bundled") }
@@ -59,7 +59,7 @@ final class SystemRegistryTests: XCTestCase {
 
     func testEveryCoreLicenseIsAllowedAndSystemsExist() {
         for c in SystemRegistry.cores {
-            XCTAssertTrue(SystemRegistry.isLicenseAllowed(c.license), "\(c.id): \(c.license)")
+            XCTAssertTrue(SystemRegistry.isCoreLicenseAllowed(c), "\(c.id): \(c.license)")
             for sid in c.systems where sid != "parlor" { XCTAssertNotNil(SystemRegistry.system(sid), "\(c.id) lists unknown system \(sid)") }
         }
         XCTAssertFalse(SystemRegistry.isLicenseAllowed("GPL-2.0-only"))
