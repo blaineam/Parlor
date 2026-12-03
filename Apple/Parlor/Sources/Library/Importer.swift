@@ -165,6 +165,10 @@ enum Importer {
     /// Loose files are then removed from the inbox; a dropped folder is removed only when everything in the run imported
     /// cleanly (added or already in the library), so nothing the app could not handle is ever deleted.
     static func importInbox(into context: ModelContext) async -> Result {
+        #if DEBUG && os(macOS)
+        // Unsandboxed debug builds see the developer's real ~/Documents: never sweep (and delete from) it.
+        if ProcessInfo.processInfo.environment["PARLOR_ALLOW_INBOX"] == nil { return Result() }
+        #endif
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let items = (try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
         let accept = ImportFiles.wanted(Set(GameSystem.importableExtensions)).subtracting(["bin", "wav"])
