@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<!-- iCloud: CloudKit private database for library metadata, saves and game files (user's own account only). -->
+<key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array>
+<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string></array>
+<key>aps-environment</key><string>development</string>
+<!-- Apple TV profiles: run as the active profile so UserDefaults, Keychain, files and CloudKit are per person. See docs/TVOS-USERS.md. -->
+<key>com.apple.developer.user-management</key><array><string>runs-as-current-user-with-user-independent-keychain</string></array>
+</dict></plist>

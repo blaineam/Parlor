@@ -27,6 +27,9 @@ struct SettingsView: View {
                     ParlorRow(title: "Games", symbol: "square.grid.2x2", tint: Palette.violetText, value: "\(games.count)")
                     NavigationLink { SystemsView() } label: { ParlorRow(title: "Systems and cores", subtitle: "What Parlor can play", glyph: "glyph-family-hexagon", tint: Palette.violetText) }
                 } footer: { if let status { Text(status) } }
+                #if os(tvOS)
+                ProfileSettingsSection()
+                #endif
                 SyncSettingsSection()
                 MirrorSettingsSection()
                 RASettingsSection()

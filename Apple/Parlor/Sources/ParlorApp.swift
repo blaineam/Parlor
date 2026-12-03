@@ -7,7 +7,10 @@ struct ParlorApp: App {
     #if os(iOS)
     @UIApplicationDelegateAdaptor(ParlorAppDelegate.self) private var appDelegate   // game-only external display scene (Sources/Capture)
     #endif
-    let container: ModelContainer = SyncConfig.makeContainer()
+    let container: ModelContainer = {
+        MainActor.assumeIsolated { ProfileRuntime.model.start() }   // claim this profile's settings before anything reads them
+        return SyncConfig.makeContainer()
+    }()
 
     init() {
         PFont.registerFonts()
@@ -21,6 +24,9 @@ struct ParlorApp: App {
             Group {
                 if let g = SystemsGallery.requested { SystemsGallery.view(g) } else if let screen = DebugScreen.requested { DebugScreen.view(screen) } else { RootView() }
             }
+            #if os(tvOS)
+            .overlay { ProfileOverlay() }
+            #endif
             .onAppear {
                 StarterPack.migrateLegacy(in: container.mainContext)
                 SyncBootstrap.start(container)
