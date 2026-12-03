@@ -13,6 +13,8 @@ final class PlayerSession: @unchecked Sendable {
     let game: Game
     let system: GameSystem?
     let input = InputManager()
+    /// Clean capture, recording, replay and streaming (Sources/Capture).
+    let capture = CaptureController()
     var state: State = .idle
     var message: String?
     var fps: Double = 0
@@ -39,11 +41,13 @@ final class PlayerSession: @unchecked Sendable {
     private var lastSRAMSave = Date()
     private let gameID: UUID
     private let gameTitle: String
+    private let syncMeta: SyncHooks.Meta
     private var romData: Data?   // for RetroAchievements hashing
     private var cheatStore: CheatStore?
 
     init(game: Game) {
         self.game = game
+        self.syncMeta = SyncHooks.Meta(gameID: game.id.uuidString, title: game.title, systemID: game.systemID, coreTag: game.coreID)
         self.system = game.system
         self.gameID = game.id
         self.gameTitle = game.title
@@ -59,6 +63,9 @@ final class PlayerSession: @unchecked Sendable {
 
     func attach(view: MTKView) {
         renderer = GameRenderer(view: view)
+        renderer?.captureTap = capture.tap
+        capture.renderer = renderer
+        ExternalOutput.shared.bind(capture.tap)
         apply()
     }
 
@@ -86,7 +93,7 @@ final class PlayerSession: @unchecked Sendable {
         apply()
         if netplay == nil, let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
         // Hardcore RetroAchievements forbids loading states, so the automatic resume is skipped then.
-        if netplay == nil, info.autoResume, !RAService.shared.hardcoreLikely, let st = try? Data(contentsOf: autoStateURL) {
+        if netplay == nil, info.autoResume, !RAService.shared.hardcoreLikely, SyncHooks.stateLoadable(.auto(syncMeta.gameID), currentCoreTag: syncMeta.coreTag), let st = try? Data(contentsOf: autoStateURL) {
             // Several cores only initialise video/audio state during the first frame; restoring before
             // that leaves them black or silent, so run one frame first.
             r.run()
@@ -98,8 +105,11 @@ final class PlayerSession: @unchecked Sendable {
         RAService.shared.onResetRequested = { [weak self] in self?.reset() }
         RAService.shared.begin(game: game, coreName: r.coreName, runner: r, data: romData, path: game.romURL?.path ?? "")
         applyCheats()
+        audio.onAudio = { [capture] p, n in capture.pushAudio(p, frames: n) }
         audio.start(sampleRate: r.av.sampleRate, runner: r)
+        capture.configure(CaptureSource(width: r.av.width, height: r.av.height, aspect: Double(r.av.aspect), fps: r.av.fps, sampleRate: r.av.sampleRate, title: gameTitle))
         state = .running
+        SyncHooks.sessionStarted(syncMeta) { [weak self] in self?.writeAutosave(); self?.writeSRAM() }
         sessionStart = Date()
         stopFlag = false
         let frameNs = UInt64(1_000_000_000 / r.av.fps)
@@ -164,6 +174,7 @@ final class PlayerSession: @unchecked Sendable {
         coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
         guard let d else { message = "This core can't save states"; return }
         try? d.write(to: slotURL(n), options: .atomic)
+        SyncHooks.saved(.slot(syncMeta.gameID, n), meta: syncMeta)
         writeRASidecar(slotURL(n))
         message = "Saved to slot \(n)"
     }
@@ -172,6 +183,7 @@ final class PlayerSession: @unchecked Sendable {
         if netplay != nil { message = "Save states are off during remote play"; return }
         guard !RAService.shared.hardcoreActive else { message = "Hardcore mode: loading save states is off"; return }
         guard let d = try? Data(contentsOf: slotURL(n)) else { message = "Slot \(n) is empty"; return }
+        guard SyncHooks.stateLoadable(.slot(syncMeta.gameID, n), currentCoreTag: syncMeta.coreTag) else { message = "Slot \(n) was saved with a different core version"; return }
         coreLock.lock(); let ok = runner?.unserialize(d) ?? false
         if ok { RAService.shared.restoreProgress(try? Data(contentsOf: raSidecar(slotURL(n)))) }
         coreLock.unlock()
@@ -183,14 +195,17 @@ final class PlayerSession: @unchecked Sendable {
     func writeAutosave() {
         if netplay != nil { return }
         if let c = CoreInfo.resolve(preferred: game.coreID, system: game.systemID), !c.autoResume { return }
-        coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
-        if let d { try? d.write(to: autoStateURL, options: .atomic); writeRASidecar(autoStateURL) }
+        coreLock.lock(); let d = runner?.serialize(); let thumb = runner?.thumbnailJPEG(); coreLock.unlock()
+        if let d { try? d.write(to: autoStateURL, options: .atomic); writeRASidecar(autoStateURL); SyncHooks.saved(.auto(syncMeta.gameID), meta: syncMeta, thumbnail: thumb) }
+        // Clean last frame for the library cover (and 'Last frame' cover mode); skipped in streamer mode by the capture layer.
+        let lastFrameURL = LastFrame.url(for: game)
+        Task { @MainActor [capture] in _ = await capture.writeLastFrameThumbnail(to: lastFrameURL, maxEdge: 480) }
     }
 
     func writeSRAM() {
         if netplay != nil { return }
         coreLock.lock(); let d = runner?.sram(); coreLock.unlock()
-        if let d { try? d.write(to: srmURL, options: .atomic) }
+        if let d { try? d.write(to: srmURL, options: .atomic); SyncHooks.saved(.sram(syncMeta.gameID), meta: syncMeta) }
     }
 
     /// Stops the game, writes saves and returns the play time for this session.
@@ -200,8 +215,11 @@ final class PlayerSession: @unchecked Sendable {
         let elapsed = Date().timeIntervalSince(sessionStart)
         stopFlag = true
         writeAutosave(); writeSRAM()
+        capture.sessionEnded(); ExternalOutput.shared.bind(nil)
+        audio.onAudio = nil
         audio.stop()
         coreLock.lock(); RAService.shared.end(); runner = nil; coreLock.unlock()   // deinit closes the core
+        SyncHooks.sessionEnded(syncMeta)
         state = .idle
         return elapsed
     }

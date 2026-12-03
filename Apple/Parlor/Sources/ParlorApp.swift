@@ -4,17 +4,34 @@ import SwiftUI
 
 @main
 struct ParlorApp: App {
-    let container: ModelContainer = {
-        do { return try ModelContainer(for: Game.self) } catch { fatalError("Library failed to open: \(error)") }
-    }()
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(ParlorAppDelegate.self) private var appDelegate   // game-only external display scene (Sources/Capture)
+    #endif
+    let container: ModelContainer = SyncConfig.makeContainer()
+
+    init() {
+        PFont.registerFonts()
+        #if os(macOS)
+        ScreenshotHooks.scheduleMacSnapshot()
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup {
-            LibraryView()
-                .onAppear { StarterPack.migrateLegacy(in: container.mainContext) }
-                .task { _ = await Importer.importInbox(into: container.mainContext) }
-                .preferredColorScheme(.dark)
+            Group {
+                if let g = SystemsGallery.requested { SystemsGallery.view(g) } else if let screen = DebugScreen.requested { DebugScreen.view(screen) } else { RootView() }
+            }
+            .onAppear {
+                StarterPack.migrateLegacy(in: container.mainContext)
+                SyncBootstrap.start(container)
+            }
+            .task { _ = await Importer.importInbox(into: container.mainContext) }
+            .onContinueUserActivity(SyncService.activityType) { SyncService.shared.handleHandoff($0) }
+            .preferredColorScheme(.dark)
         }
         .modelContainer(container)
+        #if os(macOS)
+        .defaultSize(width: 1100, height: 760)
+        #endif
     }
 }

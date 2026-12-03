@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import SwiftUI
+
+/// The room at night: a deep navy wall with one faint pool of light from above. Nothing else; the content is the star.
+struct ParlorBackdrop: View {
+    var tint: Color = Palette.pink
+    var floor = true   // kept for call-site compatibility; the backdrop has no floor texture any more
+
+    var body: some View {
+        ZStack {
+            Palette.floor
+            RadialGradient(colors: [tint.opacity(0.10), .clear], center: .top, startRadius: 0, endRadius: 420)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Standard screen chrome: backdrop behind everything, dark scheme, cyan interactive tint, cream text.
+    func parlorScreen(tint: Color = Palette.pink, floor: Bool = true) -> some View {
+        background(ParlorBackdrop(tint: tint, floor: floor))
+            .preferredColorScheme(.dark)
+            .tint(Palette.cyan)
+            .foregroundStyle(Palette.text)
+    }
+
+    /// List/Form screens: hide the system grouped background so the backdrop shows.
+    func parlorList() -> some View {
+        #if os(tvOS)
+        return background(ParlorBackdrop(floor: false))
+        #elseif os(macOS)
+        return scrollContentBackground(.hidden).background(ParlorBackdrop(floor: false))
+        #else
+        return scrollContentBackground(.hidden).background(ParlorBackdrop(floor: false))
+        #endif
+    }
+
+    /// `listRowSeparator(.hidden)` where it exists (not tvOS).
+    func hideRowSeparator() -> some View {
+        #if os(tvOS)
+        return self
+        #else
+        return listRowSeparator(.hidden)
+        #endif
+    }
+
+    /// Dark sheet.
+    func parlorSheetStyle() -> some View {
+        #if os(tvOS)
+        return presentationBackground(Palette.navy)
+        #else
+        return presentationBackground(Palette.navy).presentationCornerRadius(Metrics.rSheet)
+        #endif
+    }
+}
