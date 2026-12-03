@@ -64,6 +64,7 @@ struct LibraryView: View {
         }
         .dropDestination(for: URL.self) { urls, _ in Task { await handleImport(urls) }; return true }
         .onOpenURL { url in Task { await handleImport([url]) } }
+        .skinInboxAlert()
         #endif
         .onChange(of: games.count, initial: true) { _, _ in
             // Test hook: `--autoplay <title>` opens that game on launch (used by simulator checks).
@@ -200,7 +201,11 @@ struct LibraryView: View {
         ToolbarItem(placement: .primaryAction) { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings") }
     }
 
-    private func handleImport(_ urls: [URL]) async {
+    private func handleImport(_ allURLs: [URL]) async {
+        let skins = allURLs.filter(SkinInbox.owns)
+        if !skins.isEmpty { SkinInbox.shared.handle(skins) }
+        let urls = allURLs.filter { !SkinInbox.owns($0) }
+        guard !urls.isEmpty else { return }
         let r = await Importer.importFiles(urls, into: context)
         var parts: [String] = []
         if !r.added.isEmpty { parts.append("Added \(r.added.count)") }

@@ -103,7 +103,11 @@ enum SkinRenderer {
         guard let layout = skin.layout(device: device, orientation: orientation) else { return nil }
         let geo = SkinGeometry(layout: layout, container: size, safeInsets: .zero)
         return UIGraphicsImageRenderer(size: size).image { r in
-            RGBA.ui(layout.background.color, fallback: .black).setFill(); r.cgContext.fill(CGRect(origin: .zero, size: size))
+            let top = RGBA.ui(layout.background.color, fallback: .black)
+            if let c2 = layout.background.color2.flatMap({ RGBA(hex: $0)?.ui }),
+               let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [top.cgColor, c2.cgColor] as CFArray, locations: [0, 1]) {
+                r.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+            } else { top.setFill(); r.cgContext.fill(CGRect(origin: .zero, size: size)) }
             if let a = layout.background.asset, let u = store.assetURL(skin: skin, name: a), let img = SkinAssets.image(at: u, size: geo.mappingRect.size) {
                 img.draw(in: geo.mappingRect)
             }

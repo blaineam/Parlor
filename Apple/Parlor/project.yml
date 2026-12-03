@@ -57,7 +57,17 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.data]
+          - CFBundleTypeName: Parlor skin
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.blainemiller.parlor.skin]
         LSSupportsOpeningDocumentsInPlace: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.blainemiller.parlor.skin
+            UTTypeDescription: Parlor skin
+            UTTypeConformsTo: [public.data, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [parlorskin]
         UIFileSharingEnabled: true
     sources:
       - path: Resources/Assets-iOS.xcassets
@@ -87,7 +97,17 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.data]
+          - CFBundleTypeName: Parlor skin
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.blainemiller.parlor.skin]
         LSSupportsOpeningDocumentsInPlace: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.blainemiller.parlor.skin
+            UTTypeDescription: Parlor skin
+            UTTypeConformsTo: [public.data, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [parlorskin]
     sources:
       - path: Resources/Assets-macOS.xcassets
     settings:
@@ -156,3 +176,10 @@ schemes:
     test:
       config: Debug
       targets: [ParlorTests, ParlorLogicTests]
+  ParlorLogicTests:
+    build:
+      targets:
+        ParlorLogicTests: all
+    test:
+      config: Debug
+      targets: [ParlorLogicTests]
