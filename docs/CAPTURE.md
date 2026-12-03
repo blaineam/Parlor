@@ -74,4 +74,6 @@ mic (opt-in) ──────────────────────�
 
 ## Not verified here
 
-External-display scenes (AirPlay / USB-C) and the microphone need real hardware; tvOS recording and streaming were built, not run on a device. The scene manifest enabling the external display scene is in `project.yml`; if iPad multi-window is unwanted, set `UIApplicationSupportsMultipleScenes` back to `NO` and test whether the external scene still connects.
+External-display scenes (AirPlay / USB-C) and the microphone need real hardware; tvOS recording and streaming were built, not run on a device. The scene manifest that declares the external-display role is in `project.yml` (`UIApplicationSupportsMultipleScenes` stays `false`: Parlor runs one core per process, so no extra app windows). Whether iOS delivers the external scene with that flag false has to be checked on a device with AirPlay or a USB-C display; if it doesn't connect, the system falls back to ordinary mirroring (which would show the whole app) and the flag needs to be `true` with multi-window handling.
+
+On the simulator HEVC is used by the tests: its software H.264 encoder only emits frames when flushed. Macs and devices use the hardware H.264/HEVC encoders. Thresholds in the throughput tests are loose because they ran on a heavily loaded machine; the frame counts, drops and timestamps are what they assert.

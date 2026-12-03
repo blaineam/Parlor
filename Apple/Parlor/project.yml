@@ -73,7 +73,8 @@ targets:
               public.filename-extension: [parlorskin]
         UIFileSharingEnabled: true
         UIApplicationSceneManifest:
-          UIApplicationSupportsMultipleScenes: true
+          # One core per process, so no extra app windows; the external-display role below is the only extra scene.
+          UIApplicationSupportsMultipleScenes: false
           UISceneConfigurations:
             UIWindowSceneSessionRoleApplication:
               - UISceneConfigurationName: Default
@@ -89,7 +90,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        # The scene manifest is written explicitly in `info` above (it adds the game-only external display scene).
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: NO
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
