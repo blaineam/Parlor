@@ -18,6 +18,7 @@ struct OnboardingView: View {
         }
         .padding(60).frame(maxWidth: .infinity, maxHeight: .infinity)
         .parlorScreen()
+        .onAppear { lit = true }
         #else
         ScrollView {
             VStack(spacing: 22) {
@@ -51,15 +52,24 @@ struct OnboardingView: View {
     }
 
     private var starterCard: some View {
-        Toggle(isOn: $starters) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Add the starter games").font(PFont.body)
-                Text("Bumper Bash (original party game for 2 to 4) and Tobu Tobu Girl (free homebrew).").font(PFont.caption).foregroundStyle(Palette.textMuted)
-            }
+        Group {
+            #if os(tvOS)
+            Button { starters.toggle() } label: {
+                HStack { starterLabel; Spacer(); Text(starters ? "On" : "Off").font(PFont.headline).foregroundStyle(starters ? Palette.mint : Palette.textMuted) }
+            }.buttonStyle(ParlorRowStyle())
+            #else
+            Toggle(isOn: $starters) { starterLabel }.toggleStyle(.parlor)
+            #endif
         }
-        .toggleStyle(.parlor)
         .parlorCard(padding: 16)
         .frame(maxWidth: 560)
+    }
+
+    private var starterLabel: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Add the starter games").font(PFont.body).foregroundStyle(Palette.text)
+            Text("Bumper Bash (original party game for 2 to 4) and Tobu Tobu Girl (free homebrew).").font(PFont.caption).foregroundStyle(Palette.textMuted)
+        }
     }
 
     private var cta: some View {

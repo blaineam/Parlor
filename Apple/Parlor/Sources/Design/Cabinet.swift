@@ -61,7 +61,7 @@ struct CabinetView: View {
 
                 // bezel and screen
                 RoundedRectangle(cornerRadius: 3 * u, style: .continuous).fill(Color.black).frame(width: 84 * u, height: 72 * u).offset(y: 23 * u)
-                CoverView(game: game, radius: 1.5 * u).frame(width: 76 * u, height: 64 * u).offset(y: 27 * u)
+                coverSlot(u).frame(width: 76 * u, height: 64 * u).offset(y: 27 * u)
                 LinearGradient(colors: [.white.opacity(0.14), .clear], startPoint: .topLeading, endPoint: .center)
                     .frame(width: 76 * u, height: 64 * u).clipShape(RoundedRectangle(cornerRadius: 1.5 * u)).offset(y: 27 * u).allowsHitTesting(false)
 
@@ -87,6 +87,12 @@ struct CabinetView: View {
         }
         .aspectRatio(100.0 / 168.0, contentMode: .fit)
         .accessibilityHidden(true)
+    }
+
+    /// The cover on the screen; a system-identity branch may wrap it in a media frame via `SystemPresentation.mediaFrame`.
+    @ViewBuilder private func coverSlot(_ u: CGFloat) -> some View {
+        let base = AnyView(CoverView(game: game, radius: 1.5 * u))
+        if let framed = SystemPresentation.mediaFrame?(game, base) { framed } else { base }
     }
 
     private struct Panel: Shape {

@@ -243,7 +243,7 @@ struct LibraryView: View {
                 NeonChip(title: "All", selected: selection == .all || selection == nil, namespace: chipNS) { selection = .all }
                 if games.contains(where: \.isFavorite) { NeonChip(title: "Favorites", selected: selection == .favorites, namespace: chipNS) { selection = .favorites } }
                 ForEach(systemsInLibrary) { s in
-                    NeonChip(title: s.short, color: s.neon, dot: true, selected: systemFilter == s.id, namespace: chipNS) { selection = .system(s.id) }
+                    SystemChip(system: s, selected: systemFilter == s.id, namespace: chipNS) { selection = .system(s.id) }
                 }
             }.padding(.vertical, 4).padding(.horizontal, 2)
         }
@@ -298,7 +298,7 @@ struct LibraryView: View {
         #elseif os(macOS)
         [GridItem(.adaptive(minimum: layout == .wall ? 128 : 150, maximum: 200), spacing: 18)]
         #else
-        [GridItem(.adaptive(minimum: layout == .wall ? 100 : 140, maximum: 200), spacing: 14)]
+        [GridItem(.adaptive(minimum: layout == .wall ? (usesSidebar ? 150 : 100) : (usesSidebar ? 180 : 140), maximum: 240), spacing: 14)]
         #endif
     }
 
@@ -338,11 +338,7 @@ struct LibraryView: View {
                 let rows = visible.filter { $0.systemID == s.id }
                 if !rows.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 8) {
-                            Image(s.neonGlyph).renderingMode(.template).resizable().scaledToFit().frame(width: 18 * ten, height: 18 * ten).foregroundStyle(s.neon)
-                            Text(s.name).font(PFont.headline).foregroundStyle(Palette.text)
-                            Text("\(rows.count)").font(PFont.mono).foregroundStyle(Palette.textMuted)
-                        }.padding(.horizontal, 16 * ten).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+                        SystemShelfHeader(system: s, count: rows.count).padding(.horizontal, 16 * ten)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .bottom, spacing: 14 * ten) {
                                 ForEach(rows) { g in
