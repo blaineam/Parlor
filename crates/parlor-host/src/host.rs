@@ -33,6 +33,7 @@ const ENV_SET_GEOMETRY: u32 = 37;
 const ENV_GET_LANGUAGE: u32 = 39;
 const ENV_GET_CORE_OPTIONS_VERSION: u32 = 52;
 const ENV_SET_CORE_OPTIONS: u32 = 53;
+const ENV_SET_CORE_OPTIONS_INTL: u32 = 54;
 const ENV_SET_CORE_OPTIONS_DISPLAY: u32 = 55;
 const ENV_SET_MINIMUM_AUDIO_LATENCY: u32 = 63;
 
@@ -345,8 +346,9 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             }
             true
         }
-        ENV_SET_CORE_OPTIONS => {
-            let mut p = data as *const OptionDefinition;
+        ENV_SET_CORE_OPTIONS | ENV_SET_CORE_OPTIONS_INTL => {
+            // INTL passes { us, local }: the "us" table is the one with every key.
+            let mut p = if id == ENV_SET_CORE_OPTIONS_INTL { unsafe { *(data as *const *const OptionDefinition) } } else { data as *const OptionDefinition };
             while !p.is_null() && unsafe { !(*p).key.is_null() } {
                 let (k, d) = unsafe { (cstr((*p).key), cstr((*p).default_value)) };
                 let first = unsafe { cstr((*p).values[0].value) };
@@ -496,6 +498,7 @@ extern "C" fn cb_video(data: *const c_void, w: c_uint, h: c_uint, pitch: size_t)
             let Some(hw) = s.hw else { return };
             let f = &mut s.frame;
             f.bgra.resize(w as usize * h as usize * 4, 255);
+            unsafe { gl::parlor_gl_resize(w, h) }; // grows the FBO when the core outgrew it (no-op otherwise)
             if unsafe { gl::parlor_gl_read_bgra(w, h, hw.bottom_left as c_int, f.bgra.as_mut_ptr()) } != 0 {
                 f.width = w;
                 f.height = h;
@@ -713,6 +716,9 @@ impl Host {
             if !ok {
                 return Err(HostError::LoadFailed);
             }
+            if std::env::var_os("PARLOR_CORE_LOG").is_some() {
+                eprintln!("[host] retro_load_game ok; hw={}", with(|s| s.hw.is_some()).unwrap_or(false));
+            }
             // Some cores (Beetle PCE) ignore input until a device is chosen for each port.
             if let Ok(set_dev) = sym::<unsafe extern "C" fn(c_uint, c_uint)>(self.fns.handle, "retro_set_controller_port_device") {
                 for port in 0..2 {
@@ -727,7 +733,12 @@ impl Host {
             // context exists (libretro: context_reset follows retro_load_game).
             if let Some(hw) = with(|s| s.hw).flatten() {
                 let g = av.geometry;
-                if gl::parlor_gl_resize(g.max_width.max(g.base_width), g.max_height.max(g.base_height)) == 0 {
+                // Some cores (PPSSPP boots asynchronously) report 0x0 here and announce the real size later.
+                let (w, h) = (g.max_width.max(g.base_width).max(960), g.max_height.max(g.base_height).max(544));
+                if gl::parlor_gl_resize(w, h) == 0 {
+                    if std::env::var_os("PARLOR_CORE_LOG").is_some() {
+                        eprintln!("[host] FBO allocation failed for {}x{}", g.max_width, g.max_height);
+                    }
                     return Err(HostError::LoadFailed);
                 }
                 if let Some(reset) = hw.reset {
