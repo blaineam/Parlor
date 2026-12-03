@@ -155,3 +155,10 @@ schemes:
     test:
       config: Debug
       targets: [ParlorTests, ParlorLogicTests]
+  ParlorLogicTests:
+    build:
+      targets:
+        ParlorLogicTests: all
+    test:
+      config: Debug
+      targets: [ParlorLogicTests]

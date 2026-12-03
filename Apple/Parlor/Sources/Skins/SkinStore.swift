@@ -57,30 +57,57 @@ final class SkinStore: @unchecked Sendable {
     @discardableResult
     func install(zipData: Data) throws -> Skin {
         let zip = try ZipArchive(data: zipData)
-        var skin: Skin
-        var assets: [String: Data] = [:]
-        if let e = zip.entry(named: "skin.json"), e.uncompressedSize < 2_000_000, let d = try? zip.data(for: e), var s = try? Skin.decode(d) {
-            s.origin = .installed
-            for entry in zip.entries where DeltaSkinImporter.allowedAssetExtensions.contains((entry.name as NSString).pathExtension.lowercased()) && !entry.name.contains("/") {
-                if entry.uncompressedSize <= DeltaSkinImporter.maxAssetBytes, let a = try? zip.data(for: entry) { assets[entry.name] = a }
-            }
-            skin = s
-        } else {
-            do {
-                let r = try DeltaSkinImporter.importSkin(zipData: zipData)
-                skin = r.skin; assets = r.assets
-            } catch DeltaSkinImporter.ImportError.unsupportedSystem(let s) { throw StoreError.unsupported(s) }
-            catch { throw StoreError.unreadable }
+        if zip.entry(named: "skin.json") != nil {
+            // Native skin: validated, hash-checked when a manifest is present, never trusted.
+            let r = try SkinArchive.unpack(zipData)
+            return try save(r.skin, assets: r.assets)
         }
+        do {
+            let r = try DeltaSkinImporter.importSkin(zipData: zipData)
+            return try save(r.skin, assets: r.assets)
+        } catch DeltaSkinImporter.ImportError.unsupportedSystem(let s) { throw StoreError.unsupported(s) }
+        catch let e as SkinInvalid { throw e }
+        catch { throw StoreError.unreadable }
+    }
+
+    /// Write a skin and its assets into the store (used by imports and by the skin maker). Replaces a skin with the same id.
+    @discardableResult
+    func save(_ input: Skin, assets: [String: Data]) throws -> Skin {
+        var skin = input
         guard !skin.layouts.isEmpty, !skin.systems.isEmpty else { throw StoreError.unreadable }
         if BuiltInSkins.skin(id: skin.id) != nil { skin.id = "user." + skin.id }   // never shadow an original
+        skin.origin = skin.origin == .importedForeign ? .importedForeign : .installed
         let dir = folder(for: skin)
+        let staging = dir.deletingLastPathComponent().appendingPathComponent(".staging-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: staging) }
+        try skin.encoded().write(to: staging.appendingPathComponent("skin.json"), options: .atomic)
+        let used = Set(skin.layouts.compactMap(\.background.asset))
+        for (name, d) in assets where used.contains((name as NSString).lastPathComponent) {
+            try d.write(to: staging.appendingPathComponent((name as NSString).lastPathComponent), options: .atomic)
+        }
         try? FileManager.default.removeItem(at: dir)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try skin.encoded().write(to: dir.appendingPathComponent("skin.json"), options: .atomic)
-        for (name, d) in assets { try d.write(to: dir.appendingPathComponent((name as NSString).lastPathComponent), options: .atomic) }
+        try FileManager.default.moveItem(at: staging, to: dir)
         reload()
         return skin
+    }
+
+    /// The `.parlorskin` bytes for sharing, with the skin's own pictures.
+    func exportData(_ skin: Skin) throws -> Data {
+        var assets: [String: Data] = [:]
+        for name in Set(skin.layouts.compactMap(\.background.asset)) {
+            if let u = assetURL(skin: skin, name: name), let d = try? Data(contentsOf: u) { assets[name] = d }
+        }
+        return try SkinArchive.pack(skin: skin, assets: assets)
+    }
+
+    /// A skin's pictures by file name, for editing.
+    func assets(of skin: Skin) -> [String: Data] {
+        var out: [String: Data] = [:]
+        for name in Set(skin.layouts.compactMap(\.background.asset)) {
+            if let u = assetURL(skin: skin, name: name), let d = try? Data(contentsOf: u) { out[name] = d }
+        }
+        return out
     }
 
     func delete(_ skin: Skin) {
