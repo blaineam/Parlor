@@ -24,7 +24,8 @@ android {
         }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets"))
     packaging {
         // Cores are dlopen()ed by file path, so they must exist on disk (see docs/ANDROID.md).
         jniLibs { useLegacyPackaging = true }
@@ -69,4 +70,47 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    testImplementation(kotlin("test"))
 }
+
+// ---- Shared data -> APK assets (systems list, starter pack of freely licensed homebrew, credits) ----
+// Single source of truth stays in the repo root: data/systems.json, Showcase/starter-pack.json, Showcase/roms, Homebrew.
+// Size budget for the bundled starter pack (bytes); the build fails above it so it cannot grow unnoticed.
+val starterBudget = 9L * 1024 * 1024
+val genAssets = tasks.register("generateParlorAssets") {
+    val repo = rootProject.projectDir.resolve("../..").canonicalFile
+    val out = layout.buildDirectory.dir("generated/parlorAssets")
+    inputs.files(repo.resolve("data/systems.json"), repo.resolve("Showcase/starter-pack.json"))
+    inputs.dir(repo.resolve("Showcase/roms"))
+    outputs.dir(out)
+    doLast {
+        val o = out.get().asFile; o.deleteRecursively(); o.mkdirs()
+        val slurp = groovy.json.JsonSlurper()
+        repo.resolve("data/systems.json").copyTo(o.resolve("systems.json"))
+        val sys = slurp.parse(repo.resolve("data/systems.json")) as Map<*, *>
+        val entries = (slurp.parse(repo.resolve("Showcase/starter-pack.json")) as Map<*, *>)["entries"] as List<*>
+        o.resolve("starter").mkdirs()
+        val cat = ArrayList<Map<String, Any?>>(); val credits = StringBuilder()
+        credits.append("Neon Parlor (Parlor) is free software under the GNU AGPL-3.0-or-later. Source: https://github.com/blaineam/Parlor\n")
+        credits.append("Parlor ships no commercial games. The starter pack below is freely licensed homebrew.\n\nSTARTER PACK\n")
+        var total = 0L
+        for (e in entries) {
+            e as Map<*, *>
+            val rom = e["rom"] as String
+            if (e["systemID"] == "parlor" || rom.isEmpty()) continue
+            val src = repo.resolve(rom); val file = src.name
+            src.copyTo(o.resolve("starter/$file")); total += src.length()
+            cat += mapOf("id" to e["id"], "title" to e["title"], "system" to e["systemID"], "file" to file)
+            credits.append("\n${e["title"]} (${e["systemID"]}) by ${e["author"]}, ${e["year"]}\n  ${e["credit"]}\n  Licence: ${e["license"]}\n  ${e["sourceURL"]}\n")
+            val lf = e["licenseFile"] as String?
+            if (lf != null && lf != "LICENSE") credits.append(repo.resolve(lf).readText().lines().joinToString("\n") { "    $it" }).append("\n")
+        }
+        check(total <= starterBudget) { "Starter pack is $total bytes, over the budget of $starterBudget" }
+        o.resolve("starter/starter.json").writeText(groovy.json.JsonOutput.toJson(cat))
+        credits.append("\nEMULATION CORES (each ships only when present in this build)\n")
+        for (c in sys["cores"] as List<*>) { c as Map<*, *>; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
+        credits.append("\nGame identification names and No-Intro naming are not bundled. Full notices: THIRD_PARTY_NOTICES.md in the source repository.\n")
+        o.resolve("credits.txt").writeText(credits.toString())
+    }
+}
+tasks.configureEach { if (name != "generateParlorAssets" && (name.contains("Assets", true) || name.contains("Lint", true))) dependsOn(genAssets) }

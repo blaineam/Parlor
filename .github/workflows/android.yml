@@ -6,8 +6,11 @@ name: android
 # Triggers
 #   push to main / PR touching Android or the Rust host : BUILD ONLY (debug-signed APK as an artifact, no Play)
 #   tag  android-v1.0.0        -> release AAB, uploaded to Play "production"  (only when PLAY_ALLOW_PRODUCTION=true)
-#   tag  android-v1.0.0-rc.N   -> release AAB, uploaded to Play "internal"     (testers; never production)
+#   tag  android-v0.x.y-rc.N   -> release AAB, uploaded to Play "alpha" = CLOSED testing (the beta track; never production)
 #   workflow_dispatch          -> pick the track; default internal
+#   repo variable PLAY_TRACK pins every tag to one track (like Haven); PLAY_RELEASE_STATUS=draft until the app's
+#   first release has been published by hand in the Console (the API only accepts draft before that).
+# Version policy: versionName = the tag minus "android-v" (0.x.y or 0.x.y-rc.N); versionCode = github.run_number.
 # Tags are android-v* so they never collide with the Apple release tags (v*).
 #
 # Play track names: internal = internal testing, alpha = CLOSED testing (the 12 testers / 14 days gate),
@@ -75,8 +78,12 @@ jobs:
       - name: Rust host (libparlor_host.a)
         run: ./scripts/build-host-android.sh arm64-v8a
 
-      - name: Cores (.so per core; only cores in shippable-cores.txt may be packaged)
-        run: ./scripts/build-core-android.sh mgba arm64-v8a   # grows with the systems list (docs/ANDROID-LAUNCH.md)
+      - name: Cores (.so per core, listed in Android/cores.txt; only cores in scripts/shippable-cores.txt may be packaged)
+        run: |
+          for c in $(grep -v '^#' Android/cores.txt); do
+            grep -qx "$c" scripts/shippable-cores.txt || { echo "::error::$c is not in shippable-cores.txt"; exit 1; }
+            ./scripts/build-core-android.sh "$c" arm64-v8a
+          done
 
       - name: Resolve version and Play target
         id: cfg
@@ -88,16 +95,19 @@ jobs:
           IN_STATUS: ${{ inputs.play_status }}
           IN_ROLLOUT: ${{ inputs.play_rollout }}
           ALLOW_PROD: ${{ vars.PLAY_ALLOW_PRODUCTION }}
+          VAR_TRACK: ${{ vars.PLAY_TRACK }}
+          VAR_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
         run: |
           set -euo pipefail
           VN="0.0.0-ci"; TRACK=""; STATUS="draft"
           if [ "$REF_TYPE" = "tag" ]; then
             VN="${REF_NAME#android-v}"
             case "$REF_NAME" in
-              *-rc.*) TRACK=internal ;;
+              *-rc.*) TRACK=alpha ;;
               *)      TRACK=production ;;
             esac
-            STATUS=completed
+            [ -n "${VAR_TRACK:-}" ] && TRACK="$VAR_TRACK"
+            STATUS="${VAR_STATUS:-completed}"
           elif [ "$EVENT" = "workflow_dispatch" ]; then
             VN="$(grep -m1 '^version' crates/parlor-host/Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')-dev"
             TRACK="$IN_TRACK"; STATUS="$IN_STATUS"
@@ -147,7 +157,7 @@ jobs:
           mkdir -p ../../out && cp app/build/outputs/apk/debug/*.apk ../../out/
 
       - name: 16 KB page-size check (every packaged .so)
-        run: ./scripts/check-android-16k.sh
+        run: ./scripts/check-android-16k.sh Android/Parlor/app/src/main/jniLibs out/*.aab out/*.apk
 
       - uses: actions/upload-artifact@v4
         with: { name: parlor-android, path: out/*, if-no-files-found: error, retention-days: 30 }

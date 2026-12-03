@@ -38,7 +38,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.blainemiller.parlor.library.*
+import androidx.activity.compose.BackHandler
 import java.io.File
+import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -47,34 +50,83 @@ class MainActivity : ComponentActivity() {
     private var emu: Emulator? = null
     private var controllers: Controllers? = null
     private var gl: GLSurfaceView? = null
-    private var romName = "tobutobugirl.gb"
+    private var romName = ""
     private var error by mutableStateOf<String?>(null)
     private var started by mutableStateOf(false)
     private var hud by mutableStateOf("")
+    private enum class Screen { Library, Play, About, Credits }
+    private var screen by mutableStateOf(Screen.Library)
+    private val libState = LibraryState()
+    private lateinit var store: LibraryStore
+    private var importer: Importer? = null
+    private var current: Game? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        startGame(assets.open("homebrew/tobutobugirl.gb").readBytes(), "tobutobugirl.gb")
+        Systems.load(this)
+        store = LibraryStore(this)
+        libState.coreIds = Systems.list.filter { it.corePath(this) != null }.map { it.id }.toSet()
+        libState.games = store.all()
+        thread { store.seedStarter(); runOnUiThread { libState.games = store.all() } }
         val skin = Skin.parse(assets.open("skins/slate-gb.json").bufferedReader().readText())
-        setContent { ParlorUi(skin) }
+        setContent { Root(skin) }
     }
 
-    private fun startGame(rom: ByteArray, name: String) {
+    private fun startGame(g: Game) {
+        val sys = Systems.byId(g.systemId)
+        val core = sys?.corePath(this)
+        if (core == null) { libState.message = "${sys?.name ?: "This system"} is not playable in this beta build yet."; return }
+        libState.message = null
         emu?.stop()
-        val e = Emulator(File(applicationInfo.nativeLibraryDir, "libmgba_libretro.so").absolutePath,
-            File(filesDir, "system").also { it.mkdirs() }, File(filesDir, "saves").also { it.mkdirs() })
-        error = e.start(name, rom)
+        val e = Emulator(core, File(filesDir, "system").also { it.mkdirs() }, File(filesDir, "saves").also { it.mkdirs() })
+        val path = store.path(g)
+        val disc = g.discs.size > 1 || path.extension.lowercase() in setOf("cue", "m3u", "chd", "iso", "img", "pbp")
+        error = if (disc) e.start(path.absolutePath, null, g.id) else e.start(path.name, path.readBytes(), g.id)
         if (error != null) Log.e("Parlor", error!!)
-        emu = e; controllers = Controllers(e); romName = name; started = error == null
+        emu = e; controllers = Controllers(e); romName = g.title; current = g; started = error == null
+        store.touch(g.id); libState.games = store.all()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        screen = Screen.Play
     }
 
-    private val openRom = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        // Storage Access Framework: no storage permission; the user hands us exactly one file.
-        uri ?: return@registerForActivityResult
-        val name = contentResolver.query(uri, null, null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)) else null } ?: "game.gb"
-        startGame(contentResolver.openInputStream(uri)!!.use { it.readBytes() }, name)
+    private fun leaveGame() {
+        emu?.let { it.paused = true; it.autosave(); it.stop() }
+        emu = null; controllers = null; started = false; gl = null; gameRenderer = null
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        libState.games = store.all(); screen = Screen.Library
+    }
+
+    private fun runImport(make: (Importer) -> List<Source>) {
+        if (libState.busy != null) return
+        val imp = Importer(this, store).also { importer = it }
+        libState.busy = "Looking for games"; libState.message = null
+        thread {
+            val rep = try { imp.run(make(imp)) { m -> runOnUiThread { libState.busy = m } } } catch (e: Exception) { ImportReport(emptyList(), emptyList(), listOf("Import" to (e.message ?: "failed"))) }
+            runOnUiThread { libState.busy = null; libState.report = rep; libState.games = store.all() }
+        }
+    }
+
+    // Storage Access Framework: no storage permission; the user hands us exactly what they pick.
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) runImport { it.sourcesOfFiles(uris) }
+    }
+    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        if (uri != null) runImport { it.sourcesOfTree(uri) }
+    }
+
+    @Composable
+    private fun Root(skin: Skin) {
+        BackHandler(screen != Screen.Library) {
+            when (screen) { Screen.Play -> leaveGame(); Screen.Credits -> screen = Screen.About; else -> screen = Screen.Library }
+        }
+        when (screen) {
+            Screen.Library -> LibraryScreen(libState, ::startGame, { pickFiles.launch(arrayOf("*/*")) }, { pickFolder.launch(null) },
+                { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true })
+            Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { screen = Screen.Library })
+            Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
+            Screen.Play -> ParlorUi(skin)
+        }
     }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
@@ -137,7 +189,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Row(Modifier.align(Alignment.TopStart).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for ((t, f) in listOf<Pair<String, () -> Unit>>(
-                        "Open" to { openRom.launch(arrayOf("*/*")) }, "Save" to { emu?.quickSave() }, "Load" to { emu?.quickLoad() }, "Reset" to { emu?.reset() })) {
+                        "Library" to { leaveGame() }, "Save" to { emu?.quickSave() }, "Load" to { emu?.quickLoad() }, "Reset" to { emu?.reset() })) {
                         Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(Color(0x552B2F3A))
                             .pointerInput(t) { awaitPointerEventScope { while (true) { val ev = awaitPointerEvent(); if (ev.changes.any { it.pressed.not() && it.previousPressed }) f() } } }
                             .padding(horizontal = 10.dp, vertical = 5.dp)) { Text(t, color = Color(0xFFFFF3EA), fontSize = 11.sp) }

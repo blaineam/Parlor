@@ -41,13 +41,14 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     private var romName = ""
     private var romKey = ""
 
-    fun start(romName: String, rom: ByteArray): String? {
+    /** [saveKey] names the save files (library games use their id); [rom] null means the core reads [romName] as a path (disc images). */
+    fun start(romName: String, rom: ByteArray?, saveKey: String? = null): String? {
         Log.i(TAG, "open core $corePath")
         h = Native.open(corePath, systemDir.absolutePath, saveDir.absolutePath)
         if (h == 0L) return "open: " + Native.lastError()
         if (Native.load(h, romName, rom) != 0) return "load: " + Native.lastError()
         this.romName = romName
-        romKey = romName.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]"), "_")
+        romKey = (saveKey ?: romName.substringAfterLast('/').substringBeforeLast('.')).replace(Regex("[^A-Za-z0-9._-]"), "_")
         Native.avInfo(h, av)
         aspect = av[4].toFloat().takeIf { it > 0f } ?: (av[0] / av[1]).toFloat()
         val cap = (av[2] * av[3] * 4).toInt().coerceAtLeast(256 * 256 * 4)

@@ -1,0 +1,3 @@
+# Cores built into the AAB, one libretro core id per line (must also be in scripts/shippable-cores.txt).
+# android-cores owns this list; build-core-android.sh must have a recipe for each.
+mgba
