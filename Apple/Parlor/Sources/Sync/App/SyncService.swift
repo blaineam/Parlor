@@ -227,9 +227,9 @@ final class SyncService {
         SyncHooks.flushRunningSession()          // autosave + SRAM to disk right now
         SyncHooks.setBackgrounded(true)          // lets this pass upload the running game's files
         #if os(iOS) || os(tvOS)
-        var bg: UIBackgroundTaskIdentifier = .invalid
-        bg = UIApplication.shared.beginBackgroundTask(withName: "parlor.sync") { UIApplication.shared.endBackgroundTask(bg) }
-        Task { if let e = engine { await e.markDirty(.auto(SyncHooks.runningGameID ?? "")) }; await syncNow(); UIApplication.shared.endBackgroundTask(bg) }
+        let bg = BGBox()
+        bg.id = UIApplication.shared.beginBackgroundTask(withName: "parlor.sync") { UIApplication.shared.endBackgroundTask(bg.id) }
+        Task { if let e = engine { await e.markDirty(.auto(SyncHooks.runningGameID ?? "")) }; await syncNow(); UIApplication.shared.endBackgroundTask(bg.id) }
         #else
         Task { await syncNow() }
         #endif
@@ -268,3 +268,8 @@ final class HandoffAdvertiser: NSObject, NSUserActivityDelegate {
 extension SyncService {
     func engineMark(_ gameID: String) async { await engine?.markDirty(.auto(gameID)); await engine?.markDirty(.sram(gameID)) }
 }
+
+#if os(iOS) || os(tvOS)
+/// Holds the background-task id so the expiration handler and the task can share it without a captured `var`.
+private final class BGBox: @unchecked Sendable { var id: UIBackgroundTaskIdentifier = .invalid }
+#endif
