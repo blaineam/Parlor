@@ -1,0 +1,20 @@
+License evidence for annalog (fetched 2026-12-02)
+ROM source: https://raw.githubusercontent.com/nesdev-org/homebrew-db/master/entries/annalog/annalog.nes
+ROM SHA-256: 4f485e6583b3543ec6976c618c0bcfccd2a164ed7018cf92ff8c0f27b507061d
+ROM size: 393232 bytes
+
+==== README License section
+URL: https://raw.githubusercontent.com/mdsteele/annalog/master/README.md
+----
+## License
+
+*Annalog* is licensed under the GNU GPL, version 3.  *Annalog* is free
+software: you can redistribute it and/or modify it under the terms of the GNU
+General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version.
+
+*Annalog* is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+The complete license can be found in the LICENSE file.

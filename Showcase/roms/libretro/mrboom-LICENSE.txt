@@ -1,0 +1,46 @@
+License evidence for Mr.Boom (libretro core, built from source; no ROM). Fetched 2026-12-02
+
+==== LICENSE  URL: https://raw.githubusercontent.com/libretro/mrboom-libretro/master/LICENSE
+MIT License
+
+Copyright (c) 2017 Remdy Software
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==== Debian main copyright file (all files except noted third-party = MIT, Copyright 1999-2024 Remdy Software)
+URL: https://sources.debian.org/data/main/m/mrboom/5.5+ds-1/debian/copyright
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: mrboom
+Upstream-Contact: Remdy Software
+Source: http://mrboom.mumblecore.org/
+Files-Excluded: libretro-common/samples/net/http_test libretro-common/samples/net/net_ifinfo tools/tests/screenshots/*.gif
+
+Files: *
+Copyright: 1999-2024 Remdy Software
+License: MIT
+
+Files: sdl2/xBRZ/*
+Copyright: 2012-2017 Zenju <zenju@gmx.de>
+License: GPL-3+
+
+Files: libretro-common/*
+Copyright: 2010-2024 The RetroArch team
+
+==== libretro info: license = MIT, authors = Remdy
+URL: https://raw.githubusercontent.com/libretro/libretro-super/master/dist/info/mrboom_libretro.info

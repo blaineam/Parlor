@@ -1,0 +1,40 @@
+License evidence for thwaite (fetched 2026-12-02)
+ROM source: https://raw.githubusercontent.com/nesdev-org/homebrew-db/master/entries/thwaite/thwaite128.nes
+ROM SHA-256: 80e0918ea17577477c2f1b16beefadf457f207931ffbeae7612d8d230f999843
+ROM size: 24592 bytes
+
+==== README Credits+Legal
+URL: https://raw.githubusercontent.com/pinobatch/thwaite-nes/master/README.md
+----
+Credits
+-------
+* program, graphics, music: Damian Yerrick
+* extra music: Ludwig van Beethoven
+* testers: Jeroen, Shiru, NovaSquirrel
+* original game concept: Dave Theurer / Atari
+* setting inspiration: Nintendo
+
+Legal
+-----
+© 2011, 2012, 2018 Damian Yerrick
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see [GNU licenses].
+
+Some source code files, those less specific to this game, are under
+a more permissive license similar in effect to the license of zlib.
+
+Thwaite makes explosions and smoke appear translucent by flickering
+them. A very small percentage of people have [seizures] after looking
+at flickering patterns in television and video games. If you have had
+convulsions or loss of awareness of surroundings, see a health care
