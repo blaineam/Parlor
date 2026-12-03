@@ -42,6 +42,13 @@ void ph_set_pointer(PHCore *, int16_t x, int16_t y, int pressed);
 void ph_set_option(PHCore *, const char *key, const char *value);
 /* Remote play: force the core's deterministic configuration (fixed clock, no turbo, fixed power-on seed). Call before ph_load. Idempotent. */
 void ph_enter_netplay_mode(PHCore *);
+/* Core options as the core declares them (v0/v1/v2, visibility, categories). Strings returned: free with ph_string_free.
+ * JSON: {"format","dynamic","categories":[{key,desc,info}],"options":[{key,desc,info,category,default,value,
+ *        values:[{value,label}],visible,apply:"unknown|live|restart"}]}. The app owns saved values and pushes them with ph_set_option. */
+char *ph_options_json(PHCore *);
+int ph_options_changed(PHCore *);                          /* 1 once after the catalog, a visibility or an apply state changed */
+char *ph_option_get(PHCore *, const char *key);             /* NULL if unknown */
+int ph_option_reset(PHCore *, const char *key);             /* drop the app's value: back to the core default; 1 if one was set */
 size_t ph_serialize_size(PHCore *);
 size_t ph_serialize(PHCore *, uint8_t *buf, size_t cap);
 int ph_unserialize(PHCore *, const uint8_t *buf, size_t len);

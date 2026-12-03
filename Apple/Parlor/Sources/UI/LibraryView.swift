@@ -16,7 +16,7 @@ enum LibrarySort: String, CaseIterable, Identifiable {
 }
 
 /// Sidebar destinations (Mac, iPad). On iPhone and Apple TV the same choices are chips.
-enum SidebarItem: Hashable { case all, favorites, recent, system(String) }
+enum SidebarItem: Hashable { case all, favorites, recent, offline, system(String) }
 
 struct LibraryView: View {
     @Environment(\.modelContext) private var context
@@ -62,6 +62,9 @@ struct LibraryView: View {
     private var systemFilter: String? { if case .system(let id) = selection { id } else { nil } }
     private var favoritesOnly: Bool { selection == .favorites }
     private var recentOnly: Bool { selection == .recent }
+    private var offlineOnly: Bool { selection == .offline }
+    /// The "Available offline" filter is worth showing once some game lives only in iCloud.
+    private var showsOfflineFilter: Bool { sync.isEnabled && games.contains { GameAvailability.of($0) == .inICloud } }
     private var hasPlayed: Bool { games.contains { $0.lastPlayedAt != nil } }
 
     private var visible: [Game] {
@@ -69,6 +72,7 @@ struct LibraryView: View {
         if let f = systemFilter { g = g.filter { f == GameCollection.arcade ? $0.isArcade : $0.systemID == f } }
         if favoritesOnly { g = g.filter(\.isFavorite) }
         if recentOnly { g = g.filter { $0.lastPlayedAt != nil } }
+        if offlineOnly { g = g.filter { GameAvailability.of($0).playableOffline } }
         if let era { g = g.filter { $0.system?.look.era == era } }
         if !search.isEmpty { g = g.filter { $0.title.localizedCaseInsensitiveContains(search) || $0.publisher.localizedCaseInsensitiveContains(search) } }
         switch sort {
@@ -88,7 +92,7 @@ struct LibraryView: View {
     private var erasInLibrary: Set<Era> { Set(systemsInLibrary.map { $0.look.era }) }
     private var hasArcade: Bool { games.contains(where: \.isArcade) }
     private var continuePlaying: [Game] {
-        guard search.isEmpty, systemFilter == nil, !favoritesOnly, !recentOnly else { return [] }
+        guard search.isEmpty, systemFilter == nil, !favoritesOnly, !recentOnly, !offlineOnly else { return [] }
         return Array(games.filter { $0.lastPlayedAt != nil }.sorted { ($0.lastPlayedAt ?? .distantPast) > ($1.lastPlayedAt ?? .distantPast) }.prefix(8))
     }
 
@@ -175,10 +179,15 @@ struct LibraryView: View {
         let info = GameInfo(id: g.id.uuidString, title: g.title, systemID: g.systemID, fileName: g.fileName, coreTag: g.coreID,
                             romPresent: g.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
         if info.romPresent || !info.hasContent { playing = g; return }
+        // Not on this device yet. With no network there is nothing to wait for: say so at once instead of timing out.
+        if sync.isOffline {
+            flash("You're offline, and \(g.title) isn't downloaded on this device. Connect to download it. To play offline next time, turn on Keep games downloaded in Settings.")
+            return
+        }
         flash("Downloading \(g.title) from iCloud…")
         Task {
             do { try await sync.ensureROM(info); playing = g }
-            catch { flash("Couldn't download \(g.title). Check your connection and try again.") }
+            catch { flash(sync.isOffline ? "You're offline, so \(g.title) couldn't be downloaded. Try again when you're connected." : "Couldn't download \(g.title). Check your connection and try again.") }
         }
     }
 
@@ -232,6 +241,7 @@ struct LibraryView: View {
         switch selection {
         case .favorites: "Favorites"
         case .recent: "Recently played"
+        case .offline: "Available offline"
         case .system(let id): GameSystem.byID(id)?.name ?? "Library"
         default: "Library"
         }
@@ -248,6 +258,7 @@ struct LibraryView: View {
                 sidebarRow("All games", symbol: "square.grid.2x2.fill", tint: Palette.pink, count: games.count).tag(SidebarItem.all)
                 sidebarRow("Recently played", symbol: "clock.fill", tint: Palette.cyan, count: games.filter { $0.lastPlayedAt != nil }.count).tag(SidebarItem.recent)
                 sidebarRow("Favorites", symbol: "heart.fill", tint: Palette.red, count: games.filter(\.isFavorite).count).tag(SidebarItem.favorites)
+                if showsOfflineFilter { sidebarRow("Available offline", symbol: "arrow.down.circle.fill", tint: Palette.mint, count: games.filter { GameAvailability.of($0).playableOffline }.count).tag(SidebarItem.offline) }
             }
             SystemSidebarSections(systems: systemsInLibrary) { s in
                 HStack(spacing: 10) {
@@ -297,7 +308,7 @@ struct LibraryView: View {
             #if !os(tvOS)
             searchField
             #endif
-            if systemsInLibrary.count > 1 || hasArcade || games.contains(where: \.isFavorite) { filterBar }
+            if systemsInLibrary.count > 1 || hasArcade || games.contains(where: \.isFavorite) || showsOfflineFilter { filterBar }
         }
         .padding(.horizontal, 16 * ten).padding(.top, 6 * ten).padding(.bottom, 6)
     }
@@ -340,6 +351,7 @@ struct LibraryView: View {
                 NeonChip(title: "All", selected: selection == .all || selection == nil, namespace: chipNS) { selection = .all }
                 if hasPlayed { NeonChip(title: "Recent", selected: selection == .recent, namespace: chipNS) { selection = .recent } }
                 if games.contains(where: \.isFavorite) { NeonChip(title: "Favorites", selected: selection == .favorites, namespace: chipNS) { selection = .favorites } }
+                if showsOfflineFilter { NeonChip(title: "Available offline", selected: selection == .offline, namespace: chipNS) { selection = .offline } }
                 if hasArcade { NeonChip(title: GameCollection.arcadeTitle, color: Palette.pink, dot: true, selected: systemFilter == GameCollection.arcade, namespace: chipNS) { selection = .system(GameCollection.arcade) } }
                 ForEach(systemsInLibrary) { s in
                     SystemChip(system: s, selected: systemFilter == s.id, namespace: chipNS) { selection = .system(s.id) }
@@ -359,6 +371,7 @@ struct LibraryView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22 * ten) {
+                    if sync.isOffline { OfflineStrip() }
                     if !sync.resumePoints.isEmpty { ContinueShelf { resume($0) } } else if !continuePlaying.isEmpty { continueRow }
                     if erasInLibrary.count > 1 { EraStrip(selection: $era, available: erasInLibrary).padding(.horizontal, 16 * ten) }
                     switch layout {
@@ -405,7 +418,7 @@ struct LibraryView: View {
     private var wall: some View {
         LazyVGrid(columns: columns, spacing: 22 * ten) {
             ForEach(visible) { g in
-                Button { play(g) } label: { WallCell(game: g).syncBadge(g.id) }
+                Button { play(g) } label: { WallCell(game: g).syncBadge(g) }
                     .buttonStyle(FocusLiftStyle(lift: 1.1))
                     .contextMenu { menu(g) }
             }
@@ -415,7 +428,7 @@ struct LibraryView: View {
     private var grid: some View {
         LazyVGrid(columns: columns, spacing: 20 * ten) {
             ForEach(visible) { g in
-                Button { play(g) } label: { CoverCard(game: g).syncBadge(g.id) }
+                Button { play(g) } label: { CoverCard(game: g).syncBadge(g) }
                     .buttonStyle(FocusLiftStyle())
                     .contextMenu { menu(g) }
             }
@@ -425,7 +438,7 @@ struct LibraryView: View {
     private var list: some View {
         LazyVStack(spacing: 0) {
             ForEach(visible) { g in
-                Button { play(g) } label: { GameRow(game: g).syncBadge(g.id) }
+                Button { play(g) } label: { GameRow(game: g).syncBadge(g) }
                     .buttonStyle(FocusLiftStyle(lift: 1.03))
                     .contextMenu { menu(g) }
             }
@@ -466,10 +479,11 @@ struct LibraryView: View {
         Button { play(g) } label: { Label("Play", systemImage: "play.fill") }
         if let why = NetplayAvailability.unavailableReason(g) {
             Button { netplayUnavailable = why } label: { Label("Play with friends: not available", systemImage: "person.2.slash") }
-        } else {
+        } else if !sync.isOffline {
             Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
         }
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
+        if sync.isEnabled, !g.fileName.isEmpty, !g.isNative { KeepToggleButton(game: g) }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }
         if !g.isNative && g.starterID.isEmpty { Button { identifyingGame = g } label: { Label("Identify…", systemImage: "magnifyingglass") } }
         if !g.coverIsCustom { Button { Task { await fetchArt(g) } } label: { Label("Fetch artwork", systemImage: "photo") } }
@@ -501,6 +515,7 @@ struct LibraryView: View {
         flash(parts.joined(separator: " · "))
     }
     private func fetchArt(_ g: Game) async {
+        if sync.isOffline { flash("You're offline. Artwork can be fetched when you're connected."); return }
         if !g.identified && !g.identityPinned { await Importer.identify(g, download: true) }
         let r = await ArtworkService.refresh(g)
         if case .fetched = r { try? context.save(); flash("Artwork added") } else { flash("\(r.reason). You can add your own in Edit info.") }

@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, VecDeque};
 use std::ffi::{CStr, CString};
 use std::sync::Mutex;
 
+use crate::options::{self, OptionDefinition, OptionsState, OptionsV2, Variable};
+
 // ---- libretro constants (from libretro.h, MIT) ----
 const ENV_SET_ROTATION: u32 = 1;
 const ENV_SET_DISK_CONTROL_INTERFACE: u32 = 13;
@@ -38,6 +40,9 @@ const ENV_SET_CORE_OPTIONS: u32 = 53;
 const ENV_SET_CORE_OPTIONS_INTL: u32 = 54;
 const ENV_SET_CORE_OPTIONS_DISPLAY: u32 = 55;
 const ENV_SET_MINIMUM_AUDIO_LATENCY: u32 = 63;
+const ENV_SET_CORE_OPTIONS_V2: u32 = 67;
+const ENV_SET_CORE_OPTIONS_V2_INTL: u32 = 68;
+const ENV_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK: u32 = 69;
 
 const PIXEL_0RGB1555: c_int = 0;
 const PIXEL_XRGB8888: c_int = 1;
@@ -157,24 +162,6 @@ struct GameInfo {
     meta: *const c_char,
 }
 #[repr(C)]
-struct Variable {
-    key: *const c_char,
-    value: *const c_char,
-}
-#[repr(C)]
-struct OptionValue {
-    value: *const c_char,
-    label: *const c_char,
-}
-#[repr(C)]
-struct OptionDefinition {
-    key: *const c_char,
-    desc: *const c_char,
-    info: *const c_char,
-    values: [OptionValue; 128],
-    default_value: *const c_char,
-}
-#[repr(C)]
 struct PerfCallbacks {
     get_time_usec: extern "C" fn() -> i64,
     get_cpu_features: extern "C" fn() -> u64,
@@ -238,7 +225,7 @@ struct Shared {
     pointer: [i16; 3],
     /// A frontend option changed since the core last asked (RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE).
     vars_dirty: bool,
-    options: BTreeMap<String, String>,
+    opts: OptionsState,
     overrides: BTreeMap<String, String>,
     option_cstrings: BTreeMap<String, CString>,
     system_dir: CString,
@@ -390,7 +377,14 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         ENV_GET_VARIABLE_UPDATE => {
-            let dirty = with(|s| std::mem::replace(&mut s.vars_dirty, false)).unwrap_or(false);
+            let dirty = with(|s| {
+                let d = std::mem::replace(&mut s.vars_dirty, false);
+                if d {
+                    s.opts.note_update_consumed();
+                }
+                d
+            })
+            .unwrap_or(false);
             unsafe { *(data as *mut bool) = dirty };
             true
         }
@@ -399,34 +393,39 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         ENV_GET_CORE_OPTIONS_VERSION => {
-            unsafe { *(data as *mut c_uint) = 1 };
+            unsafe { *(data as *mut c_uint) = 2 };
             true
         }
         ENV_SET_VARIABLES => {
-            let mut p = data as *const Variable;
-            while !p.is_null() && unsafe { !(*p).key.is_null() } {
-                let (k, v) = unsafe { (cstr((*p).key), cstr((*p).value)) };
-                // "Description; opt1|opt2|opt3"; the first option is the default.
-                let default = v.split(';').nth(1).map(|s| s.trim().split('|').next().unwrap_or("").to_string());
-                with(|s| {
-                    if let Some(d) = default {
-                        s.options.insert(k, d);
-                    }
-                });
-                p = unsafe { p.add(1) };
-            }
+            let decls = unsafe { options::read_v0(data as *const Variable) };
+            with(|s| s.opts.set_catalog("v0", Vec::new(), decls));
             true
         }
         ENV_SET_CORE_OPTIONS | ENV_SET_CORE_OPTIONS_INTL => {
             // INTL passes { us, local }: the "us" table is the one with every key.
-            let mut p = if id == ENV_SET_CORE_OPTIONS_INTL { unsafe { *(data as *const *const OptionDefinition) } } else { data as *const OptionDefinition };
-            while !p.is_null() && unsafe { !(*p).key.is_null() } {
-                let (k, d) = unsafe { (cstr((*p).key), cstr((*p).default_value)) };
-                let first = unsafe { cstr((*p).values[0].value) };
-                with(|s| {
-                    s.options.insert(k, if d.is_empty() { first } else { d });
-                });
-                p = unsafe { p.add(1) };
+            let p = if id == ENV_SET_CORE_OPTIONS_INTL { unsafe { *(data as *const *const OptionDefinition) } } else { data as *const OptionDefinition };
+            let decls = unsafe { options::read_v1(p) };
+            with(|s| s.opts.set_catalog("v1", Vec::new(), decls));
+            true
+        }
+        ENV_SET_CORE_OPTIONS_V2 | ENV_SET_CORE_OPTIONS_V2_INTL => {
+            let p = if id == ENV_SET_CORE_OPTIONS_V2_INTL { unsafe { *(data as *const *const OptionsV2) } } else { data as *const OptionsV2 };
+            let (cats, decls) = unsafe { options::read_v2(p) };
+            with(|s| s.opts.set_catalog("v2", cats, decls));
+            true
+        }
+        ENV_SET_CORE_OPTIONS_DISPLAY => {
+            if !data.is_null() {
+                let e = unsafe { &*(data as *const options::DisplayEntry) };
+                let key = cstr(e.key);
+                with(|s| s.opts.set_visible(&key, e.visible));
+            }
+            true
+        }
+        ENV_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK => {
+            if !data.is_null() {
+                let cb = unsafe { (*(data as *const options::UpdateDisplayCallback)).callback };
+                with(|s| s.opts.display_cb = cb);
             }
             true
         }
@@ -437,7 +436,8 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             let var = data as *mut Variable;
             let key = unsafe { cstr((*var).key) };
             with(|s| {
-                let val = s.overrides.get(&key).or_else(|| s.options.get(&key)).cloned();
+                s.opts.note_read(&key);
+                let val = s.overrides.get(&key).or_else(|| s.opts.default_of(&key)).cloned();
                 match val {
                     Some(v) => {
                         let c = CString::new(v).unwrap_or_default();
@@ -550,7 +550,7 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
         }
         ENV_SET_MEMORY_MAPS => crate::hostmem::set_memory_map(data as *const crate::hostmem::MemoryMap),
         ENV_SET_ROTATION | ENV_SET_MESSAGE | ENV_SET_PERFORMANCE_LEVEL | ENV_SET_INPUT_DESCRIPTORS | ENV_SET_CONTROLLER_INFO
-        | ENV_SET_CORE_OPTIONS_DISPLAY | ENV_SET_MINIMUM_AUDIO_LATENCY => true,
+        | ENV_SET_MINIMUM_AUDIO_LATENCY => true,
         _ => false, // log interface (variadic), VFS, HW render, rumble, ... not offered
     }
 }
@@ -708,7 +708,7 @@ impl Host {
                 input: [[0; 6]; 16],
                 pointer: [0; 3],
                 vars_dirty: false,
-                options: BTreeMap::new(),
+                opts: OptionsState::default(),
                 overrides: BTreeMap::new(),
                 option_cstrings: BTreeMap::new(),
                 system_dir: CString::new(system_dir).unwrap_or_default(),
@@ -875,11 +875,17 @@ impl Host {
     }
     pub fn run_frame(&mut self) {
         if self.loaded {
+            // A changed option may show or hide others: let the core say so, on this thread, before it runs.
+            let cb = with(|s| if std::mem::replace(&mut s.opts.display_cb_due, false) { s.opts.display_cb } else { None }).flatten();
             unsafe {
                 gl::parlor_gl_make_current();
+                if let Some(cb) = cb {
+                    cb();
+                }
                 (self.fns.run)();
                 gl::parlor_gl_release();
             }
+            with(|s| s.opts.after_frame());
         }
     }
     pub fn reset(&mut self) {
@@ -943,12 +949,44 @@ impl Host {
         }
     }
     pub fn set_option(&self, key: &str, value: &str) {
-        with(|s| {
+        let cb = with(|s| {
             let old = s.overrides.insert(key.to_string(), value.to_string());
-            if old.as_deref() != Some(value) {
+            let changed = old.as_deref() != Some(value);
+            if changed {
                 s.vars_dirty = true;
+                s.opts.note_changed(key, self.loaded);
             }
-        });
+            // Not running yet (settings screen): the core can be asked to refresh its option visibility right away.
+            if changed && !self.loaded { s.opts.display_cb } else { None }
+        })
+        .flatten();
+        if let Some(cb) = cb {
+            cb();
+        }
+    }
+    /// The declared options as JSON (see options.rs), with each option's current value.
+    pub fn options_json(&self) -> String {
+        with(|s| s.opts.to_json(&s.overrides)).unwrap_or_else(|| "{}".into())
+    }
+    /// The catalog, visibility or a learned apply state changed since the last call.
+    pub fn take_options_changed(&self) -> bool {
+        with(|s| std::mem::replace(&mut s.opts.changed, false)).unwrap_or(false)
+    }
+    /// Current value of an option (the app's value, else the core's default).
+    pub fn option_value(&self, key: &str) -> Option<String> {
+        with(|s| s.overrides.get(key).or_else(|| s.opts.default_of(key)).cloned()).flatten()
+    }
+    /// Back to the core's own default. Returns false when the option was not set.
+    pub fn reset_option(&self, key: &str) -> bool {
+        with(|s| {
+            let had = s.overrides.remove(key).is_some();
+            if had {
+                s.vars_dirty = true;
+                s.opts.note_changed(key, self.loaded);
+            }
+            had
+        })
+        .unwrap_or(false)
     }
     /// Absolute pointer for touch-screen cores (Nintendo DS): `x`/`y` are libretro pointer coordinates
     /// (-0x7fff..=0x7fff across the whole video frame), `pressed` is the finger / button state.

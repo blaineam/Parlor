@@ -112,6 +112,23 @@ final class CoreRunner: @unchecked Sendable {
     func setOption(_ key: String, _ value: String) { if let c = core { ph_set_option(c, key, value) } }
     /// Remote play's deterministic core configuration (see crates/parlor-host/src/netplay_cores.rs). Call before `load`.
     func enterNetplayMode() { if let c = core { ph_enter_netplay_mode(c) } }
+
+    // MARK: core options (what the core declares; Swift owns every saved value)
+    /// The core's declared options as the host's JSON, with the current values.
+    func optionsJSON() -> Data? {
+        guard let c = core, let p = ph_options_json(c) else { return nil }
+        defer { ph_string_free(p) }
+        return String(cString: p).data(using: .utf8)
+    }
+    /// True once after the catalog, an option's visibility or a learned apply state changed.
+    func optionsChanged() -> Bool { core.map { ph_options_changed($0) == 1 } ?? false }
+    /// Drops the value set for `key` so the core's own default applies.
+    func resetOption(_ key: String) { if let c = core { _ = ph_option_reset(c, key) } }
+    func optionValue(_ key: String) -> String? {
+        guard let c = core, let p = ph_option_get(c, key) else { return nil }
+        defer { ph_string_free(p) }
+        return String(cString: p)
+    }
     var shutdownRequested: Bool { core.map { ph_shutdown_requested($0) == 1 } ?? false }
 }
 

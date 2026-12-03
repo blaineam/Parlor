@@ -7,81 +7,121 @@ import SwiftUI
 // notches, shell seams, label recess, contact edge). Everything here is original vector drawing in fractions of the object box:
 // no logos, lettering or maker marks, and the label is a plain panel that carries the game's own cover.
 
-/// One vertex of an outline: position as fractions of the box, and a corner radius as a fraction of the SHORT side.
+/// One vertex of an outline in MILLIMETRES of the real object (x right, y down from the top edge; the contact end is at the bottom),
+/// with a corner radius in mm. r = 0 makes a hard corner (used for the sampled arch of the N64 and the chamfers).
 struct MV {
     let x: Double, y: Double, r: Double
-    init(_ x: Double, _ y: Double, _ r: Double = 0.012) { self.x = x; self.y = y; self.r = r }
+    init(_ x: Double, _ y: Double, _ r: Double = 0.8) { self.x = x; self.y = y; self.r = r }
 }
 
+// REAL OBJECT TABLE (front view, connector edge down). Sizes are the real width x height in mm; the key features are what the outline
+// below reproduces. "Unsure" marks shapes drawn from memory without a reference photo, so verify them first.
+//
+//  format          W x H (mm)    aspect  defining features
+//  NES Game Pak    120 x 135     0.89    TALL; flat top; a divot cut into the LEFT side by the top grip ribs; lower sides step in
+//                                         (chamfer) to the narrower 72-pin neck. Unsure: which side the divot is on, and its depth.
+//  SNES cart       130 x 100     1.30    low shoulders either side of a raised centre block on top; label bay; lower corners
+//                                         chamfered in to a narrower connector neck. Unsure: exact proportion (1.30 vs 1.40).
+//  N64 cart        115 x 100     1.15    plain RECTANGLE with a smooth ARCH across the whole top; lower corners step in to the neck;
+//                                         short vertical grip ribs on each shoulder.
+//  Game Boy (DMG)   58 x 65      0.89    top-right corner clipped; ribs across the top; lower sides step in to a short neck.
+//                                         Unsure: clip on the top-right vs top-left.
+//  Game Boy Color   (same outline as DMG, different colour/translucent shell)
+//  GBA cart         65 x 36      1.81    wide and short; small clipped top-left corner; upright ribs top-right; narrower neck.
+//  Genesis cart    110 x 78      1.41    wide; a broad band of upright ribs across the top; lower corners chamfered to the neck.
+//  Master System    54 x 86      0.63    credit-card-sized Sega Card: rounded top corners, tiny chamfers on the contact end.
+//  Game Gear       76 x 56       1.36    both top corners chamfered at 45 degrees, ribs on the top band, short narrower neck.
+//                                         Unsure: proportion.
+//  Atari 2600      86 x 92       0.93    hooded top with a stack of horizontal ribs, rounded top corners, shoulders in to the neck.
+//  Atari 7800     104 x 86       1.21    wider than the 2600: a stepped upper band, narrower waist, then the neck.
+//                                         Unsure: step positions.
+//  Lynx card        80 x 58      1.38    flat card with a wedge cut off the top-left and a narrower contact tab at the bottom.
+//                                         Unsure: proportion.
+//  PC Engine HuCard 54 x 86      0.63    credit-card shape, clipped top-left corner, contact ledge slightly narrower. Unsure: clip.
+//  Nintendo DS card 33 x 35      0.94    near-square thumbnail card, clipped top-right corner, chamfered lower corners.
+//  PSP UMD          64 x 64      1.00    rounded-SQUARE plastic case, one clipped corner, round window showing the mini disc; shutter
+//                                         slot along the bottom edge.
+//  PlayStation CD  120 x 120     1.00    plain disc: centre hole, clear hub ring, gloss rings.
 enum MediaGeometry {
-    /// Clockwise from the top-left; contact end at the bottom.
+    /// Real size (mm) of the object each outline draws.
+    static func sizeMM(_ o: MediaOutline) -> (w: Double, h: Double) {
+        switch o {
+        case .nes: return (120, 135)
+        case .snes: return (130, 100)
+        case .n64: return (115, 100)
+        case .gb: return (58, 65)
+        case .gba: return (65, 36)
+        case .genesis: return (110, 78)
+        case .sms: return (54, 86)
+        case .gg: return (76, 56)
+        case .atari2600: return (86, 92)
+        case .atari7800: return (104, 86)
+        case .lynx: return (80, 58)
+        case .pce: return (54, 86)
+        case .ds: return (33, 35)
+        case .umd: return (64, 64)
+        }
+    }
+    static func aspect(_ o: MediaOutline) -> Double { let s = sizeMM(o); return s.w / s.h }
+
+    /// A circular arch from (x0, yEdge) up to the crown and back to (x1, yEdge), sampled into hard vertices.
+    private static func arch(_ x0: Double, _ x1: Double, edge: Double, rise: Double) -> [MV] {
+        let c = (x0 + x1) / 2, half = (x1 - x0) / 2
+        let rad = (half * half + rise * rise) / (2 * rise)
+        return (1..<12).map { i in
+            let x = x0 + (x1 - x0) * Double(i) / 12
+            return MV(x, edge - rise + (rad - (rad * rad - (x - c) * (x - c)).squareRoot()), 0)
+        }
+    }
+
+    /// Clockwise from the top-left; contact end at the bottom. Coordinates in mm (see `sizeMM`).
     static func vertices(_ o: MediaOutline) -> [MV] {
         switch o {
         case .nes:
-            // Squarish body, small stepped shoulders at the top corners, the connector neck stepping in at the bottom.
-            return [MV(0, 0.075, 0.008), MV(0.045, 0.075, 0.008), MV(0.045, 0, 0.02), MV(0.955, 0, 0.02), MV(0.955, 0.075, 0.008), MV(1, 0.075, 0.008),
-                    MV(1, 0.83, 0.01), MV(0.935, 0.89, 0.01), MV(0.935, 1, 0.022), MV(0.065, 1, 0.022), MV(0.065, 0.89, 0.01), MV(0, 0.83, 0.01)]
-        case .atari2600:
-            // Tall, hooded top with rounded corners, waist, then the narrow connector neck.
-            return [MV(0, 0.09, 0.06), MV(0.06, 0, 0.05), MV(0.94, 0, 0.05), MV(1, 0.09, 0.06), MV(1, 0.80, 0.012), MV(0.93, 0.865, 0.012),
-                    MV(0.93, 1, 0.02), MV(0.07, 1, 0.02), MV(0.07, 0.865, 0.012), MV(0, 0.80, 0.012)]
-        case .atari7800:
-            // Wider, with a pronounced upper shoulder band and a narrower waist before the neck.
-            return [MV(0, 0.07, 0.05), MV(0.05, 0, 0.04), MV(0.95, 0, 0.04), MV(1, 0.07, 0.05), MV(1, 0.40, 0.01), MV(0.955, 0.45, 0.01),
-                    MV(0.955, 0.76, 0.01), MV(0.90, 0.82, 0.01), MV(0.90, 1, 0.02), MV(0.10, 1, 0.02), MV(0.10, 0.82, 0.01), MV(0.045, 0.76, 0.01),
-                    MV(0.045, 0.45, 0.01), MV(0, 0.40, 0.01)]
+            return [MV(0, 0, 4), MV(120, 0, 4), MV(120, 108, 1.5), MV(113, 115, 1.5), MV(113, 135, 3), MV(7, 135, 3), MV(7, 115, 1.5), MV(0, 108, 1.5),
+                    // the divot cut into the left side beside the top grip ribs
+                    MV(0, 50, 0), MV(7, 46, 3), MV(7, 28, 3), MV(0, 24, 0)]
         case .snes:
-            // Stepped top (raised centre, lower shoulders), sloped lower corners into the contact recess.
-            return [MV(0, 0.085, 0.07), MV(0.20, 0.085, 0.012), MV(0.27, 0, 0.025), MV(0.73, 0, 0.025), MV(0.80, 0.085, 0.012), MV(1, 0.085, 0.07),
-                    MV(1, 0.75, 0.02), MV(0.915, 0.85, 0.02), MV(0.915, 1, 0.03), MV(0.085, 1, 0.03), MV(0.085, 0.85, 0.02), MV(0, 0.75, 0.02)]
+            return [MV(0, 10, 6), MV(22, 10, 1), MV(30, 0, 3), MV(100, 0, 3), MV(108, 10, 1), MV(130, 10, 6), MV(130, 76, 2), MV(118, 88, 2),
+                    MV(118, 100, 3), MV(12, 100, 3), MV(12, 88, 2), MV(0, 76, 2)]
         case .n64:
-            // Wide with raised top shoulders and a dipped centre; sloped lower corners.
-            return [MV(0, 0, 0.07), MV(0.31, 0, 0.012), MV(0.37, 0.085, 0.012), MV(0.63, 0.085, 0.012), MV(0.69, 0, 0.012), MV(1, 0, 0.07),
-                    MV(1, 0.78, 0.02), MV(0.92, 0.87, 0.02), MV(0.92, 1, 0.03), MV(0.08, 1, 0.03), MV(0.08, 0.87, 0.02), MV(0, 0.78, 0.02)]
+            return [MV(0, 12, 5)] + arch(0, 115, edge: 12, rise: 12) + [MV(115, 12, 5), MV(115, 82, 1.5), MV(107, 90, 1.5), MV(107, 100, 3), MV(8, 100, 3), MV(8, 90, 1.5), MV(0, 82, 1.5)]
         case .gb:
-            // Tall; clipped top-right corner; short stepped neck.
-            return [MV(0, 0, 0.035), MV(0.78, 0, 0.012), MV(1, 0.2, 0.012), MV(1, 0.855, 0.01), MV(0.925, 0.915, 0.01), MV(0.925, 1, 0.02),
-                    MV(0.075, 1, 0.02), MV(0.075, 0.915, 0.01), MV(0, 0.855, 0.01)]
+            return [MV(0, 0, 3), MV(45, 0, 1), MV(58, 13, 1), MV(58, 56, 1.5), MV(54, 60, 1.5), MV(54, 65, 2), MV(4, 65, 2), MV(4, 60, 1.5), MV(0, 56, 1.5)]
         case .gba:
-            // Short and wide; small clipped corner; the neck sits slightly proud at the bottom.
-            return [MV(0.075, 0, 0.012), MV(0.97, 0, 0.04), MV(1, 0.05, 0.04), MV(1, 0.80, 0.01), MV(0.965, 0.84, 0.01), MV(0.965, 1, 0.02),
-                    MV(0.035, 1, 0.02), MV(0.035, 0.84, 0.01), MV(0, 0.80, 0.01), MV(0, 0.18, 0.012)]
+            return [MV(6, 0, 1), MV(62, 0, 2.5), MV(65, 3, 2.5), MV(65, 28, 1), MV(63, 30, 1), MV(63, 36, 1.5), MV(2, 36, 1.5), MV(2, 30, 1), MV(0, 28, 1), MV(0, 6, 1)]
         case .genesis:
-            // Wide; top corners slightly eased; the lower corners chamfered down to the connector block.
-            return [MV(0, 0.05, 0.04), MV(0.03, 0, 0.03), MV(0.97, 0, 0.03), MV(1, 0.05, 0.04), MV(1, 0.78, 0.012), MV(0.935, 0.89, 0.012),
-                    MV(0.935, 1, 0.02), MV(0.065, 1, 0.02), MV(0.065, 0.89, 0.012), MV(0, 0.78, 0.012)]
-        case .gg:
-            return [MV(0, 0.09, 0.03), MV(0.09, 0, 0.03), MV(0.91, 0, 0.03), MV(1, 0.09, 0.03), MV(1, 0.80, 0.012), MV(0.915, 0.88, 0.012),
-                    MV(0.915, 1, 0.02), MV(0.085, 1, 0.02), MV(0.085, 0.88, 0.012), MV(0, 0.80, 0.012)]
+            return [MV(0, 0, 4), MV(110, 0, 4), MV(110, 60, 2), MV(101, 69, 2), MV(101, 78, 3), MV(9, 78, 3), MV(9, 69, 2), MV(0, 60, 2)]
         case .sms:
-            // The thin card: soft top corners, nearly square bottom with the contact edge.
-            return [MV(0, 0, 0.07), MV(1, 0, 0.07), MV(1, 0.965, 0.03), MV(0.94, 1, 0.012), MV(0.06, 1, 0.012), MV(0, 0.965, 0.03)]
-        case .pce:
-            // Thin card: clipped top-left corner, contact ledge a little narrower than the card.
-            return [MV(0.40, 0, 0.012), MV(1, 0, 0.05), MV(1, 0.93, 0.012), MV(0.94, 0.965, 0.01), MV(0.94, 1, 0.02), MV(0.06, 1, 0.02),
-                    MV(0.06, 0.965, 0.01), MV(0, 0.93, 0.012), MV(0, 0.26, 0.012)]
+            return [MV(0, 0, 5), MV(54, 0, 5), MV(54, 83, 3), MV(51, 86, 1.5), MV(3, 86, 1.5), MV(0, 83, 3)]
+        case .gg:
+            return [MV(0, 10, 2), MV(10, 0, 3), MV(66, 0, 3), MV(76, 10, 2), MV(76, 44, 1.5), MV(70, 50, 1.5), MV(70, 56, 2), MV(6, 56, 2), MV(6, 50, 1.5), MV(0, 44, 1.5)]
+        case .atari2600:
+            return [MV(0, 10, 6), MV(6, 0, 4), MV(80, 0, 4), MV(86, 10, 6), MV(86, 74, 1), MV(79, 81, 1), MV(79, 92, 2), MV(7, 92, 2), MV(7, 81, 1), MV(0, 74, 1)]
+        case .atari7800:
+            return [MV(0, 8, 5), MV(5, 0, 4), MV(99, 0, 4), MV(104, 8, 5), MV(104, 24, 1), MV(100, 28, 1), MV(100, 66, 1), MV(94, 72, 1), MV(94, 86, 2),
+                    MV(10, 86, 2), MV(10, 72, 1), MV(4, 66, 1), MV(4, 28, 1), MV(0, 24, 1)]
         case .lynx:
-            // Card with a large wedge cut from the top-left, and a narrower contact tab.
-            return [MV(0.20, 0, 0.012), MV(1, 0, 0.04), MV(1, 0.88, 0.01), MV(0.95, 0.925, 0.01), MV(0.95, 1, 0.02), MV(0.05, 1, 0.02),
-                    MV(0.05, 0.925, 0.01), MV(0, 0.88, 0.01), MV(0, 0.34, 0.012)]
+            return [MV(14, 0, 1), MV(80, 0, 3), MV(80, 50, 1), MV(76, 54, 1), MV(76, 58, 1.5), MV(4, 58, 1.5), MV(4, 54, 1), MV(0, 50, 1), MV(0, 20, 1)]
+        case .pce:
+            return [MV(14, 0, 1), MV(54, 0, 3), MV(54, 80, 1), MV(51, 83, 1), MV(51, 86, 1.5), MV(3, 86, 1.5), MV(3, 83, 1), MV(0, 80, 1), MV(0, 14, 1)]
         case .ds:
-            // Small near-square card, clipped top-right, chamfered bottom corners.
-            return [MV(0, 0, 0.05), MV(0.77, 0, 0.012), MV(1, 0.24, 0.012), MV(1, 0.92, 0.02), MV(0.96, 1, 0.012), MV(0.04, 1, 0.012), MV(0, 0.92, 0.02)]
+            return [MV(0, 0, 2), MV(25, 0, 1), MV(33, 8, 1), MV(33, 32, 1.5), MV(31, 35, 1), MV(2, 35, 1), MV(0, 32, 1.5)]
         case .umd:
-            // Rounded square shell with one clipped corner.
-            return [MV(0, 0, 0.10), MV(0.84, 0, 0.012), MV(1, 0.16, 0.012), MV(1, 1, 0.10), MV(0, 1, 0.10)]
+            return [MV(0, 0, 8), MV(54, 0, 1), MV(64, 10, 1), MV(64, 64, 8), MV(0, 64, 8)]
         }
     }
 
     static func path(_ o: MediaOutline, in r: CGRect) -> Path {
-        let w = r.width, h = r.height
+        let mm = sizeMM(o)
+        let sx = r.width / mm.w, sy = r.height / mm.h
         let vs = vertices(o)
-        let pts = vs.map { CGPoint(x: $0.x * w, y: $0.y * h) }
+        let pts = vs.map { CGPoint(x: $0.x * sx, y: $0.y * sy) }
         var p = Path()
         let last = pts[pts.count - 1], first = pts[0]
         p.move(to: CGPoint(x: (last.x + first.x) / 2, y: (last.y + first.y) / 2))
         for i in 0..<pts.count {
-            p.addArc(tangent1End: pts[i], tangent2End: pts[(i + 1) % pts.count], radius: vs[i].r * min(w, h))
+            p.addArc(tangent1End: pts[i], tangent2End: pts[(i + 1) % pts.count], radius: vs[i].r * min(sx, sy))
         }
         p.closeSubpath()
         return p.offsetBy(dx: r.minX, dy: r.minY)
@@ -191,13 +231,11 @@ enum MediaDetails {
         switch o {
         case .nes:
             // Three grip ribs across the top, a sunken face panel, label bay, the lower step line and side seams.
-            for i in 0..<3 { p.groove(p.R(0.14, 0.040 + 0.032 * Double(i), 0.72, 0.013)) }
-            p.recess(p.R(0.075, 0.175, 0.85, 0.625), radius: p.u * 0.03)
+            for i in 0..<3 { p.groove(p.R(0.14, 0.060 + 0.034 * Double(i), 0.72, 0.010)) }
+            p.recess(p.R(0.075, 0.265, 0.85, 0.555), radius: p.u * 0.03)
             bay(pad * 0.7)
             p.hline(0.075, 0.925, 0.835)
-            p.vline(0.028, 0.14, 0.80, dark: 0.32); p.vline(0.972, 0.14, 0.80, dark: 0.32)
-            // thumb notches in the corner shoulders
-            p.groove(p.R(0.012, 0.012, 0.022, 0.05), radius: p.u * 0.006); p.groove(p.R(0.966, 0.012, 0.022, 0.05), radius: p.u * 0.006)
+            p.vline(0.972, 0.14, 0.78, dark: 0.32)
         case .atari2600:
             // Hooded top with a stack of horizontal grip ribs, label in a rounded bay, waist and contact neck.
             for i in 0..<7 { p.rib(p.R(0.12, 0.055 + 0.032 * Double(i), 0.76, 0.014)) }
@@ -207,50 +245,49 @@ enum MediaDetails {
             p.vline(0.03, 0.30, 0.78, dark: 0.3); p.vline(0.97, 0.30, 0.78, dark: 0.3)
         case .atari7800:
             for i in 0..<4 { p.rib(p.R(0.10, 0.05 + 0.04 * Double(i), 0.80, 0.017)) }
-            p.hline(0.0, 1.0, 0.40, dark: 0.5)
+            p.hline(0.0, 1.0, 0.31, dark: 0.5)
             bay(pad * 0.8, radius: p.w * 0.03)
-            p.hline(0.045, 0.955, 0.76, dark: 0.45)
+            p.hline(0.045, 0.955, 0.775, dark: 0.45)
             p.groove(p.R(0.012, 0.50, 0.018, 0.22), radius: p.u * 0.01); p.groove(p.R(0.97, 0.50, 0.018, 0.22), radius: p.u * 0.01)
         case .snes:
             // Raised centre step with fine ribs, shoulders, sunken label bay, long lower seam and the recessed contact bay.
-            for i in 0..<3 { p.groove(p.R(0.33, 0.028 + 0.026 * Double(i), 0.34, 0.011)) }
-            p.hline(0.0, 0.215, 0.095, dark: 0.55); p.hline(0.785, 1.0, 0.095, dark: 0.55)
-            p.vline(0.215, 0.09, 0.16, dark: 0.35); p.vline(0.785, 0.09, 0.16, dark: 0.35)
-            p.recess(p.R(0.055, 0.205, 0.89, 0.59), radius: p.u * 0.05)
+            for i in 0..<3 { p.groove(p.R(0.30, 0.025 + 0.025 * Double(i), 0.40, 0.010)) }
+            p.hline(0.0, 0.17, 0.105, dark: 0.55); p.hline(0.83, 1.0, 0.105, dark: 0.55)
+            p.vline(0.20, 0.01, 0.10, dark: 0.35); p.vline(0.80, 0.01, 0.10, dark: 0.35)
+            p.recess(p.R(0.055, 0.20, 0.89, 0.60), radius: p.u * 0.05)
             bay(pad * 0.6)
-            p.hline(0.04, 0.96, 0.83, dark: 0.5)
+            p.hline(0.05, 0.95, 0.83, dark: 0.5)
             p.recess(p.R(0.16, 0.855, 0.68, 0.075), radius: p.u * 0.012)
         case .n64:
             // Ribbed top shoulders either side of the dipped centre, label bay with a rounded crown, lower seam.
-            for i in 0..<4 {
-                let dx = 0.05 + 0.045 * Double(i)
-                p.groove(p.R(dx, 0.02, 0.016, 0.12), radius: p.u * 0.004)
-                p.groove(p.R(1 - dx - 0.016, 0.02, 0.016, 0.12), radius: p.u * 0.004)
+            for i in 0..<3 {
+                let dx = 0.07 + 0.035 * Double(i)
+                p.groove(p.R(dx, 0.14, 0.012, 0.12), radius: p.u * 0.004)
+                p.groove(p.R(1 - dx - 0.012, 0.14, 0.012, 0.12), radius: p.u * 0.004)
             }
-            p.hline(0.31, 0.69, 0.16, dark: 0.35)
-            p.recess(p.R(0.05, 0.2, 0.90, 0.60), radius: p.u * 0.06)
+            p.recess(p.R(0.05, 0.21, 0.90, 0.59), radius: p.u * 0.06)
             bay(pad * 0.6)
-            p.hline(0.03, 0.97, 0.82, dark: 0.5)
+            p.hline(0.03, 0.97, 0.84, dark: 0.5)
         case .gb:
             // Five grip ribs across the top (clipped by the cut corner), label bay, mid seam.
-            for i in 0..<5 { p.groove(p.R(0.12, 0.036 + 0.030 * Double(i), 0.60, 0.012)) }
+            for i in 0..<5 { p.groove(p.R(0.12, 0.036 + 0.030 * Double(i), 0.58, 0.012)) }
             p.recess(p.R(0.075, 0.20, 0.85, 0.62), radius: p.u * 0.03)
             bay(pad * 0.6)
-            p.hline(0.075, 0.925, 0.85, dark: 0.4)
-            p.vline(0.03, 0.16, 0.82, dark: 0.3)
+            p.hline(0.075, 0.925, 0.865, dark: 0.4)
+            p.vline(0.03, 0.18, 0.84, dark: 0.3)
         case .gba:
             // Wide label bay, a block of upright grip ribs top-right, the proud neck at the bottom.
             for i in 0..<6 { p.groove(p.R(0.70 + 0.04 * Double(i), 0.04, 0.014, 0.11), radius: p.u * 0.004) }
             p.recess(p.R(0.04, 0.20, 0.92, 0.58), radius: p.u * 0.05)
             bay(pad * 0.6)
-            p.hline(0.0, 1.0, 0.80, dark: 0.45)
+            p.hline(0.0, 1.0, 0.805, dark: 0.45)
         case .genesis:
             // The ribbed top block (a field of upright ribs), a step line, large label bay, side grooves, connector block.
             for i in 0..<14 { p.rib(p.R(0.085 + 0.0545 * Double(i), 0.03, 0.026, 0.13)) }
             p.hline(0.03, 0.97, 0.185, dark: 0.55)
             bay(pad * 0.9, radius: p.w * 0.015)
             p.groove(p.R(0.018, 0.30, 0.016, 0.40), radius: p.u * 0.006); p.groove(p.R(0.966, 0.30, 0.016, 0.40), radius: p.u * 0.006)
-            p.hline(0.0, 1.0, 0.78, dark: 0.45)
+            p.hline(0.0, 1.0, 0.80, dark: 0.45)
         case .gg:
             for i in 0..<3 { p.rib(p.R(0.16, 0.035 + 0.04 * Double(i), 0.68, 0.016)) }
             p.hline(0.0, 1.0, 0.18, dark: 0.45)
@@ -271,7 +308,7 @@ enum MediaDetails {
         case .ds:
             // Small card: grip ribs upper-left, recessed label, notched contact end.
             for i in 0..<4 { p.groove(p.R(0.06 + 0.045 * Double(i), 0.035, 0.014, 0.07), radius: p.u * 0.004) }
-            p.recess(p.R(0.07, 0.12, 0.86, 0.70), radius: p.u * 0.04)
+            p.recess(p.R(0.06, 0.20, 0.88, 0.62), radius: p.u * 0.04)
             bay(pad * 0.5)
             p.hline(0.04, 0.96, 0.87, dark: 0.4)
         case .umd:

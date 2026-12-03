@@ -119,10 +119,10 @@ struct ProfileSettingsSection: View {
             }
             Button { confirm = true } label: { ParlorRow(title: cleared == nil ? "Clear this profile’s local cache" : "Cleared \(ByteCountFormatter.string(fromByteCount: cleared ?? 0, countStyle: .file))", symbol: "trash", tint: Palette.red) }
         } footer: {
-            Text(model.launch.isAccount ? "Switch profiles from Settings > Users and Accounts or by holding the TV button. Parlor reopens with that profile’s own library. Clearing the cache removes downloaded games and covers only; saves and states stay, and games download again from iCloud when you play them." : "Sign this profile in to iCloud in Settings > Users and Accounts to load its games. Until then Parlor is a temporary guest session that is erased when you leave.")
+            Text(model.launch.isAccount ? "Switch profiles from Settings > Users and Accounts or by holding the TV button. Parlor reopens with that profile’s own library. Clearing the cache removes downloaded games and covers only, except games you keep downloaded; saves and states stay, and other games download again from iCloud when you play them." : "Sign this profile in to iCloud in Settings > Users and Accounts to load its games. Until then Parlor is a temporary guest session that is erased when you leave.")
         }
         .confirmationDialog("Clear this profile’s local cache?", isPresented: $confirm) {
-            Button("Clear cache", role: .destructive) { cleared = ProfileLayout.clearCache(root: ProfileRuntime.root); refresh(); sync.syncSoon(delay: 0.5) }
+            Button("Clear cache", role: .destructive) { cleared = ProfileLayout.clearCache(root: ProfileRuntime.root, keeping: KeepService.shared.protectedForCleanup()); refresh(); sync.syncSoon(delay: 0.5) }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Downloaded games and covers will be fetched from iCloud again when needed.") }
         .onAppear(perform: refresh)

@@ -18,6 +18,9 @@ struct GameInfo: Sendable, Equatable {
     var fileName: String
     var coreTag: String
     var romPresent: Bool
+    var romFolder = ""
+    var coverFileName = ""
+    var lastPlayedAt: Date?
     var hasContent: Bool { !fileName.isEmpty && systemID != "parlor" }
 }
 
@@ -38,6 +41,8 @@ final class SyncService {
     private(set) var resumePoints: [ResumePoint] = []
     private(set) var romStates: [String: RomState] = [:]
     private(set) var cloudROMs: Set<String> = []
+    /// Size in bytes of each game file the cloud holds (from the ROM manifest entry), for download size accounting.
+    private(set) var cloudROMSizes: [String: Int64] = [:]
     /// Set by Handoff / the Continue shelf; the library presents the game then clears it.
     var pendingLaunch: UUID?
 
@@ -48,12 +53,16 @@ final class SyncService {
     private var running = false
     private var debounce: Task<Void, Never>?
     private let monitor = NWPathMonitor()
-    private var online = true
-    private var expensive = false
+    private(set) var online = true
+    private(set) var expensive = false
     private let handoff = HandoffAdvertiser()
     private let local = FileLocalStore.shared
 
     var isEnabled: Bool { engine != nil }
+    /// No usable network right now. Playing a downloaded game never depends on this.
+    var isOffline: Bool { !online }
+    var netState: NetState { NetState(online: online, expensive: expensive) }
+    var libraryGames: [GameInfo] { library?() ?? [] }
 
     func configure(library: @escaping @MainActor () -> [GameInfo], dedupe: @escaping @MainActor () -> Void) {
         self.library = library; self.dedupe = dedupe
@@ -65,8 +74,10 @@ final class SyncService {
             Task { @MainActor in
                 guard let self else { return }
                 let was = self.online
+                NetMirror.set(NetState(online: p.status == .satisfied, expensive: p.isExpensive || p.isConstrained))
                 self.online = p.status == .satisfied; self.expensive = p.isExpensive || p.isConstrained
                 if self.online, !was { self.syncSoon(delay: 1) }
+                if self.online != was { KeepService.shared.networkChanged() }
                 if !self.online, self.engine != nil { self.status = .offline }
             }
         }
@@ -122,6 +133,7 @@ final class SyncService {
         MirrorService.shared.syncSoon(delay: 2)   // bridge: what CloudKit just delivered goes on to the mirror folder
         dedupe?()
         if status == .idle { await transferROMs() }
+        KeepService.shared.reconcile()   // fetch kept games that are missing (new, or purged by the OS)
     }
 
     private func refreshAfterPass() async {
@@ -130,6 +142,7 @@ final class SyncService {
         conflicts = await engine.conflicts()
         let remote = await engine.remoteEntries()
         cloudROMs = Set(remote.filter { $0.id.raw.hasSuffix(".rom") }.compactMap { $0.id.gameID })
+        cloudROMSizes = Dictionary(remote.filter { $0.id.raw.hasSuffix(".rom") }.compactMap { e in e.id.gameID.map { ($0, Int64(e.size)) } }, uniquingKeysWith: { a, _ in a })
         refreshDerived(remote: remote)
     }
 
@@ -165,16 +178,43 @@ final class SyncService {
         }
     }
 
-    /// Make sure the ROM is on this device (download on demand). Safe to call when it is already there.
+    /// Make sure the ROM is on this device (download on demand). Safe to call when it is already there, and when the same
+    /// game is already downloading (the opener and "keep games downloaded" share one transfer).
     func ensureROM(_ g: GameInfo) async throws {
         guard g.hasContent, !g.fileName.contains("/"), !g.romPresent else { return }
+        if let t = romTasks[g.id] { try await t.value; return }
         guard let rs = romSync else { throw SyncError.notSignedIn }
         romStates[g.id] = .downloading(0)
-        do {
-            try await rs.download(gameID: g.id, destination: LibraryPaths.roms.appendingPathComponent(g.fileName), staging: staging(g.id),
-                                  progress: { p in Task { @MainActor in self.romStates[g.id] = .downloading(p) } })
-            romStates[g.id] = .local
-        } catch { romStates[g.id] = .cloudOnly; throw error }
+        let id = g.id, dest = LibraryPaths.roms.appendingPathComponent(g.fileName), stage = staging(g.id)
+        let t = Task { @MainActor in
+            try await rs.download(gameID: id, destination: dest, staging: stage,
+                                  progress: { p in Task { @MainActor in if case .downloading = self.romStates[id] { self.romStates[id] = .downloading(p) } } })
+        }
+        romTasks[id] = t
+        defer { romTasks[id] = nil }
+        do { try await t.value; romStates[id] = .local }
+        catch { romStates[id] = .cloudOnly; throw error }
+    }
+    private var romTasks: [String: Task<Void, Error>] = [:]
+    /// Stop a game-file download (pause). Downloaded parts stay staged, so the next attempt continues where it stopped.
+    func cancelROM(_ id: String) { romTasks[id]?.cancel() }
+
+    /// Make a game's saves local: SRAM, the auto-resume state and the newest save state. Cheap, and a no-op offline.
+    /// Also seeds the "last frame" cover from the auto state's thumbnail when this device has none.
+    func fetchSaves(gameID: String) async {
+        guard let engine else { return }
+        let remote = await engine.remoteEntries().filter { $0.id.gameID == gameID }
+        var ids: [ItemID] = []
+        if remote.contains(where: { $0.id == .sram(gameID) }) { ids.append(.sram(gameID)) }
+        if remote.contains(where: { $0.id == .auto(gameID) }) { ids.append(.auto(gameID)) }
+        if let slot = remote.filter({ if case .state = $0.id.kind { return !$0.id.raw.hasSuffix(".auto") }; return false }).max(by: { $0.modifiedAt < $1.modifiedAt }) { ids.append(slot.id) }
+        guard !ids.isEmpty else { return }
+        _ = await engine.fetchAll(ids)
+        if let u = UUID(uuidString: gameID), let e = remote.first(where: { $0.id == .auto(gameID) }), let t = e.thumbnail {
+            let url = LibraryPaths.stateDir(u).appendingPathComponent("lastframe.jpg")
+            if !FileManager.default.fileExists(atPath: url.path) { try? t.write(to: url, options: .atomic) }
+        }
+        refreshDerived()
     }
 
     // MARK: continuity
