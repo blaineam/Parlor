@@ -102,6 +102,8 @@ Untrusted-peer hardening: decode rejects malformed/oversized frames (limits on s
 
 `crates/parlor-netplay-web` compiles the unmodified `Cores/bumperbash/bumperbash.c` with clang's wasm32 backend plus the same `Session`, behind wasm-bindgen (`Guest`). The page (`web/index.html`, `parlor.js`, 291 KB wasm) joins by code, shows the roster, readies, then runs the game at 60 Hz with keyboard or touch pad, canvas and WebAudio. It speaks the protocol above, so a browser can fill any seat or spectate. Only `verified` cores can be built this way (any new one needs the same parity evidence). The page is hosted on the relay Worker under `/parlor/` (source of truth is this repo; Tether's `web/public/parlor/` is a deployed copy). Build: `cd crates/parlor-netplay-web && wasm-pack build --release --target web --out-dir web/pkg` (needs `brew install llvm` for clang's wasm backend; `WASM_CLANG` overrides the path).
 
+Browser guests for **any** game (not just Bumper Bash) are a different feature: the host streams its own picture and sound to the browser and the browser sends only controller input. See [REMOTE-SEAT.md](REMOTE-SEAT.md).
+
 ## Verifying
 
 ```bash

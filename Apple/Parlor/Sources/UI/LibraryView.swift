@@ -38,6 +38,9 @@ struct LibraryView: View {
     @State private var showSettings = false
     @State private var banner: String?
     @State private var netplayHost: Game?
+    #if !os(tvOS)
+    @State private var remoteSeatHost: Game?
+    #endif
     @State private var showJoin = false
     @State private var importRun: ImportRun?
     @State private var sync = SyncService.shared
@@ -158,6 +161,9 @@ struct LibraryView: View {
         .sheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
+        #if !os(tvOS)
+        .modifier(RemoteSeatPresenter(game: $remoteSeatHost))
+        #endif
         .onOpenURL { url in if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true } }
         .onChange(of: sync.pendingLaunch) { _, id in
             guard let id else { return }
@@ -460,7 +466,15 @@ struct LibraryView: View {
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
         Button { play(g) } label: { Label("Play", systemImage: "play.fill") }
+        #if os(tvOS)
         if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
+        #else
+        if NetplayAvailability.isAvailable(g) && RemoteSeatFlag.isEnabled {
+            Menu { Button { netplayHost = g } label: { Label("Friends with Parlor", systemImage: "person.2.wave.2") }
+                   Button { remoteSeatHost = g } label: { Label("A friend in a web browser (experimental)", systemImage: "safari") } } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
+        } else if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
+        else if RemoteSeatFlag.isEnabled { Button { remoteSeatHost = g } label: { Label("Play with a friend in a browser… (experimental)", systemImage: "safari") } }
+        #endif
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }
         if !g.isNative && g.starterID.isEmpty { Button { identifyingGame = g } label: { Label("Identify…", systemImage: "magnifyingglass") } }

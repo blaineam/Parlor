@@ -11,6 +11,19 @@ extension EnvironmentValues { var playerClose: (() -> Void)? { get { self[Player
 /// What the player shows while the core loads (big cores take a few seconds): the last frame if there is one, else the title.
 struct LoadingCover: View {
     let game: Game
+    #if !os(tvOS)
+    /// Once the core is up (the capture source exists), point the shared encoder at the browser guests.
+    private func wireRemoteSeat() async {
+        guard let m = remoteSeat, let host = m.host else { return }
+        while session.capture.source == nil { try? await Task.sleep(nanoseconds: 200_000_000); if Task.isCancelled { return } }
+        let capture = session.capture
+        m.onPlan = { capture.remotePlanChanged($0) }
+        m.onKeyframe = { capture.requestRemoteKeyframe() }
+        capture.onDropRate = { [weak m] f in Task { @MainActor in m?.encoderDrop(f) } }
+        capture.startRemoteSeat(sink: host, plan: m.plan)
+    }
+    #endif
+
     var body: some View {
         ZStack {
             Color(red: 0.03, green: 0.02, blue: 0.08)
@@ -29,6 +42,9 @@ struct LoadingCover: View {
 struct PlayerView: View {
     let game: Game
     var netplay: NetplayModel?
+    #if !os(tvOS)
+    var remoteSeat: RemoteSeatModel?
+    #endif
     @Environment(\.dismiss) private var dismiss
     @Environment(\.playerClose) private var playerClose
     @Environment(\.modelContext) private var context
@@ -37,6 +53,7 @@ struct PlayerView: View {
     @State private var toast: String?
     private let hub = ControllerHub.shared
 
+    #if os(tvOS)
     init(game: Game, netplay: NetplayModel? = nil) {
         self.game = game
         self.netplay = netplay
@@ -44,6 +61,17 @@ struct PlayerView: View {
         s.netplay = netplay?.driver
         _session = State(initialValue: s)
     }
+    #else
+    init(game: Game, netplay: NetplayModel? = nil, remoteSeat: RemoteSeatModel? = nil) {
+        self.game = game
+        self.netplay = netplay
+        self.remoteSeat = remoteSeat
+        let s = PlayerSession(game: game)
+        s.netplay = netplay?.driver
+        s.remoteSeat = remoteSeat?.host
+        _session = State(initialValue: s)
+    }
+    #endif
 
     var body: some View {
         ZStack {
@@ -79,6 +107,9 @@ struct PlayerView: View {
             RAToastHost()
             CaptureOverlay(capture: session.capture)
             if let netplay { NetplayHUD(model: netplay) }
+            #if !os(tvOS)
+            if let remoteSeat { RemoteSeatHUD(model: remoteSeat) }
+            #endif
             if session.isLoading { LoadingCover(game: game).transition(.opacity).zIndex(10) }
             if let toast {
                 ParlorToast(text: toast).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
@@ -94,6 +125,9 @@ struct PlayerView: View {
         .task { await DebugAutoplayShot.runIfRequested(session) }
         #endif
         .onDisappear { finish() }
+        #if !os(tvOS)
+        .task { await wireRemoteSeat() }
+        #endif
         .onChange(of: session.capture.message) { _, m in if let m { session.message = m; session.capture.message = nil } }
         .onChange(of: RAService.shared.toasts) { old, new in
             // Capture-safe banner: achievement title only (no name/avatar), and only if streamer mode + overlays are on.
