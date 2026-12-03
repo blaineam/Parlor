@@ -35,7 +35,7 @@ enum CoreDefaults {
                 "mupen64plus-ThreadedRenderer": "False",
                 "mupen64plus-Framerate": "Original",
                 "mupen64plus-FrameDuping": "False",
-                "mupen64plus-CorrectTexrectCoords": "Auto",
+                "mupen64plus-CorrectTexrectCoords": "Force",
             ]
         case "ppsspp":
             // IR interpreter (the host also answers GET_JIT_CAPABLE=false); native 480x272 on baseline, 2x on high.

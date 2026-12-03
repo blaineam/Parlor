@@ -193,8 +193,14 @@ final class PlayerSession: @unchecked Sendable {
         runningCore = info
         // Resume where the player left off, unless the policy forbids it: netplay, Hardcore RetroAchievements (loading states is
         // forbidden), the Settings switch, or a core that cannot restore into a fresh process.
+        // A resume that crashed the app last time (the marker is still there) must never be tried again: drop that state.
+        let attemptMarker = autoStateURL.appendingPathExtension("loading")
+        if FileManager.default.fileExists(atPath: attemptMarker.path) {
+            try? FileManager.default.removeItem(at: autoStateURL); try? FileManager.default.removeItem(at: attemptMarker)
+        }
         if AutosavePolicy.resumeBlocked(autosaveContext()) == nil, SyncHooks.stateLoadable(.auto(syncMeta.gameID), core: game.coreID),
            let st = try? Data(contentsOf: autoStateURL), AutosavePolicy.isPlausibleStoredState(bytes: st.count) {
+            FileManager.default.createFile(atPath: attemptMarker.path, contents: nil)   // removed once the game has run for a while
             // Several cores only initialise video/audio state during the first frame; restoring before
             // that leaves them black or silent, so run one frame first.
             r.run()
@@ -220,11 +226,13 @@ final class PlayerSession: @unchecked Sendable {
             Thread.current.qualityOfService = .userInteractive
             var next = DispatchTime.now().uptimeNanoseconds
             var frames = 0
+            var totalFrames = 0
             var windowStart = next
             while let self, !self.stopFlag {
                 if self.pauseFlag { self.coreLock.lock(); RAService.shared.idle(); self.coreLock.unlock(); Thread.sleep(forTimeInterval: 0.02); next = DispatchTime.now().uptimeNanoseconds; windowStart = next; frames = 0; continue }
                 self.stepOnce(r)
-                frames += 1
+                frames += 1; totalFrames += 1
+                if totalFrames == 180 { try? FileManager.default.removeItem(at: self.autoStateURL.appendingPathExtension("loading")) }
                 next += self.netplay.map { UInt64(Double(frameNs) * $0.timeScale) } ?? ((self.fastForward || self.input.fastForwardHeld) ? frameNs / 4 : frameNs)
                 let now = DispatchTime.now().uptimeNanoseconds
                 if next > now { Thread.sleep(forTimeInterval: Double(next - now) / 1e9) } else if now - next > frameNs * 5 { next = now }

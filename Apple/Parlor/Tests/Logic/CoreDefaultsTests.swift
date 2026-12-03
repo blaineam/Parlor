@@ -11,7 +11,7 @@ final class CoreDefaultsTests: XCTestCase {
     /// Regression for the black vertical lines between 2D texture rectangles (GLideN64 at 2x): the fix is this option.
     func testN64KeepsTexrectContinuityOn() {
         for tier in [CoreDefaults.Tier.baseline, .high] {
-            XCTAssertEqual(CoreDefaults.options(core: "mupen64plus_next", tier: tier)["mupen64plus-CorrectTexrectCoords"], "Auto")
+            XCTAssertEqual(CoreDefaults.options(core: "mupen64plus_next", tier: tier)["mupen64plus-CorrectTexrectCoords"], "Force")
         }
     }
 

@@ -80,7 +80,7 @@ enum AutosavePolicy {
 
     /// Bump a core's number when a core update changes its save-state layout (old states then load as "different core version"
     /// and the game starts fresh instead of being fed a foreign blob). Cores not listed are at format 1.
-    static let stateFormats: [String: Int] = [:]
+    static let stateFormats: [String: Int] = ["ppsspp": 2]   // 2: the build that never generates code (older states crash the interpreter on load)
 
     static func stateFormat(core: String) -> Int { stateFormats[core] ?? 1 }
 
