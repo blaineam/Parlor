@@ -149,6 +149,38 @@ table. Where an original system is associated with a yellow-ish plastic (the ear
 **Bundled fonts: none added.** (The design system's Yellowtail wordmark font is separate and unchanged.) Should a later pass want a
 real era display face, pick an OFL font, subset it, and add its licence text to `THIRD_PARTY_NOTICES.md` in the same commit.
 
+## Media shapes: sources
+
+Round 4 of the shape work (owner: "you're still a ways off from reality"). Rounds 1 to 3 drew from memory; this round traced every outline from
+reference photographs and measured it in millimetres. The photos were used for measurement only: none is in the repo, none of their artwork,
+labels, logos or lettering is copied. Tools: Python + OpenCV (threshold the background, largest contour, deskew, normalise to the real mm aspect,
+Douglas-Peucker), then the polygon was hand-checked and hand-cleaned where shadows or perspective polluted the mask. Pixel proportions win
+over published sizes where they disagreed. `MediaGeometry.sizeMM` and the table at the top of `MediaArt.swift` hold the numbers.
+
+| Format | Drawn size (W x H mm) | What the photo showed (and what changed from the memory drawing) | Source |
+|---|---|---|---|
+| NES Game Pak | 120 x 134 (Wikipedia: 13.3 x 12 cm) | Plain rectangle, tiny corner tabs, one step to the neck at 81% of the height; the 19-rib grip column is on the LEFT, label panel right, arrow mark below the label. There is NO side divot (the old drawing was wrong). | commons.wikimedia.org/wiki/File:NES-Cartridge.jpg |
+| SNES / Super Famicom | 130 x 91 (PAL measured 127.75 x 87, retropie.org.uk/forum/post/27635) | Plain rounded rectangle: no stepped top, no chamfered lower corners. Vent slits on both flanks, two plate seams, low contact-cover slot, two screw holes. | commons.wikimedia.org/wiki/File:Super-Famicom-Angelique-1994-Cartridge.jpg; File:SNES-SFAM-Cartridges.jpg; File:SNES_Cartridge_PAL.jpg |
+| N64 Game Pak | 116 x 79 (Wikipedia: 116 x 76.6; iFixit 117 x 89, rejected by the photo) | One circular arch (rise 13.9 mm) across the whole top, straight sides, flat foot; seams under the arch ends; L-shaped step grooves low on both sides. The old 115 x 100 proportion was far too tall. | commons.wikimedia.org/wiki/File:NUS-006.jpg; File:N64-Game-Cartridge.jpg; admin.retrorgb.com N64USvsJPcarts.jpg |
+| Game Boy / Color | 57 x 64.5 (Wikipedia 57 x 65.5) | Nameplate capsule across the top, ribbed shoulders on BOTH sides, right top corner chamfered, 1 mm step below the shoulders, arrow mark. | File:Nintendo_Game_Cartridge_Size_Comparison.jpg; File:Nintendo-Game-Boy-Cartridge(-Black).jpg; File:Gb-cartridge.png |
+| Game Boy Advance | 58.5 x 35 (Wikipedia 57 x 35) | Wide, raised ears on the top band, body inset, narrower neck. | same size-comparison photo; sellbrite.com HQGBACRTP-3 |
+| Mega Drive / Genesis | 108 x 75 | Wide rectangle, big rounded top corners, dark side lips round the label. **Least certain**, see below. | pricecharting.com cartridge photo (storage.googleapis.com/images.pricecharting.com/fbaedcc4...); the-liberator.net Genesis back views |
+| Master System (Sega Card) | 54 x 85.5 (Wikipedia: Sega Card) | Credit-card (ISO 7810 ID-1) outline, 3.2 mm corners, two rows of gold contacts on the face at the foot. No clipped corner. | File:Sega-Master-System-Super-Tennis-Card.jpg; en.wikipedia.org/wiki/Sega_Card |
+| Game Gear | 70 x 71 (proportion from the photo) | Near-square, small radii, raised U-shaped hood round the label, oval plate at the foot, row of dots on the top edge. The old 76 x 56 was wrong. | thevideogamecompany.com Sonic Labyrinth Game Gear photo; File:Game_gear_cartridge.jpg |
+| Atari 2600 | 82 x 98 (ConsoleMods: 98 x 82) | Rounded top corners, body inset 1.8 mm, serrated ears flaring out over the lowest 13%, long side slots, label panel nearly full face. The old hooded rib stack was wrong. | File:Cartucho_de_Atari_2600_del_juego_Pitfall.jpg; File:...Combat_sin_arte.jpg |
+| Atari 7800 | 81 x 96 (proportion from the photo; ConsoleMods lists 87 x 81) | Rounded rectangle with a thick black frame round a near-full-face label plate. | the-liberator.net atari-7800-meltdown.jpg; atariage.com/7800/carts/c_Galaga_front.jpg |
+| Atari Lynx | 60 x 62.5 (proportion from the photo; no published size found) | Squarish card, label nearly edge to edge, contact strip across the foot, rounded lower corners. The old wedge-cut top-left corner was wrong. | the-liberator.net atari-lynx-rampart.JPG; atariage.com/Lynx/carts/c_APB_front.jpg |
+| PC Engine HuCard | 53.5 x 84 (ConsoleMods 84 x 53) | Credit-card rectangle, 2.4 mm corners, ridged grip tab at the top centre. No clipped corner. | commons.wikimedia.org/wiki/File:PC_Engine_HuCARD.jpg |
+| Nintendo DS card | 33 x 35 | Rounded top corners, square lower right, notch in the lower left, arrow mark. | commons.wikimedia.org/wiki/File:Nintendo_DS_game_card.jpg; File:Nintendo_game_cards.jpg |
+| PSP UMD | 64 x 64 | NOT a rounded square: a semicircular dome top over straight sides with a flat foot and rounded foot corners; round clear window onto the mini disc. | File:UMD_front.JPG; File:Universal_Media_Disc_plastic_shell.jpg |
+| PlayStation disc | 120 x 120 | Plain CD: 15 mm hole (was drawn 26 mm), 33 mm clear hub ring. Dimensions are the CD standard. | n/a |
+
+Uncertain, in order: **Mega Drive** (the only clean photo was tilted, so proportion 1.44 and the top-corner radius are estimates; the
+Liberator back view suggests a squarer body); **GBC** (shares the Game Boy outline, but the clear-shell colour carts have a clipped top-right
+corner); **SNES** (traced from a Super Famicom; the North American shell has stepped side ribs and slightly different lower corners);
+**Atari 7800 and Lynx** sizes (proportion from one photo each); **N64** (US shells have one small notch at a lower corner that the front
+silhouette here omits); **Game Gear** size (proportion only). Commons has no usable straight-on front photo for the Genesis, Lynx or 7800.
+
 ## Per-system spec
 
 Generated from `data/system-looks.json`. Media aspect is body width : height. "Native" is the original machine's output (DS: two stacked screens);
@@ -156,22 +188,22 @@ Parlor shows the aspect in `data/systems.json`.
 
 | System | Era | Years | Native | Media | Body / plate | Material | Voice | Boot | Chime |
 |---|---|---|---|---|---|---|---|---|---|
-| NES | bit8 | 1983–1995 | 256×240 | cartridge 0.92:1, ridges | `#9C9C96` / `#34343A` | matte | bitmap | insert | square ×4 |
-| SNES | bit16 | 1990–2003 | 256×224 | cartridge 1.22:1 | `#B6B8BE` / `#4A4670` | matte | round | crt | triangle ×5 |
-| N64 | bit3d | 1996–2002 | 320×240 | cartridge 1.1:1, lip | `#6E6F78` / `#23232B` | translucent | chunk | insert | triangle ×4 |
+| NES | bit8 | 1983–1995 | 256×240 | cartridge 0.9:1, ridges | `#9C9C96` / `#34343A` | matte | bitmap | insert | square ×4 |
+| SNES | bit16 | 1990–2003 | 256×224 | cartridge 1.43:1 | `#B6B8BE` / `#4A4670` | matte | round | crt | triangle ×5 |
+| N64 | bit3d | 1996–2002 | 320×240 | cartridge 1.47:1, lip | `#6E6F78` / `#23232B` | translucent | chunk | insert | triangle ×4 |
 | PS1 | bit3d | 1994–2006 | 320×240 | disc 1:1 | `#C9CDD6` / `#20242E` | metal | chunk | spin | sine ×5 |
 | PSP | handheld | 2004–2014 | 480×272 | disc in caddy 1:1 | `#4A4E5A` / `#1E2128` | translucent | clean | spin | sine ×4 |
-| MD | bit16 | 1988–1997 | 320×224 | cartridge 1.42:1, ridges | `#24252B` / `#3A4A66` | matte | round | crt | square ×4 |
-| SMS | bit8 | 1985–1992 | 256×192 | card 1.5:1 | `#3B3F4B` / `#6A2F3A` | matte | bitmap | insert | square ×4 |
-| GG | handheld | 1990–1997 | 160×144 | cartridge 1.12:1, lip | `#1F2228` / `#3E5A4A` | matte | bitmap | drop | square ×3 |
-| 2600 | bit8 | 1977–1992 | 160×192 | cartridge 0.96:1, grooves | `#2B2A2E` / `#6D3F3A` | matte | bitmap | insert | square ×3 |
-| 7800 | bit8 | 1986–1992 | 320×192 | cartridge 1.12:1, grooves | `#232329` / `#3E6B73` | matte | bitmap | insert | square ×4 |
-| Lynx | handheld | 1989–1995 | 160×102 | card 1.34:1 | `#3C3F46` / `#2E5E57` | matte | bitmap | drop | triangle ×3 |
-| GB | handheld | 1989–2003 | 160×144 | cartridge 1:1, ridges, notch | `#A7A9A8` / `#4E6A60` | matte | bitmap | drop | square ×2 |
-| GBC | handheld | 1998–2003 | 160×144 | cartridge 1:1, ridges, notch | `#7A5DB8` / `#2F2354` | translucent | bitmap | drop | square ×4 |
-| GBA | handheld | 2001–2010 | 240×160 | cartridge 1.38:1, ridges | `#4F5FC9` / `#1E2766` | translucent | round | drop | triangle ×4 |
-| DS | handheld | 2004–2013 | 256×192 ×2 | card 1:1, notch | `#5E636E` / `#252932` | gloss | clean | drop | sine ×4 |
-| PCE | bit16 | 1987–1994 | 256×224 | card 1.62:1 | `#E1E3EA` / `#2F5D8A` | gloss | round | crt | square ×4 |
+| MD | bit16 | 1988–1997 | 320×224 | cartridge 1.44:1, ridges | `#24252B` / `#3A4A66` | matte | round | crt | square ×4 |
+| SMS | bit8 | 1985–1992 | 256×192 | card 0.63:1 | `#3B3F4B` / `#6A2F3A` | matte | bitmap | insert | square ×4 |
+| GG | handheld | 1990–1997 | 160×144 | cartridge 0.99:1, lip | `#1F2228` / `#3E5A4A` | matte | bitmap | drop | square ×3 |
+| 2600 | bit8 | 1977–1992 | 160×192 | cartridge 0.84:1, grooves | `#2B2A2E` / `#6D3F3A` | matte | bitmap | insert | square ×3 |
+| 7800 | bit8 | 1986–1992 | 320×192 | cartridge 0.84:1, grooves | `#232329` / `#3E6B73` | matte | bitmap | insert | square ×4 |
+| Lynx | handheld | 1989–1995 | 160×102 | card 0.96:1 | `#3C3F46` / `#2E5E57` | matte | bitmap | drop | triangle ×3 |
+| GB | handheld | 1989–2003 | 160×144 | cartridge 0.88:1, ridges | `#A7A9A8` / `#4E6A60` | matte | bitmap | drop | square ×2 |
+| GBC | handheld | 1998–2003 | 160×144 | cartridge 0.88:1, ridges | `#7A5DB8` / `#2F2354` | translucent | bitmap | drop | square ×4 |
+| GBA | handheld | 2001–2010 | 240×160 | cartridge 1.67:1, ridges | `#4F5FC9` / `#1E2766` | translucent | round | drop | triangle ×4 |
+| DS | handheld | 2004–2013 | 256×192 ×2 | card 0.94:1 | `#5E636E` / `#252932` | gloss | clean | drop | sine ×4 |
+| PCE | bit16 | 1987–1994 | 256×224 | card 0.64:1 | `#E1E3EA` / `#2F5D8A` | gloss | round | crt | square ×4 |
 
 Boot kinds: `crt` warm-up and scanline roll; `insert` cartridge slides in; `spin` disc spin-up; `drop` handheld screen drop.
 Substitutions for the no-yellow rule are listed above. Systems with no strong physical identity (Master System, Game Gear, Lynx, PC Engine)
