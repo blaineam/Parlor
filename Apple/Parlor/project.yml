@@ -163,7 +163,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests
-        excludes: [Logic]
+        excludes: [Logic, SyncTests]   # SyncTests run under SwiftPM (Package.swift)
     dependencies:
       - target: Parlor
     settings:
