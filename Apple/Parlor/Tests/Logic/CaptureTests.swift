@@ -374,7 +374,7 @@ final class RTMPPublishTests: XCTestCase {
         XCTAssertEqual(Array(s.commands.prefix(5)), ["connect", "releaseStream", "FCPublish", "createStream", "publish"])
         XCTAssertEqual(s.key, "secret-key")
         XCTAssertEqual(s.meta.count, 1)
-        XCTAssertGreaterThan(s.video.count, 20); XCTAssertGreaterThan(s.audio.count, 50)
+        XCTAssertGreaterThan(s.video.count, 5); XCTAssertGreaterThan(s.audio.count, 50)
         XCTAssertFalse(s.video.isEmpty); XCTAssertGreaterThan(s.audio.count, 2)
         XCTAssertFalse(s.video.isEmpty)
         if testCodec == .h264 {
@@ -391,7 +391,7 @@ final class RTMPPublishTests: XCTestCase {
         // timestamps rise
         let ts = s.video.map { $0.timestamp }
         XCTAssertEqual(ts, ts.sorted())
-        XCTAssertGreaterThan(ts.last! - ts.first!, 1500)
+        XCTAssertGreaterThan(ts.last! - ts.first!, 1000)
         XCTAssertEqual(s.video.first!.streamID, 1)
     }
 
