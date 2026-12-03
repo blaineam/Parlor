@@ -54,6 +54,8 @@ Slate (dark), Paper (light) and Lagoon (deep teal), each in four layout families
 
 ## Skin maker
 
+![Skin maker on iPhone](assets/skins/maker-iphone.png) ![Skin maker on iPad, two-screen template](assets/skins/maker-ipad.png)
+
 In **Touch controls and skins → Make a skin…** (iPhone and iPad). Code: `Sources/Skins/Maker/` (iOS-only UI) plus pure logic in `Sources/Skins/Core/` (`SkinEditing`, `MakerTemplates`, `SkinArchive`), covered by `MakerTests`.
 
 * **Start from a template** per button family: two button (NES, GB, Atari, PC Engine, Lynx), three button (Genesis, SMS, Game Gear), four button and shoulders (SNES), GBA, two sticks (PS1), N64 (stick, D-pad, Z, C-stick), two screens (DS/3DS style), PSP, or blank, in the Slate, Paper or Lagoon look. Or **Edit** / **Duplicate** an installed skin, or **Customise a copy** of a built-in (long-press a skin in the list). System names come from one adapter, `MakerSystems.swift`, which reads `GameSystem.all` and adds ids that have no core yet (n64, ds, 3ds, psp).
