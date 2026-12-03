@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: AGPL-3.0-or-later
+; Atari 7800 MARIA / TIA / RIOT register equates (public hardware names).
+INPTCTRL = $01
+INPT4    = $0C
+INPT5    = $0D
+BACKGRND = $20
+MSTAT    = $28
+DPPH     = $2C
+DPPL     = $30
+CHARBASE = $34
+CTRL     = $3C
+AUDC0    = $15
+AUDC1    = $16
+AUDF0    = $17
+AUDF1    = $18
+AUDV0    = $19
+AUDV1    = $1A
+SWCHA    = $0280
+SWCHB    = $0282

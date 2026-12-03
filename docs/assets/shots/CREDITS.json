@@ -164,5 +164,50 @@
       "2048-2600-2.png"
     ],
     "class": "8-bit"
+  },
+  "ripple-duel": {
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "class": "8-bit",
+    "title": "Ripple Duel",
+    "system": "Atari 2600",
+    "players": "2 (local)",
+    "source_url": "Homebrew/atari2600/",
+    "attribution": "Original work by the Parlor project, AGPL-3.0-or-later. Source in Homebrew/atari2600/.",
+    "images": [
+      "ripple-duel-1.png",
+      "ripple-duel-2.png"
+    ]
+  },
+  "prism-chase": {
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "class": "8-bit",
+    "title": "Prism Chase",
+    "system": "Atari 7800",
+    "players": "2 (local)",
+    "source_url": "Homebrew/atari7800/",
+    "attribution": "Original work by the Parlor project, AGPL-3.0-or-later. Source in Homebrew/atari7800/.",
+    "images": [
+      "prism-chase-1.png",
+      "prism-chase-2.png"
+    ]
+  },
+  "lantern-drift": {
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "class": "8-bit",
+    "title": "Lantern Drift",
+    "system": "Atari Lynx",
+    "players": "1",
+    "source_url": "Homebrew/lynx/",
+    "attribution": "Original work by the Parlor project, AGPL-3.0-or-later. Source in Homebrew/lynx/.",
+    "images": [
+      "lantern-drift-1.png",
+      "lantern-drift-2.png"
+    ]
   }
 }

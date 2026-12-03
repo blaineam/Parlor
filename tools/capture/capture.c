@@ -55,12 +55,16 @@ static void die(const char *m, const char *a) {
     exit(1);
 }
 
+static void log_cb(int level, const char *fmt, ...) { (void)level; (void)fmt; }
+static void *logif = (void *)log_cb;
+
 static unsigned char env_cb(unsigned cmd, void *data) {
     switch (cmd & 0xffff) {
     case 3: *(unsigned char *)data = 1; return 1;               /* GET_CAN_DUPE */
     case 9: case 31: *(const char **)data = sysdir; return 1;   /* system / save dir */
     case 10: pixfmt = *(int *)data; return 1;                   /* SET_PIXEL_FORMAT */
     case 11: case 14: case 18: case 35: case 36: return 1;       /* descriptors etc. */
+    case 27: memcpy(data, &logif, sizeof logif); return 1;       /* GET_LOG_INTERFACE (Handy needs it) */
     case 15: {                                                  /* GET_VARIABLE */
         struct variable *v = data;
         for (int i = 0; i < nopts; i++)
