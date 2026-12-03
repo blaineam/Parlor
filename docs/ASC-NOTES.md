@@ -143,7 +143,8 @@ node ../_shared/rocket/rocket.mjs submit Parlor 1.0
 
 Parlor ships as a beta first. The listing copy above stays valid for a later public release; beta text must say "beta" honestly.
 
-### TestFlight records: PREPARED, NOT YET WRITTEN
+### TestFlight records: WRITTEN 2026-12-03 (owner approved)
+Written via the ASC API: 9 `betaAppLocalizations` (beta description in 9 languages, feedback email = the contact on the review detail, marketing URL = GitHub, privacy URL https://wemiller.com/privacy/ incl. tvOS), `betaAppReviewDetail` (contact, no login, notes) and the external beta group **Friends** (id afe01e43-7a83-48b3-8311-180cc407e5c1, public link off, feedback on). The note below is the original plan, kept for reference; step 3 of the steps is done.
 Writing `betaAppLocalizations`, `betaAppReviewDetails` and a `betaGroups` record to App Store Connect was blocked by this session's permission classifier, so none of it exists yet (checked 2026-12-03: all three are empty). The script was not saved (the command was blocked before the file was written), so it will be recreated on approval. It would:
 - create 9 `betaAppLocalizations` (en-US, de-DE, fr-FR, es-ES, it, pt-BR, ja, ko, zh-Hans): beta description that says BETA, feedback email (the contact email Kern uses), marketing URL (GitHub), privacy URL https://wemiller.com/privacy/ (also for tvOS);
 - fill `betaAppReviewDetail` with contact, no-login, and notes (no commercial games or BIOS, no downloaded code, test with the starter pack);
