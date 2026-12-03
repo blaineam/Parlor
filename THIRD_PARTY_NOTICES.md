@@ -11,3 +11,6 @@ Parlor's own code is AGPL-3.0-or-later (see LICENSE). Everything below keeps its
 Planned cores are listed with licenses in docs/CORES-LICENSING.md and are added here when they ship. Cores with non-commercial licenses (Snes9x, Genesis Plus GX, PicoDrive, DuckStation, FBNeo) and GPL-2.0-only cores (Gambatte) are never included.
 
 Parlor is not affiliated with, endorsed by, or sponsored by Apple, Nintendo, Sony, Sega, Atari, Microsoft, Libretro, or any console maker or game publisher. All trademarks belong to their owners.
+
+## First-party games
+**Bumper Bash** (Cores/bumperbash/): original 2-4 player game by the Parlor project, AGPL-3.0-or-later, all art and audio generated in code.

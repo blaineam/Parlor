@@ -59,6 +59,12 @@ home = f'''
 <p>Plug in up to eight controllers and everyone just joins. Play on the big screen with Apple TV on its own, or throw your phone to the TV with AirPlay. Start on the sofa, pick up on the iPad.</p></div>
 <div class="art">{SEATS}</div></div></section>
 
+<section><div class="wrap"><p class="kicker c1 px">GAME NIGHT STARTER</p><h2 class="px">Meet Bumper Bash.</h2>
+<p class="sub">Our own free game, made for {{NAME}}. Up to four bots on one shrinking platform, one dash button, zero mercy. Last bot standing wins.</p>
+<div class="shelf" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"><div class="cart"><img src="{{UP}}assets/shots/bumperbash-title.png" alt="Bumper Bash title screen with four players ready" loading="lazy"></div>
+<div class="cart"><img src="{{UP}}assets/shots/bumperbash-play.png" alt="Bumper Bash gameplay: round bots on an icy platform" loading="lazy"></div>
+<div class="cart"><img src="{{UP}}assets/shots/bumperbash-winner.png" alt="Bumper Bash winner screen" loading="lazy"></div></div>
+<p class="hint" style="text-align:left">Bumper Bash is an original game by the {{NAME}} project, AGPL-3.0-or-later.</p></div></section>
 <section><div class="wrap story"><div><p class="kicker c3 px">LEVEL 3 <span class="tag soon">COMING SOON</span></p><h2 class="px">Friends who are far away.</h2>
 <p>Send a link and you are in the same room. Games talk directly between your devices, so there are no accounts, no servers watching, and no bill for anyone.</p></div>
 <div class="art"><div class="px" style="font-size:12px;line-height:2.2;text-align:center"><span class="c1">YOU</span> <span style="font-family:system-ui">&#8644;</span> <span class="c2">FRIEND</span><br><span style="color:var(--muted);font-size:9px">DIRECT · PRIVATE · FREE</span></div></div></div></section>
@@ -85,7 +91,7 @@ couch = f'''
 <div class="card"><h3 class="c1">WATCH THE FINAL <span class="tag soon">SOON</span></h3><p>Friends can spectate a match from a link without taking a seat.</p></div></div></div></section>
 <section><div class="wrap"><p class="kicker c3 px">FIRST GAMES TO TRY</p><h2 class="px">Free games, no strings.</h2>
 <p class="sub">These are freely licensed homebrew games and originals we made, so you can show {{NAME}} off to anyone without owning a thing. More arrive as we confirm their licenses.</p>
-<div class="shelf" id="shelf"><div class="cart"><img src="{{UP}}assets/shots/tobu-gameplay.png" alt="Tobu Tobu Girl gameplay" loading="lazy"><div><b class="c3">TOBU TOBU GIRL</b><small>Bounce up through the sky. By Simon Larsen. MIT code, CC BY 4.0 art and music.</small></div></div></div></div></section>
+<div class="shelf" id="shelf"><div class="cart"><img src="{{UP}}assets/shots/bumperbash-play.png" alt="Bumper Bash gameplay" loading="lazy"><div><b class="c1">BUMPER BASH</b><small>2-4 players. Shove your friends off the ice. Original game by the {{NAME}} project.</small></div></div><div class="cart"><img src="{{UP}}assets/shots/tobu-gameplay.png" alt="Tobu Tobu Girl gameplay" loading="lazy"><div><b class="c3">TOBU TOBU GIRL</b><small>Bounce up through the sky. By Simon Larsen. MIT code, CC BY 4.0 art and music.</small></div></div></div></div></section>
 <section><div class="wrap"><p class="kicker c4 px">THE PARTY TOOLKIT</p><h2 class="px">Small things that make a night.</h2>
 <div class="grid"><div class="card"><h3 class="c2">SAVE ANYWHERE</h3><p>Quit mid-round and pick up exactly there. Games resume automatically.</p></div>
 <div class="card"><h3 class="c1">REWIND THE OOPS</h3><p>Rewind a few seconds when a friend steals the win. Or slow things down.</p></div>
