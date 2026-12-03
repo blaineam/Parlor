@@ -76,8 +76,9 @@ The chime allocates audio only when played and is off by default.
 `data/system-looks.json` is the contract; `scripts/gen-systems-json.sh` regenerates it from `SystemLooks.swift`, and a logic test
 fails when it drifts. A Compose or canvas renderer needs only these steps, all geometry in fractions of the object box:
 
-1. Body: polygon from `aspect`, `shoulder` (top corners cut by `shoulder * width`), `notch` (one top corner cut by 0.17 of the short
-   side), rounded with radius 0.05 of the short side. Fill a vertical gradient `body` lightened 10% to `body` to `body` darkened
+1. Body: the named `outline` (vertex tables in `MediaGeometry.vertices` in `MediaArt.swift`: x, y fractions of the box and a corner radius
+   as a fraction of the short side; port the tables as-is). Without an outline: polygon from `aspect`, `shoulder` and `notch`.
+   Construction details per outline are in `MediaDetails.draw` (ribs, grooves, label bay, contact strip positions). Then: Fill a vertical gradient `body` lightened 10% to `body` to `body` darkened
    12%; stroke `shade`.
 2. Material: `gloss` adds a white top-half gradient; `translucent` a diagonal sheen and a darker "board" rectangle at 0.62 width x 0.2
    height near the bottom; `matte` none.
@@ -106,7 +107,7 @@ footer (`SystemArt.footer`, shown on every system page). This is design reasonin
 | Element | What it is | Why it is original / generic | Residual risk |
 |---|---|---|---|
 | System names | Plain text in system fonts or our own pixel font | Nominative use to identify what a core plays; no logo, no wordmark, no maker lettering. The pixel font is ours, a 3x5 grid that matches no company lettering | Low |
-| Cartridge / card / disc / caddy shapes | Rounded polygons with a label rectangle, a grip texture, a bottom contact strip | Cartridges and discs are functional object classes. We copy no moulded detail: no stepped bumps, no slot geometry, no embossed logos, no screws, no connector layout. One cut corner on the small carts and the DS card is the only recognisable cue and is a generic orientation key | **Low-medium for the 8 cart shapes that share a proportion with a famous product.** See "cut list" |
+| Cartridge / card / disc / caddy shapes | One named, hand-drawn silhouette per format (`MediaArt.swift`): real-world proportion, grip ribs, corner shoulders and clipped corners, shell seams, sunken label bay, edge-connector strip | **Owner decision (2026-12-03): each system's media must be recognisable as the real object**, so silhouettes follow the real formats. Still original vector art: no logos, lettering, embossed marks, screws or maker colour schemes; the label is a plain panel carrying the game's own cover | **Medium for the cart shapes; the owner has accepted shape fidelity.** See "cut list" |
 | Disc and caddy | Silver disc with a hole; smoky square caddy with a window | Optical discs are generic. The caddy has no UMD-specific shutter or marks | Low |
 | Colour per system | Era mood: stone grey, cool grey, smoky translucent, matte black, translucent violet and indigo, pearl white | Chosen so no system uses its maker's brand pairing (no red-and-white Famicom, no grey-and-purple SNES, no black-and-green, no red-blue). Colour alone is not protectable, but combined with a shape it can read as trade dress, so shape and colour are never both copied | Low |
 | Material (gloss, translucent, matte, metal) | Gradient overlays | Generic rendering effects | None |

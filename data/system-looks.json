@@ -15,13 +15,13 @@
       "era" : "bit8",
       "id" : "nes",
       "media" : {
-        "aspect" : 0.92,
+        "aspect" : 0.9,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
-          0.12,
-          0.26,
-          0.76,
+          0.13,
+          0.25,
+          0.74,
           0.5
         ],
         "notch" : "none",
@@ -66,14 +66,14 @@
       "era" : "bit16",
       "id" : "snes",
       "media" : {
-        "aspect" : 1.22,
+        "aspect" : 1.25,
         "grip" : "none",
         "kind" : "cart",
         "label" : [
           0.1,
-          0.28,
+          0.25,
           0.8,
-          0.46
+          0.5
         ],
         "notch" : "none",
         "outline" : "snes",
@@ -122,10 +122,10 @@
         "grip" : "lip",
         "kind" : "cart",
         "label" : [
-          0.12,
-          0.3,
-          0.76,
-          0.46
+          0.1,
+          0.26,
+          0.8,
+          0.5
         ],
         "notch" : "none",
         "outline" : "n64",
@@ -177,10 +177,10 @@
         "grip" : "none",
         "kind" : "disc",
         "label" : [
-          0.16,
-          0.16,
-          0.68,
-          0.68
+          0.09,
+          0.09,
+          0.82,
+          0.82
         ],
         "notch" : "none",
         "shoulder" : 0,
@@ -276,14 +276,14 @@
       "era" : "bit16",
       "id" : "genesis",
       "media" : {
-        "aspect" : 1.42,
+        "aspect" : 1.38,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
           0.1,
-          0.3,
+          0.28,
           0.8,
-          0.46
+          0.5
         ],
         "notch" : "none",
         "outline" : "genesis",
@@ -328,16 +328,17 @@
       "era" : "bit8",
       "id" : "sms",
       "media" : {
-        "aspect" : 1.5,
+        "aspect" : 0.62,
         "grip" : "none",
         "kind" : "card",
         "label" : [
           0.08,
-          0.14,
+          0.08,
           0.84,
-          0.64
+          0.8
         ],
         "notch" : "none",
+        "outline" : "sms",
         "shoulder" : 0,
         "size" : 0.85
       },
@@ -376,7 +377,7 @@
       "era" : "handheld",
       "id" : "gg",
       "media" : {
-        "aspect" : 1.12,
+        "aspect" : 1.06,
         "grip" : "lip",
         "kind" : "cart",
         "label" : [
@@ -425,17 +426,17 @@
       "era" : "bit8",
       "id" : "atari2600",
       "media" : {
-        "aspect" : 0.96,
+        "aspect" : 0.98,
         "grip" : "grooves",
         "kind" : "cart",
         "label" : [
           0.14,
-          0.3,
+          0.31,
           0.72,
           0.46
         ],
         "notch" : "none",
-        "outline" : "atari",
+        "outline" : "atari2600",
         "shoulder" : 0,
         "size" : 1
       },
@@ -475,17 +476,17 @@
       "era" : "bit8",
       "id" : "atari7800",
       "media" : {
-        "aspect" : 1.12,
+        "aspect" : 1.18,
         "grip" : "grooves",
         "kind" : "cart",
         "label" : [
           0.12,
           0.3,
           0.76,
-          0.46
+          0.42
         ],
         "notch" : "none",
-        "outline" : "atari",
+        "outline" : "atari7800",
         "shoulder" : 0,
         "size" : 1
       },
@@ -524,16 +525,17 @@
       "era" : "handheld",
       "id" : "lynx",
       "media" : {
-        "aspect" : 1.34,
+        "aspect" : 1.4,
         "grip" : "none",
         "kind" : "card",
         "label" : [
-          0.1,
-          0.16,
+          0.12,
+          0.25,
           0.8,
-          0.6
+          0.62
         ],
         "notch" : "topLeft",
+        "outline" : "lynx",
         "shoulder" : 0,
         "size" : 0.8
       },
@@ -571,13 +573,13 @@
       "era" : "handheld",
       "id" : "gb",
       "media" : {
-        "aspect" : 1,
+        "aspect" : 0.9,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
-          0.12,
-          0.26,
-          0.76,
+          0.13,
+          0.25,
+          0.74,
           0.5
         ],
         "notch" : "none",
@@ -621,13 +623,13 @@
       "era" : "handheld",
       "id" : "gbc",
       "media" : {
-        "aspect" : 1,
+        "aspect" : 0.9,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
-          0.12,
-          0.26,
-          0.76,
+          0.13,
+          0.25,
+          0.74,
           0.5
         ],
         "notch" : "none",
@@ -673,13 +675,13 @@
       "era" : "handheld",
       "id" : "gba",
       "media" : {
-        "aspect" : 1.38,
+        "aspect" : 1.65,
         "grip" : "ridges",
         "kind" : "cart",
         "label" : [
-          0.12,
+          0.07,
           0.24,
-          0.76,
+          0.86,
           0.5
         ],
         "notch" : "none",
@@ -725,14 +727,14 @@
       "era" : "handheld",
       "id" : "nds",
       "media" : {
-        "aspect" : 1,
+        "aspect" : 0.94,
         "grip" : "none",
         "kind" : "card",
         "label" : [
-          0.12,
-          0.14,
-          0.76,
-          0.6
+          0.1,
+          0.13,
+          0.8,
+          0.64
         ],
         "notch" : "none",
         "outline" : "ds",
@@ -777,16 +779,17 @@
       "era" : "bit16",
       "id" : "pce",
       "media" : {
-        "aspect" : 1.62,
+        "aspect" : 0.62,
         "grip" : "none",
         "kind" : "card",
         "label" : [
           0.08,
-          0.14,
+          0.24,
           0.84,
-          0.62
+          0.66
         ],
         "notch" : "topLeft",
+        "outline" : "pce",
         "shoulder" : 0,
         "size" : 0.75
       },

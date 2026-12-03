@@ -79,6 +79,7 @@
 		2671A565E477E615E43D4F4A /* RTMPPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B2FFF25975CB5E25805900 /* RTMPPublisher.swift */; };
 		26A0DA1C8462228969FE51B7 /* RTMPPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B2FFF25975CB5E25805900 /* RTMPPublisher.swift */; };
 		26DFCACDFB017CC51DBD5D55 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
+		27995D8F86F4AE976F347A2C /* MediaArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D0F0472C4677F3930169832 /* MediaArt.swift */; };
 		27DB1AA883633A0C2C6C15EF /* Neon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA69F1A503979B73C604F727 /* Neon.swift */; };
 		289C6BABC8AEE731961C8FB3 /* SkinEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94436CAC467430EF81519BAB /* SkinEditing.swift */; };
 		29150D5E75F27DA4BF11A9F6 /* SkinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54F9C68A7E06E3800257C6EF /* SkinTests.swift */; };
@@ -90,6 +91,7 @@
 		2B5EC0034329F02CA1C26F63 /* SkinRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B995605FAFD7ECDA352CDEE8 /* SkinRenderer.swift */; };
 		2B6A4EB8AA59235A5FFD1470 /* DatIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC027DEFE6C9A86F72772099 /* DatIndex.swift */; };
 		2BB038C6B63587AC0AA7C3AA /* Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC94337C4645DE8E6265A916 /* Backdrop.swift */; };
+		2BB29FA5B9CC2F33B7DA28BD /* MediaArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D0F0472C4677F3930169832 /* MediaArt.swift */; };
 		2BF897D130EF4716EEDA0FDB /* CaptureViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 258B49DBD7222F4DF2B605D7 /* CaptureViews.swift */; };
 		2C83A7F028A58434E78A4D2B /* PlayerSession+Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E7A6C8DCC77526002DAC14 /* PlayerSession+Hotkeys.swift */; };
 		2D2CDD989F4A65D8EC99698A /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
@@ -158,6 +160,7 @@
 		4FC941F949FB535FD111F17C /* SystemRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3CB7008FACF1AF7E87EED8 /* SystemRegistry.swift */; };
 		500C37345C32536EDA6D7614 /* SyncLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA9116B1BE58982EC99ACC0 /* SyncLedger.swift */; };
 		503C583DAD8B47DD2E609A92 /* RTMPProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413177CD2E7DC50BF0DC5CDE /* RTMPProtocol.swift */; };
+		505BD94E3283697F52149EEB /* MediaArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D0F0472C4677F3930169832 /* MediaArt.swift */; };
 		5065AC1B01E901FD91E85306 /* ParlorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57031AECDCF6D62332F92B0 /* ParlorTests.swift */; };
 		50798E8FE2AFBA6DFC2F6033 /* CheatDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACFF07D8957814069098E3F /* CheatDatabase.swift */; };
 		50A01A11AA8887652E21F81B /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
@@ -552,6 +555,7 @@
 		38EEC89CA676C57288356D1E /* Game.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Game.swift; sourceTree = "<group>"; };
 		39E732AEFD3D3AB5C7B06707 /* CapturePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapturePipeline.swift; sourceTree = "<group>"; };
 		3BB48D1FCE3605C46FF7CB0F /* MakerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakerTests.swift; sourceTree = "<group>"; };
+		3D0F0472C4677F3930169832 /* MediaArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaArt.swift; sourceTree = "<group>"; };
 		3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkService.swift; sourceTree = "<group>"; };
 		413177CD2E7DC50BF0DC5CDE /* RTMPProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTMPProtocol.swift; sourceTree = "<group>"; };
 		416603D0A74CA64566B3B4D5 /* Assets-iOS.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets-iOS.xcassets"; sourceTree = "<group>"; };
@@ -1026,6 +1030,7 @@
 		B7BB3F7EF0272BA07F454688 /* Systems */ = {
 			isa = PBXGroup;
 			children = (
+				3D0F0472C4677F3930169832 /* MediaArt.swift */,
 				89021B950F2624EAC08A802C /* MediaObject.swift */,
 				0B2FC17DA2F75C43A845EEE6 /* PixelFont.swift */,
 				96309732456F55920B6ACB3F /* SystemComponents.swift */,
@@ -1558,6 +1563,7 @@
 				A687D11EBA32CCDD014C4606 /* MakerStyle.swift in Sources */,
 				6839613D09F7EA4900F3C17E /* MakerSystems.swift in Sources */,
 				54CFCFAEF0AD0D861074432A /* MakerTemplates.swift in Sources */,
+				505BD94E3283697F52149EEB /* MediaArt.swift in Sources */,
 				564E105E642F1C3C2F3B87D6 /* MediaObject.swift in Sources */,
 				A9BE615CAC450E3749BE16C2 /* MergePlanner.swift in Sources */,
 				A87BE2981A6485EB7343BCBD /* MicCommentary.swift in Sources */,
@@ -1705,6 +1711,7 @@
 				3621275BE224AD5B9F249F6A /* MakerStyle.swift in Sources */,
 				08352B3EF08AEB8F9F9A097C /* MakerSystems.swift in Sources */,
 				9D7D9C369A5E4FA86124333B /* MakerTemplates.swift in Sources */,
+				2BB29FA5B9CC2F33B7DA28BD /* MediaArt.swift in Sources */,
 				9112234FB3AC28ABC119E18C /* MediaObject.swift in Sources */,
 				DB52CC33F19DB82ADF0DCA3D /* MergePlanner.swift in Sources */,
 				A516D61A514D2DC2E555A16D /* MicCommentary.swift in Sources */,
@@ -1864,6 +1871,7 @@
 				99CFA6CBC200E9D14E61D9DD /* MakerStyle.swift in Sources */,
 				94D46D12368892DFF1857F6B /* MakerSystems.swift in Sources */,
 				BC911BF343A511CCD87357D7 /* MakerTemplates.swift in Sources */,
+				27995D8F86F4AE976F347A2C /* MediaArt.swift in Sources */,
 				B2E93827E5AE5E186C3C3D92 /* MediaObject.swift in Sources */,
 				F0875C92FAE8A07B2ABC01D3 /* MergePlanner.swift in Sources */,
 				1058D69B80223443FF534A04 /* MicCommentary.swift in Sources */,
