@@ -20,11 +20,12 @@
         "kind" : "cart",
         "label" : [
           0.12,
-          0.28,
+          0.26,
           0.76,
           0.5
         ],
         "notch" : "none",
+        "outline" : "nes",
         "shoulder" : 0,
         "size" : 1
       },
@@ -70,12 +71,13 @@
         "kind" : "cart",
         "label" : [
           0.1,
-          0.3,
+          0.28,
           0.8,
-          0.5
+          0.46
         ],
         "notch" : "none",
-        "shoulder" : 0.1,
+        "outline" : "snes",
+        "shoulder" : 0,
         "size" : 1
       },
       "native" : {
@@ -123,10 +125,11 @@
           0.12,
           0.3,
           0.76,
-          0.52
+          0.46
         ],
         "notch" : "none",
-        "shoulder" : 0.05,
+        "outline" : "n64",
+        "shoulder" : 0,
         "size" : 1
       },
       "native" : {
@@ -231,6 +234,7 @@
           0.6
         ],
         "notch" : "none",
+        "outline" : "umd",
         "shoulder" : 0,
         "size" : 1
       },
@@ -279,9 +283,10 @@
           0.1,
           0.3,
           0.8,
-          0.48
+          0.46
         ],
         "notch" : "none",
+        "outline" : "genesis",
         "shoulder" : 0,
         "size" : 1
       },
@@ -378,9 +383,10 @@
           0.12,
           0.26,
           0.76,
-          0.52
+          0.5
         ],
         "notch" : "none",
+        "outline" : "gg",
         "shoulder" : 0,
         "size" : 0.8
       },
@@ -429,6 +435,7 @@
           0.46
         ],
         "notch" : "none",
+        "outline" : "atari",
         "shoulder" : 0,
         "size" : 1
       },
@@ -475,9 +482,10 @@
           0.12,
           0.3,
           0.76,
-          0.48
+          0.46
         ],
         "notch" : "none",
+        "outline" : "atari",
         "shoulder" : 0,
         "size" : 1
       },
@@ -525,7 +533,7 @@
           0.8,
           0.6
         ],
-        "notch" : "none",
+        "notch" : "topLeft",
         "shoulder" : 0,
         "size" : 0.8
       },
@@ -568,11 +576,12 @@
         "kind" : "cart",
         "label" : [
           0.12,
-          0.28,
+          0.26,
           0.76,
-          0.52
+          0.5
         ],
-        "notch" : "topRight",
+        "notch" : "none",
+        "outline" : "gb",
         "shoulder" : 0,
         "size" : 0.8
       },
@@ -617,11 +626,12 @@
         "kind" : "cart",
         "label" : [
           0.12,
-          0.28,
+          0.26,
           0.76,
-          0.52
+          0.5
         ],
-        "notch" : "topRight",
+        "notch" : "none",
+        "outline" : "gb",
         "shoulder" : 0,
         "size" : 0.8
       },
@@ -668,12 +678,13 @@
         "kind" : "cart",
         "label" : [
           0.12,
-          0.26,
+          0.24,
           0.76,
-          0.54
+          0.5
         ],
         "notch" : "none",
-        "shoulder" : 0.05,
+        "outline" : "gba",
+        "shoulder" : 0,
         "size" : 0.8
       },
       "native" : {
@@ -719,11 +730,12 @@
         "kind" : "card",
         "label" : [
           0.12,
-          0.12,
+          0.14,
           0.76,
-          0.62
+          0.6
         ],
-        "notch" : "topRight",
+        "notch" : "none",
+        "outline" : "ds",
         "shoulder" : 0,
         "size" : 0.6
       },
@@ -774,7 +786,7 @@
           0.84,
           0.62
         ],
-        "notch" : "none",
+        "notch" : "topLeft",
         "shoulder" : 0,
         "size" : 0.75
       },

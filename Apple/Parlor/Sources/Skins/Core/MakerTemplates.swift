@@ -81,7 +81,7 @@ enum MakerTemplates {
         let u = m.w > 900 || (m.w > 700 && m.h > 1000) ? 1.5 : 1.0
         switch f {
         case .blank:
-            drop(["dpad", "a", "b", "select", "start", "l", "r"])
+            drop(["dpad", "a", "b", "select", "start", "l", "r", "l2", "r2"])
         case .threeButton:
             guard let a = has("a"), let b = has("b") else { break }
             drop(["a", "b"])
@@ -95,12 +95,12 @@ enum MakerTemplates {
                 for i in l.controls.indices.suffix(3) { l.controls[i].frame.x -= over - (m.w - 8) }
             }
         case .n64:
-            drop(["x", "y"])   // the right stick stands in for the C buttons
+            drop(["x", "y", "l2", "r2"])   // the right stick stands in for the C buttons
             if let r = has("r") {   // Z trigger under the shoulders
                 l.controls.append(button("z", .pad(.l2), label: "Z", like: r, shape: .capsule, frame: SkinRect(x: r.frame.x, y: r.frame.y + r.frame.h + 6 * u, w: r.frame.w, h: r.frame.h * 0.8)))
             }
         case .psp:
-            drop(["rstick"])
+            drop(["rstick", "l2", "r2"])
             let sw = l.screens[0].frame
             let h = sw.w / f.aspect
             l.screens[0].frame = SkinRect(x: sw.x, y: sw.y, w: sw.w, h: min(h, sw.h))
@@ -118,7 +118,7 @@ enum MakerTemplates {
                 l.screens = [SkinScreen(index: 0, frame: SkinRect(x: x, y: 16 * u, w: w, h: h), source: SkinRect(x: 0, y: 0, w: 1, h: 0.5), anchor: top.anchor),
                              SkinScreen(index: 1, frame: SkinRect(x: x, y: 16 * u + h + gap, w: w, h: h), source: SkinRect(x: 0, y: 0.5, w: 1, h: 0.5), anchor: top.anchor)]
             }
-            drop(["lstick", "rstick"])
+            drop(["lstick", "rstick", "l2", "r2"])
             // Face buttons: ABXY diamond with DS-style labels on the existing four.
             for (id, label) in [("x", "X"), ("b", "B"), ("y", "Y"), ("a", "A")] { if let i = l.controls.firstIndex(where: { $0.id == id }) { l.controls[i].style.label = label } }
             if let dp = has("dpad"), let i = l.controls.firstIndex(where: { $0.id == "dpad" }) {

@@ -38,8 +38,37 @@ extension GameSystem {
 /// no stepped bumps, no slot geometry, no moulded details of any real product.
 struct MediaBody: Shape {
     let spec: MediaSpec
+    /// Outline points as (x, y) fractions of the box, clockwise from the top-left. Contact end at the bottom.
+    static func outlinePoints(_ o: MediaOutline) -> [(Double, Double)] {
+        func stepped(at y: Double, inset: Double, top: [(Double, Double)]) -> [(Double, Double)] {
+            top + [(1, y), (1 - inset, y), (1 - inset, 1), (inset, 1), (inset, y), (0, y)]
+        }
+        switch o {
+        case .nes: return stepped(at: 0.86, inset: 0.06, top: [(0, 0), (1, 0)])
+        case .snes: return [(0.05, 0), (0.95, 0), (1, 0.07), (1, 0.74), (0.91, 0.84), (0.91, 1), (0.09, 1), (0.09, 0.84), (0, 0.74), (0, 0.07)]
+        case .gb: return stepped(at: 0.88, inset: 0.07, top: [(0, 0), (0.80, 0), (1, 0.17)])
+        case .gba: return stepped(at: 0.80, inset: 0.07, top: [(0.04, 0), (0.96, 0), (1, 0.06)])
+        case .gg: return stepped(at: 0.86, inset: 0.08, top: [(0.04, 0), (0.96, 0), (1, 0.06)])
+        case .genesis: return [(0, 0.12), (0.12, 0.12), (0.16, 0), (0.84, 0), (0.88, 0.12), (1, 0.12), (1, 0.86), (0.93, 0.86), (0.93, 1), (0.07, 1), (0.07, 0.86), (0, 0.86)]
+        case .n64: return [(0.04, 0), (0.37, 0), (0.40, 0.06), (0.60, 0.06), (0.63, 0), (0.96, 0), (1, 0.06), (1, 0.84), (0.9, 0.84), (0.9, 1), (0.1, 1), (0.1, 0.84), (0, 0.84), (0, 0.06)]
+        case .ds: return [(0, 0), (0.74, 0), (1, 0.26), (1, 0.90), (0.94, 1), (0.06, 1), (0, 0.90)]
+        case .umd: return [(0, 0), (0.82, 0), (1, 0.18), (1, 1), (0, 1)]
+        case .atari: return [(0.08, 0), (0.92, 0), (0.92, 0.12), (1, 0.12), (1, 1), (0, 1), (0, 0.12), (0.08, 0.12)]
+        }
+    }
+
     func path(in r: CGRect) -> Path {
         let w = r.width, h = r.height
+        if let o = spec.outline {
+            let pts = Self.outlinePoints(o).map { CGPoint(x: $0.0 * w, y: $0.1 * h) }
+            let radius = min(w, h) * 0.03
+            var p = Path()
+            let last = pts[pts.count - 1], first = pts[0]
+            p.move(to: CGPoint(x: (last.x + first.x) / 2, y: (last.y + first.y) / 2))
+            for i in 0..<pts.count { p.addArc(tangent1End: pts[i], tangent2End: pts[(i + 1) % pts.count], radius: radius) }
+            p.closeSubpath()
+            return p.offsetBy(dx: r.minX, dy: r.minY)
+        }
         let s = spec.shoulder * w, n = 0.17 * min(w, h)
         var pts: [CGPoint] = []
         switch spec.notch {
@@ -206,7 +235,10 @@ private struct DiscMedia: View {
                 }
                 .frame(width: ld, height: ld).clipShape(Circle())
                 .mask(DiscShape(hole: 0.11 / l[2]).fill(style: FillStyle(eoFill: true)).frame(width: ld, height: ld))
+                // Clear stacking ring around the hub and a bevelled rim, so a disc reads as a disc and not a coaster.
+                DiscShape(hole: 0.40).fill(.white.opacity(0.16), style: FillStyle(eoFill: true)).frame(width: d * 0.27, height: d * 0.27)
                 Circle().strokeBorder(.white.opacity(0.35), lineWidth: max(1, d * 0.012)).frame(width: d * 0.27, height: d * 0.27)
+                Circle().strokeBorder(.white.opacity(0.22), lineWidth: max(1, d * 0.014)).frame(width: d * 0.99, height: d * 0.99)
             }
             .frame(width: d, height: d)
             .position(x: g.size.width / 2, y: g.size.height / 2)

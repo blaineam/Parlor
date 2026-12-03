@@ -96,6 +96,7 @@ enum SkinRenderer {
         let k = CGRect(x: f.midX + offset.x * (r - kd / 2) - kd / 2, y: f.midY + offset.y * (r - kd / 2) - kd / 2, width: kd, height: kd)
         RGBA.ui(offset == .zero ? st.fill : st.pressedFill).setFill(); UIBezierPath(ovalIn: k).fill()
         RGBA.ui(st.text).withAlphaComponent(0.35).setStroke(); let ring = UIBezierPath(ovalIn: k.insetBy(dx: kd * 0.22, dy: kd * 0.22)); ring.lineWidth = 1.5; ring.stroke()
+        if let label = st.label, !label.isEmpty { drawLabel(label, in: k, color: RGBA.ui(st.text), pressed: offset != .zero) }
     }
 
     /// A static picture of a layout for pickers and documentation.

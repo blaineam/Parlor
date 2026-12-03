@@ -16,6 +16,7 @@ final class ControllerHub: @unchecked Sendable {
         var port: Int?
         var id: String { key }
         var hasHome: Bool
+        var pads = PadCapabilities.extended(hasSelect: true, hasStickClicks: true)
     }
 
     /// Controllers in discovery order, for UI.
@@ -77,7 +78,9 @@ final class ControllerHub: @unchecked Sendable {
     private func publish(keyed: [(String, GCController)], assigner a: PortAssigner) {
         for (k, p) in keyed { if let s = a.slot(of: k) { p.playerIndex = GCControllerPlayerIndex(rawValue: s) ?? .indexUnset } }
         controllers = keyed.map { k, p in
-            Info(key: k, name: p.vendorName ?? "Controller", model: Self.model(of: p), port: a.slot(of: k), hasHome: p.extendedGamepad?.buttonHome != nil)
+            Info(key: k, name: p.vendorName ?? "Controller", model: Self.model(of: p), port: a.slot(of: k), hasHome: p.extendedGamepad?.buttonHome != nil,
+                 pads: .extended(hasSelect: p.extendedGamepad?.buttonOptions != nil,
+                                 hasStickClicks: p.extendedGamepad?.leftThumbstickButton != nil && p.extendedGamepad?.rightThumbstickButton != nil))
         }
         portNames = (0..<Self.maxPorts).map { i in a.slots[i].flatMap { k in keyed.first { $0.0 == k }?.1.vendorName ?? "Controller" } }
         if let d = try? JSONEncoder().encode(a) { UserDefaults.standard.set(d, forKey: Self.assignKey) }
@@ -88,6 +91,9 @@ final class ControllerHub: @unchecked Sendable {
         lock.lock(); assigner.assign(key, to: port); let a = assigner; let keyed = byKey.map { ($0.key, $0.value) }; lock.unlock()
         publish(keyed: keyed.sorted { $0.0 < $1.0 }, assigner: a)
     }
+
+    /// What the controller on port 0 (the player touch controls stand in for) can send; nil with none connected.
+    var primaryPad: PadCapabilities? { controllers.first { $0.port == 0 }?.pads }
 
     var hasController: Bool { lock.lock(); defer { lock.unlock() }; return !byKey.isEmpty }
 
