@@ -56,6 +56,18 @@ Diverged:
 - Errors map to behavior: offline/network -> retry with backoff (2 s doubling to 5 min, honoring CloudKit retry-after) and an immediate pass when `NWPathMonitor` reports connectivity; not signed in -> treated as offline, status says so; quota -> reported, local data untouched; rate-limited/zone busy -> backoff.
 - Triggers: launch, foreground, 8 s after a save/import, when the network returns, every 5 min, on background/quit, and right before Handoff.
 
+### Keep games downloaded (offline play)
+
+Settings > iCloud > **Keep games downloaded**: *Automatic* (a game file downloads when you open it) or *Keep my games downloaded* (every game file plus its SRAM, auto-resume state and newest save state is fetched in the background). **Keep on this device** in a game's menu (and its Edit info page) keeps single games in either mode. All of it is local-only state: the mode is a `UserDefaults` key and pins live in `Offline/pins.json` in the profile's folder, so there is no CloudKit schema change.
+
+- Logic is in `Sources/Sync/Core/OfflineKeep.swift` (`KeepPolicy`, `KeepRunner`, `PinStore`, `DownloadCleaner`, `GameAvailability`), driven by `KeepService` and tested with fakes.
+- Order: pinned first, then most recently played, then by title. Size accounting comes from the cloud ROM manifest entry. Game files use Wi-Fi/Ethernet; cellular and Low Data Mode only when "Use cellular data for game files" is on. Saves are small and fetched on any connection that is up. Below 512 MB free after a download the game is skipped and Settings says how much space it needs.
+- Pause cancels the transfer; staged parts stay, so Resume continues. Offline or waiting for Wi-Fi resumes by itself when the network changes.
+- Kept games are never evicted: *Clear this profile's local cache* (tvOS) skips kept games' files and covers, and a kept game that goes missing (OS purge of Caches on tvOS) is fetched again on the next sync pass, launch, foreground or network change.
+- *Remove downloads* frees only game files the cloud also holds (it never deletes the only copy), turns keeping off and leaves library entries, saves, states and covers.
+- The last-frame cover is local-only; on a device that has none, it is seeded from the auto state's synced thumbnail.
+- Library: "Available offline" filter, a "You're offline" strip, tiles say In iCloud / Downloading n% (and Downloaded once you keep games), and a game that is only in iCloud explains itself instead of trying the network while offline.
+
 ## Continuity
 
 - **Autosave:** `PlayerSession` already writes `auto.state` every 30 s, on pause and on stop. New: `SyncHooks.flushRunningSession()` runs on `willResignActive`/`willTerminate`, then a background-task sync uploads it (with a small JPEG thumbnail of the last frame).

@@ -112,6 +112,23 @@ actor SyncEngine {
         return r.downloaded.contains(id) || (try? local.read(id)) != nil
     }
 
+    /// Download several items now (one pull, then each merge), regardless of the eager limit. Used by "keep games downloaded"
+    /// to make a game's newest saves local. Returns the ids that are now on this device. Offline: returns what is already there.
+    func fetchAll(_ ids: [ItemID]) async -> [ItemID] {
+        for i in ids { forced.insert(i.raw) }
+        defer { for i in ids { forced.remove(i.raw) } }
+        var got: [ItemID] = []
+        let online: Bool = (try? await pullRemote()) != nil
+        for id in ids {
+            if online, !local.isActive(id) {
+                var r = SyncReport()
+                do { try await merge(id, into: &r) } catch { /* stays queued; next pass retries */ }
+            }
+            if (try? local.read(id)) != nil { got.append(id) }
+        }
+        return got
+    }
+
     /// True when the cloud holds an item for `id` (known from cached metadata, works offline).
     func remoteEntry(_ id: ItemID) -> SyncEntry? { ledger.remote[id.raw] }
 

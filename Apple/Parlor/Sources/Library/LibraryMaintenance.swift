@@ -39,7 +39,8 @@ final class LibraryMaintenance {
     func identify(_ games: [Game], context: ModelContext) async {
         guard !isRunning else { return }
         let all = Self.candidates(games)
-        let todo = all.filter { !$0.identified }
+        let pinned = all.filter { !$0.identified && $0.identityPinned }.count
+        let todo = all.filter { !$0.identified && !$0.identityPinned }
         begin(.identifying, total: todo.count)
         var matched = 0
         var reasons: [String: Int] = [:]
@@ -55,10 +56,12 @@ final class LibraryMaintenance {
             if done % 10 == 0 { try? context.save() }
         }
         try? context.save()
-        let already = all.count - todo.count
-        var s = todo.isEmpty ? "All \(all.count) games are already identified." : "Identified \(matched) of \(todo.count)."
+        let already = all.count - todo.count - pinned
+        var s = todo.isEmpty ? (pinned == 0 ? "All \(all.count) games are already identified." : "Nothing left to identify automatically.") : "Identified \(matched) of \(todo.count)."
         if already > 0 && !todo.isEmpty { s += " \(already) were already identified." }
         if let top = reasons.max(by: { $0.value < $1.value }), matched < todo.count { s += " Most common reason: \(top.key.lowercasedFirst)." }
+        if pinned > 0 { s += " \(pinned) you set by hand \(pinned == 1 ? "was" : "were") left alone." }
+        if matched < todo.count && !cancelRequested { s += " For the rest, open the game's menu and choose Identify to pick it from the list." }
         if cancelRequested { s = "Stopped. " + s }
         finish(s)
     }
@@ -72,9 +75,9 @@ final class LibraryMaintenance {
         for g in todo {
             if cancelRequested { break }
             current = g.title
-            if !g.identified { await Importer.identify(g, download: true) }
-            let r = await ArtworkService.fetchOutcome(for: g)
-            if case .fetched(let name) = r { g.coverFileName = name; added += 1 } else {
+            if !g.identified && !g.identityPinned { await Importer.identify(g, download: true) }
+            let r = await ArtworkService.refresh(g)
+            if case .fetched = r { added += 1 } else {
                 problems.append(Row(title: g.title, system: g.systemShort, reason: r.reason))
                 if case .offline = r { offline = true }
             }

@@ -49,7 +49,7 @@ The OS isolates the container, but "never mix profiles" is a hard rule, so Parlo
 - **First launch of a profile with an empty library**: the existing starter-pack offer appears, but only after that profile's first iCloud load completes (or it is offline/guest), so a library that is merely still arriving is never treated as empty. "Loading <name>'s games" shows meanwhile (never blocks more than ~20 s).
 - **Offline**: the profile's cached folder and store are used as is; sync resumes when the network returns.
 
-Settings > **Apple TV profiles** (tvOS only) shows the active profile, what belongs to it, storage used (this profile and other cached profiles), and *Clear this profile's local cache* (removes downloaded ROMs and covers only; never saves, states or other profiles). There is no system "preference toggle" to offer: the only system-level setting is per-app in tvOS Settings and is the OS's, not ours.
+Settings > **Apple TV profiles** (tvOS only) shows the active profile, what belongs to it, storage used (this profile and other cached profiles), and *Clear this profile's local cache* (removes downloaded ROMs and covers only, except games the profile keeps downloaded; never saves, states or other profiles). Settings > iCloud > Keep games downloaded keeps this profile's games and newest saves on the Apple TV and fetches them again if the system purges Caches. There is no system "preference toggle" to offer: the only system-level setting is per-app in tvOS Settings and is the OS's, not ours.
 
 ## tvOS storage
 

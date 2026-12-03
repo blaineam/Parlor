@@ -121,25 +121,64 @@ actor GameDatabase {
         return idx.siblings(of: name).map(\.name)
     }
 
+    // MARK: Search (the per-game Identify sheet)
+
+    enum SearchScope: Sendable, Equatable { case system(GameSystem), allSystems }
+
+    struct SearchResult: Sendable {
+        var candidates: [GameCandidate] = []
+        /// Systems whose list was searched.
+        var searched: [GameSystem] = []
+        /// Systems that have no list on the device yet (and were not downloaded).
+        var needsDownload: [GameSystem] = []
+        /// Lists that could not be fetched or read, with the reason.
+        var failures: [(system: GameSystem, failure: Failure)] = []
+    }
+
+    /// Systems that have a database name (one per distinct list), playable or not.
+    static var searchableSystems: [GameSystem] {
+        var seen = Set<String>()
+        return GameSystem.all.filter { !$0.libretroName.isEmpty && !NativeRuntime.isNative($0.id) && seen.insert($0.libretroName).inserted }
+    }
+
+    /// Whether this system's list is on the device (loaded or cached on disk).
+    func hasList(_ system: GameSystem) -> Bool {
+        let name = system.libretroName
+        return !name.isEmpty && (cache[system.id] != nil || FileManager.default.fileExists(atPath: fileURL(name).path))
+    }
+
+    /// A user-initiated retry may skip the one-minute back-off.
+    func forgetFailure(_ system: GameSystem) { lastFailure[system.id] = nil }
+
+    /// Searches the lists by title. Works offline against the cached lists; `download` fetches the missing list of a single
+    /// system (never all of them at once: an all-systems search only looks through what is already on the device).
+    func search(_ query: String, scope: SearchScope, download: Bool, preferredRegions: [String] = [], limit: Int = 80) async -> SearchResult {
+        var out = SearchResult()
+        let systems: [GameSystem]
+        switch scope {
+        case .system(let s): systems = [s]
+        case .allSystems: systems = Self.searchableSystems
+        }
+        var lists: [[GameCandidate]] = []
+        for s in systems {
+            let fetch: Bool
+            if case .system = scope { fetch = download } else { fetch = false }
+            switch await index(for: s, download: fetch) {
+            case .success(let idx):
+                out.searched.append(s)
+                lists.append(GameSearch.rank(query: query, index: idx, systemID: s.id, preferredRegions: preferredRegions, limit: limit))
+            case .failure(.notDownloaded):
+                out.needsDownload.append(s)
+            case .failure(.noDatabase):
+                break
+            case .failure(let f):
+                out.failures.append((s, f))
+            }
+        }
+        out.candidates = scope == .allSystems ? GameSearch.merge(lists, limit: limit) : (lists.first ?? [])
+        return out
+    }
+
     /// Number of entries in the cached DAT (for the settings screen).
     func cachedCount(_ system: GameSystem) -> Int { cache[system.id]?.count ?? 0 }
-}
-
-/// Turns a database name like "Tetris (World) (Rev 1)" into display parts.
-enum TitleCleaner {
-    static func displayTitle(_ name: String) -> String {
-        var s = name
-        while let r = s.range(of: #"\s*\([^)]*\)\s*$"#, options: .regularExpression) { s.removeSubrange(r) }
-        s = s.replacingOccurrences(of: " - ", with: ": ")
-        // "Legend of Zelda, The: Link's Awakening" -> "The Legend of Zelda: Link's Awakening"
-        s = s.replacingOccurrences(of: #"^(.+?), (The|A|An)(:|$)"#, with: "$2 $1$3", options: .regularExpression)
-        return s.isEmpty ? name : s
-    }
-
-    /// File name -> readable title for unidentified games.
-    static func fromFileName(_ file: String) -> String {
-        var s = (file as NSString).deletingPathExtension
-        s = s.replacingOccurrences(of: "_", with: " ")
-        return displayTitle(s)
-    }
 }

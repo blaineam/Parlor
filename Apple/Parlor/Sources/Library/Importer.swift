@@ -208,7 +208,7 @@ enum Importer {
 
     /// Result of one identification attempt, with the reason a game stayed unidentified.
     struct IdentifyOutcome: Sendable, Equatable {
-        enum Kind: Sendable, Equatable { case matched(String), notInDatabase, databaseUnavailable(String), fileUnreadable, bundled }
+        enum Kind: Sendable, Equatable { case matched(String), notInDatabase, databaseUnavailable(String), fileUnreadable, bundled, userChosen }
         var kind: Kind
         var isMatch: Bool { if case .matched = kind { return true }; return false }
         var reason: String {
@@ -218,6 +218,7 @@ enum Importer {
             case .databaseUnavailable(let m): m
             case .fileUnreadable: "The game file is missing or unreadable"
             case .bundled: "Bundled homebrew carries its own details"
+            case .userChosen: "You set this game's details yourself"
             }
         }
     }
@@ -258,6 +259,7 @@ enum Importer {
     static func identify(_ game: Game, crcs: [String]? = nil, fingerprint given: Fingerprint? = nil, download: Bool) async -> IdentifyOutcome {
         guard let system = game.system else { return IdentifyOutcome(kind: .databaseUnavailable("Unknown system")) }
         if !game.starterID.isEmpty { return IdentifyOutcome(kind: .bundled) }
+        if game.identityPinned { return IdentifyOutcome(kind: .userChosen) }
         var fp = given
         if fp == nil {
             let sysID = system.id, url = game.romURL, disc = !game.romFolder.isEmpty || game.discCount > 0 || ImportPlanner.discExtensions.contains(ImportPlanner.ext(game.fileName))
@@ -270,11 +272,7 @@ enum Importer {
         case .failure(let f): return IdentifyOutcome(kind: .databaseUnavailable(f.description))
         case .success(nil): return IdentifyOutcome(kind: .notInDatabase)
         case .success(.some(let m)):
-            let autoTitle = game.title.isEmpty || game.title == TitleCleaner.fromFileName(originalName(of: game))
-            game.databaseTitle = m.entry.name
-            game.region = m.entry.region
-            game.identified = true
-            if autoTitle { game.title = TitleCleaner.displayTitle(m.entry.name) }
+            GameIdentity.apply(m.entry, to: game, pin: false, keepManualTitle: true)
             return IdentifyOutcome(kind: .matched(m.method.rawValue))
         }
     }
