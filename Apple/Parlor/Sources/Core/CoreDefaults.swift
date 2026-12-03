@@ -20,6 +20,12 @@ enum CoreDefaults {
         case "mupen64plus_next":
             // GLideN64 on the host GL bridge, HLE RSP (fast; microcode-HLE games), cached interpreter (no dynarec in store builds).
             // Texture-cache and framebuffer-copy options stay at upstream defaults, which are the compatible ones.
+            // Exception: "Continuous texrect coords". GLideN64 draws every 2D texture rectangle (tile maps, backgrounds, fonts,
+            // HUD strips) as its own float quad in N64 pixels and Parlor always renders at 2x (640x480 from the 320x240 N64
+            // picture, NativeResFactor 0). Neighbouring rects whose edges the game rounds by a fraction of a pixel then leave
+            // one unrasterised screen column between them: vertical black lines on part of the picture. "Auto" snaps an edge
+            // to the previous rect's edge when they nearly meet (GraphicsDrawer::correctTexturedRectParams, tcSmart) and
+            // changes nothing else; it only applies while native-res texrects are off, which is our configuration.
             return [
                 "mupen64plus-rdp-plugin": "gliden64",
                 "mupen64plus-rsp-plugin": "hle",
@@ -29,6 +35,7 @@ enum CoreDefaults {
                 "mupen64plus-ThreadedRenderer": "False",
                 "mupen64plus-Framerate": "Original",
                 "mupen64plus-FrameDuping": "False",
+                "mupen64plus-CorrectTexrectCoords": "Auto",
             ]
         case "ppsspp":
             // IR interpreter (the host also answers GET_JIT_CAPABLE=false); native 480x272 on baseline, 2x on high.
@@ -39,9 +46,9 @@ enum CoreDefaults {
                 "ppsspp_auto_frameskip": tier == .high ? "disabled" : "enabled",
             ]
         case "melonds":
-            // Software rasteriser: OpenGL stays off (GL is only the other cores' business here).
+            // Software rasteriser only: this build has no OpenGL renderer (and so no melonds_opengl_renderer option; upstream's
+            // default would be "disabled" anyway), GL is only the other cores' business here.
             return [
-                "melonds_opengl_renderer": "disabled",
                 "melonds_boot_directly": "enabled",
             ]
         default:

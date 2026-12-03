@@ -24,7 +24,7 @@ struct SystemsView: View {
             } footer: { Text("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files.") }
             ParlorSection("Cores", tint: Palette.pink) {
                 ForEach(CoreCatalog.entries()) { c in
-                    ParlorRow(title: c.name, subtitle: "\(c.license) · Plays \(c.systemsSummary)", symbol: c.isInstalled ? "checkmark.seal.fill" : "hammer", tint: Palette.cyan, value: c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned"))
+                    ParlorRow(title: c.name, subtitle: "\(c.license) · Plays \(c.systemsSummary) · \(c.core.autoResume ? "Resumes where you left off" : "Battery saves and manual slots only")", symbol: c.isInstalled ? "checkmark.seal.fill" : "hammer", tint: Palette.cyan, value: c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned"))
                 }
             }
         }
