@@ -1,0 +1,40 @@
+name: Parlor
+options:
+  bundleIdPrefix: com.blainemiller
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+    tvOS: "17.0"
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    DEVELOPMENT_TEAM: 8ZVSPZYSVF
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Parlor:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: Resources/Homebrew
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
+        SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/Support"]
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_CFBundleDisplayName: Parlor
+        INFOPLIST_KEY_UIRequiresFullScreen: NO
+    preBuildScripts:
+      - name: Embed libretro cores
+        basedOnDependencyAnalysis: false
+        script: |
+          "$SRCROOT/../../scripts/embed-cores.sh"

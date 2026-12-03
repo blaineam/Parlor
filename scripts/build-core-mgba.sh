@@ -1,0 +1,28 @@
+#!/bin/bash
+# Build the mGBA libretro core (MPL-2.0) as a dylib for an Apple SDK.
+# usage: build-core-mgba.sh iphonesimulator|iphoneos|macosx
+set -euo pipefail
+SDK="${1:-iphonesimulator}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PIN=1cf9aba08f86ce07e855cb255bfc254c56e24cd8
+SRC="$ROOT/build/src/mgba"
+OUT="$ROOT/build/cores/$SDK"
+if [ ! -d "$SRC/.git" ]; then
+  mkdir -p "$ROOT/build/src"
+  git clone -q https://github.com/libretro/mgba.git "$SRC"
+fi
+git -C "$SRC" checkout -q "$PIN"
+case "$SDK" in
+  macosx) SYS=() ;;
+  *) SYS=(-DCMAKE_SYSTEM_NAME=iOS) ;;
+esac
+cmake -S "$SRC" -B "$SRC/b-$SDK" -G "Unix Makefiles" "${SYS[@]}" \
+  -DCMAKE_OSX_SYSROOT="$SDK" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+  -DBUILD_LIBRETRO=ON -DSKIP_LIBRARY=ON -DBUILD_QT=OFF -DBUILD_SDL=OFF -DBUILD_GL=OFF -DBUILD_GLES2=OFF \
+  -DBUILD_GLES3=OFF -DBUILD_SHARED=ON -DBUILD_STATIC=OFF -DUSE_LIBZIP=OFF -DUSE_MINIZIP=OFF -DUSE_PNG=OFF \
+  -DUSE_ZLIB=OFF -DUSE_SQLITE3=OFF -DUSE_LZMA=OFF -DUSE_FFMPEG=OFF -DUSE_EPOXY=OFF -DUSE_DISCORD_RPC=OFF \
+  -DUSE_EDITLINE=OFF -DM_CORE_GBA=ON -DM_CORE_GB=ON -DENABLE_SCRIPTING=OFF >/dev/null
+cmake --build "$SRC/b-$SDK" -j8 >/dev/null
+mkdir -p "$OUT"
+cp "$SRC/b-$SDK/mgba_libretro.dylib" "$OUT/mgba_libretro.dylib"
+echo "built $OUT/mgba_libretro.dylib"
