@@ -35,6 +35,7 @@ Evidence collected on 2026-12-02 (`cargo test --release -p parlor-host --test ne
 | Core / content | Result | Detail |
 |---|---|---|
 | bumperbash | **verified** | 1200 frames pass; state 4748 B; native macOS arm64 vs WASM32 hash vectors identical for 3600 frames x 4 players (60 hashes); two-process soak with 45 ms + 30 ms jitter + 4 % loss: 0 disagreements; forced desync detected and healed; late spectator via snapshot |
+| sliceshowdown, pizzapuck, toppingpanic (Parlor Arcade originals, `Cores/kit`) | same_build | each: sync-test 1200 frames pass (state 3.5 / 3.6 / 4.6 KB, about 0.1 ms/frame); native golden vector 3600 frames x 4 players in `crates/parlor-host/tests/golden/`; two-process soak 900 frames with 45 ms + 30 ms jitter + 4 % loss: 0 disagreements of 30 hashes. Not `verified` because there is no WASM parity run yet (the web guest only builds Bumper Bash) |
 | fceumm / nes/rhde.nes | same_build | sync-test 600 frames pass, state 21,958 B. No soak, no iOS/WASM parity yet |
 | mgba / gb, gba | **blocked** | gb: frame 9 re-run differs (byte 768); gba: frame 2 load(save()) differs (byte 306). State carries non-game bytes (clock); needs a frozen-clock option and a canonical hash |
 | stella / 2600 | **blocked** | frame 0 load(save()) differs at byte 557 |

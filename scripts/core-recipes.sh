@@ -14,7 +14,7 @@ recipe() {
     gearsystem) REPO=https://github.com/drhelius/Gearsystem.git; SUBDIR=platforms/libretro; MAKEFILE=Makefile ;;
     blastem)  REPO=https://github.com/libretro/blastem.git; MAKEFILE=Makefile.libretro ;;
     clownmdemu) REPO=https://github.com/Clownacy/clownmdemu-libretro.git; MAKEFILE=Makefile ;;
-    bumperbash) REPO=local ;;
+    bumperbash|sliceshowdown|pizzapuck|toppingpanic) REPO=local ;;
     mgba)     REPO=https://github.com/libretro/mgba.git ;;
     *) echo "unknown core $1" >&2; exit 2 ;;
   esac

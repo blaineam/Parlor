@@ -12,16 +12,17 @@ RECIPES="$ROOT/scripts/core-recipes.sh"
 source "$RECIPES"
 recipe "$ID"   # sets REPO PIN SUBDIR MAKEFILE MAKEARGS LIBNAME
 if [ "$ID" = mgba ]; then exec "$ROOT/scripts/build-core-mgba.sh" "$SDK"; fi
-if [ "$ID" = bumperbash ]; then
+case "$ID" in bumperbash|sliceshowdown|pizzapuck|toppingpanic) # our own original no-content cores, built straight from Cores/<id>/<id>.c
+
   case "$SDK" in
     iphonesimulator) T="arm64-apple-ios17.0-simulator" ;; iphoneos) T="arm64-apple-ios17.0" ;; macosx) T="arm64-apple-macos14.0" ;;
     appletvsimulator) T="arm64-apple-tvos17.0-simulator" ;; appletvos) T="arm64-apple-tvos17.0" ;; *) exit 2 ;;
   esac
   mkdir -p "$OUT"
   clang -std=c99 -O2 -Wall -Wextra -Werror -fvisibility=hidden -fno-strict-aliasing -dynamiclib -target "$T" -isysroot "$(xcrun --sdk "$SDK" --show-sdk-path)" \
-    "$ROOT/Cores/bumperbash/bumperbash.c" -o "$OUT/bumperbash_libretro.dylib"
-  echo "built $OUT/bumperbash_libretro.dylib"; exit 0
-fi
+    "$ROOT/Cores/$ID/$ID.c" -o "$OUT/${ID}_libretro.dylib"
+  echo "built $OUT/${ID}_libretro.dylib"; exit 0 ;;
+esac
 
 case "$SDK" in
   iphonesimulator) TARGET="arm64-apple-ios17.0-simulator" ;;
