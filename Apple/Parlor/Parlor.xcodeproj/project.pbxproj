@@ -123,6 +123,7 @@
 		367E911B971DD6310880C7BB /* FileLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3392326E3A87F723FBA0FB /* FileLocalStore.swift */; };
 		369AC932D4FB6F38369867D1 /* CueSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FFD552B1AAC8A6D83D7F91 /* CueSheet.swift */; };
 		36DA9A22F1A9A4650E77C5E6 /* SkinShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F07069FD241D26544432613 /* SkinShare.swift */; };
+		376746161A4A20F6121C2946 /* CoreOptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B766AF29B9062891C09C97B /* CoreOptionsTests.swift */; };
 		3826236A72F62507752F9518 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
 		387A91892A6531ACA0BB3ED4 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
 		38D1D9E9BAE4F67018E11645 /* CaptureSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7B174DCD0FEDA27CA67901 /* CaptureSettings.swift */; };
@@ -638,6 +639,7 @@
 		666A6337FCFFF00AAF952AFC /* ROMHasher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ROMHasher.swift; sourceTree = "<group>"; };
 		67218C7FF8012AD60E54DC4F /* MappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MappingTests.swift; sourceTree = "<group>"; };
 		6AB66EDCE859AAE2F382D387 /* LICENSE-Yellowtail-Apache-2.0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-Yellowtail-Apache-2.0.txt"; sourceTree = "<group>"; };
+		6B766AF29B9062891C09C97B /* CoreOptionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreOptionsTests.swift; sourceTree = "<group>"; };
 		6D780B665924F9413A9412AC /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 		74D7DC5D4E75EBC752970C51 /* GIFExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GIFExport.swift; sourceTree = "<group>"; };
 		77B7EC4897896534621CEF8C /* ParlorTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ParlorTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -701,11 +703,8 @@
 		D3BAAE1500018B901F981A9C /* CaptureEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureEncoder.swift; sourceTree = "<group>"; };
 		D3C72FF0E3636E99095A4F75 /* NetplayModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetplayModel.swift; sourceTree = "<group>"; };
 		D440EA3C1277B33767BDDF1B /* ParlorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParlorApp.swift; sourceTree = "<group>"; };
-<<<<<<< HEAD
 		D69E3024499EF19F8BD3C269 /* CoreOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreOptions.swift; sourceTree = "<group>"; };
-=======
 		D6BE5DCBC3B3E37CBDCFA7FE /* IdentifySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentifySheet.swift; sourceTree = "<group>"; };
->>>>>>> origin/main
 		D72DD3444BA8920068D9B56A /* TetherKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TetherKit; path = ../../../Tether/swift/TetherKit; sourceTree = SOURCE_ROOT; };
 		D76CE1F6928EE81BDE2E5DCD /* Assets-macOS.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets-macOS.xcassets"; sourceTree = "<group>"; };
 		D794D81FFEFD3AA6450B0720 /* StarterPackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarterPackTests.swift; sourceTree = "<group>"; };
@@ -913,11 +912,8 @@
 		398BB7891D372A350C96A2A8 /* UI */ = {
 			isa = PBXGroup;
 			children = (
-<<<<<<< HEAD
 				08AFBE843523FF7188CD9404 /* CoreSettingsView.swift */,
-=======
 				955CE3C12BA444CCEBB58317 /* CoverChooser.swift */,
->>>>>>> origin/main
 				4EDF77C17F6521B1459A2728 /* GameEditor.swift */,
 				D6BE5DCBC3B3E37CBDCFA7FE /* IdentifySheet.swift */,
 				B436BFD75D92FAF0295990C8 /* ImportProgressView.swift */,
@@ -1117,6 +1113,7 @@
 				8D22564BEAC1559ECD877C6C /* CaptureTests.swift */,
 				600754F403487E6CA751BF6F /* ControllerAndTouchTests.swift */,
 				F6B7226BDDA795356785DD4C /* CoreDefaultsTests.swift */,
+				6B766AF29B9062891C09C97B /* CoreOptionsTests.swift */,
 				DCC1CABFF4243BC884BFAA08 /* GameSearchTests.swift */,
 				DD23A6848447221004842B61 /* HitTestTests.swift */,
 				539533BFD813B13A802506EA /* IdentifyTests.swift */,
@@ -1533,11 +1530,9 @@
 				D2F40BE114CF24C4F1A0FDE2 /* CoreCatalog.swift in Sources */,
 				3C830BE3F28A37B61E334A46 /* CoreDefaults.swift in Sources */,
 				BF062B17A40916573651C7CA /* CoreDefaultsTests.swift in Sources */,
-<<<<<<< HEAD
 				1DB5B56C0F90CA5C261EB7AC /* CoreOptions.swift in Sources */,
-=======
+				376746161A4A20F6121C2946 /* CoreOptionsTests.swift in Sources */,
 				FE4B96CD4B19809A0B646282 /* CoverImage.swift in Sources */,
->>>>>>> origin/main
 				162CDD4E4A5E1A0D3315F870 /* CueSheet.swift in Sources */,
 				2B6A4EB8AA59235A5FFD1470 /* DatIndex.swift in Sources */,
 				9E3B004FF6A3871D230192DC /* DeltaSkinImporter.swift in Sources */,
@@ -1611,12 +1606,9 @@
 				A264A323E321F157E2476203 /* CoreDefaults.swift in Sources */,
 				1AF40B600F7AE36944AE4AFF /* CoreOptions.swift in Sources */,
 				4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */,
-<<<<<<< HEAD
 				BD2771AB173DF5FCF8996410 /* CoreSettingsView.swift in Sources */,
-=======
 				7844F0D90AAB13EB308B59E0 /* CoverChooser.swift in Sources */,
 				4A0EC241EBBED54182F88AD8 /* CoverImage.swift in Sources */,
->>>>>>> origin/main
 				369AC932D4FB6F38369867D1 /* CueSheet.swift in Sources */,
 				BC5358F00E0D5EEB8CBD8E89 /* DatIndex.swift in Sources */,
 				6CCAF6ED0FDF0CC131744836 /* DebugScreens.swift in Sources */,
@@ -1773,12 +1765,9 @@
 				43D38EF1AC9C4C29DBDA6BE0 /* CoreDefaults.swift in Sources */,
 				D225D6060F9DC3774CAC6325 /* CoreOptions.swift in Sources */,
 				E6185E60512E21406F8C5D97 /* CoreRunner.swift in Sources */,
-<<<<<<< HEAD
 				9F3F2E1EF2F8487C23E40756 /* CoreSettingsView.swift in Sources */,
-=======
 				CB3782FEC86CB9E22911BBC2 /* CoverChooser.swift in Sources */,
 				8D6DE3806B3B4F917DFFA80B /* CoverImage.swift in Sources */,
->>>>>>> origin/main
 				5D43EC0C0EB34AEC617FE32A /* CueSheet.swift in Sources */,
 				C5E833655865E77B1FD1DF37 /* DatIndex.swift in Sources */,
 				FD4DABF98208BCDFF6E8F3D6 /* DebugScreens.swift in Sources */,
@@ -1948,12 +1937,9 @@
 				E8DFCB276DBF7F98EFA45878 /* CoreDefaults.swift in Sources */,
 				E2CAC4D3505759B5B2E38CB8 /* CoreOptions.swift in Sources */,
 				9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */,
-<<<<<<< HEAD
 				096C3795FB1EA7BD4B71B91D /* CoreSettingsView.swift in Sources */,
-=======
 				FBF270BFF1571304D0433FE1 /* CoverChooser.swift in Sources */,
 				6DB5F02DF588D9EF1C6FBC53 /* CoverImage.swift in Sources */,
->>>>>>> origin/main
 				939E94D422A54B3F75E815F2 /* CueSheet.swift in Sources */,
 				41D4D46738F337EE98C3F19A /* DatIndex.swift in Sources */,
 				569E6B055161AF40580F6A24 /* DebugScreens.swift in Sources */,
