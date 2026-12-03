@@ -14,7 +14,7 @@
 
 Two paths (`crates/parlor-host/src/cheats.rs`):
 
-1. **Native**: for cores known to implement `retro_cheat_set` (`native_core`: mGBA, FCEUmm, bsnes, PCSX-ReARMed) the code string is passed straight through (`+` joins lines). Many cores export a *stub* `retro_cheat_set`, hence the allow-list rather than "try and see".
+1. **Native**: for cores known to implement `retro_cheat_set` (`native_core`: mGBA, FCEUmm, bsnes, PCSX-ReARMed) the code string is passed straight through (`+` joins lines). Many cores export a *stub* `retro_cheat_set`, hence the allow-list rather than "try and see". **Only mGBA is verified by a test so far** (GameShark → RAM readback); FCEUmm, bsnes and PCSX-ReARMed are on the list from their upstream source and still need the same readback test (flip them to the poke path in `native_core` if one fails).
 2. **Poke fallback**: for every other core, RAM-write codes are decoded and written after each frame (`ph_run`), the way the physical devices worked, through the core's memory map or `RETRO_MEMORY_SYSTEM_RAM`. ROM-patching codes (every Game Genie, ROM-address PAR) cannot be poked; they are reported as "Can't apply" in the UI.
 
 `ph_cheat_set_poke` forces path 2 (for cores whose own cheat interface misbehaves, and for tests).
