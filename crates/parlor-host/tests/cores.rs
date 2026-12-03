@@ -158,3 +158,26 @@ fn gltest_renders_through_the_gl_bridge() {
     assert!(bg[2] < 40 && bg[0] > 60 && bg[0] < 90, "clear colour {bg:?}");
     assert!((100..220).any(|y| (100..220).any(|x| px(x, y) != bg)), "triangle drawn in the middle");
 }
+
+/// DS (melonDS, software) and PSP (PPSSPP, GL bridge) boot freely licensed homebrew and draw their menus.
+/// N64 (Mupen64Plus-Next + GLideN64) needs GLES, which macOS does not have: see docs/CORE-QA.md.
+#[test]
+fn ds_and_psp_boot_homebrew() {
+    let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Showcase/roms");
+    let cases: [(&str, &str, usize, u32); 2] = [("melonds", "nds/quina.nds", 10, 600), ("ppsspp", "psp/mazethingie.PBP", 3, 600)];
+    let mut ran = 0;
+    for (core_name, rom_rel, min_colours, frames) in cases {
+        let (Some(path), rom) = (core(core_name), root.join(rom_rel)) else { eprintln!("skip {core_name}"); continue };
+        let Ok(data) = std::fs::read(&rom) else { eprintln!("skip {}", rom.display()); continue };
+        let mut h = Host::open(&path, "/tmp", "/tmp").expect("open");
+        if h.need_fullpath { h.load(rom.to_str().unwrap(), &[]) } else { h.load(rom.to_str().unwrap(), &data) }.unwrap_or_else(|e| panic!("{core_name}: {e}"));
+        for _ in 0..frames { h.run_frame(); }
+        let f = h.take_frame(0).unwrap_or_else(|| panic!("{core_name}: no frame"));
+        let distinct = f.bgra.chunks_exact(4).map(|p| (p[0], p[1], p[2])).collect::<std::collections::HashSet<_>>().len();
+        assert!(distinct >= min_colours, "{core_name}: only {distinct} colours, the menu did not draw");
+        assert!(h.audio_total_frames() > 1000, "{core_name}: no audio");
+        ran += 1;
+    }
+    if ran == 0 { eprintln!("skip: no 3D cores built"); }
+}

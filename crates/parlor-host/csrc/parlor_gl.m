@@ -76,6 +76,15 @@ void parlor_gl_make_current(void) {
 #endif
 }
 
+void parlor_gl_release(void) {
+    if (!g_ctx) return;
+#if TARGET_OS_OSX
+    CGLSetCurrentContext(NULL);
+#else
+    [EAGLContext setCurrentContext:nil];
+#endif
+}
+
 int parlor_gl_resize(unsigned w, unsigned h) {
     if (!g_ctx || !w || !h) return 0;
     parlor_gl_make_current();

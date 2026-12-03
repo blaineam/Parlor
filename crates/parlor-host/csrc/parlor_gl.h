@@ -11,6 +11,8 @@ extern "C" {
 int parlor_gl_supports(unsigned kind, unsigned major, unsigned minor);
 int parlor_gl_create(unsigned kind, unsigned major, unsigned minor, int depth, int stencil);
 void parlor_gl_make_current(void);
+// Detaches the context from this thread so another thread (the emulation thread) can use it.
+void parlor_gl_release(void);
 // (Re)allocates the colour/depth FBO. Returns 1 on success.
 int parlor_gl_resize(unsigned w, unsigned h);
 uintptr_t parlor_gl_fbo(void);

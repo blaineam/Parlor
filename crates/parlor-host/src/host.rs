@@ -81,6 +81,7 @@ mod gl {
         pub fn parlor_gl_supports(kind: c_uint, major: c_uint, minor: c_uint) -> c_int;
         pub fn parlor_gl_create(kind: c_uint, major: c_uint, minor: c_uint, depth: c_int, stencil: c_int) -> c_int;
         pub fn parlor_gl_make_current();
+        pub fn parlor_gl_release();
         pub fn parlor_gl_resize(w: c_uint, h: c_uint) -> c_int;
         pub fn parlor_gl_fbo() -> usize;
         pub fn parlor_gl_proc(name: *const c_char) -> *mut c_void;
@@ -96,6 +97,7 @@ mod gl {
     pub unsafe fn parlor_gl_supports(_: c_uint, _: c_uint, _: c_uint) -> c_int { 0 }
     pub unsafe fn parlor_gl_create(_: c_uint, _: c_uint, _: c_uint, _: c_int, _: c_int) -> c_int { 0 }
     pub unsafe fn parlor_gl_make_current() {}
+    pub unsafe fn parlor_gl_release() {}
     pub unsafe fn parlor_gl_resize(_: c_uint, _: c_uint) -> c_int { 0 }
     pub unsafe fn parlor_gl_fbo() -> usize { 0 }
     pub unsafe fn parlor_gl_proc(_: *const c_char) -> *mut c_void { std::ptr::null_mut() }
@@ -744,6 +746,8 @@ impl Host {
                 if let Some(reset) = hw.reset {
                     reset();
                 }
+                // The emulation thread takes the context over from here (a context is current on one thread at a time).
+                gl::parlor_gl_release();
             }
             Ok(())
         }
@@ -760,13 +764,18 @@ impl Host {
         if self.loaded {
             unsafe {
                 gl::parlor_gl_make_current();
-                (self.fns.run)()
+                (self.fns.run)();
+                gl::parlor_gl_release();
             }
         }
     }
     pub fn reset(&mut self) {
         if self.loaded {
-            unsafe { (self.fns.reset)() }
+            unsafe {
+                gl::parlor_gl_make_current();
+                (self.fns.reset)();
+                gl::parlor_gl_release();
+            }
         }
     }
     /// Latest frame, if newer than `last_seq`.
@@ -825,7 +834,12 @@ impl Host {
         if !self.loaded {
             return 0;
         }
-        unsafe { (self.fns.serialize_size)() }
+        unsafe {
+            gl::parlor_gl_make_current();
+            let n = (self.fns.serialize_size)();
+            gl::parlor_gl_release();
+            n
+        }
     }
     pub fn serialize(&self) -> Option<Vec<u8>> {
         let n = self.serialize_size();
@@ -833,14 +847,26 @@ impl Host {
             return None;
         }
         let mut v = vec![0u8; n];
-        if unsafe { (self.fns.serialize)(v.as_mut_ptr() as *mut c_void, n) } {
+        let ok = unsafe {
+            gl::parlor_gl_make_current();
+            let ok = (self.fns.serialize)(v.as_mut_ptr() as *mut c_void, n);
+            gl::parlor_gl_release();
+            ok
+        };
+        if ok {
             Some(v)
         } else {
             None
         }
     }
     pub fn unserialize(&mut self, data: &[u8]) -> bool {
-        self.loaded && unsafe { (self.fns.unserialize)(data.as_ptr() as *const c_void, data.len()) }
+        self.loaded
+            && unsafe {
+                gl::parlor_gl_make_current();
+                let ok = (self.fns.unserialize)(data.as_ptr() as *const c_void, data.len());
+                gl::parlor_gl_release();
+                ok
+            }
     }
     pub fn sram(&self) -> Option<Vec<u8>> {
         if !self.loaded {
