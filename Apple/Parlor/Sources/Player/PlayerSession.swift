@@ -18,6 +18,10 @@ final class PlayerSession: @unchecked Sendable {
     var fps: Double = 0
     var display: DisplaySettings { didSet { display.save(system: system); apply() } }
     var fastForward = false
+    /// Incremented when a hotkey or touch control asks for the pause menu.
+    var menuRequests = 0
+    /// Slot used by the save/load hotkeys.
+    var hotkeySlot = 1
     private(set) var resumedFromAutosave = false
 
     private var runner: CoreRunner?
@@ -40,6 +44,9 @@ final class PlayerSession: @unchecked Sendable {
         self.gameID = game.id
         self.gameTitle = game.title
         self.display = DisplaySettings.load(system: game.system)
+        input.systemID = game.system?.id
+        input.gameID = game.id.uuidString
+        input.onHotkey = { [weak self] action in self?.handleHotkey(action) }
     }
 
     var autoStateURL: URL { LibraryPaths.stateDir(gameID).appendingPathComponent("auto.state") }
@@ -94,7 +101,7 @@ final class PlayerSession: @unchecked Sendable {
                 if self.pauseFlag { Thread.sleep(forTimeInterval: 0.02); next = DispatchTime.now().uptimeNanoseconds; windowStart = next; frames = 0; continue }
                 self.stepOnce(r)
                 frames += 1
-                next += self.fastForward ? frameNs / 4 : frameNs
+                next += (self.fastForward || self.input.fastForwardHeld) ? frameNs / 4 : frameNs
                 let now = DispatchTime.now().uptimeNanoseconds
                 if next > now { Thread.sleep(forTimeInterval: Double(next - now) / 1e9) } else if now - next > frameNs * 5 { next = now }
                 if now - windowStart >= 1_000_000_000 {

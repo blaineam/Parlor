@@ -51,6 +51,17 @@
                ReferencedContainer = "container:Parlor.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "2BE7CCD48C8EF4A14C5D5D71"
+               BuildableName = "ParlorLogicTests.xctest"
+               BlueprintName = "ParlorLogicTests"
+               ReferencedContainer = "container:Parlor.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

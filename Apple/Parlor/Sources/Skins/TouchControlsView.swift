@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#if os(iOS)
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Skin picker, skin import and touch tuning, at global, per-system or per-game level.
+struct TouchControlsView: View {
+    let systemID: String?
+    let gameID: String?
+    private enum Level: Hashable { case global, system, game }
+    @State private var level: Level
+    @State private var pickedSystem: String
+    @State private var overrides = TouchOverrides()
+    @State private var importing = false
+    @State private var error: String?
+    @State private var store = SkinStore.shared
+    private let prefs = TouchPrefs()
+
+    init(systemID: String?, gameID: String?) {
+        self.systemID = systemID; self.gameID = gameID
+        _level = State(initialValue: gameID != nil ? .game : systemID != nil ? .system : .global)
+        _pickedSystem = State(initialValue: systemID ?? "snes")
+    }
+
+    private var system: String { systemID ?? pickedSystem }
+    private var scope: TouchPrefs.Scope {
+        switch level {
+        case .global: .global
+        case .system: .system(system)
+        case .game: .game(gameID ?? "")
+        }
+    }
+    /// What this level inherits from the levels above it.
+    private var inherited: (settings: TouchSettings, skinID: String?) {
+        let g = prefs.overrides(.global)
+        let s = prefs.overrides(.system(system))
+        switch level {
+        case .global: return TouchOverrides.resolve(global: nil, system: nil, game: nil)
+        case .system: return TouchOverrides.resolve(global: g, system: nil, game: nil)
+        case .game: return TouchOverrides.resolve(global: g, system: s, game: nil)
+        }
+    }
+    private var effective: TouchSettings { overrides.applying(to: inherited.settings) }
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Applies to", selection: $level) {
+                    Text("All games").tag(Level.global)
+                    if systemID != nil || gameID == nil { Text("System").tag(Level.system) }
+                    if gameID != nil { Text("This game").tag(Level.game) }
+                }
+                .pickerStyle(.segmented)
+                if systemID == nil {
+                    Picker("System", selection: $pickedSystem) { ForEach(GameSystem.all.filter { $0.id != "parlor" }) { Text($0.name).tag($0.id) } }
+                }
+            } footer: { Text("More specific settings win: game, then system, then all games.") }
+
+            Section("Skin") {
+                skinRow(id: nil, title: level == .global ? "Automatic" : "Inherit", subtitle: nil, skin: nil)
+                skinRow(id: "none", title: "No skin", subtitle: "Plain full-screen game", skin: nil)
+                ForEach(store.skins(for: system)) { s in
+                    skinRow(id: s.id, title: s.name, subtitle: s.origin == .builtIn ? "Included" : s.origin == .importedForeign ? "Imported" : "Installed", skin: s)
+                        .swipeActions { if s.origin != .builtIn { Button("Delete", role: .destructive) { store.delete(s); if overrides.skinID == s.id { overrides.skinID = nil } } } }
+                }
+                Button { importing = true } label: { Label("Import skin…", systemImage: "square.and.arrow.down") }
+                if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+            }
+
+            Section("Controls") {
+                slider("Opacity", value: bind(\.opacity, effective.opacity), range: 0.2...1)
+                slider("Size", value: bind(\.scale, effective.scale), range: 0.7...1.3)
+                slider("Dead zone", value: bind(\.deadZone, effective.deadZone), range: 0...0.5)
+                Toggle("Haptics", isOn: bind(\.haptics, effective.haptics))
+                if effective.haptics { slider("Haptic strength", value: bind(\.hapticStrength, effective.hapticStrength), range: 0.1...1) }
+                Toggle("Slide between buttons", isOn: bind(\.slide, effective.slide))
+                Toggle("Hide when a controller is connected", isOn: bind(\.hideWithController, effective.hideWithController))
+            }
+            Section { Button("Reset this level", role: .destructive) { overrides = TouchOverrides() } }
+        }
+        .navigationTitle("Touch controls")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { overrides = prefs.overrides(scope) ?? TouchOverrides() }
+        .onChange(of: level) { _, _ in overrides = prefs.overrides(scope) ?? TouchOverrides() }
+        .onChange(of: pickedSystem) { _, _ in overrides = prefs.overrides(scope) ?? TouchOverrides() }
+        .onChange(of: overrides) { _, new in prefs.save(new == TouchOverrides() ? nil : new, scope: scope) }
+        .fileImporter(isPresented: $importing, allowedContentTypes: Self.skinTypes, allowsMultipleSelection: true) { r in
+            switch r {
+            case .success(let urls):
+                error = nil
+                for u in urls { do { try store.importSkin(from: u) } catch { self.error = error.localizedDescription } }
+            case .failure(let e): error = e.localizedDescription
+            }
+        }
+    }
+
+    static var skinTypes: [UTType] {
+        [UTType(filenameExtension: "deltaskin"), UTType(filenameExtension: "parlorskin"), .zip].compactMap { $0 }
+    }
+
+    private func skinRow(id: String?, title: String, subtitle: String?, skin: Skin?) -> some View {
+        Button { overrides.skinID = id } label: {
+            HStack(spacing: 12) {
+                if let skin, let img = SkinRenderer.preview(skin: skin, orientation: .portrait, size: CGSize(width: 54, height: 117)) {
+                    Image(uiImage: img).resizable().frame(width: 54, height: 117).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading) { Text(title); if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary) } }
+                Spacer()
+                if overrides.skinID == id { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+            }
+        }
+        .foregroundStyle(.primary)
+    }
+
+    private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
+        VStack(alignment: .leading) { Text("\(title): \(Int(value.wrappedValue * 100))%"); Slider(value: value, in: range) }
+    }
+    private func bind<T>(_ key: WritableKeyPath<TouchOverrides, T?>, _ current: T) -> Binding<T> {
+        Binding(get: { overrides[keyPath: key] ?? current }, set: { overrides[keyPath: key] = $0 })
+    }
+}
+#endif

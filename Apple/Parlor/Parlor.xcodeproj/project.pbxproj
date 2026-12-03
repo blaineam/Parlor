@@ -7,75 +7,133 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00401D5BF190A37ADB39E785 /* SkinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD801316445837EA76725C6 /* SkinTests.swift */; };
 		00BDD18E6BF40721AB816068 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
 		0188A634E5C0BC4333284067 /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
 		021C59C8BAEA4EDD977BC5EF /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
+		027235DA852BE6E498A00168 /* TouchRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */; };
 		027FF719C4419A8AA05D4E03 /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
+		043FA86E1787F98EDA886DFD /* SkinStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2080591CAD3EFF1437852842 /* SkinStore.swift */; };
+		06B9EB38D5633BA2FC929B57 /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
+		0B143D8A12FD825D23657146 /* Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185CE611E1C1659C0AB5C176 /* Hotkeys.swift */; };
 		0C2EA1C1954E59A981E2B7CF /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
+		0E67D352203686A809C1F30C /* SkinModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79230D14CF2D4F6CA2F8C400 /* SkinModel.swift */; };
 		0E7AF95AF9EC0820AB6A29A3 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
+		1B1AE982BEC582632D33C3D3 /* SkinStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2080591CAD3EFF1437852842 /* SkinStore.swift */; };
+		1BA484737A8907178140BECE /* MappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A731E0A6ECD1FCFB99E4CB /* MappingTests.swift */; };
 		1C0DC5572F318E9A7E230F99 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
+		1E7E700BB7EE0E093C3D1B7D /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
 		1F7DE69D8A747F40B0269909 /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
+		2038CB3C2F0FA5EC7A2F44D8 /* SkinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD801316445837EA76725C6 /* SkinTests.swift */; };
+		2126A2102D1B32D025175739 /* DeltaSkinImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567D651D5D58FE1F8A3615B0 /* DeltaSkinImporter.swift */; };
 		2172B0B48113BAB592DAB0BC /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
+		23DBBA8A23AFE365CE922A61 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1713BF029D49B99ADE08B78 /* ZipArchive.swift */; };
 		26DFCACDFB017CC51DBD5D55 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
 		2952C3E2381E1A6C9B565866 /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
+		2B5EC0034329F02CA1C26F63 /* SkinRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B995605FAFD7ECDA352CDEE8 /* SkinRenderer.swift */; };
+		2C83A7F028A58434E78A4D2B /* PlayerSession+Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E7A6C8DCC77526002DAC14 /* PlayerSession+Hotkeys.swift */; };
 		2D2CDD989F4A65D8EC99698A /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
+		303D694CC6A181BB8C7F2AB6 /* Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155186C86676A74FB8A98BD6 /* Bindings.swift */; };
+		30E6477C05A2840F0B2265EB /* SkinOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */; };
+		3168B33D999AAB08ED2F6457 /* PlayerSession+Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E7A6C8DCC77526002DAC14 /* PlayerSession+Hotkeys.swift */; };
 		32ED19D876480722F57579FB /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
 		33A84A4232413D1FD68290E2 /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
 		3826236A72F62507752F9518 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
 		387A91892A6531ACA0BB3ED4 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
+		3F1BCFAF1CBC9AC76C91B461 /* ControllerHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */; };
+		40905961ABA6D8E07763A345 /* SkinModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79230D14CF2D4F6CA2F8C400 /* SkinModel.swift */; };
+		4134A4123DB8914FCB401725 /* BuiltInSkins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */; };
 		428DE81F587CABEAE35E2D78 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
+		43570F54FAD6CC806367DCF5 /* HitTestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42AA243C67FB5C166359CF28 /* HitTestTests.swift */; };
+		437FB1E4F25B51F0FD23911D /* ControllerHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */; };
+		43A37F2B2279A1A077A5BDD6 /* Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185CE611E1C1659C0AB5C176 /* Hotkeys.swift */; };
 		45DE43AEF6CE0F2BF9430E2E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
+		48E6509DCEB61D016ED10FD9 /* Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155186C86676A74FB8A98BD6 /* Bindings.swift */; };
+		48FE8B5AD08F1A16B40F3FBA /* ImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A31C8359BB46C02AE358560 /* ImportTests.swift */; };
 		4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
 		4DB5646EC10C025B136BE600 /* tobutobugirl-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */; };
+		4E6C4AAF53C65FA944F82224 /* BuiltInSkins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */; };
+		4F233EE4DC0CE62B9D7A53BB /* SkinRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B995605FAFD7ECDA352CDEE8 /* SkinRenderer.swift */; };
 		4F8EA693E4159BB8E890573B /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
 		5065AC1B01E901FD91E85306 /* ParlorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57031AECDCF6D62332F92B0 /* ParlorTests.swift */; };
 		50A01A11AA8887652E21F81B /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
+		53483464781FB6C63C5863AA /* Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185CE611E1C1659C0AB5C176 /* Hotkeys.swift */; };
 		54EDCD7DB28E75B4A5F528AE /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
+		55752E4076DA2B3B979BA99E /* TouchControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9E12BC7AF5B9F03A239B32 /* TouchControlsView.swift */; };
+		578B082D171AA2D311CB85CA /* ImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A31C8359BB46C02AE358560 /* ImportTests.swift */; };
 		57B2EABBEB2F124797AAC9B1 /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
+		5A88A832CAA4E068D57279A9 /* TouchRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */; };
 		601279CF1754D6ABF3D0FCAD /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
 		61EE5D4B9BBDC8ABA841A0B3 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
+		633DDCF1772472AB43052ABC /* Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185CE611E1C1659C0AB5C176 /* Hotkeys.swift */; };
 		68F290AE561E75948C167D3E /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
+		6B1D804AF534B5C3981E3433 /* ControllersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57258D176B9D957246CB6554 /* ControllersView.swift */; };
+		6EE810CC6CAEBCD8CF51667D /* SkinModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79230D14CF2D4F6CA2F8C400 /* SkinModel.swift */; };
+		6FE63F709527D8115E2D6F02 /* Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155186C86676A74FB8A98BD6 /* Bindings.swift */; };
 		71024EF11E23642EDF54A6C6 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
 		720F23097ED5BBCE8BAC1478 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
-		729529B7ABAB45564F3326DF /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */; };
 		77BE60F5C2F38F7A2BE44D9F /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
 		7922873984877F4EC6CAF6BC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
 		7A195209478C14CD3ADBE09B /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
+		7C1BAE58BFFD21F06EA189C4 /* TouchControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9E12BC7AF5B9F03A239B32 /* TouchControlsView.swift */; };
 		8187A73C940FEDEA8F01FCA8 /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
+		81A3EC4EBF112AA2FD948697 /* DeltaSkinImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567D651D5D58FE1F8A3615B0 /* DeltaSkinImporter.swift */; };
 		83C4EA086EAD42D960459B50 /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
 		8486BAE830FEA4F0165C129B /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
-		84B837DADA538D3DB452B841 /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */; };
-		90A5AC1A946F5901D1E9F218 /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */; };
 		9241A913D02E89DBD3D66695 /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
 		99A0B16306033F5B97E98E18 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
+		99FD42C80A89D867781F9CAE /* PlayerSession+Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E7A6C8DCC77526002DAC14 /* PlayerSession+Hotkeys.swift */; };
+		9B94ADBF37B3077656AFD1FA /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
 		9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
 		9C36E835170548324695884D /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
+		9DFB9950C4AAEDE01502815D /* HitTestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42AA243C67FB5C166359CF28 /* HitTestTests.swift */; };
+		9E3B004FF6A3871D230192DC /* DeltaSkinImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567D651D5D58FE1F8A3615B0 /* DeltaSkinImporter.swift */; };
+		A167823FC19EBDB8BA75D703 /* TouchRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */; };
+		A1AC736F09B97C3F12836638 /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
+		A4857387BD158D829BA2E3EC /* SkinOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */; };
 		A4AD2CD8F07DC7227EE6A07E /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
 		A609615D3DDF0481B99379BA /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
 		A62F400EF492A2BC5ED0ABEE /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
+		A7C61939015A9A92B15FC12C /* MappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A731E0A6ECD1FCFB99E4CB /* MappingTests.swift */; };
 		A82A7591E27DEA16E8AAC7E4 /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
 		A9E8C4E706557CD48BF4CCE9 /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
+		AB2683D5BD54A3ECEC2D90D0 /* SkinModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79230D14CF2D4F6CA2F8C400 /* SkinModel.swift */; };
 		AE0870D98DFE1FAADEACB510 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
+		AE6F4CD99BE306A29E4E0B23 /* SkinStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2080591CAD3EFF1437852842 /* SkinStore.swift */; };
+		B050494C8788FB0709A9896F /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1713BF029D49B99ADE08B78 /* ZipArchive.swift */; };
 		B4A368DB3342246E6BC4FC02 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
+		B6A9C969C99C2F37A9886BFA /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1713BF029D49B99ADE08B78 /* ZipArchive.swift */; };
+		BD1AFEE930EE05390433E1AA /* ControllersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57258D176B9D957246CB6554 /* ControllersView.swift */; };
 		C16CF603105FFF041F2DD4B5 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
 		C2DF6B212D0AF7F963E68A8B /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
 		C4857454BD550D48BDFC9DFD /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
+		C818B3195A4ED4361C417E99 /* TouchControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9E12BC7AF5B9F03A239B32 /* TouchControlsView.swift */; };
 		C90CB1D86119609589F317D0 /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
+		CBE9B39BA38D2402BD6AF473 /* ControllersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57258D176B9D957246CB6554 /* ControllersView.swift */; };
+		CCB4C0B26079CDE9B63E07A2 /* SkinOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */; };
 		CCE184435CC67B66E5384473 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
 		CD9861181DFD36D4E9C3215E /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
+		CE5658D2C7EEDBBFA36D9078 /* Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155186C86676A74FB8A98BD6 /* Bindings.swift */; };
+		CE8EB690A8BC7A61C25EBD77 /* BuiltInSkins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */; };
+		CFE774ECA8E6E7D560345AC9 /* TouchRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */; };
 		CFEE39148894B0DA7810DB45 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
 		D0170F618BC17AC03FC807EB /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = B88FD3F837240D2015944539 /* ATTRIBUTION.md */; };
+		D50B1CCEF84992357F9343FA /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1713BF029D49B99ADE08B78 /* ZipArchive.swift */; };
 		D8162F686E199FFF2456D2AA /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
 		D8AA8A610F1E1AD64D1C2815 /* ParlorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D440EA3C1277B33767BDDF1B /* ParlorApp.swift */; };
+		DDA4B67282D14F991709C47D /* BuiltInSkins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */; };
+		DE6AEF29F2D81BA1A3FF2BBE /* DeltaSkinImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567D651D5D58FE1F8A3615B0 /* DeltaSkinImporter.swift */; };
 		DF6C8B1350AAFF41B1E5E597 /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
 		E3D01C22B4F6B95A5B104126 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
 		E6185E60512E21406F8C5D97 /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
 		E7A784156CC1846C6DD198E5 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
 		E901B8BFB7512192B21FB20F /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
 		E95E4D76F0277CEBB48C201C /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
+		EBDA2B9F09C4D268C2E8B9C1 /* ControllerHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */; };
 		F396AC0388E8F04C59DAADB0 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
 		F3EEBD77FB1A75EE8E78D117 /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
 		F843C69EB80AB4B717C8691E /* tobutobugirl.gb in Resources */ = {isa = PBXBuildFile; fileRef = C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */; };
+		F8D6BEE985B7887775457DAD /* SkinRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B995605FAFD7ECDA352CDEE8 /* SkinRenderer.swift */; };
 		FEACDA01D48B1D070723FEBC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */; };
 /* End PBXBuildFile section */
 
@@ -90,7 +148,14 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		155186C86676A74FB8A98BD6 /* Bindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bindings.swift; sourceTree = "<group>"; };
+		185CE611E1C1659C0AB5C176 /* Hotkeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hotkeys.swift; sourceTree = "<group>"; };
+		1A31C8359BB46C02AE358560 /* ImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportTests.swift; sourceTree = "<group>"; };
+		1C9E12BC7AF5B9F03A239B32 /* TouchControlsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchControlsView.swift; sourceTree = "<group>"; };
+		2080591CAD3EFF1437852842 /* SkinStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinStore.swift; sourceTree = "<group>"; };
 		25696600FDBA5E512FE34C3B /* DisplaySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplaySettings.swift; sourceTree = "<group>"; };
+		29A731E0A6ECD1FCFB99E4CB /* MappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MappingTests.swift; sourceTree = "<group>"; };
+		2D6DAD76E0F74EA6A135B67E /* ParlorLogicTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ParlorLogicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2DAB3E2A66AF62EEF0380954 /* tobutobugirl-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "tobutobugirl-LICENSE.txt"; sourceTree = "<group>"; };
 		2DD9535E81744B9FF2161994 /* Systems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Systems.swift; sourceTree = "<group>"; };
 		30735B7F0C65B174266BBEB7 /* Importer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Importer.swift; sourceTree = "<group>"; };
@@ -98,26 +163,38 @@
 		33F6527B9B9421EFE60E375B /* CRC32.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CRC32.swift; sourceTree = "<group>"; };
 		38EEC89CA676C57288356D1E /* Game.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Game.swift; sourceTree = "<group>"; };
 		3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkService.swift; sourceTree = "<group>"; };
+		42AA243C67FB5C166359CF28 /* HitTestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HitTestTests.swift; sourceTree = "<group>"; };
 		4EDF77C17F6521B1459A2728 /* GameEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEditor.swift; sourceTree = "<group>"; };
 		5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSession.swift; sourceTree = "<group>"; };
+		567D651D5D58FE1F8A3615B0 /* DeltaSkinImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeltaSkinImporter.swift; sourceTree = "<group>"; };
+		57258D176B9D957246CB6554 /* ControllersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllersView.swift; sourceTree = "<group>"; };
+		65E7A6C8DCC77526002DAC14 /* PlayerSession+Hotkeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlayerSession+Hotkeys.swift"; sourceTree = "<group>"; };
 		77B7EC4897896534621CEF8C /* ParlorTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ParlorTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		79230D14CF2D4F6CA2F8C400 /* SkinModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinModel.swift; sourceTree = "<group>"; };
 		8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltInSkins.swift; sourceTree = "<group>"; };
 		9008583C9A46112029CD9A32 /* ParlorMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ParlorMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9132919BD90863F59A200594 /* PadButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadButtons.swift; sourceTree = "<group>"; };
 		95E9C590D1FE6212988B11C1 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
-		A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchOverlay.swift; sourceTree = "<group>"; };
 		B6251ADF88EDA9395CBEDA36 /* ParlorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ParlorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B88FD3F837240D2015944539 /* ATTRIBUTION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ATTRIBUTION.md; sourceTree = "<group>"; };
+		B995605FAFD7ECDA352CDEE8 /* SkinRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinRenderer.swift; sourceTree = "<group>"; };
 		C08CC9FAF9E00C775350513A /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		C2ED037FBB2160B6853BCACA /* tobutobugirl.gb */ = {isa = PBXFileReference; path = tobutobugirl.gb; sourceTree = "<group>"; };
 		C57031AECDCF6D62332F92B0 /* ParlorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParlorTests.swift; sourceTree = "<group>"; };
+		CBD801316445837EA76725C6 /* SkinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinTests.swift; sourceTree = "<group>"; };
 		CE74D94CE2970F4A8D4639AE /* AudioOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOut.swift; sourceTree = "<group>"; };
 		D440EA3C1277B33767BDDF1B /* ParlorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParlorApp.swift; sourceTree = "<group>"; };
 		D797A7613E847F93982354EC /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		DABA0346729EA4EA54EE5D2C /* InputManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputManager.swift; sourceTree = "<group>"; };
+		DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchRouter.swift; sourceTree = "<group>"; };
 		E145F0DFA354F0165E9467FA /* CoreRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreRunner.swift; sourceTree = "<group>"; };
+		E1713BF029D49B99ADE08B78 /* ZipArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchive.swift; sourceTree = "<group>"; };
 		E3DC861A62A201DB8A93E959 /* Parlor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Parlor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB5730BFE819D432D25C202C /* GameDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDatabase.swift; sourceTree = "<group>"; };
 		EE40C5899B42E88A044E7B1E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerHub.swift; sourceTree = "<group>"; };
+		FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinOverlay.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -130,7 +207,6 @@
 				5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */,
 				C08CC9FAF9E00C775350513A /* PlayerView.swift */,
 				95E9C590D1FE6212988B11C1 /* Renderer.swift */,
-				A1651A1A279D9B642CEC93A1 /* TouchOverlay.swift */,
 			);
 			path = Player;
 			sourceTree = "<group>";
@@ -139,6 +215,7 @@
 			isa = PBXGroup;
 			children = (
 				E3DC861A62A201DB8A93E959 /* Parlor.app */,
+				2D6DAD76E0F74EA6A135B67E /* ParlorLogicTests.xctest */,
 				9008583C9A46112029CD9A32 /* ParlorMac.app */,
 				B6251ADF88EDA9395CBEDA36 /* ParlorTests.xctest */,
 				77B7EC4897896534621CEF8C /* ParlorTV.app */,
@@ -146,13 +223,25 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		1B49F2B62E87910CFCBB8A91 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				155186C86676A74FB8A98BD6 /* Bindings.swift */,
+				185CE611E1C1659C0AB5C176 /* Hotkeys.swift */,
+				9132919BD90863F59A200594 /* PadButtons.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
 		27B33AC0BDF2FA4197C5723C /* Sources */ = {
 			isa = PBXGroup;
 			children = (
 				D440EA3C1277B33767BDDF1B /* ParlorApp.swift */,
 				E10CB12533FC926790B084B7 /* Core */,
+				9E49CAA132FE3CFA33BCD48C /* Input */,
 				43987CA3E5A8884922EC9017 /* Library */,
 				06E1626100DFE9F1DDAC8F23 /* Player */,
+				6F78878F64D092FFCFB8B69A /* Skins */,
 				398BB7891D372A350C96A2A8 /* UI */,
 			);
 			path = Sources;
@@ -162,6 +251,7 @@
 			isa = PBXGroup;
 			children = (
 				C57031AECDCF6D62332F92B0 /* ParlorTests.swift */,
+				3D52CED7955564485A858D4E /* Logic */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -177,6 +267,17 @@
 			path = UI;
 			sourceTree = "<group>";
 		};
+		3D52CED7955564485A858D4E /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				42AA243C67FB5C166359CF28 /* HitTestTests.swift */,
+				1A31C8359BB46C02AE358560 /* ImportTests.swift */,
+				29A731E0A6ECD1FCFB99E4CB /* MappingTests.swift */,
+				CBD801316445837EA76725C6 /* SkinTests.swift */,
+			);
+			path = Logic;
+			sourceTree = "<group>";
+		};
 		43987CA3E5A8884922EC9017 /* Library */ = {
 			isa = PBXGroup;
 			children = (
@@ -190,6 +291,18 @@
 			path = Library;
 			sourceTree = "<group>";
 		};
+		6F78878F64D092FFCFB8B69A /* Skins */ = {
+			isa = PBXGroup;
+			children = (
+				FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */,
+				B995605FAFD7ECDA352CDEE8 /* SkinRenderer.swift */,
+				2080591CAD3EFF1437852842 /* SkinStore.swift */,
+				1C9E12BC7AF5B9F03A239B32 /* TouchControlsView.swift */,
+				9FC65C7D49789C498B98D966 /* Core */,
+			);
+			path = Skins;
+			sourceTree = "<group>";
+		};
 		9446C67EE0D5E39DE48D2CBA = {
 			isa = PBXGroup;
 			children = (
@@ -198,6 +311,29 @@
 				3686127BD87F285721054982 /* Tests */,
 				16BEDF81B03402CF3E43DA3A /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		9E49CAA132FE3CFA33BCD48C /* Input */ = {
+			isa = PBXGroup;
+			children = (
+				FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */,
+				57258D176B9D957246CB6554 /* ControllersView.swift */,
+				65E7A6C8DCC77526002DAC14 /* PlayerSession+Hotkeys.swift */,
+				1B49F2B62E87910CFCBB8A91 /* Core */,
+			);
+			path = Input;
+			sourceTree = "<group>";
+		};
+		9FC65C7D49789C498B98D966 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */,
+				567D651D5D58FE1F8A3615B0 /* DeltaSkinImporter.swift */,
+				79230D14CF2D4F6CA2F8C400 /* SkinModel.swift */,
+				DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */,
+				E1713BF029D49B99ADE08B78 /* ZipArchive.swift */,
+			);
+			path = Core;
 			sourceTree = "<group>";
 		};
 		E10CB12533FC926790B084B7 /* Core */ = {
@@ -223,6 +359,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		2BE7CCD48C8EF4A14C5D5D71 /* ParlorLogicTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC25E614ECF9864B236E26A6 /* Build configuration list for PBXNativeTarget "ParlorLogicTests" */;
+			buildPhases = (
+				4C06C1A28E6FDC97A1EB14D0 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ParlorLogicTests;
+			packageProductDependencies = (
+			);
+			productName = ParlorLogicTests;
+			productReference = 2D6DAD76E0F74EA6A135B67E /* ParlorLogicTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		34E16FC415701ADFD2599A8C /* Parlor */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B2D3195F2D250EA99B18C902 /* Build configuration list for PBXNativeTarget "Parlor" */;
@@ -310,6 +463,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					2BE7CCD48C8EF4A14C5D5D71 = {
+						DevelopmentTeam = 8ZVSPZYSVF;
+					};
 					34E16FC415701ADFD2599A8C = {
 						DevelopmentTeam = 8ZVSPZYSVF;
 					};
@@ -342,6 +498,7 @@
 				E9FC7B9A18F7B36A0DF39EFE /* ParlorMac */,
 				D9C66F893A99D73C0949BA2C /* ParlorTV */,
 				CDB87E6E273EBA694E37EFD7 /* ParlorTests */,
+				2BE7CCD48C8EF4A14C5D5D71 /* ParlorLogicTests */,
 			);
 		};
 /* End PBXProject section */
@@ -497,30 +654,63 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		4C06C1A28E6FDC97A1EB14D0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6FE63F709527D8115E2D6F02 /* Bindings.swift in Sources */,
+				4134A4123DB8914FCB401725 /* BuiltInSkins.swift in Sources */,
+				9E3B004FF6A3871D230192DC /* DeltaSkinImporter.swift in Sources */,
+				9DFB9950C4AAEDE01502815D /* HitTestTests.swift in Sources */,
+				43A37F2B2279A1A077A5BDD6 /* Hotkeys.swift in Sources */,
+				578B082D171AA2D311CB85CA /* ImportTests.swift in Sources */,
+				A7C61939015A9A92B15FC12C /* MappingTests.swift in Sources */,
+				A1AC736F09B97C3F12836638 /* PadButtons.swift in Sources */,
+				0E67D352203686A809C1F30C /* SkinModel.swift in Sources */,
+				00401D5BF190A37ADB39E785 /* SkinTests.swift in Sources */,
+				5A88A832CAA4E068D57279A9 /* TouchRouter.swift in Sources */,
+				B050494C8788FB0709A9896F /* ZipArchive.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6E5A6E6E765D924A53F667E9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				2172B0B48113BAB592DAB0BC /* ArtworkService.swift in Sources */,
 				8187A73C940FEDEA8F01FCA8 /* AudioOut.swift in Sources */,
+				303D694CC6A181BB8C7F2AB6 /* Bindings.swift in Sources */,
+				CE8EB690A8BC7A61C25EBD77 /* BuiltInSkins.swift in Sources */,
 				E95E4D76F0277CEBB48C201C /* CRC32.swift in Sources */,
+				437FB1E4F25B51F0FD23911D /* ControllerHub.swift in Sources */,
+				6B1D804AF534B5C3981E3433 /* ControllersView.swift in Sources */,
 				4BED70B914D7C015FB151E0C /* CoreRunner.swift in Sources */,
+				81A3EC4EBF112AA2FD948697 /* DeltaSkinImporter.swift in Sources */,
 				C16CF603105FFF041F2DD4B5 /* DisplaySettings.swift in Sources */,
 				32ED19D876480722F57579FB /* Game.swift in Sources */,
 				F3EEBD77FB1A75EE8E78D117 /* GameDatabase.swift in Sources */,
 				D8162F686E199FFF2456D2AA /* GameEditor.swift in Sources */,
+				53483464781FB6C63C5863AA /* Hotkeys.swift in Sources */,
 				E901B8BFB7512192B21FB20F /* Importer.swift in Sources */,
 				C4857454BD550D48BDFC9DFD /* InputManager.swift in Sources */,
 				61EE5D4B9BBDC8ABA841A0B3 /* LibraryPaths.swift in Sources */,
 				601279CF1754D6ABF3D0FCAD /* LibraryView.swift in Sources */,
+				06B9EB38D5633BA2FC929B57 /* PadButtons.swift in Sources */,
 				68F290AE561E75948C167D3E /* ParlorApp.swift in Sources */,
+				2C83A7F028A58434E78A4D2B /* PlayerSession+Hotkeys.swift in Sources */,
 				0188A634E5C0BC4333284067 /* PlayerSession.swift in Sources */,
 				00BDD18E6BF40721AB816068 /* PlayerView.swift in Sources */,
 				3826236A72F62507752F9518 /* Renderer.swift in Sources */,
 				7922873984877F4EC6CAF6BC /* SettingsView.swift in Sources */,
+				AB2683D5BD54A3ECEC2D90D0 /* SkinModel.swift in Sources */,
+				30E6477C05A2840F0B2265EB /* SkinOverlay.swift in Sources */,
+				2B5EC0034329F02CA1C26F63 /* SkinRenderer.swift in Sources */,
+				043FA86E1787F98EDA886DFD /* SkinStore.swift in Sources */,
 				387A91892A6531ACA0BB3ED4 /* Systems.swift in Sources */,
 				99A0B16306033F5B97E98E18 /* Theme.swift in Sources */,
-				90A5AC1A946F5901D1E9F218 /* TouchOverlay.swift in Sources */,
+				55752E4076DA2B3B979BA99E /* TouchControlsView.swift in Sources */,
+				027235DA852BE6E498A00168 /* TouchRouter.swift in Sources */,
+				23DBBA8A23AFE365CE922A61 /* ZipArchive.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -530,24 +720,38 @@
 			files = (
 				9241A913D02E89DBD3D66695 /* ArtworkService.swift in Sources */,
 				A4AD2CD8F07DC7227EE6A07E /* AudioOut.swift in Sources */,
+				48E6509DCEB61D016ED10FD9 /* Bindings.swift in Sources */,
+				DDA4B67282D14F991709C47D /* BuiltInSkins.swift in Sources */,
 				77BE60F5C2F38F7A2BE44D9F /* CRC32.swift in Sources */,
+				3F1BCFAF1CBC9AC76C91B461 /* ControllerHub.swift in Sources */,
+				BD1AFEE930EE05390433E1AA /* ControllersView.swift in Sources */,
 				E6185E60512E21406F8C5D97 /* CoreRunner.swift in Sources */,
+				2126A2102D1B32D025175739 /* DeltaSkinImporter.swift in Sources */,
 				F396AC0388E8F04C59DAADB0 /* DisplaySettings.swift in Sources */,
 				027FF719C4419A8AA05D4E03 /* Game.swift in Sources */,
 				A9E8C4E706557CD48BF4CCE9 /* GameDatabase.swift in Sources */,
 				33A84A4232413D1FD68290E2 /* GameEditor.swift in Sources */,
+				0B143D8A12FD825D23657146 /* Hotkeys.swift in Sources */,
 				1F7DE69D8A747F40B0269909 /* Importer.swift in Sources */,
 				4F8EA693E4159BB8E890573B /* InputManager.swift in Sources */,
 				26DFCACDFB017CC51DBD5D55 /* LibraryPaths.swift in Sources */,
 				021C59C8BAEA4EDD977BC5EF /* LibraryView.swift in Sources */,
+				9B94ADBF37B3077656AFD1FA /* PadButtons.swift in Sources */,
 				D8AA8A610F1E1AD64D1C2815 /* ParlorApp.swift in Sources */,
+				99FD42C80A89D867781F9CAE /* PlayerSession+Hotkeys.swift in Sources */,
 				83C4EA086EAD42D960459B50 /* PlayerSession.swift in Sources */,
 				720F23097ED5BBCE8BAC1478 /* PlayerView.swift in Sources */,
 				B4A368DB3342246E6BC4FC02 /* Renderer.swift in Sources */,
 				AE0870D98DFE1FAADEACB510 /* SettingsView.swift in Sources */,
+				6EE810CC6CAEBCD8CF51667D /* SkinModel.swift in Sources */,
+				A4857387BD158D829BA2E3EC /* SkinOverlay.swift in Sources */,
+				F8D6BEE985B7887775457DAD /* SkinRenderer.swift in Sources */,
+				AE6F4CD99BE306A29E4E0B23 /* SkinStore.swift in Sources */,
 				428DE81F587CABEAE35E2D78 /* Systems.swift in Sources */,
 				FEACDA01D48B1D070723FEBC /* Theme.swift in Sources */,
-				84B837DADA538D3DB452B841 /* TouchOverlay.swift in Sources */,
+				7C1BAE58BFFD21F06EA189C4 /* TouchControlsView.swift in Sources */,
+				CFE774ECA8E6E7D560345AC9 /* TouchRouter.swift in Sources */,
+				B6A9C969C99C2F37A9886BFA /* ZipArchive.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -555,7 +759,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				43570F54FAD6CC806367DCF5 /* HitTestTests.swift in Sources */,
+				48FE8B5AD08F1A16B40F3FBA /* ImportTests.swift in Sources */,
+				1BA484737A8907178140BECE /* MappingTests.swift in Sources */,
 				5065AC1B01E901FD91E85306 /* ParlorTests.swift in Sources */,
+				2038CB3C2F0FA5EC7A2F44D8 /* SkinTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -565,24 +773,38 @@
 			files = (
 				A62F400EF492A2BC5ED0ABEE /* ArtworkService.swift in Sources */,
 				C90CB1D86119609589F317D0 /* AudioOut.swift in Sources */,
+				CE5658D2C7EEDBBFA36D9078 /* Bindings.swift in Sources */,
+				4E6C4AAF53C65FA944F82224 /* BuiltInSkins.swift in Sources */,
 				CD9861181DFD36D4E9C3215E /* CRC32.swift in Sources */,
+				EBDA2B9F09C4D268C2E8B9C1 /* ControllerHub.swift in Sources */,
+				CBE9B39BA38D2402BD6AF473 /* ControllersView.swift in Sources */,
 				9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */,
+				DE6AEF29F2D81BA1A3FF2BBE /* DeltaSkinImporter.swift in Sources */,
 				CCE184435CC67B66E5384473 /* DisplaySettings.swift in Sources */,
 				0C2EA1C1954E59A981E2B7CF /* Game.swift in Sources */,
 				50A01A11AA8887652E21F81B /* GameDatabase.swift in Sources */,
 				A609615D3DDF0481B99379BA /* GameEditor.swift in Sources */,
+				633DDCF1772472AB43052ABC /* Hotkeys.swift in Sources */,
 				8486BAE830FEA4F0165C129B /* Importer.swift in Sources */,
 				9C36E835170548324695884D /* InputManager.swift in Sources */,
 				E3D01C22B4F6B95A5B104126 /* LibraryPaths.swift in Sources */,
 				CFEE39148894B0DA7810DB45 /* LibraryView.swift in Sources */,
+				1E7E700BB7EE0E093C3D1B7D /* PadButtons.swift in Sources */,
 				7A195209478C14CD3ADBE09B /* ParlorApp.swift in Sources */,
+				3168B33D999AAB08ED2F6457 /* PlayerSession+Hotkeys.swift in Sources */,
 				54EDCD7DB28E75B4A5F528AE /* PlayerSession.swift in Sources */,
 				C2DF6B212D0AF7F963E68A8B /* PlayerView.swift in Sources */,
 				2D2CDD989F4A65D8EC99698A /* Renderer.swift in Sources */,
 				E7A784156CC1846C6DD198E5 /* SettingsView.swift in Sources */,
+				40905961ABA6D8E07763A345 /* SkinModel.swift in Sources */,
+				CCB4C0B26079CDE9B63E07A2 /* SkinOverlay.swift in Sources */,
+				4F233EE4DC0CE62B9D7A53BB /* SkinRenderer.swift in Sources */,
+				1B1AE982BEC582632D33C3D3 /* SkinStore.swift in Sources */,
 				71024EF11E23642EDF54A6C6 /* Systems.swift in Sources */,
 				45DE43AEF6CE0F2BF9430E2E /* Theme.swift in Sources */,
-				729529B7ABAB45564F3326DF /* TouchOverlay.swift in Sources */,
+				C818B3195A4ED4361C417E99 /* TouchControlsView.swift in Sources */,
+				A167823FC19EBDB8BA75D703 /* TouchRouter.swift in Sources */,
+				D50B1CCEF84992357F9343FA /* ZipArchive.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -801,6 +1023,23 @@
 			};
 			name = Release;
 		};
+		710F5893B754D44EF7F8ACEE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor.logictests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		7F3B47C6DFDE0A8C5D8040C9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -931,6 +1170,23 @@
 			};
 			name = Debug;
 		};
+		E6DE14ED597BA44EE24FA887 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor.logictests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		F64403D14A151EFB424887C9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -999,6 +1255,15 @@
 			buildConfigurations = (
 				A8F7FE3D7675A4D5A5C1BAFD /* Debug */,
 				7F3B47C6DFDE0A8C5D8040C9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AC25E614ECF9864B236E26A6 /* Build configuration list for PBXNativeTarget "ParlorLogicTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E6DE14ED597BA44EE24FA887 /* Debug */,
+				710F5893B754D44EF7F8ACEE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

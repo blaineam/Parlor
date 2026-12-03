@@ -115,6 +115,18 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Parlor.app/Parlor"
+  ParlorLogicTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/Logic
+      - path: Sources/Skins/Core
+      - path: Sources/Input/Core
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.logictests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
 schemes:
   Parlor:
     build:
@@ -124,4 +136,4 @@ schemes:
       config: Debug
     test:
       config: Debug
-      targets: [ParlorTests]
+      targets: [ParlorTests, ParlorLogicTests]

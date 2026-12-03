@@ -9,6 +9,7 @@ struct PlayerView: View {
     @State private var session: PlayerSession
     @State private var showMenu = false
     @State private var toast: String?
+    private let hub = ControllerHub.shared
 
     init(game: Game) {
         self.game = game
@@ -19,18 +20,22 @@ struct PlayerView: View {
         ZStack {
             Color(red: 0.03, green: 0.02, blue: 0.08).ignoresSafeArea()
             #if os(iOS)
-            GeometryReader { geo in
-                if geo.size.width > geo.size.height {
-                    // Landscape: the picture fills the screen, controls float over the corners.
-                    ZStack {
-                        MetalGameView { view in session.attach(view: view) }.ignoresSafeArea().accessibilityLabel("Game screen")
-                        VStack { topBar; Spacer(); TouchOverlay(input: session.input, system: session.system).opacity(0.82).padding(.bottom, 8) }
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        topBar
-                        MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
-                        TouchOverlay(input: session.input, system: session.system).padding(.vertical, 12)
+            if let skin = activeSkin {
+                SkinStage(skin: skin, settings: touchSettings, input: session.input) { session.attach(view: $0) }
+            } else {
+                GeometryReader { geo in
+                    if geo.size.width > geo.size.height {
+                        // Landscape: the picture fills the screen, controls float over the corners.
+                        ZStack {
+                            MetalGameView { view in session.attach(view: view) }.ignoresSafeArea().accessibilityLabel("Game screen")
+                            VStack { topBar; Spacer(); TouchOverlay(input: session.input, system: session.system).opacity(0.82).padding(.bottom, 8) }
+                        }
+                    } else {
+                        VStack(spacing: 0) {
+                            topBar
+                            MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
+                            TouchOverlay(input: session.input, system: session.system).padding(.vertical, 12)
+                        }
                     }
                 }
             }
@@ -52,6 +57,7 @@ struct PlayerView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showMenu, onDismiss: { session.resume() }) { PauseMenu(session: session, onQuit: { showMenu = false; close() }) }
+        .onChange(of: session.menuRequests) { _, _ in if !showMenu { openMenu() } }
         .onAppear { DispatchQueue.main.async { session.start() } }
         .onDisappear { finish() }
         .onChange(of: session.message) { _, m in
@@ -63,6 +69,19 @@ struct PlayerView: View {
         .onExitCommand { openMenu() }
         #endif
     }
+
+    #if os(iOS)
+    private var touchSettings: TouchSettings { TouchPrefs().resolve(system: session.system?.id, game: game.id.uuidString).settings }
+    /// The skin to show, or nil to use the plain full-screen layout (no skin for this system, or a controller is in use).
+    private var activeSkin: Skin? {
+        guard let sys = session.system?.id else { return nil }
+        let r = TouchPrefs().resolve(system: sys, game: game.id.uuidString)
+        if r.settings.hideWithController && !hub.controllers.isEmpty { return nil }
+        if let id = r.skinID, id != "none", let s = SkinStore.shared.skin(id: id), s.supports(system: sys) { return s }
+        if r.skinID == "none" { return nil }
+        return SkinStore.shared.skins(for: sys).first
+    }
+    #endif
 
     private var topBar: some View {
         HStack {
@@ -108,9 +127,11 @@ struct PauseMenu: View {
                     }
                 }
                 Section("Picture") { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
-                Section("Controllers") {
-                    if session.input.controllerNames.isEmpty { Text("No controllers connected").foregroundStyle(.secondary) }
-                    ForEach(Array(session.input.controllerNames.enumerated()), id: \.offset) { i, n in Text("Player \(i + 1): \(n)") }
+                Section("Controls") {
+                    NavigationLink { ControllersView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { Label("Controllers and buttons", systemImage: "gamecontroller") }
+                    #if os(iOS)
+                    NavigationLink { TouchControlsView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { Label("Touch controls and skins", systemImage: "hand.tap") }
+                    #endif
                 }
                 Section { Button(role: .destructive) { onQuit() } label: { Label("Quit game", systemImage: "xmark.circle") } } footer: { Text("Your progress is saved automatically.") }
             }
