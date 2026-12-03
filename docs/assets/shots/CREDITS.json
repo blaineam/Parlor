@@ -209,5 +209,50 @@
       "lantern-drift-1.png",
       "lantern-drift-2.png"
     ]
+  },
+  "nebula-orbs": {
+    "title": "Nebula Orbs",
+    "system": "Super Nintendo",
+    "players": "2 (local, free movement)",
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "source_url": "Homebrew/snes/",
+    "attribution": "Original test cartridge by the Parlor project (source in the Parlor repository, Homebrew/snes/), AGPL-3.0-or-later, original art.",
+    "images": [
+      "nebula-orbs-1.png",
+      "nebula-orbs-2.png"
+    ],
+    "class": "16-bit"
+  },
+  "prism-orbs": {
+    "title": "Prism Orbs",
+    "system": "Sega Master System",
+    "players": "2 (local, free movement)",
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "source_url": "Homebrew/sms/",
+    "attribution": "Original test cartridge by the Parlor project (source in the Parlor repository, Homebrew/sms/), AGPL-3.0-or-later, original art.",
+    "images": [
+      "prism-orbs-1.png",
+      "prism-orbs-2.png"
+    ],
+    "class": "8-bit"
+  },
+  "comet-orbs": {
+    "title": "Comet Orbs",
+    "system": "PC Engine / TurboGrafx-16",
+    "players": "2 (local, free movement)",
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "source_url": "Homebrew/pce/",
+    "attribution": "Original test cartridge by the Parlor project (source in the Parlor repository, Homebrew/pce/), AGPL-3.0-or-later, original art.",
+    "images": [
+      "comet-orbs-1.png",
+      "comet-orbs-2.png"
+    ],
+    "class": "16-bit"
   }
 }
