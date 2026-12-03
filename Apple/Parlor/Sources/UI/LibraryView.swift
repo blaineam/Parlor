@@ -62,6 +62,12 @@ struct LibraryView: View {
         .dropDestination(for: URL.self) { urls, _ in Task { await handleImport(urls) }; return true }
         .onOpenURL { url in Task { await handleImport([url]) } }
         #endif
+        .onChange(of: games.count, initial: true) { _, _ in
+            // Test hook: `--autoplay <title>` opens that game on launch (used by simulator checks).
+            let args = ProcessInfo.processInfo.arguments
+            if playing == nil, let i = args.firstIndex(of: "--autoplay"), i + 1 < args.count,
+               let g = games.first(where: { $0.title.localizedCaseInsensitiveContains(args[i + 1]) }) { playing = g }
+        }
         .sheet(item: $editing) { GameEditor(game: $0) }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .modifier(PlayerPresenter(game: $playing))

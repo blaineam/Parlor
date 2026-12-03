@@ -68,7 +68,8 @@ enum TitleCleaner {
         var s = name
         while let r = s.range(of: #"\s*\([^)]*\)\s*$"#, options: .regularExpression) { s.removeSubrange(r) }
         s = s.replacingOccurrences(of: " - ", with: ": ")
-        if let r = s.range(of: #", The$"#, options: .regularExpression) { s.removeSubrange(r); s = "The " + s }
+        // "Legend of Zelda, The: Link's Awakening" -> "The Legend of Zelda: Link's Awakening"
+        s = s.replacingOccurrences(of: #"^(.+?), (The|A|An)(:|$)"#, with: "$2 $1$3", options: .regularExpression)
         return s.isEmpty ? name : s
     }
 

@@ -57,7 +57,7 @@ final class PlayerSession: @unchecked Sendable {
 
     func start() {
         guard case .idle = state else { return }
-        guard let info = CoreInfo.byID(game.coreID), let corePath = info.path else {
+        guard let info = CoreInfo.resolve(preferred: game.coreID, system: game.systemID), let corePath = info.path else {
             state = .failed("The \(CoreInfo.byID(game.coreID)?.name ?? game.coreID) core is not available on this device yet."); return
         }
         do {
@@ -72,7 +72,12 @@ final class PlayerSession: @unchecked Sendable {
         guard let r = runner else { return }
         apply()
         if let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
-        if let st = try? Data(contentsOf: autoStateURL), r.unserialize(st) { resumedFromAutosave = true; message = "Resumed where you left off" }
+        if info.autoResume, let st = try? Data(contentsOf: autoStateURL) {
+            // Several cores only initialise video/audio state during the first frame; restoring before
+            // that leaves them black or silent, so run one frame first.
+            r.run()
+            if r.unserialize(st) { resumedFromAutosave = true; message = "Resumed where you left off" }
+        }
         audio.start(sampleRate: r.av.sampleRate, runner: r)
         state = .running
         sessionStart = Date()
@@ -140,6 +145,7 @@ final class PlayerSession: @unchecked Sendable {
     func slotExists(_ n: Int) -> Bool { FileManager.default.fileExists(atPath: slotURL(n).path) }
 
     func writeAutosave() {
+        if let c = CoreInfo.resolve(preferred: game.coreID, system: game.systemID), !c.autoResume { return }
         coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
         if let d { try? d.write(to: autoStateURL, options: .atomic) }
     }

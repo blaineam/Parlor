@@ -59,6 +59,17 @@ enum Importer {
         return result
     }
 
+    /// Games dropped into the app's Documents folder (Files app, Finder file sharing) are imported and moved into the library.
+    static func importInbox(into context: ModelContext) async -> Result {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let items = (try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: [.isRegularFileKey])) ?? []
+        let candidates = items.filter { GameSystem.byExtension($0.pathExtension) != nil }
+        guard !candidates.isEmpty else { return Result() }
+        let r = await importFiles(candidates, into: context)
+        for u in candidates { try? FileManager.default.removeItem(at: u) }
+        return r
+    }
+
     /// Fills metadata from the database when the CRC is known. Safe to call offline.
     static func identify(_ game: Game, crcs: [String]? = nil, download: Bool) async {
         guard let system = game.system else { return }

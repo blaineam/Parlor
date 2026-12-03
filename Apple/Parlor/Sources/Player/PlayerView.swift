@@ -18,16 +18,25 @@ struct PlayerView: View {
     var body: some View {
         ZStack {
             Color(red: 0.03, green: 0.02, blue: 0.08).ignoresSafeArea()
-            VStack(spacing: 0) {
-                #if os(iOS)
-                topBar
-                #endif
-                MetalGameView { view in session.attach(view: view) }
-                    .accessibilityLabel("Game screen")
-                #if os(iOS)
-                TouchOverlay(input: session.input, system: session.system).padding(.vertical, 12)
-                #endif
+            #if os(iOS)
+            GeometryReader { geo in
+                if geo.size.width > geo.size.height {
+                    // Landscape: the picture fills the screen, controls float over the corners.
+                    ZStack {
+                        MetalGameView { view in session.attach(view: view) }.ignoresSafeArea().accessibilityLabel("Game screen")
+                        VStack { topBar; Spacer(); TouchOverlay(input: session.input, system: session.system).opacity(0.82).padding(.bottom, 8) }
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        topBar
+                        MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
+                        TouchOverlay(input: session.input, system: session.system).padding(.vertical, 12)
+                    }
+                }
             }
+            #else
+            MetalGameView { view in session.attach(view: view) }.accessibilityLabel("Game screen")
+            #endif
             if case .failed(let msg) = session.state {
                 VStack(spacing: 12) {
                     Text("Can't start this game").font(.headline)
@@ -122,11 +131,27 @@ struct DisplayOptions: View {
         Picker("Filter", selection: $settings.filter) { ForEach(DisplaySettings.Filter.allCases) { Text($0.rawValue).tag($0) } }
         Picker("Look", selection: $settings.look) { ForEach(DisplaySettings.Look.allCases) { Text($0.rawValue).tag($0) } }
         if settings.look == .crt {
-            VStack(alignment: .leading) { Text("Scanlines"); Slider(value: $settings.scanlineStrength, in: 0...1) }
-            VStack(alignment: .leading) { Text("Screen curve"); Slider(value: $settings.curvature, in: 0...1) }
-            VStack(alignment: .leading) { Text("Phosphor mask"); Slider(value: $settings.maskStrength, in: 0...0.6) }
+            StrengthControl(title: "Scanlines", value: $settings.scanlineStrength, range: 0...1)
+            StrengthControl(title: "Screen curve", value: $settings.curvature, range: 0...1)
+            StrengthControl(title: "Phosphor mask", value: $settings.maskStrength, range: 0...0.6)
         } else if settings.look == .lcd {
-            VStack(alignment: .leading) { Text("Grid"); Slider(value: $settings.scanlineStrength, in: 0...1) }
+            StrengthControl(title: "Grid", value: $settings.scanlineStrength, range: 0...1)
         }
+    }
+}
+
+/// Slider where available; quarter-step picker on tvOS (no Slider/Stepper there).
+struct StrengthControl: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var body: some View {
+        #if os(tvOS)
+        Picker(title, selection: Binding(get: { Int((value / range.upperBound * 4).rounded()) }, set: { value = Double($0) / 4 * range.upperBound })) {
+            ForEach(0...4, id: \.self) { Text("\($0 * 25)%").tag($0) }
+        }
+        #else
+        VStack(alignment: .leading) { Text(title); Slider(value: $value, in: range) }
+        #endif
     }
 }

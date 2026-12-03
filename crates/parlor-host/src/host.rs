@@ -19,6 +19,7 @@ const ENV_SET_VARIABLES: u32 = 16;
 const ENV_GET_VARIABLE_UPDATE: u32 = 17;
 const ENV_SET_SUPPORT_NO_GAME: u32 = 18;
 const ENV_GET_LIBRETRO_PATH: u32 = 19;
+const ENV_GET_LOG_INTERFACE: u32 = 27;
 const ENV_GET_PERF_INTERFACE: u32 = 28;
 const ENV_GET_CORE_ASSETS_DIRECTORY: u32 = 30;
 const ENV_GET_SAVE_DIRECTORY: u32 = 31;
@@ -231,7 +232,9 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         ENV_GET_CAN_DUPE => {
-            unsafe { *(data as *mut bool) = true };
+            // Cores must always hand us a picture: after a state restore or when the renderer is
+            // recreated there is no previous frame to repeat, so "duplicate frame" (NULL data) would show black.
+            unsafe { *(data as *mut bool) = false };
             true
         }
         ENV_GET_OVERSCAN => {
@@ -315,6 +318,18 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
         }
         ENV_SHUTDOWN => {
             with(|s| s.shutdown_requested = true);
+            true
+        }
+        ENV_GET_LOG_INTERFACE => {
+            // retro_log_printf_t is variadic and stable Rust cannot define variadic functions. On arm64
+            // variadic arguments are passed on the stack and the caller cleans up, so a callee that only
+            // declares the fixed (level, fmt) parameters is ABI-safe. Messages are dropped.
+            #[repr(C)]
+            struct LogCallback {
+                log: extern "C" fn(c_int, *const c_char),
+            }
+            extern "C" fn log_sink(_level: c_int, _fmt: *const c_char) {}
+            unsafe { *(data as *mut LogCallback) = LogCallback { log: log_sink } };
             true
         }
         ENV_GET_PERF_INTERFACE => {
@@ -554,6 +569,12 @@ impl Host {
             };
             if !ok {
                 return Err(HostError::LoadFailed);
+            }
+            // Some cores (Beetle PCE) ignore input until a device is chosen for each port.
+            if let Ok(set_dev) = sym::<unsafe extern "C" fn(c_uint, c_uint)>(self.fns.handle, "retro_set_controller_port_device") {
+                for port in 0..2 {
+                    set_dev(port, DEVICE_JOYPAD);
+                }
             }
             let mut av = SystemAvInfo::default();
             get_av(&mut av);

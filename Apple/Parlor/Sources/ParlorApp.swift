@@ -12,6 +12,7 @@ struct ParlorApp: App {
         WindowGroup {
             LibraryView()
                 .onAppear { Importer.seedDemoContent(into: container.mainContext) }
+                .task { _ = await Importer.importInbox(into: container.mainContext) }
                 .preferredColorScheme(.dark)
         }
         .modelContainer(container)
