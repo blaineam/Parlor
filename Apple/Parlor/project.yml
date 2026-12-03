@@ -83,3 +83,15 @@ targets:
       - name: Embed libretro cores
         basedOnDependencyAnalysis: false
         script: '"$SRCROOT/../../scripts/embed-cores.sh"'
+  ParlorLogicTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/Logic
+      - path: Sources/Skins/Core
+      - path: Sources/Input/Core
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.logictests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
