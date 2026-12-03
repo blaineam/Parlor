@@ -30,7 +30,9 @@ struct StarterPackView: View {
                         let others = entries.filter { !$0.isArcade }
                         if !others.isEmpty { Section("Free homebrew") { ForEach(others) { row($0) } } }
                     }
+                    #if !os(tvOS)
                     .scrollContentBackground(.hidden)
+                    #endif
                 }
             }
             .navigationTitle("Starter pack")
