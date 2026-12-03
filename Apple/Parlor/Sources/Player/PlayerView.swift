@@ -237,6 +237,7 @@ enum DebugAutoplayShot {
         let cover = FileManager.default.fileExists(atPath: LastFrame.url(for: session.game).path)
         state += " lastFrameCover=\(cover)"
         FileHandle.standardError.write(Data("SHOT written=\(ok) state=\(state)\n".utf8))
+        _ = session.stop()   // join the emulation thread and unload the core first: exit() runs the cores' static destructors
         exit(0)
     }
 }
