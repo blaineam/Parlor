@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
             while (true) {
                 val e = emu; val r = gameRenderer
                 if (e != null && r != null) hud = "frames ${e.framesRun}  shown ${r.presented}  underruns ${e.underruns}  pads ${controllers?.connected ?: 0}"
-                    padsConnected = controllers?.connected ?: 0
+                padsConnected = controllers?.connected ?: 0
                 kotlinx.coroutines.delay(500)
             }
         }
