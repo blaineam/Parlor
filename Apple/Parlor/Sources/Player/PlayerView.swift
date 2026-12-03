@@ -4,15 +4,19 @@ import SwiftUI
 
 struct PlayerView: View {
     let game: Game
+    var netplay: NetplayModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @State private var session: PlayerSession
     @State private var showMenu = false
     @State private var toast: String?
 
-    init(game: Game) {
+    init(game: Game, netplay: NetplayModel? = nil) {
         self.game = game
-        _session = State(initialValue: PlayerSession(game: game))
+        self.netplay = netplay
+        let s = PlayerSession(game: game)
+        s.netplay = netplay?.driver
+        _session = State(initialValue: s)
     }
 
     var body: some View {
@@ -35,6 +39,7 @@ struct PlayerView: View {
                     Button("Close") { close() }.buttonStyle(.borderedProminent)
                 }.padding(24)
             }
+            if let netplay { NetplayHUD(model: netplay) }
             if let toast {
                 Text(toast).font(.footnote.bold()).padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)

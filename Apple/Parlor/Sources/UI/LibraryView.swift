@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SwiftData
 import SwiftUI
+import TetherKit
 import UniformTypeIdentifiers
 
 enum LibraryLayout: String, CaseIterable, Identifiable {
@@ -25,6 +26,8 @@ struct LibraryView: View {
     @State private var importing = false
     @State private var showSettings = false
     @State private var banner: String?
+    @State private var netplayHost: Game?
+    @State private var showJoin = false
 
     private var visible: [Game] {
         var g = games
@@ -65,6 +68,8 @@ struct LibraryView: View {
         .sheet(item: $editing) { GameEditor(game: $0) }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .modifier(PlayerPresenter(game: $playing))
+        .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
+        .onOpenURL { url in if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true } }
     }
 
     @ViewBuilder private var content: some View {
@@ -168,6 +173,7 @@ struct LibraryView: View {
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
         Button { playing = g } label: { Label("Play", systemImage: "play.fill") }
+        if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }
         Button { Task { await fetchArt(g) } } label: { Label("Fetch artwork", systemImage: "photo") }
@@ -184,6 +190,7 @@ struct LibraryView: View {
         #if !os(tvOS)
         ToolbarItem(placement: .primaryAction) { Button { importing = true } label: { Image(systemName: "plus") }.accessibilityLabel("Add games") }
         #endif
+        ToolbarItem(placement: .primaryAction) { Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.accessibilityLabel("Join a friend's game") }
         ToolbarItem(placement: .primaryAction) { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings") }
     }
 
@@ -234,6 +241,23 @@ struct PlayerPresenter: ViewModifier {
         content.sheet(item: $game) { PlayerView(game: $0).frame(minWidth: 720, minHeight: 560) }
         #else
         content.fullScreenCover(item: $game) { PlayerView(game: $0) }
+        #endif
+    }
+}
+
+/// Presents the "Play with friends" flow full-screen (sheet on macOS).
+struct NetplayPresenter: ViewModifier {
+    @Binding var host: Game?
+    @Binding var join: Bool
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .sheet(item: $host) { NetplayFlow(entry: .host($0)).frame(minWidth: 720, minHeight: 560) }
+            .sheet(isPresented: $join) { NetplayFlow(entry: .join).frame(minWidth: 720, minHeight: 560) }
+        #else
+        content
+            .fullScreenCover(item: $host) { NetplayFlow(entry: .host($0)) }
+            .fullScreenCover(isPresented: $join) { NetplayFlow(entry: .join) }
         #endif
     }
 }

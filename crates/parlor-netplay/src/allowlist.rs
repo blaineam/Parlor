@@ -7,8 +7,8 @@ use serde_json::Value;
 pub enum CoreStatus {
     /// Passed the sync-test and a two-peer rollback soak on the listed platforms.
     Verified,
-    /// Passed locally, but cross-architecture / cross-build parity is unproven: Apple-to-Apple
-    /// with the same core build only. Needs the user's opt-in.
+    /// Passed locally, but cross-architecture / cross-build parity is unproven: allowed between
+    /// devices running the same Parlor build (native apps), refused for browser guests.
     SameBuild,
     /// Failed or unproven; refused with the reason shown.
     Blocked,
@@ -31,7 +31,7 @@ pub struct CoreEntry {
 pub enum AllowError {
     Unknown(String),
     Blocked { core: String, reason: String },
-    NeedsOptIn { core: String, evidence: String },
+    NeedsNativePeers { core: String, evidence: String },
 }
 
 impl std::fmt::Display for AllowError {
@@ -39,7 +39,7 @@ impl std::fmt::Display for AllowError {
         match self {
             Self::Unknown(c) => write!(f, "Remote play hasn't been tested with the {c} core yet, so it isn't available."),
             Self::Blocked { core, reason } => write!(f, "Remote play is off for the {core} core: {reason}"),
-            Self::NeedsOptIn { core, .. } => write!(f, "The {core} core works for remote play when everyone uses the same version of Parlor on Apple devices. Turn on Experimental remote play to use it."),
+            Self::NeedsNativePeers { core, .. } => write!(f, "The {core} core works for remote play between devices running the same version of Parlor, but not yet with browser guests."),
         }
     }
 }
@@ -71,13 +71,13 @@ impl Allowlist {
 
     pub fn get(&self, id: &str) -> Option<&CoreEntry> { self.entries.iter().find(|e| e.id == id) }
 
-    /// `experimental` = the user opted into SameBuild cores.
-    pub fn check(&self, id: &str, experimental: bool) -> Result<&CoreEntry, AllowError> {
+    /// `cross_platform` = a browser/other-architecture peer is in the session (needs `Verified`).
+    pub fn check(&self, id: &str, cross_platform: bool) -> Result<&CoreEntry, AllowError> {
         let e = self.get(id).ok_or_else(|| AllowError::Unknown(id.to_string()))?;
         match e.status {
             CoreStatus::Verified => Ok(e),
-            CoreStatus::SameBuild if experimental => Ok(e),
-            CoreStatus::SameBuild => Err(AllowError::NeedsOptIn { core: id.to_string(), evidence: e.evidence.clone() }),
+            CoreStatus::SameBuild if !cross_platform => Ok(e),
+            CoreStatus::SameBuild => Err(AllowError::NeedsNativePeers { core: id.to_string(), evidence: e.evidence.clone() }),
             CoreStatus::Blocked => Err(AllowError::Blocked { core: id.to_string(), reason: e.reason.clone() }),
         }
     }
@@ -90,8 +90,10 @@ mod tests {
     fn embedded_parses_and_gates() {
         let a = Allowlist::embedded();
         assert!(a.check("bumperbash", false).is_ok());
+        assert!(a.check("fceumm", false).is_ok());
+        assert!(matches!(a.check("fceumm", true), Err(AllowError::NeedsNativePeers { .. })));
         assert!(matches!(a.check("not-a-core", true), Err(AllowError::Unknown(_))));
-        assert!(matches!(a.check("pcsx_rearmed", true), Err(AllowError::Blocked { .. })));
+        assert!(matches!(a.check("pcsx_rearmed", false), Err(AllowError::Blocked { .. })));
         for e in &a.entries { assert!(e.status == CoreStatus::Blocked || !e.evidence.is_empty()); }
     }
     #[test]

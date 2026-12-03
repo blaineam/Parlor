@@ -61,6 +61,9 @@ void pn_handle(PNSession *, int64_t from_peer, const char *text, size_t len, uin
 size_t pn_next_out(PNSession *, uint64_t now_ms, int64_t *to, char *buf, size_t cap);
 /* Status JSON (drains events); returns length+1 (call with cap too small to size the buffer). */
 size_t pn_status(PNSession *, char *buf, size_t cap);
+double pn_time_scale(PNSession *); /* frame-period multiplier, >= 1.0 */
+/* 0 = core is on the netplay allow-list; else 1 and a user-facing reason in buf. */
+int pn_check_core(const char *core_id, int cross_platform, char *buf, size_t cap);
 
 #ifdef __cplusplus
 }

@@ -19,6 +19,8 @@ final class PlayerSession: @unchecked Sendable {
     var display: DisplaySettings { didSet { display.save(system: system); apply() } }
     var fastForward = false
     private(set) var resumedFromAutosave = false
+    /// Set for remote play: the Rust netcode drives the core, saves/pause are off.
+    var netplay: NetplayDriver?
 
     private var runner: CoreRunner?
     private var renderer: GameRenderer?
@@ -71,8 +73,8 @@ final class PlayerSession: @unchecked Sendable {
         } catch { state = .failed("\(error)"); return }
         guard let r = runner else { return }
         apply()
-        if let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
-        if let st = try? Data(contentsOf: autoStateURL), r.unserialize(st) { resumedFromAutosave = true; message = "Resumed where you left off" }
+        if netplay == nil, let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
+        if netplay == nil, let st = try? Data(contentsOf: autoStateURL), r.unserialize(st) { resumedFromAutosave = true; message = "Resumed where you left off" }
         audio.start(sampleRate: r.av.sampleRate, runner: r)
         state = .running
         sessionStart = Date()
@@ -89,7 +91,7 @@ final class PlayerSession: @unchecked Sendable {
                 if self.pauseFlag { Thread.sleep(forTimeInterval: 0.02); next = DispatchTime.now().uptimeNanoseconds; windowStart = next; frames = 0; continue }
                 self.stepOnce(r)
                 frames += 1
-                next += self.fastForward ? frameNs / 4 : frameNs
+                next += self.netplay.map { UInt64(Double(frameNs) * $0.timeScale) } ?? (self.fastForward ? frameNs / 4 : frameNs)
                 let now = DispatchTime.now().uptimeNanoseconds
                 if next > now { Thread.sleep(forTimeInterval: Double(next - now) / 1e9) } else if now - next > frameNs * 5 { next = now }
                 if now - windowStart >= 1_000_000_000 {
@@ -106,6 +108,15 @@ final class PlayerSession: @unchecked Sendable {
 
     private func stepOnce(_ r: CoreRunner) {
         coreLock.lock()
+        if let np = netplay, let h = r.handle {
+            let masks = np.localSlots.enumerated().map { input.state(port: $0.offset).mask }
+            if np.tick(core: h, masks: masks) == 1 {
+                let renderer = self.renderer
+                _ = r.withFrame(after: lastSeq) { px, f in lastSeq = f.seq; renderer?.submit(px, width: f.width, height: f.height) }
+            }
+            coreLock.unlock()
+            return
+        }
         for port in 0..<InputManager.maxPorts {
             let s = input.state(port: port)
             r.setInput(port: port, mask: s.mask, lx: s.analog.lx, ly: s.analog.ly, rx: s.analog.rx, ry: s.analog.ry)
@@ -119,12 +130,13 @@ final class PlayerSession: @unchecked Sendable {
         coreLock.unlock()
     }
 
-    func pause() { pauseFlag = true; if case .running = state { state = .paused }; writeAutosave(); writeSRAM() }
+    func pause() { if netplay != nil { return }; pauseFlag = true; if case .running = state { state = .paused }; writeAutosave(); writeSRAM() }
     func resume() { pauseFlag = false; if case .paused = state { state = .running } }
 
-    func reset() { coreLock.lock(); runner?.reset(); coreLock.unlock(); message = "Reset" }
+    func reset() { if netplay != nil { return }; coreLock.lock(); runner?.reset(); coreLock.unlock(); message = "Reset" }
 
     func saveSlot(_ n: Int) {
+        if netplay != nil { message = "Save states are off during remote play"; return }
         coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
         guard let d else { message = "This core can't save states"; return }
         try? d.write(to: slotURL(n), options: .atomic)
@@ -132,6 +144,7 @@ final class PlayerSession: @unchecked Sendable {
     }
 
     func loadSlot(_ n: Int) {
+        if netplay != nil { message = "Save states are off during remote play"; return }
         guard let d = try? Data(contentsOf: slotURL(n)) else { message = "Slot \(n) is empty"; return }
         coreLock.lock(); let ok = runner?.unserialize(d) ?? false; coreLock.unlock()
         message = ok ? "Loaded slot \(n)" : "Couldn't load slot \(n)"
@@ -140,11 +153,13 @@ final class PlayerSession: @unchecked Sendable {
     func slotExists(_ n: Int) -> Bool { FileManager.default.fileExists(atPath: slotURL(n).path) }
 
     func writeAutosave() {
+        if netplay != nil { return }
         coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
         if let d { try? d.write(to: autoStateURL, options: .atomic) }
     }
 
     func writeSRAM() {
+        if netplay != nil { return }
         coreLock.lock(); let d = runner?.sram(); coreLock.unlock()
         if let d { try? d.write(to: srmURL, options: .atomic) }
     }

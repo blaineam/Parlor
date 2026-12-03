@@ -150,3 +150,32 @@ pub extern "C" fn pn_status(s: *mut PNSession, buf: *mut c_char, cap: size_t) ->
     }
     v.len() + 1
 }
+
+/// Frame-period multiplier (>= 1.0) so a peer that runs ahead eases off. Cheap enough to call every frame.
+#[no_mangle]
+pub extern "C" fn pn_time_scale(s: *mut PNSession) -> f64 {
+    if s.is_null() {
+        return 1.0;
+    }
+    unsafe { &*s }.sess.time_scale()
+}
+
+/// Checks a core against the netplay allow-list. Returns 0 if allowed, otherwise 1 and a user-facing
+/// reason in `buf` (NUL-terminated). `cross_platform` = a browser or other-architecture peer is present.
+#[no_mangle]
+pub extern "C" fn pn_check_core(core_id: *const c_char, cross_platform: c_int, buf: *mut c_char, cap: size_t) -> c_int {
+    let id = if core_id.is_null() { String::new() } else { unsafe { CStr::from_ptr(core_id) }.to_string_lossy().into_owned() };
+    match parlor_netplay::Allowlist::embedded().check(&id, cross_platform != 0) {
+        Ok(_) => 0,
+        Err(e) => {
+            let m = e.to_string();
+            if !buf.is_null() && cap > m.len() {
+                unsafe {
+                    std::ptr::copy_nonoverlapping(m.as_ptr(), buf as *mut u8, m.len());
+                    *buf.add(m.len()) = 0;
+                }
+            }
+            1
+        }
+    }
+}
