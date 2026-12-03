@@ -78,6 +78,26 @@ double pn_time_scale(PNSession *); /* frame-period multiplier, >= 1.0 */
 /* 0 = core is on the netplay allow-list; else 1 and a user-facing reason in buf. */
 int pn_check_core(const char *core_id, int cross_platform, char *buf, size_t cap);
 
+/* ---- mirror (parlor-mirror; platform-independent sync folder, see docs/MIRROR.md) ------------
+ * JSON in/out. Strings returned: free with pm_free_string. Byte buffers: pm_free_bytes(ptr, len). Errors: pm_last_error(). */
+typedef struct PMHandle PMHandle;
+char *pm_last_error(void);
+void pm_free_string(char *);
+void pm_free_bytes(uint8_t *, size_t);
+PMHandle *pm_open(const char *root, const char *cfg_json);
+void pm_close(PMHandle *);
+char *pm_refresh(PMHandle *);
+char *pm_heads(PMHandle *);
+char *pm_put(PMHandle *, const char *meta_json, const uint8_t *data, size_t len);
+char *pm_delete(PMHandle *, const char *item);
+int pm_read(PMHandle *, const char *item, uint8_t **out, size_t *out_len); /* 0 ok, 2 not downloaded yet */
+int pm_part_has(PMHandle *, const char *name);
+int pm_part_put(PMHandle *, const char *name, const uint8_t *data, size_t len);
+int pm_part_get(PMHandle *, const char *name, uint8_t **out, size_t *out_len);
+int pm_compact(PMHandle *);
+int pm_gc(PMHandle *, int64_t grace_ms);
+char *pm_verify(PMHandle *);
+
 #ifdef __cplusplus
 }
 #endif
