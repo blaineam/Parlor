@@ -128,6 +128,7 @@ fn diag_diff_ranges() {
         let mut m = if f % 7 < 3 { ((rng >> 8) & 0x0FFF) as u16 } else { 0 };
         if let Ok(v) = std::env::var("PARLOR_DIAG_INPUT") { m = v.parse().unwrap(); }
         h.set_input(0, m, 0, 0, 0, 0);
+        if std::env::var_os("PARLOR_DIAG_P2").is_some() { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; h.set_input(1, if f % 5 < 2 { ((rng >> 8) & 0x0FFF) as u16 } else { 0 }, 0, 0, 0, 0); }
         let a = h.serialize().unwrap();
         h.run_frame();
         let b = h.serialize().unwrap();

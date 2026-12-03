@@ -36,13 +36,48 @@ Evidence collected on 2026-12-02 (`cargo test --release -p parlor-host --test ne
 |---|---|---|
 | bumperbash | **verified** | 1200 frames pass; state 4748 B; native macOS arm64 vs WASM32 hash vectors identical for 3600 frames x 4 players (60 hashes); two-process soak with 45 ms + 30 ms jitter + 4 % loss: 0 disagreements; forced desync detected and healed; late spectator via snapshot |
 | sliceshowdown, pizzapuck, toppingpanic (Parlor Arcade originals, `Cores/kit`) | same_build | each: sync-test 1200 frames pass (state 3.5 / 3.6 / 4.6 KB, about 0.1 ms/frame); native golden vector 3600 frames x 4 players in `crates/parlor-host/tests/golden/`; two-process soak 900 frames with 45 ms + 30 ms jitter + 4 % loss: 0 disagreements of 30 hashes. Not `verified` because there is no WASM parity run yet (the web guest only builds Bumper Bash) |
-| fceumm / nes/rhde.nes | same_build | sync-test 600 frames pass, state 21,958 B. No soak, no iOS/WASM parity yet |
-| mgba / gb, gba | **blocked** | gb: frame 9 re-run differs (byte 768); gba: frame 2 load(save()) differs (byte 306). State carries non-game bytes (clock); needs a frozen-clock option and a canonical hash |
-| stella / 2600 | **blocked** | frame 0 load(save()) differs at byte 557 |
-| genesis_plus_gx / Genesis | **blocked** | frame 0 re-run differs at byte 144284 |
-| pcsx_rearmed | blocked by design | PS1 is too heavy to resimulate; lockstep later |
+| fceumm / NES | same_build | 2026-12-03: sync-test 900 frames on 5 of 6 bundled ROMs (rhde 21,958 B, croom, thwaite128, zorchen-runner, robotfindskitten); soak 900 frames on rhde and croom: 0 disagreements of 30; golden vectors. **annalog.nes (MMC3 + battery RAM) fails at frame 3**: input/APU-dependent state the core does not save. Kept allowed with that exception noted (owner decision) |
+| mgba / Game Boy, Game Boy Color | same_build (1 player + spectators) | core patched (frozen clock, no turbo). 8 of 8 ROMs pass 900 frames, 7 of 8 pass 2,400; soak 900 frames on tobu.gb and geometrix.gbc: 0 of 30. **waternet.gbc diverges at frame 994** (timer register after a reload). Canonical hash ignores the sound generator's private state |
+| mgba / Game Boy Advance | **blocked** | load(save()) differs in the sound generator from frame 0 and a replayed frame drifts 8 cycles on some frames; soak: 29 of 30 hashes disagree |
+| clownmdemu / Mega Drive (the shipped Genesis core) | same_build | unpatched. 900 frames on 3 ROMs (1,132,752 B state, 1.6-2.2 ms per sync-test frame); soak on FIREBRAWL and kleleatoms: 0 of 30; golden vectors |
+| genesis_plus_gx, blastem / Genesis | **blocked** | gpgx: re-run differs from frame 0 (RAM/VDP); blastem: load(save()) differs at frame 7. Neither is the shipped core |
+| stella / Atari 2600 | same_build | core patched (4 fixes). 900 frames on 3 ROMs (1,216 B); soak on 2: 0 of 30; golden vectors |
+| prosystem / Atari 7800 | same_build | core patched (carry-over cycles and RIOT timer added to the state). 900 frames on the one bundled ROM; soak 0 of 30; golden vector |
+| pce_fast / PC Engine | same_build | unpatched. 900 frames (80,586 B); soak 0 of 30; golden vector |
+| gearsystem / SMS, Game Gear | **blocked** | sync-test passes (900 frames, 3 ROMs, two sound clocks masked) but the soak shows 1-3 transient hash disagreements per 20-30 after rollbacks |
+| bsnes / SNES | **blocked** | synchronised save states move the timeline; a replayed frame differs from frame 1. See "What was tried" below |
+| mesens (Mesen-S) / SNES | same_build, **not shipped** | `mesen-s_ramstate=All 0s`; 900 frames pass, soak 0 of 30; 534,528 B state, about 3.5 ms per save-and-step |
+| handy / Lynx | **blocked** | replay ends a few cycles apart from frame 9 |
+| mednafen_lynx / Lynx | same_build, **not shipped** | 900 frames, soak 0 of 30 |
+| pcsx_rearmed (PS1, 4.4 MB), mupen64plus_next (N64, 16.8 MB), melonds (DS, 6.5 MB, re-run differs at frame 37), ppsspp (PSP, 80 MB) | **blocked** | all fail the sync-test at or near frame 0; far too heavy to resimulate on a phone. Only fixed-delay lockstep could ever work, and none is deterministic enough yet |
 
-This is the honest result: of the real cores we have, only the original and one NES core pass the strict test today. The failing cores are fixable (canonical hashing over game-visible regions, frozen RTC), tracked as follow-ups; they are not silently enabled.
+Evidence from 2026-12-03 comes from `netplay_wide` (sync-test on every bundled homebrew ROM), `netplay` `real_cores_two_process_rollback_soak` (two processes, 45 ms + 30 ms jitter, 4 % loss, forced rollbacks up to 12 frames deep, 30 hash exchanges per run) and `netplay_golden` (native hash vectors, 3600 frames x 2 players). Each row's full evidence is in `allowlist.json`.
+
+The honest summary: **real emulator cores are not deterministic out of the box, and each needed its own diagnosis.** Of the eight emulator cores now allowed, four needed a patch or a forced option (mGBA, Stella, ProSystem, Mesen-S); FCEUmm, ClownMDEmu, Beetle PCE Fast and Beetle Lynx passed unchanged. Nothing is enabled on a one-frame sync-test alone: the soak and golden vectors are required too, and that is what kept Gearsystem blocked.
+
+## Making real cores deterministic (2026-12-03)
+
+Three mechanisms, all driven by `crates/parlor-host/src/netplay_cores.rs`, keyed by the core's library name:
+
+1. **Remote-play mode** (`Host::enter_netplay_mode`, `ph_enter_netplay_mode`): forces core options before the game loads (the app calls it in `PlayerSession.start` whenever a remote-play session exists; `pn_tick` calls it again as a safeguard). Options that a core does not declare are still answered by the host's GET_VARIABLE, so they never appear in Core settings. Today: `mgba_parlor_netplay`, `stella_parlor_netplay`, `mesen-s_ramstate`.
+2. **Canonical state** (`Sim::canonical`): what two peers hash and what the sync-test compares. Snapshots for rollback and resync still carry the full state. Masks: mGBA Game Boy sound generator state, rendered audio and NR52 channel bits; Gearsystem's two sound clocks; ProSystem's dead stack bytes (below the stack pointer). Each mask is a documented byte range from the core's own state layout, and was added only after the diff showed those bytes (and only those) differ.
+3. **Core patches** (`scripts/patches/<core>.sh`, applied to an out-of-tree copy by `build-core.sh`; mGBA's by `build-core-mgba.sh`):
+   * `mgba.sh`: remote-play mode uses mGBA's own fake-epoch clock (advances with emulated frames, so the real-time clock of Game Boy and GBA cartridges is identical on both peers) and disables the libretro wrapper's turbo toggle, which flipped a static flag on every frame outside the state.
+   * `stella.sh`: `JitterEmulation::load` zeroed counters it had just read; `TIA::load` re-applied developer settings after the saved flags; `Audio::save` wrote and cleared the audio sample list; the power-on RNG seed came from the clock (constant in remote-play mode).
+   * `prosystem.sh`: the 7800 frame loop carries leftover cycles and a RIOT timer between frames and neither was in the state (+64 bytes; old states still load).
+
+Also changed in the harness: `sync_test_with(ReloadCheck::{Exact, ReplayOnly})` (kept for cores like bsnes whose reload may differ in bookkeeping bytes; no allowed core uses `ReplayOnly`), the allow-list gained `max_players` (mGBA exposes one controller: the roster offers one seat and the rest watch) and `blocked_systems` (mGBA is cleared for Game Boy and Color, not Advance), and the library menu now shows "Play with friends: not available" with the reason instead of hiding the option.
+
+### What was tried and did not work
+
+* **bsnes**: libretro's `retro_serialize` calls `System::serialize(synchronize = true)`, which runs the emulator forward to a sync point on every save. A rollback replay saves a loaded state again before stepping, so it takes an extra run the original timeline did not. Teaching it that a loaded or just-saved state is already synchronised made the sync-test pass for longer (first failure moved from frame 1 to frame 9 and 57) but not completely. libco's non-synchronised states (`co_serializable()` is 1 on arm64) were exact in-process but contain the co-thread stacks, i.e. absolute return addresses, so they cannot be sent to another device. bsnes also seeds its RNG from `clock()` and serializes it (CORE-QA.md), so frame 0 would differ between peers. The experiment is not shipped.
+* **Genesis Plus GX / BlastEm**: not the shipped Genesis core (ClownMDEmu passes without changes), so no time was spent beyond the diagnosis in the table.
+* **mGBA Game Boy Advance**: the `GBAAudioDeserialize` register rewrites explain the sound state diff, but a replayed frame still drifts 8 cycles on some frames; not found.
+* **Gearsystem**: see the table. The one-frame sync-test hides the problem; only the multi-frame soak exposes it.
+
+### Frame-0 / ROM matching
+
+Peers hash frame 0 like any other frame, so a different ROM or core build is caught at once; the guest also needs the same game in its library (matched by core, then CRC-32). The hash covers battery saves held in the state. The app does not inject its stored SRAM into a remote-play session (`PlayerSession` skips it when a session exists), but a core that reads its own save file from the save folder (mGBA) still can, so two players with different save files for the same game start in different states: the frame-0 hash disagrees at once and the host's state wins through the normal resync. The soak runs both peers from empty save folders and frame 0 agrees for every allowed core.
 
 ## Transport: decision and trade-off
 
@@ -111,13 +146,19 @@ bash Cores/bumperbash/build.sh macosx                          # core for the re
 cargo test --release -p parlor-host -- --test-threads=1        # real cores are process-global: run serially. Includes two real processes with injected latency/loss
 cargo test --release -p parlor-host --test netplay_matrix -- --nocapture   # sync-test evidence + golden vector
 cd crates/parlor-netplay-web && wasm-pack build --release --target nodejs --out-dir web/pkg-node && node web/parity.mjs
+# real emulator cores (need build/cores/macosx from scripts/build-core.sh; ROMs are the bundled homebrew):
+PARLOR_MATRIX_ONLY=mgba,stella PARLOR_MATRIX_FRAMES=900 cargo test --release -p parlor-host --test netplay_wide -- --ignored --nocapture   # sync-test on every ROM; PARLOR_OPTS="k=v" and PARLOR_SOLO=1 for experiments
+PARLOR_DIAG=stella:atari2600/2048.bin PARLOR_DIAG_BOOT=120 PARLOR_DIAG_FRAMES=300 cargo test --release -p parlor-host --test netplay_wide diag_diff_ranges -- --ignored --nocapture   # which state bytes differ
+PARLOR_SOAK_ONLY=stella cargo test --release -p parlor-host --test netplay -- --ignored --nocapture real_cores   # two processes, jitter, loss, rollbacks, hash exchange
+cargo test --release -p parlor-host --test netplay_golden                                                   # native golden vectors (PARLOR_WRITE_GOLDEN=1 to regenerate)
 ```
+Rebuild a patched core: `scripts/build-core.sh mgba|stella|prosystem <sdk>` (patch scripts in `scripts/patches/`).
 
 ## Known limits and owner decisions
 
 1. **Relay quota** (above): decide whether ~17 session-hours/day on the free plan is acceptable, or budget $5/month for Workers Paid, or fund option B (WebRTC).
 2. Hosting the browser page on the shared Tether Worker means a Tether redeploy ships it; the page and the Rust/WASM source live in the Parlor repo.
-3. Only Bumper Bash is `verified`; NES (FCEUmm) is `same_build`. mGBA, Stella and Genesis Plus GX fail the strict test today (details above); enabling them needs per-core canonical hashing and frozen clocks.
+3. Only Bumper Bash is `verified`; every emulator core is `same_build` (native Apple builds of the same Parlor version). Cross-build parity of the patched cores (iOS device against Mac) has not been run: the golden vectors pin the Mac arm64 build only. Open per-core issues are in the table above (fceumm annalog.nes, mGBA waternet.gbc and Game Boy Advance, Gearsystem, bsnes).
 4. No analog sticks or pointer/lightgun input on the wire yet.
 5. Host-leaves ends the match (no host migration of the game authority); a dropped player stalls everyone until they return or leave (no AI/zero-input substitution).
 6. TetherKit is a local XcodeGen package (`../../../Tether/swift/TetherKit`); CI needs it vendored or cloned (same caveat as the other Tether apps). In git worktrees that path needs a sibling `Tether` checkout or symlink.

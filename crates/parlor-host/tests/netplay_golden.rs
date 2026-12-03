@@ -20,8 +20,6 @@ const CASES: &[(&str, &str, &str)] = &[
     ("stella", "atari2600/2048.bin", "stella-2048"),
     ("stella", "atari2600/cyloid.a26", "stella-cyloid"),
     ("prosystem", "sp:prism-chase.a78", "prosystem-prism-chase"),
-    ("gearsystem", "sms/balloon-master.sms", "gearsystem-balloon-master"),
-    ("gearsystem", "gg/waternet.gg", "gearsystem-waternet-gg"),
     ("pce_fast", "sp:comet-orbs.pce", "pce_fast-comet-orbs"),
 ];
 

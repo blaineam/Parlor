@@ -17,6 +17,8 @@ pub fn netplay_options(core_name: &str) -> &'static [(&'static str, &'static str
         "mGBA" => &[("mgba_parlor_netplay", "enabled")],
         // Patched in scripts/patches/stella.sh: constant power-on seed (the clock seeded the RAM contents).
         "Stella 2023" => &[("stella_parlor_netplay", "enabled")],
+        // Mesen-S: RAM power-on contents default to random values (different on every start and on every peer).
+        "Mesen-S" => &[("mesen-s_ramstate", "All 0s")],
         _ => &[],
     }
 }

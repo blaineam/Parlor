@@ -56,12 +56,12 @@ final class NetplayModel {
 
     func host(game: Game) async {
         var buf = [CChar](repeating: 0, count: 512)
-        if pn_check_core(game.coreID, 0, &buf, buf.count) != 0 { phase = .ended(String(cString: buf)); return }
+        if pn_check_content(game.coreID, game.systemID, 0, &buf, buf.count) != 0 { phase = .ended(String(cString: buf)); return }
         phase = .connecting
         self.game = game
         isHost = true
         guard await lobby.createLobby() != nil else { phase = .ended(lobby.lastError ?? "Couldn't reach the lobby"); return }
-        roster = Roster(core: game.coreID, title: game.title, crc: game.crc32, maxPlayers: 4)
+        roster = Roster(core: game.coreID, title: game.title, crc: game.crc32, maxPlayers: Int(pn_core_max_players(game.coreID)))
         roster.hello(token: token, peerID: lobby.myId ?? 0, couch: couch, spectate: false)
         begin()
         phase = .lobby
@@ -157,7 +157,7 @@ final class NetplayModel {
             if game == nil { errorText = "You need \(roster.title) in your library to join. Add the same game file and rejoin." }
             else {
                 var buf = [CChar](repeating: 0, count: 512)
-                if pn_check_core(roster.core, 0, &buf, buf.count) != 0 { errorText = String(cString: buf); game = nil }
+                if let g = game, pn_check_content(roster.core, g.systemID, 0, &buf, buf.count) != 0 { errorText = String(cString: buf); game = nil }
             }
         }
     }

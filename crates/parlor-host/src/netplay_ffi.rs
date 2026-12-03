@@ -161,6 +161,34 @@ pub extern "C" fn pn_time_scale(s: *mut PNSession) -> f64 {
     unsafe { &*s }.sess.time_scale()
 }
 
+/// `pn_check_core` for a particular game: also refuses a system the core is not cleared for (`system_id` is the
+/// library's id, e.g. "gba"; NULL/empty = core only).
+#[no_mangle]
+pub extern "C" fn pn_check_content(core_id: *const c_char, system_id: *const c_char, cross_platform: c_int, buf: *mut c_char, cap: size_t) -> c_int {
+    let get = |p: *const c_char| if p.is_null() { String::new() } else { unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned() };
+    let (id, sys) = (get(core_id), get(system_id));
+    match parlor_netplay::Allowlist::embedded().check_content(&id, &sys, cross_platform != 0) {
+        Ok(_) => 0,
+        Err(e) => {
+            let m = e.to_string();
+            if !buf.is_null() && cap > m.len() {
+                unsafe {
+                    std::ptr::copy_nonoverlapping(m.as_ptr(), buf as *mut u8, m.len());
+                    *buf.add(m.len()) = 0;
+                }
+            }
+            1
+        }
+    }
+}
+
+/// Seats the core offers for remote play (1..=4); 4 for a core the list does not know.
+#[no_mangle]
+pub extern "C" fn pn_core_max_players(core_id: *const c_char) -> c_int {
+    let id = if core_id.is_null() { String::new() } else { unsafe { CStr::from_ptr(core_id) }.to_string_lossy().into_owned() };
+    parlor_netplay::Allowlist::embedded().get(&id).map(|e| e.max_players as c_int).unwrap_or(4)
+}
+
 /// Checks a core against the netplay allow-list. Returns 0 if allowed, otherwise 1 and a user-facing
 /// reason in `buf` (NUL-terminated). `cross_platform` = a browser or other-architecture peer is present.
 #[no_mangle]

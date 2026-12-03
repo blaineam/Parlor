@@ -198,6 +198,11 @@ fn real_cores_two_process_rollback_soak() {
         let mk = |slot: &str, seed: &str, dir: &PathBuf| Peer { args: args(&["--slots", "2", "--local", slot, "--frames", &f, "--seed", seed, "--rom", &rps, "--save-dir", &dir.to_string_lossy()]), spawn_ms: 0 };
         let reps = run_core(name, vec![mk("0", "11", &d0), mk("1", "22", &d1)], Model { latency_ms: 45.0, jitter_ms: 30.0, loss: 0.04, rto_ms: 200.0 }, 5);
         let (bad, n) = disagreements(&reps[0], &reps[1], 0);
+        if bad > 0 {
+            let (ha, hb) = (hashes(&reps[0]), hashes(&reps[1]));
+            let frames: Vec<u32> = ha.iter().filter(|(k, v)| hb.get(k).is_some_and(|w| w != *v)).map(|(k, _)| *k).collect();
+            eprintln!("EVIDENCE soak {name} {rom}: hashes differ at frames {frames:?}");
+        }
         let done = reps.iter().all(|r| r["frame"].as_u64().unwrap() >= frames as u64 && !r["failed"].as_bool().unwrap());
         let desyncs = reps[0]["desyncs"].as_u64().unwrap() + reps[1]["desyncs"].as_u64().unwrap();
         let ok = done && bad == 0 && desyncs == 0 && n >= (frames / 30 - 2) as usize;

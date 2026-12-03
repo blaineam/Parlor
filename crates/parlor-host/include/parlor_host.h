@@ -88,6 +88,10 @@ size_t pn_status(PNSession *, char *buf, size_t cap);
 double pn_time_scale(PNSession *); /* frame-period multiplier, >= 1.0 */
 /* 0 = core is on the netplay allow-list; else 1 and a user-facing reason in buf. */
 int pn_check_core(const char *core_id, int cross_platform, char *buf, size_t cap);
+/* Same, for one game: also refuses a system the core is not cleared for (system_id = library id such as "gba"; NULL = core only). */
+int pn_check_content(const char *core_id, const char *system_id, int cross_platform, char *buf, size_t cap);
+/* Controllers (seats) the core offers for remote play, 1...4. */
+int pn_core_max_players(const char *core_id);
 
 /* ---- mirror (parlor-mirror; platform-independent sync folder, see docs/MIRROR.md) ------------
  * JSON in/out. Strings returned: free with pm_free_string. Byte buffers: pm_free_bytes(ptr, len). Errors: pm_last_error(). */
