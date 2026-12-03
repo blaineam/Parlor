@@ -23,6 +23,8 @@ struct SettingsView: View {
                     if let status { Text(status).font(.footnote).foregroundStyle(.secondary) }
                     LabeledContent("Games", value: "\(games.count)")
                 }
+                SyncSettingsSection()
+                MirrorSettingsSection()
                 RASettingsSection()
                 // Temporary list; parlor-design owns the final Cores screen (data: CoreCatalog.entries()).
                 Section("Cores") {
