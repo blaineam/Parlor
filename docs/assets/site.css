@@ -102,7 +102,7 @@ h2 { font: clamp(18px, 2.8vw, 28px)/1.4 var(--px); margin: 0 0 18px; }
 .tag.soon { color: var(--p4); }
 
 /* shelf of games */
-.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 260px)); gap: 18px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
 .cart { background: var(--panel); border: 3px solid var(--line); border-radius: 10px 10px 16px 16px; overflow: hidden; }
 .cart img { display: block; width: 100%; aspect-ratio: 10/9; object-fit: cover; image-rendering: pixelated; background: #000; }
 .cart div { padding: 12px 14px 14px; } .cart b { display: block; font: 10px/1.5 var(--px); margin-bottom: 6px; }

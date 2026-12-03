@@ -26,6 +26,20 @@ def page(path, title, desc, body, current, depth):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w").write(html)
 
+import json, html as _h
+CREDITS = json.load(open(os.path.join(ROOT, "assets/shots/CREDITS.json")))
+SHELF_ORDER = [("furniture-fight","furniture-fight-2"),("firebrawl","firebrawl-2"),("annalog","annalog-2"),("thwaite","thwaite-2"),("concentration-room","concentration-room-2"),("hat-wizard","hat-wizard-2"),("dawn-will-come","dawn-will-come-2"),("tobu-deluxe","tobu-deluxe-2")]
+COLS = ["c1", "c2", "c3", "c4"]
+def shelf_html():
+    out = ['<div class="cart"><img src="{UP}assets/shots/bumperbash-play.png" alt="Bumper Bash gameplay" loading="lazy"><div><b class="c1">BUMPER BASH</b><small>2-4 players · original game by the {NAME} project, AGPL-3.0-or-later.</small></div></div>']
+    for i, (slug, img) in enumerate(SHELF_ORDER):
+        c = CREDITS.get(slug)
+        if not c: continue
+        alt = _h.escape(c["title"] + " gameplay")
+        out.append('<div class="cart"><img src="{UP}assets/shots/%s.png" alt="%s" loading="lazy"><div><b class="%s">%s</b><small>%s · %s · by %s.</small><small style="opacity:.75;margin-top:6px">%s</small></div></div>' % (img, alt, COLS[(i + 1) % 4], _h.escape(c["title"].upper()), _h.escape(c["players"]), _h.escape(c["class"]), _h.escape(c["author"]), _h.escape(c["attribution"])))
+    return '<div class="shelf" id="shelf">' + "".join(out) + "</div>"
+
+SHELF = shelf_html()
 SEATS = '''<div class="lobby" aria-label="Four players joined">
 <div class="seat c1" style="color:var(--p1)"><b>P1</b><div class="pad"></div><span>READY</span></div>
 <div class="seat" style="color:var(--p2)"><b>P2</b><div class="pad"></div><span>READY</span></div>
@@ -91,7 +105,7 @@ couch = f'''
 <div class="card"><h3 class="c1">WATCH THE FINAL <span class="tag soon">SOON</span></h3><p>Friends can spectate a match from a link without taking a seat.</p></div></div></div></section>
 <section><div class="wrap"><p class="kicker c3 px">FIRST GAMES TO TRY</p><h2 class="px">Free games, no strings.</h2>
 <p class="sub">These are freely licensed homebrew games and originals we made, so you can show {{NAME}} off to anyone without owning a thing. More arrive as we confirm their licenses.</p>
-<div class="shelf" id="shelf"><div class="cart"><img src="{{UP}}assets/shots/bumperbash-play.png" alt="Bumper Bash gameplay" loading="lazy"><div><b class="c1">BUMPER BASH</b><small>2-4 players. Shove your friends off the ice. Original game by the {{NAME}} project.</small></div></div><div class="cart"><img src="{{UP}}assets/shots/tobu-gameplay.png" alt="Tobu Tobu Girl gameplay" loading="lazy"><div><b class="c3">TOBU TOBU GIRL</b><small>Bounce up through the sky. By Simon Larsen. MIT code, CC BY 4.0 art and music.</small></div></div></div></div></section>
+{SHELF}</div></section>
 <section><div class="wrap"><p class="kicker c4 px">THE PARTY TOOLKIT</p><h2 class="px">Small things that make a night.</h2>
 <div class="grid"><div class="card"><h3 class="c2">SAVE ANYWHERE</h3><p>Quit mid-round and pick up exactly there. Games resume automatically.</p></div>
 <div class="card"><h3 class="c1">REWIND THE OOPS</h3><p>Rewind a few seconds when a friend steals the win. Or slow things down.</p></div>
