@@ -611,7 +611,7 @@ struct PlayerPresenter: ViewModifier {
     func body(content: Content) -> some View {
         #if os(macOS)
         // The player fills the whole window (so Full Screen is the game, not a sheet inside a full-screen window).
-        content.overlay {
+        content.toolbar(game != nil ? .hidden : .automatic, for: .windowToolbar).overlay {
             if let g = game {
                 PlayerView(game: g).id(g.id).environment(\.playerClose, { game = nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black).ignoresSafeArea().transition(.opacity)
