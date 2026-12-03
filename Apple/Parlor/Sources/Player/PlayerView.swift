@@ -49,6 +49,7 @@ struct PlayerView: View {
                     Button("Close") { close() }.buttonStyle(.borderedProminent)
                 }.padding(24)
             }
+            RAToastHost()
             if let toast {
                 Text(toast).font(.footnote.bold()).padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
@@ -94,7 +95,11 @@ struct PlayerView: View {
         .padding(.horizontal, 16).padding(.top, 6).foregroundStyle(.white.opacity(0.85))
     }
 
-    private func openMenu() { session.pause(); showMenu = true }
+    private func openMenu() {
+        let wait = RAService.shared.framesUntilPauseAllowed()
+        if wait > 0 { session.message = "Hardcore: you can pause again in a moment"; return }
+        session.pause(); showMenu = true
+    }
 
     private func close() { finish(); dismiss() }
 
@@ -122,9 +127,13 @@ struct PauseMenu: View {
                             Text("Slot \(n)")
                             Spacer()
                             Button("Save") { session.saveSlot(n) }.buttonStyle(.bordered)
-                            Button("Load") { session.loadSlot(n); dismiss() }.buttonStyle(.bordered).disabled(!session.slotExists(n))
+                            Button("Load") { session.loadSlot(n); dismiss() }.buttonStyle(.bordered).disabled(!session.slotExists(n) || RAService.shared.hardcoreActive)
                         }
                     }
+                }
+                Section("Game") {
+                    NavigationLink { AchievementsView(game: session.game) } label: { Label("Achievements", systemImage: "trophy") }
+                    NavigationLink { CheatManagerView(game: session.game, apply: { session.applyCheats($0) }) } label: { Label("Cheats", systemImage: "wand.and.stars") }
                 }
                 Section("Picture") { DisplayOptions(settings: Binding(get: { session.display }, set: { session.display = $0 })) }
                 Section("Controls") {

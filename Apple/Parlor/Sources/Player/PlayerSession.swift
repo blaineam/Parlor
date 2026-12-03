@@ -37,6 +37,8 @@ final class PlayerSession: @unchecked Sendable {
     private var lastSRAMSave = Date()
     private let gameID: UUID
     private let gameTitle: String
+    private var romData: Data?   // for RetroAchievements hashing
+    private var cheatStore: CheatStore?
 
     init(game: Game) {
         self.game = game
@@ -70,7 +72,8 @@ final class PlayerSession: @unchecked Sendable {
         do {
             let r = try CoreRunner(corePath: corePath, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path)
             if let url = game.romURL {
-                try r.load(path: url.path, data: r.needsFullPath ? nil : try Data(contentsOf: url, options: .mappedIfSafe))
+                romData = r.needsFullPath ? nil : try Data(contentsOf: url, options: .mappedIfSafe)
+                try r.load(path: url.path, data: romData)
             } else {
                 try r.load(path: "", data: nil)
             }
@@ -79,12 +82,19 @@ final class PlayerSession: @unchecked Sendable {
         guard let r = runner else { return }
         apply()
         if let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
-        if info.autoResume, let st = try? Data(contentsOf: autoStateURL) {
+        // Hardcore RetroAchievements forbids loading states, so the automatic resume is skipped then.
+        if info.autoResume, !RAService.shared.hardcoreLikely, let st = try? Data(contentsOf: autoStateURL) {
             // Several cores only initialise video/audio state during the first frame; restoring before
             // that leaves them black or silent, so run one frame first.
             r.run()
-            if r.unserialize(st) { resumedFromAutosave = true; message = "Resumed where you left off" }
+            if r.unserialize(st) {
+                resumedFromAutosave = true; message = "Resumed where you left off"
+                RAService.shared.restoreProgress(try? Data(contentsOf: raSidecar(autoStateURL)))
+            }
         }
+        RAService.shared.onResetRequested = { [weak self] in self?.reset() }
+        RAService.shared.begin(game: game, coreName: r.coreName, runner: r, data: romData, path: game.romURL?.path ?? "")
+        applyCheats()
         audio.start(sampleRate: r.av.sampleRate, runner: r)
         state = .running
         sessionStart = Date()
@@ -98,7 +108,7 @@ final class PlayerSession: @unchecked Sendable {
             var frames = 0
             var windowStart = next
             while let self, !self.stopFlag {
-                if self.pauseFlag { Thread.sleep(forTimeInterval: 0.02); next = DispatchTime.now().uptimeNanoseconds; windowStart = next; frames = 0; continue }
+                if self.pauseFlag { self.coreLock.lock(); RAService.shared.idle(); self.coreLock.unlock(); Thread.sleep(forTimeInterval: 0.02); next = DispatchTime.now().uptimeNanoseconds; windowStart = next; frames = 0; continue }
                 self.stepOnce(r)
                 frames += 1
                 next += (self.fastForward || self.input.fastForwardHeld) ? frameNs / 4 : frameNs
@@ -123,6 +133,7 @@ final class PlayerSession: @unchecked Sendable {
             r.setInput(port: port, mask: s.mask, lx: s.analog.lx, ly: s.analog.ly, rx: s.analog.rx, ry: s.analog.ry)
         }
         r.run()
+        RAService.shared.frame()
         let renderer = self.renderer
         _ = r.withFrame(after: lastSeq) { px, f in
             lastSeq = f.seq
@@ -134,18 +145,22 @@ final class PlayerSession: @unchecked Sendable {
     func pause() { pauseFlag = true; if case .running = state { state = .paused }; writeAutosave(); writeSRAM() }
     func resume() { pauseFlag = false; if case .paused = state { state = .running } }
 
-    func reset() { coreLock.lock(); runner?.reset(); coreLock.unlock(); message = "Reset" }
+    func reset() { coreLock.lock(); runner?.reset(); RAService.shared.reset(); coreLock.unlock(); message = "Reset" }
 
     func saveSlot(_ n: Int) {
         coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
         guard let d else { message = "This core can't save states"; return }
         try? d.write(to: slotURL(n), options: .atomic)
+        writeRASidecar(slotURL(n))
         message = "Saved to slot \(n)"
     }
 
     func loadSlot(_ n: Int) {
+        guard !RAService.shared.hardcoreActive else { message = "Hardcore mode: loading save states is off"; return }
         guard let d = try? Data(contentsOf: slotURL(n)) else { message = "Slot \(n) is empty"; return }
-        coreLock.lock(); let ok = runner?.unserialize(d) ?? false; coreLock.unlock()
+        coreLock.lock(); let ok = runner?.unserialize(d) ?? false
+        if ok { RAService.shared.restoreProgress(try? Data(contentsOf: raSidecar(slotURL(n)))) }
+        coreLock.unlock()
         message = ok ? "Loaded slot \(n)" : "Couldn't load slot \(n)"
     }
 
@@ -154,7 +169,7 @@ final class PlayerSession: @unchecked Sendable {
     func writeAutosave() {
         if let c = CoreInfo.resolve(preferred: game.coreID, system: game.systemID), !c.autoResume { return }
         coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
-        if let d { try? d.write(to: autoStateURL, options: .atomic) }
+        if let d { try? d.write(to: autoStateURL, options: .atomic); writeRASidecar(autoStateURL) }
     }
 
     func writeSRAM() {
@@ -170,8 +185,28 @@ final class PlayerSession: @unchecked Sendable {
         stopFlag = true
         writeAutosave(); writeSRAM()
         audio.stop()
-        coreLock.lock(); runner = nil; coreLock.unlock()   // deinit closes the core
+        coreLock.lock(); RAService.shared.end(); runner = nil; coreLock.unlock()   // deinit closes the core
         state = .idle
         return elapsed
+    }
+
+    // MARK: achievements + cheats glue (see Sources/Achievements, Sources/Cheats)
+
+    private func raSidecar(_ state: URL) -> URL { state.appendingPathExtension("ra") }
+
+    /// Softcore keeps achievement progress next to each state so loading a state doesn't desync it.
+    private func writeRASidecar(_ state: URL) {
+        if let d = RAService.shared.progressData() { try? d.write(to: raSidecar(state), options: .atomic) } else { try? FileManager.default.removeItem(at: raSidecar(state)) }
+    }
+
+    /// Pushes the saved cheat list to the core. Hardcore RetroAchievements turns cheats off.
+    @discardableResult
+    func applyCheats(_ list: [Cheat]? = nil) -> [UUID: CheatMode] {
+        guard let r = runner, let sys = system else { return [:] }
+        if cheatStore == nil { cheatStore = CheatStore(gameID: gameID) }
+        let cheats = list ?? cheatStore?.cheats ?? []
+        coreLock.lock(); defer { coreLock.unlock() }
+        if RAService.shared.hardcoreActive || RAService.shared.hardcoreLikely { CheatCodec.clear(runner: r); return [:] }
+        return CheatCodec.apply(cheats, system: sys, runner: r)
     }
 }

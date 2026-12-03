@@ -6,7 +6,12 @@
 //! `PHCore*` anyway so callers do not depend on that, and so a future multi-process or
 //! duplicated-framework scheme (run-ahead, netplay resim) can lift the limit.
 
-mod ffi;
+pub mod cheats;
+#[doc(hidden)]
+pub mod ffi;
+#[doc(hidden)]
+pub mod ffi_cheevos;
 mod host;
+pub mod hostmem;
 
 pub use host::{Frame, Host, HostError};

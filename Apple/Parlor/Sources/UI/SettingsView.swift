@@ -23,6 +23,7 @@ struct SettingsView: View {
                     if let status { Text(status).font(.footnote).foregroundStyle(.secondary) }
                     LabeledContent("Games", value: "\(games.count)")
                 }
+                RASettingsSection()
                 Section("Cores") {
                     ForEach(CoreInfo.all) { c in
                         HStack { VStack(alignment: .leading) { Text(c.name); Text(c.license).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text(c.isAvailable ? "Installed" : "Not built").font(.caption).foregroundStyle(c.isAvailable ? Theme.mint : .secondary) }
