@@ -19,29 +19,29 @@ struct GameEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    HStack { Spacer(); CoverView(game: game).frame(width: 140, height: 140); Spacer() }.listRowBackground(Color.clear)
+            List {
+                hero.listRowBackground(Color.clear).hideRowSeparator()
+                ParlorSection("Cover", tint: Palette.cyan) {
                     #if !os(tvOS)
-                    PhotosPicker(selection: $pick, matching: .images) { Label("Choose cover from Photos", systemImage: "photo.on.rectangle") }
+                    PhotosPicker(selection: $pick, matching: .images) { ParlorRow(title: "Choose cover from Photos", symbol: "photo.on.rectangle", tint: Palette.cyan) }
                     #endif
-                    Button { Task { await fetch() } } label: { Label("Fetch artwork", systemImage: "arrow.down.circle") }
-                    if !game.coverFileName.isEmpty { Button(role: .destructive) { game.coverFileName = "" } label: { Label("Remove cover", systemImage: "xmark.circle") } }
-                    if let status { Text(status).font(.footnote).foregroundStyle(.secondary) }
+                    Button { Task { await fetch() } } label: { ParlorRow(title: "Fetch artwork", symbol: "arrow.down.circle", tint: Palette.mint) }
+                    if !game.coverFileName.isEmpty { Button { game.coverFileName = "" } label: { ParlorRow(title: "Remove cover", symbol: "xmark.circle", tint: Palette.red) } }
+                    if let status { Text(status).font(PFont.caption).foregroundStyle(Palette.textMuted) }
                 } footer: { Text("Artwork is fetched only when you ask, from a community collection, and kept on this device.") }
-                Section("Details") {
-                    TextField("Title", text: $game.title)
-                    TextField("Publisher", text: $game.publisher)
-                    TextField("Genre", text: $game.genre)
-                    TextField("Year", text: $year).onChange(of: year) { _, v in game.releaseYear = Int(v) }
-                    TextField("Notes", text: $game.notes, axis: .vertical).lineLimit(2...6)
+                ParlorSection("Details", tint: Palette.pink) {
+                    field("Title", text: $game.title)
+                    field("Publisher", text: $game.publisher)
+                    field("Genre", text: $game.genre)
+                    field("Year", text: $year).onChange(of: year) { _, v in game.releaseYear = Int(v) }
+                    TextField("Notes", text: $game.notes, axis: .vertical).lineLimit(2...6).font(PFont.body)
                     if game.identified && game.title != TitleCleaner.displayTitle(game.databaseTitle) {
-                        Button("Revert title to database name") { game.title = TitleCleaner.displayTitle(game.databaseTitle) }
+                        Button { game.title = TitleCleaner.displayTitle(game.databaseTitle) } label: { ParlorRow(title: "Revert title to database name", symbol: "arrow.uturn.backward", tint: Palette.violetText) }
                     }
                 }
-                Section("Play") {
-                    NavigationLink { AchievementsView(game: game) } label: { Label("Achievements", systemImage: "trophy") }
-                    NavigationLink { CheatManagerView(game: game) } label: { Label("Cheats", systemImage: "wand.and.stars") }
+                ParlorSection("Play", tint: Palette.mint) {
+                    NavigationLink { AchievementsView(game: game) } label: { ParlorRow(title: "Achievements", symbol: "trophy", tint: Palette.mint) }
+                    NavigationLink { CheatManagerView(game: game) } label: { ParlorRow(title: "Cheats", glyph: "glyph-cheats", tint: Palette.pink) }
                     Toggle("Favorite", isOn: $game.isFavorite)
                     if cores.count > 1 {
                         Picker("Core", selection: $game.coreOverride) {
@@ -49,13 +49,16 @@ struct GameEditor: View {
                             ForEach(cores) { Text($0.name).tag($0.id) }
                         }
                     }
-                    LabeledContent("System", value: game.system?.name ?? game.systemID)
-                    if !game.crc32.isEmpty { LabeledContent("CRC32", value: game.crc32) }
-                    LabeledContent("Identified", value: game.identified ? "Yes" : "No")
-                    LabeledContent("Played", value: Self.format(game.playSeconds))
-                    if !game.identified && game.systemID != "parlor" { Button("Identify now") { Task { await Importer.identify(game, download: true); status = game.identified ? "Identified" : "Not found in the database" } } }
+                    ParlorRow(title: "System", value: game.system?.name ?? game.systemID)
+                    if !game.crc32.isEmpty { ParlorRow(title: "CRC32", value: game.crc32) }
+                    ParlorRow(title: "Identified", value: game.identified ? "Yes" : "No")
+                    ParlorRow(title: "Played", value: Self.format(game.playSeconds))
+                    if !game.identified && game.systemID != "parlor" { Button { Task { await Importer.identify(game, download: true); status = game.identified ? "Identified" : "Not found in the database" } } label: { ParlorRow(title: "Identify now", symbol: "magnifyingglass", tint: Palette.cyan) } }
                 }
             }
+            .parlorList()
+            .toggleStyle(.parlor)
+            .buttonStyle(.plain)
             .navigationTitle("Edit game")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -71,9 +74,25 @@ struct GameEditor: View {
             }
             #endif
         }
+        .parlorScreen(tint: game.system?.neon ?? Palette.pink, floor: false)
         #if os(macOS)
-        .frame(minWidth: 460, minHeight: 560)
+        .frame(minWidth: 480, minHeight: 600)
         #endif
+    }
+
+    /// The game's own cabinet, big, with its system sign and title.
+    private var hero: some View {
+        VStack(spacing: 10) {
+            CabinetView(game: game, lit: true).frame(width: 150 * ten)
+            Text(game.title).font(PFont.title).multilineTextAlignment(.center).foregroundStyle(Palette.text)
+            if let s = game.system {
+                HStack(spacing: 6) { Image(s.neonGlyph).renderingMode(.template).resizable().scaledToFit().frame(width: 16, height: 16); Text(s.name).font(PFont.caption) }.foregroundStyle(s.neon)
+            }
+        }.frame(maxWidth: .infinity).padding(.vertical, 8)
+    }
+
+    private func field(_ title: String, text: Binding<String>) -> some View {
+        HStack { Text(title).font(PFont.caption).foregroundStyle(Palette.textMuted).frame(width: 78 * ten, alignment: .leading); TextField(title, text: text).font(PFont.body) }
     }
 
     private func fetch() async {

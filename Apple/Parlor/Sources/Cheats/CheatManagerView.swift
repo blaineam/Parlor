@@ -23,33 +23,37 @@ struct CheatManagerView: View {
     var body: some View {
         List {
             if blocked {
-                Section { Label("Cheats are off in hardcore mode. Turn hardcore off in Settings to use them.", systemImage: "lock.fill").foregroundStyle(Theme.violet) }
+                ParlorSection("Locked", tint: Palette.violet) { Label("Cheats are off in hardcore mode. Turn hardcore off in Settings to use them.", systemImage: "lock.fill").font(PFont.body).foregroundStyle(Palette.violetText) }
             }
             if game.system?.cheatSystemID == nil {
-                Section { Text("Cheats aren't available for this system yet.").foregroundStyle(.secondary) }
+                ParlorSection("Heads up", tint: Palette.violet) { Text("Cheats aren't available for this system yet.").font(PFont.body).foregroundStyle(Palette.textMuted) }
             }
-            Section {
+            ParlorSection("Codes", tint: Palette.pink) {
                 ForEach(store.cheats) { c in
                     HStack {
                         Toggle(isOn: Binding(get: { c.enabled }, set: { store.setEnabled(c.id, $0); reapply() })) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(c.desc.isEmpty ? "Untitled code" : c.desc)
-                                Text(c.code).font(.system(.caption2, design: .monospaced)).foregroundStyle(.secondary).lineLimit(2)
+                                Text(c.desc.isEmpty ? "Untitled code" : c.desc).font(PFont.body)
+                                Text(c.code).font(.system(.caption2, design: .monospaced)).foregroundStyle(Palette.textMuted).lineLimit(2)
                             }
                         }
                         .disabled(blocked)
-                        if c.enabled, let m = modes[c.id] { Text(m.label).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background((m == .none ? Theme.pink : Theme.mint).opacity(0.22), in: Capsule()) }
+                        if c.enabled, let m = modes[c.id] { NeonBadge(text: m.label.uppercased(), color: m == .none ? Palette.pink : Palette.mint) }
                     }
                     #if !os(tvOS)
-                    .swipeActions { Button("Edit") { editing = c }.tint(Theme.violet) }
+                    .swipeActions { Button("Edit") { editing = c }.tint(Palette.violet) }
                     #endif
                     .contextMenu { Button("Edit") { editing = c } }
                 }
                 .onDelete { store.remove(at: $0); reapply() }
-                if store.cheats.isEmpty { Text("No codes yet. Add your own or download community codes.").foregroundStyle(.secondary) }
+                if store.cheats.isEmpty { EmptyState(glyph: "glyph-cheats", title: "No codes yet", message: "Add your own or download community codes.", tint: Palette.pink) }
             }
-            if let a = store.attribution { Section { Text("Downloaded codes: \(a)").font(.caption2).foregroundStyle(.secondary) } }
+            if let a = store.attribution { ParlorSection("Credits", tint: Palette.violet) { Text("Downloaded codes: \(a)").font(PFont.caption).foregroundStyle(Palette.textMuted) } }
         }
+        .parlorList()
+        .toggleStyle(.parlor)
+        .buttonStyle(.plain)
+        .parlorScreen(tint: Palette.pink, floor: false)
         .navigationTitle("Cheats")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -81,24 +85,25 @@ private struct CheatEditor: View {
     var body: some View {
         let a = game.system.map { CheatCodec.analyze(system: $0, code: cheat.code) }
         NavigationStack {
-            Form {
-                Section { TextField("Name (e.g. Infinite lives)", text: $cheat.desc) }
-                Section {
+            List {
+                ParlorSection("Name", tint: Palette.cyan) { TextField("Name (e.g. Infinite lives)", text: $cheat.desc).font(PFont.body) }
+                ParlorSection(title: "Code", tint: Palette.pink) {
                     TextField("Code", text: $cheat.code, axis: .vertical).font(.system(.body, design: .monospaced)).lineLimit(1...6)
                         .autocorrectionDisabled()
                         #if os(iOS)
                         .textInputAutocapitalization(.characters)
                         #endif
-                } header: { Text("Code") } footer: {
+                } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Put several lines of one cheat on separate lines or join them with +. Game Genie, GameShark, Action Replay and Pro Action Replay codes work, depending on the system.")
                         if let a, !cheat.code.isEmpty {
-                            if a.valid { Label("Recognised: \(a.format)", systemImage: "checkmark.circle").foregroundStyle(Theme.mint) }
-                            else { Label(a.error.isEmpty ? "Not a recognised code for this system" : a.error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.pink) }
+                            if a.valid { Label("Recognised: \(a.format)", systemImage: "checkmark.circle").foregroundStyle(Palette.mint) }
+                            else { Label(a.error.isEmpty ? "Not a recognised code for this system" : a.error, systemImage: "exclamationmark.triangle").foregroundStyle(Palette.pink) }
                         }
                     }
                 }
             }
+            .parlorList().buttonStyle(.plain)
             .navigationTitle(isNew ? "New cheat" : "Edit cheat")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -111,6 +116,7 @@ private struct CheatEditor: View {
                 }
             }
         }
+        .parlorScreen(tint: Palette.pink, floor: false).parlorSheetStyle()
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 340)
         #endif
@@ -129,24 +135,26 @@ private struct CheatDownloadView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Text("Community cheat codes come from the libretro-database project (CC BY-SA 4.0). They're downloaded only now, because you asked, and saved on this device. They're not checked by Parlor and may not match your version of the game.").font(.footnote).foregroundStyle(.secondary)
+                ParlorSection("About", tint: Palette.violet) {
+                    Text("Community cheat codes come from the libretro-database project (CC BY-SA 4.0). They're downloaded only now, because you asked, and saved on this device. They're not checked by Parlor and may not match your version of the game.").font(PFont.caption).foregroundStyle(Palette.textMuted)
                 }
                 switch state {
-                case .idle: Section { Button { Task { await search() } } label: { Label("Look up codes for \(game.title)", systemImage: "magnifyingglass") } }
-                case .searching, .downloading: HStack { ProgressView(); Text(state == .searching ? "Searching…" : "Downloading…").foregroundStyle(.secondary) }
-                case .message(let m): Section { Text(m).foregroundStyle(.secondary); Button("Try again") { Task { await search() } } }
+                case .idle: ParlorSection("Look up", tint: Palette.cyan) { Button { Task { await search() } } label: { ParlorRow(title: "Look up codes for \(game.title)", symbol: "magnifyingglass", tint: Palette.cyan) } }
+                case .searching, .downloading: ParlorSection("Working", tint: Palette.cyan) { HStack { ProgressView(); Text(state == .searching ? "Searching…" : "Downloading…").font(PFont.body).foregroundStyle(Palette.textMuted) } }
+                case .message(let m): ParlorSection("Result", tint: Palette.cyan) { Text(m).font(PFont.body).foregroundStyle(Palette.textMuted); Button("Try again") { Task { await search() } }.buttonStyle(.parlor(.secondary, tint: Palette.cyan, compact: true)) }
                 }
                 if !files.isEmpty {
-                    Section("Matches") { ForEach(files) { f in Button(f.title) { Task { await get(f) } } } }
+                    ParlorSection("Matches", tint: Palette.pink) { ForEach(files) { f in Button { Task { await get(f) } } label: { ParlorRow(title: f.title, symbol: "arrow.down.circle", tint: Palette.pink) } } }
                 }
             }
+            .parlorList().buttonStyle(.plain)
             .navigationTitle("Download codes")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
+        .parlorScreen(tint: Palette.pink, floor: false).parlorSheetStyle()
         #if os(macOS)
         .frame(minWidth: 440, minHeight: 360)
         #endif

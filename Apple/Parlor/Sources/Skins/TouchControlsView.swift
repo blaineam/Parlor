@@ -43,8 +43,8 @@ struct TouchControlsView: View {
     private var effective: TouchSettings { overrides.applying(to: inherited.settings) }
 
     var body: some View {
-        Form {
-            Section {
+        List {
+            ParlorSection(title: "Applies to", tint: Palette.cyan) {
                 Picker("Applies to", selection: $level) {
                     Text("All games").tag(Level.global)
                     if systemID != nil || gameID == nil { Text("System").tag(Level.system) }
@@ -56,18 +56,19 @@ struct TouchControlsView: View {
                 }
             } footer: { Text("More specific settings win: game, then system, then all games.") }
 
-            Section("Skin") {
+            ParlorSection("Skin", tint: Palette.pink) {
                 skinRow(id: nil, title: level == .global ? "Automatic" : "Inherit", subtitle: nil, skin: nil)
                 skinRow(id: "none", title: "No skin", subtitle: "Plain full-screen game", skin: nil)
                 ForEach(store.skins(for: system)) { s in
                     skinRow(id: s.id, title: s.name, subtitle: s.origin == .builtIn ? "Included" : s.origin == .importedForeign ? "Imported" : "Installed", skin: s)
                         .swipeActions { if s.origin != .builtIn { Button("Delete", role: .destructive) { store.delete(s); if overrides.skinID == s.id { overrides.skinID = nil } } } }
                 }
-                Button { importing = true } label: { Label("Import skin…", systemImage: "square.and.arrow.down") }
-                if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+                Button { importing = true } label: { ParlorRow(title: "Import skin…", symbol: "square.and.arrow.down", tint: Palette.mint) }.buttonStyle(.plain)
+                SkinMakerEntryRow()
+                if let error { Text(error).font(PFont.caption).foregroundStyle(Palette.red) }
             }
 
-            Section("Controls") {
+            ParlorSection("Controls", tint: Palette.cyan) {
                 slider("Opacity", value: bind(\.opacity, effective.opacity), range: 0.2...1)
                 slider("Size", value: bind(\.scale, effective.scale), range: 0.7...1.3)
                 slider("Dead zone", value: bind(\.deadZone, effective.deadZone), range: 0...0.5)
@@ -76,8 +77,10 @@ struct TouchControlsView: View {
                 Toggle("Slide between buttons", isOn: bind(\.slide, effective.slide))
                 Toggle("Hide when a controller is connected", isOn: bind(\.hideWithController, effective.hideWithController))
             }
-            Section { Button("Reset this level", role: .destructive) { overrides = TouchOverrides() } }
+            ParlorSection("Reset", tint: Palette.red) { Button(role: .destructive) { overrides = TouchOverrides() } label: { ParlorRow(title: "Reset this level", symbol: "arrow.counterclockwise", tint: Palette.red) }.buttonStyle(.plain) }
         }
+        .parlorList().toggleStyle(.parlor)
+        .parlorScreen(tint: Palette.pink, floor: false)
         .navigationTitle("Touch controls")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { overrides = prefs.overrides(scope) ?? TouchOverrides() }
@@ -103,18 +106,20 @@ struct TouchControlsView: View {
             HStack(spacing: 12) {
                 if let skin, let img = SkinRenderer.preview(skin: skin, orientation: .portrait, size: CGSize(width: 54, height: 117)) {
                     Image(uiImage: img).resizable().frame(width: 54, height: 117).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(overrides.skinID == id ? Palette.pink : Palette.line, lineWidth: 1.5))
                         .accessibilityHidden(true)
                 }
-                VStack(alignment: .leading) { Text(title); if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary) } }
+                VStack(alignment: .leading) { Text(title).font(PFont.body).foregroundStyle(Palette.text); if let subtitle { Text(subtitle).font(PFont.caption).foregroundStyle(Palette.textMuted) } }
                 Spacer()
-                if overrides.skinID == id { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+                if overrides.skinID == id { Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.pink).neonGlow(Palette.pink, radius: 6, strength: 0.6) }
             }
         }
-        .foregroundStyle(.primary)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(overrides.skinID == id ? .isSelected : [])
     }
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
-        VStack(alignment: .leading) { Text("\(title): \(Int(value.wrappedValue * 100))%"); Slider(value: value, in: range) }
+        VStack(alignment: .leading) { Text("\(title): \(Int(value.wrappedValue * 100))%").font(PFont.body); Slider(value: value, in: range).tint(Palette.pink) }
     }
     private func bind<T>(_ key: WritableKeyPath<TouchOverrides, T?>, _ current: T) -> Binding<T> {
         Binding(get: { overrides[keyPath: key] ?? current }, set: { overrides[keyPath: key] = $0 })

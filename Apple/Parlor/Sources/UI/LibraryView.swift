@@ -5,22 +5,30 @@ import TetherKit
 import UniformTypeIdentifiers
 
 enum LibraryLayout: String, CaseIterable, Identifiable {
-    case grid = "Grid", list = "List", shelf = "Shelves"
+    case wall = "Wall", grid = "Grid", list = "List", shelf = "Shelves"
     var id: String { rawValue }
-    var icon: String { switch self { case .grid: "square.grid.2x2"; case .list: "list.bullet"; case .shelf: "books.vertical" } }
+    var icon: String { switch self { case .wall: "square.grid.3x2.fill"; case .grid: "square.grid.2x2"; case .list: "list.bullet"; case .shelf: "books.vertical" } }
+    var blurb: String { switch self { case .wall: "Cabinets"; case .grid: "Covers"; case .list: "List"; case .shelf: "By system" } }
 }
 enum LibrarySort: String, CaseIterable, Identifiable {
     case title = "Title", recent = "Recently played", added = "Recently added", system = "System"
     var id: String { rawValue }
 }
 
+/// Sidebar destinations (Mac, iPad). On iPhone and Apple TV the same choices are chips.
+enum SidebarItem: Hashable { case all, favorites, system(String) }
+
 struct LibraryView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
     @Query private var games: [Game]
-    @AppStorage("library.layout") private var layout: LibraryLayout = .grid
+    @AppStorage("library.layout") private var layout: LibraryLayout = .wall
     @AppStorage("library.sort") private var sort: LibrarySort = .title
     @State private var search = ""
-    @State private var systemFilter: String?
+    @State private var selection: SidebarItem? = .all
     @State private var playing: Game?
     @State private var editing: Game?
     @State private var importing = false
@@ -29,9 +37,22 @@ struct LibraryView: View {
     @State private var netplayHost: Game?
     @State private var showJoin = false
 
+    private var usesSidebar: Bool {
+        #if os(macOS)
+        true
+        #elseif os(iOS)
+        sizeClass == .regular
+        #else
+        false
+        #endif
+    }
+    private var systemFilter: String? { if case .system(let id) = selection { id } else { nil } }
+    private var favoritesOnly: Bool { selection == .favorites }
+
     private var visible: [Game] {
         var g = games
         if let f = systemFilter { g = g.filter { $0.systemID == f } }
+        if favoritesOnly { g = g.filter(\.isFavorite) }
         if !search.isEmpty { g = g.filter { $0.title.localizedCaseInsensitiveContains(search) || $0.publisher.localizedCaseInsensitiveContains(search) } }
         switch sort {
         case .title: g.sort { $0.sortTitle < $1.sortTitle }
@@ -45,19 +66,21 @@ struct LibraryView: View {
         let ids = Set(games.map(\.systemID))
         return GameSystem.all.filter { ids.contains($0.id) }
     }
+    private var continuePlaying: [Game] {
+        guard search.isEmpty, systemFilter == nil, !favoritesOnly else { return [] }
+        return Array(games.filter { $0.lastPlayedAt != nil }.sorted { ($0.lastPlayedAt ?? .distantPast) > ($1.lastPlayedAt ?? .distantPast) }.prefix(8))
+    }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
-                if games.isEmpty { EmptyLibrary(onImport: { importing = true }) } else { content }
-            }
-            .navigationTitle("Library")
-            .toolbar { toolbar }
-            .searchable(text: $search, prompt: "Search games")
-            .overlay(alignment: .bottom) { if let banner { Text(banner).font(.footnote.bold()).padding(12).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 20).transition(.opacity) } }
+        Group {
+            #if os(tvOS)
+            stackShell
+            #else
+            if usesSidebar { splitShell } else { stackShell }
+            #endif
         }
-        .tint(Theme.cyan)
+        .parlorScreen()
+        .parlorToast($banner)
         #if !os(tvOS)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: true) { r in
             if case .success(let urls) = r { Task { await handleImport(urls) } }
@@ -66,115 +89,280 @@ struct LibraryView: View {
         .onOpenURL { url in Task { await handleImport([url]) } }
         #endif
         .onChange(of: games.count, initial: true) { _, _ in
-            // Test hook: `--autoplay <title>` opens that game on launch (used by simulator checks).
+            // Test hooks used by simulator checks: `--autoplay <title>` opens a game on launch.
             let args = ProcessInfo.processInfo.arguments
             if playing == nil, let i = args.firstIndex(of: "--autoplay"), i + 1 < args.count,
                let g = games.first(where: { $0.title.localizedCaseInsensitiveContains(args[i + 1]) }) { playing = g }
         }
-        .sheet(item: $editing) { GameEditor(game: $0) }
-        .sheet(isPresented: $showSettings) { SettingsView() }
+        .task { ScreenshotHooks.apply(layout: $layout, showSettings: $showSettings, showJoin: $showJoin, editing: $editing, games: games, selection: $selection) }
+        .sheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }
+        .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
         .onOpenURL { url in if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true } }
     }
 
-    @ViewBuilder private var content: some View {
-        VStack(spacing: 0) {
-            if systemsInLibrary.count > 1 { filterBar }
-            ScrollView {
-                switch layout {
-                case .grid: grid
-                case .list: list
-                case .shelf: shelves
-                }
+    // MARK: shells
+
+    private var stackShell: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                header
+                libraryBody
             }
+            .background(ParlorBackdrop())
+            #if os(iOS)
+            .toolbar(.hidden, for: .navigationBar)
+            #endif
         }
     }
+
+    #if !os(tvOS)
+    private var splitShell: some View {
+        NavigationSplitView {
+            sidebar
+                #if os(macOS)
+                .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+                #endif
+        } detail: {
+            NavigationStack {
+                libraryBody
+                    .background(ParlorBackdrop())
+                    .navigationTitle(title)
+                    .searchable(text: $search, prompt: "Search games")
+                    .toolbar { toolbar }
+                    #if os(macOS)
+                    .toolbarBackground(.hidden, for: .windowToolbar)
+                    #endif
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    private var title: String {
+        switch selection {
+        case .favorites: "Favorites"
+        case .system(let id): GameSystem.byID(id)?.name ?? "Library"
+        default: "Library"
+        }
+    }
+
+    private var sidebar: some View {
+        List(selection: $selection) {
+            Section {
+                NeonText("Parlor", color: Palette.pink, font: PFont.sign(30), glow: 12, flicker: true)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                    .listRowBackground(Color.clear).hideRowSeparator()
+            }
+            Section {
+                sidebarRow("All games", symbol: "square.grid.2x2.fill", tint: Palette.pink, count: games.count).tag(SidebarItem.all)
+                sidebarRow("Favorites", symbol: "heart.fill", tint: Palette.red, count: games.filter(\.isFavorite).count).tag(SidebarItem.favorites)
+            }
+            Section {
+                ForEach(systemsInLibrary) { s in
+                    sidebarRow(s.name, glyph: s.neonGlyph, tint: s.neon, count: games.filter { $0.systemID == s.id }.count).tag(SidebarItem.system(s.id))
+                }
+            } header: { Text("Systems").font(PFont.arcade(9)).foregroundStyle(Palette.textMuted) }
+            Section {
+                Button { showJoin = true } label: { sidebarRow("Join a friend", symbol: "person.badge.plus", tint: Palette.cyan, count: nil) }.buttonStyle(.plain)
+                Button { showSettings = true } label: { sidebarRow("Settings", symbol: "gearshape.fill", tint: Palette.violet, count: nil) }.buttonStyle(.plain)
+            }
+        }
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .bottom) { Text("Free and open source").font(PFont.caption).foregroundStyle(Palette.textFaint).padding(8) }
+    }
+
+    private func sidebarRow(_ title: String, symbol: String? = nil, glyph: String? = nil, tint: Color, count: Int?) -> some View {
+        HStack(spacing: 10) {
+            Group {
+                if let glyph { Image(glyph).renderingMode(.template).resizable().scaledToFit() } else if let symbol { Image(systemName: symbol) }
+            }
+            .foregroundStyle(tint).frame(width: 20, height: 20)
+            Text(title).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(1)
+            Spacer()
+            if let count { Text("\(count)").font(PFont.mono).foregroundStyle(Palette.textMuted) }
+        }
+        .contentShape(Rectangle())
+    }
+
+    #endif
+
+    // MARK: header (iPhone / Apple TV)
+
+    private var header: some View {
+        VStack(spacing: 10 * ten) {
+            HStack(spacing: 10) {
+                NeonText("Parlor", color: Palette.pink, font: PFont.sign(34 * ten), glow: 14, flicker: true)
+                Spacer(minLength: 8)
+                headerButtons
+            }
+            #if !os(tvOS)
+            searchField
+            #endif
+            if systemsInLibrary.count > 1 || games.contains(where: \.isFavorite) { filterBar }
+        }
+        .padding(.horizontal, 16 * ten).padding(.top, 6 * ten).padding(.bottom, 6)
+    }
+
+    @ViewBuilder private var headerButtons: some View {
+        HStack(spacing: 10) {
+            layoutMenu
+            #if !os(tvOS)
+            Button { importing = true } label: { Image(systemName: "plus") }.buttonStyle(.parlorIcon(Palette.mint)).accessibilityLabel("Add games")
+            #endif
+            Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.buttonStyle(.parlorIcon(Palette.cyan)).accessibilityLabel("Join a friend's game")
+            Button { showSettings = true } label: { Image(systemName: "gearshape") }.buttonStyle(.parlorIcon(Palette.violetText)).accessibilityLabel("Settings")
+        }
+    }
+
+    private var layoutMenu: some View {
+        Menu {
+            Picker("Layout", selection: $layout) { ForEach(LibraryLayout.allCases) { Label($0.rawValue, systemImage: $0.icon).tag($0) } }
+            Picker("Sort", selection: $sort) { ForEach(LibrarySort.allCases) { Text($0.rawValue).tag($0) } }
+        } label: { Image(systemName: layout.icon) }
+        .buttonStyle(.parlorIcon(Palette.pink)).accessibilityLabel("Layout and sort")
+    }
+
+    #if !os(tvOS)
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Palette.textMuted)
+            TextField("Search games", text: $search).font(PFont.body).textFieldStyle(.plain).autocorrectionDisabled()
+            if !search.isEmpty { Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.textMuted) }.buttonStyle(.plain).accessibilityLabel("Clear search") }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Capsule().fill(Palette.booth))
+        .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1.5))
+    }
+    #endif
 
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip("All", color: Theme.violet, selected: systemFilter == nil) { systemFilter = nil }
-                ForEach(systemsInLibrary) { s in chip(s.short, color: s.color, selected: systemFilter == s.id) { systemFilter = s.id } }
-            }.padding(.horizontal, 16).padding(.vertical, 8)
+                NeonChip(title: "All", color: Palette.pink, selected: selection == .all || selection == nil) { selection = .all }
+                if games.contains(where: \.isFavorite) { NeonChip(title: "Favorites", color: Palette.red, selected: selection == .favorites) { selection = .favorites } }
+                ForEach(systemsInLibrary) { s in
+                    NeonChip(title: s.short, color: s.neon, glyph: s.neonGlyph, selected: systemFilter == s.id) { selection = .system(s.id) }
+                }
+            }.padding(.vertical, 4).padding(.horizontal, 2)
         }
-    }
-    private func chip(_ t: String, color: Color, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(t).font(.system(.footnote, design: .rounded, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 6)
-                .background(selected ? color.opacity(0.9) : Color.white.opacity(0.09), in: Capsule()).foregroundStyle(selected ? Color.black : Color.white)
-        }.buttonStyle(.plain)
+        .scrollClipDisabled()
     }
 
-    private var columns: [GridItem] { [GridItem(.adaptive(minimum: tvOrMac ? 190 : 140, maximum: 220), spacing: 16)] }
-    private var tvOrMac: Bool {
-        #if os(iOS)
-        return false
+    // MARK: body
+
+    @ViewBuilder private var libraryBody: some View {
+        if games.isEmpty {
+            ScrollView { EmptyLibrary(onImport: { importing = true }, onStarters: { Importer.seedDemoContent(into: context) }).padding(.top, 40) }
+        } else if visible.isEmpty {
+            EmptyState(glyph: "glyph-empty-search", title: "Nothing on this wall", message: search.isEmpty ? "No games match this filter yet." : "No games match “\(search)”.", tint: Palette.violet)
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22 * ten) {
+                    if !continuePlaying.isEmpty { continueRow }
+                    switch layout {
+                    case .wall: wall
+                    case .grid: grid
+                    case .list: list
+                    case .shelf: shelves
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+        }
+    }
+
+    private func sectionTitle(_ t: String, tint: Color = Palette.pink) -> some View {
+        HStack(spacing: 10) {
+            Text(t.uppercased()).font(PFont.arcade(10)).tracking(1).foregroundStyle(tint).neonGlow(tint, radius: 6, strength: 0.6)
+            Rectangle().fill(LinearGradient(colors: [tint.opacity(0.6), .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 1.5)
+        }
+        .padding(.horizontal, 16 * ten).accessibilityAddTraits(.isHeader)
+    }
+
+    private var continueRow: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionTitle("Continue", tint: Palette.cyan)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12 * ten) {
+                    ForEach(continuePlaying) { g in
+                        Button { playing = g } label: { ContinueCard(game: g) }.buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
+                    }
+                }.padding(.horizontal, 16 * ten).padding(.vertical, 6)
+            }
+        }
+    }
+
+    private var columns: [GridItem] {
+        #if os(tvOS)
+        [GridItem(.adaptive(minimum: 220, maximum: 260), spacing: 40)]
+        #elseif os(macOS)
+        [GridItem(.adaptive(minimum: layout == .wall ? 128 : 150, maximum: 200), spacing: 18)]
         #else
-        return true
+        [GridItem(.adaptive(minimum: layout == .wall ? 100 : 140, maximum: 200), spacing: 14)]
         #endif
     }
 
-    private var grid: some View {
-        LazyVGrid(columns: columns, spacing: 20) {
+    private var wall: some View {
+        LazyVGrid(columns: columns, spacing: 22 * ten) {
             ForEach(visible) { g in
-                Button { playing = g } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        CoverView(game: g).aspectRatio(1, contentMode: .fit)
-                        Text(g.title).font(.system(.subheadline, design: .rounded, weight: .semibold)).lineLimit(2).foregroundStyle(.white)
-                        Text(g.system?.short ?? "").font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .buttonStyle(.plain)
-                .contextMenu { menu(g) }
+                Button { playing = g } label: { WallCell(game: g) }
+                    .buttonStyle(FocusLiftStyle(lift: 1.1))
+                    .contextMenu { menu(g) }
             }
-        }.padding(16)
+        }.padding(.horizontal, 16 * ten)
+    }
+
+    private var grid: some View {
+        LazyVGrid(columns: columns, spacing: 20 * ten) {
+            ForEach(visible) { g in
+                Button { playing = g } label: { CoverCard(game: g) }
+                    .buttonStyle(FocusLiftStyle())
+                    .contextMenu { menu(g) }
+            }
+        }.padding(.horizontal, 16 * ten)
     }
 
     private var list: some View {
-        LazyVStack(spacing: 0) {
+        LazyVStack(spacing: 8 * ten) {
             ForEach(visible) { g in
-                Button { playing = g } label: {
-                    HStack(spacing: 14) {
-                        CoverView(game: g).frame(width: 54, height: 54)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(g.title).font(.system(.body, design: .rounded, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                            Text([g.system?.name, g.releaseYear.map(String.init), g.publisher.isEmpty ? nil : g.publisher].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                        Spacer()
-                        if g.isFavorite { Image(systemName: "heart.fill").foregroundStyle(Theme.pink) }
-                    }.padding(.horizontal, 16).padding(.vertical, 8).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .contextMenu { menu(g) }
-                Divider().overlay(.white.opacity(0.08)).padding(.leading, 84)
+                Button { playing = g } label: { GameRow(game: g) }
+                    .buttonStyle(FocusLiftStyle(lift: 1.03))
+                    .contextMenu { menu(g) }
             }
-        }
+        }.padding(.horizontal, 16 * ten)
     }
 
     private var shelves: some View {
-        LazyVStack(alignment: .leading, spacing: 26) {
+        LazyVStack(alignment: .leading, spacing: 26 * ten) {
             ForEach(systemsInLibrary) { s in
                 let rows = visible.filter { $0.systemID == s.id }
                 if !rows.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack { Circle().fill(s.color).frame(width: 10, height: 10); Text(s.name).font(.system(.headline, design: .rounded, weight: .heavy)); Text("\(rows.count)").font(.caption).foregroundStyle(.secondary) }.padding(.horizontal, 16)
+                        HStack(spacing: 8) {
+                            Image(s.neonGlyph).renderingMode(.template).resizable().scaledToFit().frame(width: 18 * ten, height: 18 * ten).foregroundStyle(s.neon)
+                            Text(s.name).font(PFont.headline).foregroundStyle(Palette.text)
+                            Text("\(rows.count)").font(PFont.mono).foregroundStyle(Palette.textMuted)
+                        }.padding(.horizontal, 16 * ten).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 14) {
+                            HStack(alignment: .bottom, spacing: 14 * ten) {
                                 ForEach(rows) { g in
                                     Button { playing = g } label: {
                                         VStack(alignment: .leading, spacing: 6) {
-                                            CoverView(game: g).frame(width: tvOrMac ? 170 : 124, height: tvOrMac ? 170 : 124)
-                                            Text(g.title).font(.caption.weight(.semibold)).lineLimit(2).frame(width: tvOrMac ? 170 : 124, alignment: .leading).foregroundStyle(.white)
+                                            CoverView(game: g, radius: 12).frame(width: 124 * ten, height: 124 * ten)
+                                            Text(g.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).frame(width: 124 * ten, alignment: .leading)
                                         }
-                                    }.buttonStyle(.plain).contextMenu { menu(g) }
+                                    }.buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
                                 }
-                            }.padding(.horizontal, 16)
+                            }
+                            .padding(.horizontal, 16 * ten).padding(.vertical, 6)
+                            .background(alignment: .bottom) { ShelfPlank(color: s.neon).padding(.bottom, 32 * ten) }
                         }
                     }
                 }
             }
-        }.padding(.vertical, 16)
+        }
     }
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
@@ -187,17 +375,10 @@ struct LibraryView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Menu {
-                Picker("Layout", selection: $layout) { ForEach(LibraryLayout.allCases) { Label($0.rawValue, systemImage: $0.icon).tag($0) } }
-                Picker("Sort", selection: $sort) { ForEach(LibrarySort.allCases) { Text($0.rawValue).tag($0) } }
-            } label: { Image(systemName: layout.icon) }.accessibilityLabel("Layout and sort")
-        }
+        ToolbarItem(placement: .primaryAction) { layoutMenu }
         #if !os(tvOS)
         ToolbarItem(placement: .primaryAction) { Button { importing = true } label: { Image(systemName: "plus") }.accessibilityLabel("Add games") }
         #endif
-        ToolbarItem(placement: .primaryAction) { Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.accessibilityLabel("Join a friend's game") }
-        ToolbarItem(placement: .primaryAction) { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Settings") }
     }
 
     private func handleImport(_ urls: [URL]) async {
@@ -216,26 +397,102 @@ struct LibraryView: View {
         if let u = g.romURL, g.systemID != "parlor" { try? FileManager.default.removeItem(at: u) }
         context.delete(g); try? context.save()
     }
-    private func flash(_ s: String) {
-        guard !s.isEmpty else { return }
-        withAnimation { banner = s }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { withAnimation { banner = nil } }
+    private func flash(_ s: String) { if !s.isEmpty { banner = s } }
+}
+
+// MARK: - Library pieces
+
+/// Cabinet cell that lights up on focus (tvOS) or hover (Mac).
+private struct WallCell: View {
+    let game: Game
+    @Environment(\.isFocused) private var focused
+    @State private var hover = false
+    var body: some View {
+        VStack(spacing: 4) {
+            CabinetView(game: game, lit: focused || hover)
+            CabinetFloorShadow(color: game.system?.neon ?? Palette.violet).padding(.horizontal, 6).offset(y: -8).padding(.bottom, -8)
+            Text(game.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+        }
+        .contentShape(Rectangle())
+        #if os(macOS)
+        .onHover { hover = $0 }
+        #endif
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(game.title), \(game.system?.name ?? "")")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct ContinueCard: View {
+    let game: Game
+    var body: some View {
+        let c = game.system?.neon ?? Palette.violet
+        HStack(spacing: 12 * ten) {
+            CoverView(game: game, radius: 12).frame(width: 64 * ten, height: 64 * ten)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(game.title).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(2)
+                HStack(spacing: 6) {
+                    Image(systemName: "play.fill").font(.caption2)
+                    Text("Resume").font(PFont.caption)
+                }.foregroundStyle(c)
+            }
+            .frame(width: 118 * ten, alignment: .leading)
+        }
+        .parlorCard(tint: c, radius: 18, padding: 10)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Resume \(game.title)")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct GameRow: View {
+    let game: Game
+    var body: some View {
+        let c = game.system?.neon ?? Palette.violet
+        HStack(spacing: 14 * ten) {
+            CoverView(game: game, radius: 10).frame(width: 54 * ten, height: 54 * ten)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(game.title).font(PFont.body).foregroundStyle(Palette.text).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(game.system?.short.uppercased() ?? "").font(PFont.arcade(7)).foregroundStyle(Palette.ink).padding(.horizontal, 6).padding(.vertical, 3).background(c, in: Capsule())
+                    Text([game.releaseYear.map(String.init), game.publisher.isEmpty ? nil : game.publisher].compactMap { $0 }.joined(separator: " · ")).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(1)
+                }
+            }
+            Spacer()
+            if game.isFavorite { Image(systemName: "heart.fill").foregroundStyle(Palette.pink) }
+            Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(c)
+        }
+        .parlorCard(tint: c.opacity(0.6), radius: 16, padding: 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(game.title), \(game.system?.name ?? "")")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Wooden-ish shelf edge drawn as a gradient plank with a faint neon underglow.
+private struct ShelfPlank: View {
+    let color: Color
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [Palette.boothHi, Palette.booth], startPoint: .top, endPoint: .bottom))
+            .frame(height: 8)
+            .overlay(alignment: .bottom) { Rectangle().fill(color.opacity(0.8)).frame(height: 1.5) }
     }
 }
 
 struct EmptyLibrary: View {
     let onImport: () -> Void
+    var onStarters: (() -> Void)?
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "gamecontroller.fill").font(.system(size: 54)).foregroundStyle(Theme.cyan)
-            Text("Your library is empty").font(.system(.title2, design: .rounded, weight: .heavy))
+        VStack(spacing: 18) {
             #if os(tvOS)
-            Text("Add games on your iPhone, iPad or Mac. iCloud sync for Apple TV is coming.").multilineTextAlignment(.center).foregroundStyle(.secondary)
+            EmptyState(glyph: "glyph-empty-library", title: "The wall is empty", message: "Add games on your iPhone, iPad or Mac. iCloud sync for Apple TV is coming.", tint: Palette.pink)
             #else
-            Text("Add games you own, or free homebrew. Drop files here or tap Add.").multilineTextAlignment(.center).foregroundStyle(.secondary)
-            Button("Add games", action: onImport).buttonStyle(.borderedProminent).tint(Theme.mint).foregroundStyle(.black)
+            EmptyState(glyph: "glyph-empty-library", title: "The wall is empty", message: "Add games you own, or free homebrew. Drop files here or tap Add.", tint: Palette.pink, actionTitle: "Add games", action: onImport)
             #endif
-        }.padding(32)
+            if let onStarters {
+                Button("Add the starter games", action: onStarters).buttonStyle(.parlor(.secondary, tint: Palette.cyan))
+            }
+        }
     }
 }
 
@@ -258,8 +515,8 @@ struct NetplayPresenter: ViewModifier {
     func body(content: Content) -> some View {
         #if os(macOS)
         content
-            .sheet(item: $host) { NetplayFlow(entry: .host($0)).frame(minWidth: 720, minHeight: 560) }
-            .sheet(isPresented: $join) { NetplayFlow(entry: .join).frame(minWidth: 720, minHeight: 560) }
+            .sheet(item: $host) { NetplayFlow(entry: .host($0)).frame(minWidth: 720, minHeight: 640) }
+            .sheet(isPresented: $join) { NetplayFlow(entry: .join).frame(minWidth: 720, minHeight: 640) }
         #else
         content
             .fullScreenCover(item: $host) { NetplayFlow(entry: .host($0)) }

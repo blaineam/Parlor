@@ -7,41 +7,50 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @Query private var games: [Game]
     @State private var status: String?
+    @AppStorage("ui.haptics") private var haptics = true
+    @AppStorage("ui.sounds") private var sounds = false
+    @AppStorage("ui.flicker") private var flicker = true
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Controls") {
-                    NavigationLink { ControllersView(systemID: nil, gameID: nil) } label: { Label("Controllers and buttons", systemImage: "gamecontroller") }
+            List {
+                MarqueeHeader(title: "Settings", subtitle: "House rules for your parlor", tint: Palette.violet, accent: Palette.pink)
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4)).hideRowSeparator()
+                ParlorSection("Controls", tint: Palette.cyan) {
+                    NavigationLink { ControllersView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Controllers and buttons", subtitle: "Players, remapping, hotkeys", glyph: "glyph-controller", tint: Palette.cyan) }
                     #if os(iOS)
-                    NavigationLink { TouchControlsView(systemID: nil, gameID: nil) } label: { Label("Touch controls and skins", systemImage: "hand.tap") }
+                    NavigationLink { TouchControlsView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Touch controls and skins", subtitle: "Pick, import or tune a skin", glyph: "glyph-skin", tint: Palette.pink) }
                     #endif
                 }
-                Section("Library") {
-                    Button { Task { await identifyAll() } } label: { Label("Identify unrecognized games", systemImage: "magnifyingglass") }
-                    Button { Task { await fetchAllArt() } } label: { Label("Fetch missing artwork", systemImage: "photo.stack") }
-                    if let status { Text(status).font(.footnote).foregroundStyle(.secondary) }
-                    LabeledContent("Games", value: "\(games.count)")
-                }
+                ParlorSection("Library", tint: Palette.pink) {
+                    Button { Task { await identifyAll() } } label: { ParlorRow(title: "Identify unrecognized games", symbol: "magnifyingglass", tint: Palette.mint) }
+                    Button { Task { await fetchAllArt() } } label: { ParlorRow(title: "Fetch missing artwork", symbol: "photo.stack", tint: Palette.sky) }
+                    ParlorRow(title: "Games", symbol: "square.grid.2x2", tint: Palette.violetText, value: "\(games.count)")
+                    NavigationLink { SystemsView() } label: { ParlorRow(title: "Systems and cores", subtitle: "What Parlor can play", glyph: "glyph-family-hexagon", tint: Palette.violetText) }
+                } footer: { if let status { Text(status) } }
                 RASettingsSection()
-                Section("Cores") {
-                    ForEach(CoreInfo.all) { c in
-                        HStack { VStack(alignment: .leading) { Text(c.name); Text(c.license).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text(c.isAvailable ? "Installed" : "Not built").font(.caption).foregroundStyle(c.isAvailable ? Theme.mint : .secondary) }
-                    }
-                }
-                Section("About") {
-                    Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(.footnote)
-                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher.").font(.footnote).foregroundStyle(.secondary)
+                ParlorSection("Look and feel", tint: Palette.mint) {
+                    Toggle("Haptics", isOn: $haptics)
+                    Toggle("Interface sounds", isOn: $sounds)
+                    Toggle("Neon flicker", isOn: $flicker)
+                } footer: { Text("Flicker and sounds are off with Reduce Motion or by default respectively. Nothing animates continuously.") }
+                ParlorSection("About", tint: Palette.violet) {
+                    Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.caption).foregroundStyle(Palette.text)
+                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Interface lettering: Press Start 2P (SIL OFL 1.1).").font(PFont.caption).foregroundStyle(Palette.textMuted)
                 }
             }
+            .parlorList()
+            .toggleStyle(.parlor)
+            .buttonStyle(.plain)
             .navigationTitle("Settings")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .parlorScreen(tint: Palette.violet, floor: false)
         #if os(macOS)
-        .frame(minWidth: 460, minHeight: 520)
+        .frame(minWidth: 480, minHeight: 560)
         #endif
     }
 

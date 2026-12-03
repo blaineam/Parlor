@@ -5,10 +5,10 @@ import SwiftUI
 private extension RAToast.Kind {
     var tint: Color {
         switch self {
-        case .achievement, .completed: Theme.mint
-        case .leaderboard: Theme.cyan
-        case .info: Theme.violet
-        case .warning: Theme.pink
+        case .achievement, .completed: Palette.mint
+        case .leaderboard: Palette.cyan
+        case .info: Palette.violet
+        case .warning: Palette.pink
         }
     }
     var symbol: String {
@@ -30,7 +30,7 @@ struct RABadge: View {
         AsyncImage(url: url) { phase in
             switch phase {
             case .success(let img): img.resizable().scaledToFill()
-            default: ZStack { Theme.panel; Image(systemName: "trophy").foregroundStyle(.white.opacity(0.4)) }
+            default: ZStack { Palette.booth; Image("glyph-achievements").renderingMode(.template).resizable().scaledToFit().padding(size * 0.2).foregroundStyle(Palette.textFaint) }
             }
         }
         .frame(width: size, height: size)
@@ -61,7 +61,7 @@ struct RAToastView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: 420)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.ink.opacity(0.94)))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(toast.kind.tint.opacity(0.55), lineWidth: 1.2))
         .shadow(color: toast.kind.tint.opacity(0.25), radius: 14, y: 4)
         .foregroundStyle(.white)
@@ -87,7 +87,7 @@ struct RAToastHost: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(ra.trackers.keys.sorted(), id: \.self) { id in
                         Text(ra.trackers[id] ?? "").font(.system(.footnote, design: .monospaced, weight: .bold)).padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(.black.opacity(0.55), in: Capsule()).foregroundStyle(Theme.cyan)
+                            .background(.black.opacity(0.55), in: Capsule()).foregroundStyle(Palette.cyan)
                     }
                 }
                 Spacer()
@@ -122,31 +122,33 @@ struct AchievementsView: View {
 
     var body: some View {
         List {
-            Section {
+            ParlorSection("Trophy case", tint: Palette.mint) {
                 header
-                if isLive, !presence.isEmpty { Label(presence, systemImage: "gamecontroller").font(.footnote).foregroundStyle(.secondary) }
-                if ra.hardcoreWanted { Label(ra.hardcoreActive ? "Hardcore: save-state loading, cheats, rewind and slow motion are off" : "Hardcore is on for the next launch", systemImage: "lock.fill").font(.footnote).foregroundStyle(Theme.violet) }
+                if isLive, !presence.isEmpty { Label(presence, systemImage: "gamecontroller").font(PFont.caption).foregroundStyle(Palette.textMuted) }
+                if ra.hardcoreWanted { Label(ra.hardcoreActive ? "Hardcore: save-state loading, cheats, rewind and slow motion are off" : "Hardcore is on for the next launch", systemImage: "lock.fill").font(PFont.caption).foregroundStyle(Palette.violetText) }
                 if !isLive { statusNote }
             }
             if !boards.isEmpty || isLive {
                 #if os(tvOS)
                 Picker("Show", selection: $tab) { Text("Achievements").tag(0); Text("Leaderboards").tag(1) }.pickerStyle(.segmented)
                 #else
-                Picker("Show", selection: $tab) { Text("Achievements").tag(0); Text("Leaderboards").tag(1) }.pickerStyle(.segmented).listRowSeparator(.hidden)
+                Picker("Show", selection: $tab) { Text("Achievements").tag(0); Text("Leaderboards").tag(1) }.pickerStyle(.segmented).hideRowSeparator().listRowBackground(Color.clear)
                 #endif
             }
             if tab == 0 {
-                Section {
+                ParlorSection("Achievements", tint: Palette.pink) {
                     ForEach(items) { a in AchievementRow(a: a) }
-                    if items.isEmpty { Text(emptyText).foregroundStyle(.secondary) }
+                    if items.isEmpty { EmptyState(glyph: "glyph-empty-achievements", title: "No achievements yet", message: emptyText, tint: Palette.mint) }
                 }
             } else {
-                Section("Leaderboards") {
-                    ForEach(boards) { b in NavigationLink { LeaderboardView(board: b) } label: { VStack(alignment: .leading) { Text(b.title); Text(b.detail).font(.caption).foregroundStyle(.secondary) } } }
+                ParlorSection("Leaderboards", tint: Palette.cyan) {
+                    ForEach(boards) { b in NavigationLink { LeaderboardView(board: b) } label: { ParlorRow(title: b.title, subtitle: b.detail, symbol: "list.number", tint: Palette.cyan) } }
                 }
             }
-            Section { Text("Achievement data and artwork © RetroAchievements.org and the game's set authors.").font(.caption2).foregroundStyle(.secondary) }
+            ParlorSection("Credits", tint: Palette.violet) { Text("Achievement data and artwork © RetroAchievements.org and the game's set authors.").font(PFont.caption).foregroundStyle(Palette.textMuted) }
         }
+        .parlorList().toggleStyle(.parlor)
+        .parlorScreen(tint: Palette.mint, floor: false)
         .navigationTitle("Achievements")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -168,17 +170,17 @@ struct AchievementsView: View {
     }
 
     @ViewBuilder private var statusNote: some View {
-        if saved != nil { Label("Showing the list from your last session", systemImage: "clock.arrow.circlepath").font(.footnote).foregroundStyle(.secondary) }
+        if saved != nil { Label("Showing the list from your last session", systemImage: "clock.arrow.circlepath").font(PFont.caption).foregroundStyle(Palette.textMuted) }
     }
 
     private var header: some View {
         HStack(spacing: 14) {
             RABadge(url: summary?.badgeURL, size: 56)
             VStack(alignment: .leading, spacing: 4) {
-                Text(summary?.title ?? game.title).font(.headline)
+                Text(summary?.title ?? game.title).font(PFont.headline).foregroundStyle(Palette.text)
                 if let s = summary {
-                    Text("\(s.unlockedCount) of \(s.achievementCount) · \(s.pointsUnlocked)/\(s.pointsTotal) points").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                    ProgressView(value: Double(s.unlockedCount), total: Double(max(1, s.achievementCount))).tint(Theme.mint)
+                    Text("\(s.unlockedCount) of \(s.achievementCount) · \(s.pointsUnlocked)/\(s.pointsTotal) points").font(PFont.callout).foregroundStyle(Palette.textMuted).monospacedDigit()
+                    ProgressView(value: Double(s.unlockedCount), total: Double(max(1, s.achievementCount))).tint(Palette.mint)
                 }
             }
         }
@@ -192,17 +194,17 @@ private struct AchievementRow: View {
             RABadge(url: a.badgeURL, size: 46, locked: !a.unlocked)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(a.title).font(.subheadline.weight(.semibold))
+                    Text(a.title).font(PFont.callout).foregroundStyle(Palette.text)
                     if a.kind == .missable { Tag("Missable") }
                     if a.kind == .progression || a.kind == .win { Tag("Story") }
                 }
-                Text(a.detail).font(.caption).foregroundStyle(.secondary)
-                if !a.progress.isEmpty && !a.unlocked { ProgressView(value: a.percent, total: 100).tint(Theme.cyan); Text(a.progress).font(.caption2).foregroundStyle(.secondary) }
-                if let t = a.unlockTime, a.unlocked { Text("Unlocked \(t.formatted(date: .abbreviated, time: .shortened))\(a.unlockedHardcore ? " · Hardcore" : "")").font(.caption2).foregroundStyle(Theme.mint) }
+                Text(a.detail).font(PFont.caption).foregroundStyle(Palette.textMuted)
+                if !a.progress.isEmpty && !a.unlocked { ProgressView(value: a.percent, total: 100).tint(Palette.cyan); Text(a.progress).font(.caption2).foregroundStyle(.secondary) }
+                if let t = a.unlockTime, a.unlocked { Text("Unlocked \(t.formatted(date: .abbreviated, time: .shortened))\(a.unlockedHardcore ? " · Hardcore" : "")").font(.caption2).foregroundStyle(Palette.mint) }
             }
             Spacer()
             Text("\(a.points)").font(.system(.footnote, design: .rounded, weight: .heavy)).monospacedDigit()
-                .padding(.horizontal, 8).padding(.vertical, 3).background((a.unlocked ? Theme.mint : Color.white).opacity(0.14), in: Capsule())
+                .padding(.horizontal, 8).padding(.vertical, 3).background((a.unlocked ? Palette.mint : Color.white).opacity(0.14), in: Capsule())
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(a.title), \(a.points) points, \(a.unlocked ? "unlocked" : "locked"). \(a.detail)")
@@ -212,7 +214,7 @@ private struct AchievementRow: View {
 private struct Tag: View {
     let text: String
     init(_ t: String) { text = t }
-    var body: some View { Text(text).font(.system(size: 9, weight: .heavy)).padding(.horizontal, 5).padding(.vertical, 1).background(Theme.violet.opacity(0.3), in: Capsule()) }
+    var body: some View { Text(text.uppercased()).font(PFont.arcade(6)).foregroundStyle(Palette.violetText).padding(.horizontal, 6).padding(.vertical, 3).background(Palette.violet.opacity(0.25), in: Capsule()) }
 }
 
 private struct LeaderboardView: View {
@@ -220,12 +222,13 @@ private struct LeaderboardView: View {
     @State private var ra = RAService.shared
     var body: some View {
         List {
-            Section { Text(board.detail).font(.footnote).foregroundStyle(.secondary) }
-            Section("Top 10") {
-                ForEach(ra.leaderboardEntries) { e in HStack { Text("#\(e.rank)").monospacedDigit().frame(width: 44, alignment: .leading); Text(e.user); Spacer(); Text(e.score).monospacedDigit() } }
-                if ra.leaderboardEntries.isEmpty { Text("Loading… (needs a connection)").foregroundStyle(.secondary) }
+            ParlorSection("Rules", tint: Palette.violet) { Text(board.detail).font(PFont.caption).foregroundStyle(Palette.textMuted) }
+            ParlorSection("Top 10", tint: Palette.cyan) {
+                ForEach(ra.leaderboardEntries) { e in HStack { Text("#\(e.rank)").font(PFont.arcade(9)).foregroundStyle(Palette.cyan).frame(width: 52, alignment: .leading); Text(e.user).font(PFont.body); Spacer(); Text(e.score).font(PFont.mono) } }
+                if ra.leaderboardEntries.isEmpty { Text("Loading… (needs a connection)").font(PFont.body).foregroundStyle(Palette.textMuted) }
             }
         }
+        .parlorList().parlorScreen(tint: Palette.cyan, floor: false)
         .navigationTitle(board.title)
         .task { ra.fetchLeaderboard(board.id) }
     }
@@ -238,25 +241,25 @@ struct RASettingsSection: View {
     @State private var showLogin = false
 
     var body: some View {
-        Section {
+        ParlorSection(title: "RetroAchievements", tint: Palette.mint) {
             switch ra.login {
             case .signedIn(let name):
-                LabeledContent("Signed in", value: name)
-                if ra.displayScore > 0 { LabeledContent("Points", value: "\(ra.displayScore)") }
-            case .signingIn: HStack { ProgressView(); Text("Signing in…").foregroundStyle(.secondary) }
-            case .failed(let m): Text(m).font(.footnote).foregroundStyle(Theme.pink)
-            case .signedOut: if ra.hasSavedAccount { Text("Saved account found. It signs in when you start a game.").font(.footnote).foregroundStyle(.secondary) }
+                ParlorRow(title: "Signed in", symbol: "person.crop.circle.badge.checkmark", tint: Palette.mint, value: name)
+                if ra.displayScore > 0 { ParlorRow(title: "Points", value: "\(ra.displayScore)") }
+            case .signingIn: HStack { ProgressView(); Text("Signing in…").font(PFont.body).foregroundStyle(Palette.textMuted) }
+            case .failed(let m): Text(m).font(PFont.caption).foregroundStyle(Palette.pink)
+            case .signedOut: if ra.hasSavedAccount { Text("Saved account found. It signs in when you start a game.").font(PFont.caption).foregroundStyle(Palette.textMuted) }
             }
             if ra.hasSavedAccount {
-                Button("Sign out", role: .destructive) { ra.signOut() }
+                Button(role: .destructive) { ra.signOut() } label: { ParlorRow(title: "Sign out", symbol: "rectangle.portrait.and.arrow.right", tint: Palette.red) }
             } else {
-                Button { showLogin = true } label: { Label("Sign in to RetroAchievements", systemImage: "trophy") }
+                Button { showLogin = true } label: { ParlorRow(title: "Sign in to RetroAchievements", glyph: "glyph-achievements", tint: Palette.mint) }
             }
             Toggle("Track achievements", isOn: $ra.enabled)
             Toggle("Hardcore mode", isOn: $ra.hardcoreWanted)
             Toggle("Show notifications", isOn: $ra.showNotifications)
-            if ra.pendingSubmissions > 0 { Label("\(ra.pendingSubmissions) unlock\(ra.pendingSubmissions == 1 ? "" : "s") waiting to be sent", systemImage: "arrow.up.circle").font(.footnote).foregroundStyle(Theme.cyan) }
-        } header: { Text("RetroAchievements") } footer: {
+            if ra.pendingSubmissions > 0 { Label("\(ra.pendingSubmissions) unlock\(ra.pendingSubmissions == 1 ? "" : "s") waiting to be sent", systemImage: "arrow.up.circle").font(PFont.caption).foregroundStyle(Palette.cyan) }
+        } footer: {
             Text("Hardcore turns off loading save states, cheats, rewind and slow motion while a game with achievements is running; in return your unlocks count for hardcore. Your password is sent to RetroAchievements once and never stored; only a token is kept in the Keychain. Works offline for games you have played before.")
         }
         .sheet(isPresented: $showLogin) { RALoginView() }
@@ -271,20 +274,21 @@ struct RALoginView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Username", text: $user)
+            List {
+                ParlorSection(title: "Account", tint: Palette.mint) {
+                    TextField("Username", text: $user).font(PFont.body)
                         #if os(iOS)
                         .textInputAutocapitalization(.never).textContentType(.username)
                         #endif
                         .autocorrectionDisabled()
-                    SecureField("Password", text: $password)
+                    SecureField("Password", text: $password).font(PFont.body)
                         #if os(iOS)
                         .textContentType(.password)
                         #endif
                 } footer: { Text("Create a free account at retroachievements.org. Parlor sends your password to RetroAchievements once to get a token, then forgets it.") }
-                if case .failed(let m) = ra.login { Text(m).foregroundStyle(Theme.pink) }
+                if case .failed(let m) = ra.login { Text(m).font(PFont.caption).foregroundStyle(Palette.pink) }
             }
+            .parlorList().buttonStyle(.plain)
             .navigationTitle("RetroAchievements")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -298,8 +302,9 @@ struct RALoginView: View {
             }
             .onChange(of: ra.login) { _, s in if case .signedIn = s { dismiss() } }
         }
+        .parlorScreen(tint: Palette.mint, floor: false).parlorSheetStyle()
         #if os(macOS)
-        .frame(minWidth: 380, minHeight: 260)
+        .frame(minWidth: 380, minHeight: 300)
         #endif
     }
 }
