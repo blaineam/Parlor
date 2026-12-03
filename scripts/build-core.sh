@@ -12,7 +12,7 @@ RECIPES="$ROOT/scripts/core-recipes.sh"
 source "$RECIPES"
 recipe "$ID"   # sets REPO PIN SUBDIR MAKEFILE MAKEARGS LIBNAME
 if [ "$ID" = mgba ]; then exec "$ROOT/scripts/build-core-mgba.sh" "$SDK"; fi
-case "$ID" in bumperbash|sliceshowdown|pizzapuck|toppingpanic) # our own original no-content cores, built straight from Cores/<id>/<id>.c
+case "$ID" in bumperbash|sliceshowdown|pizzapuck|toppingpanic|gltest) # our own original no-content cores, built straight from Cores/<id>/<id>.c
 
   case "$SDK" in
     iphonesimulator) T="arm64-apple-ios17.0-simulator" ;; iphoneos) T="arm64-apple-ios17.0" ;; macosx) T="arm64-apple-macos14.0" ;;
@@ -20,6 +20,7 @@ case "$ID" in bumperbash|sliceshowdown|pizzapuck|toppingpanic) # our own origina
   esac
   mkdir -p "$OUT"
   clang -std=c99 -O2 -Wall -Wextra -Werror -fvisibility=hidden -fno-strict-aliasing -dynamiclib -target "$T" -isysroot "$(xcrun --sdk "$SDK" --show-sdk-path)" \
+    $([ "$ID" = gltest ] && echo "-Wno-deprecated-declarations -framework $([ "$SDK" = macosx ] && echo OpenGL || echo OpenGLES)") \
     "$ROOT/Cores/$ID/$ID.c" -o "$OUT/${ID}_libretro.dylib"
   echo "built $OUT/${ID}_libretro.dylib"; exit 0 ;;
 esac

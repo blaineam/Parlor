@@ -40,6 +40,22 @@ fn main() {
         .flag("-Werror")
         .compile("parlor_ra");
 
+    // Offscreen GL for the 3D cores (N64, DS, PSP). GL is deprecated on Apple platforms, hence the warning waiver.
+    if std::env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple") {
+        cc::Build::new()
+            .file(root.join("csrc/parlor_gl.m"))
+            .flag("-fobjc-arc")
+            .flag("-Wall")
+            .flag("-Wextra")
+            .flag("-Werror")
+            .flag("-Wno-deprecated-declarations")
+            .compile("parlor_gl");
+        let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+        println!("cargo:rustc-link-lib=framework={}", if os == "macos" { "OpenGL" } else { "OpenGLES" });
+        println!("cargo:rustc-link-lib=framework=Foundation");
+    }
+    println!("cargo:rerun-if-changed=csrc/parlor_gl.m");
+    println!("cargo:rerun-if-changed=csrc/parlor_gl.h");
     println!("cargo:rerun-if-changed=csrc/parlor_ra.c");
     println!("cargo:rerun-if-changed=csrc/parlor_ra.h");
     println!("cargo:rerun-if-changed=vendor");

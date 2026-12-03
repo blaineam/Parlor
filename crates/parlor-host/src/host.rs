@@ -23,6 +23,8 @@ const ENV_GET_LOG_INTERFACE: u32 = 27;
 const ENV_GET_PERF_INTERFACE: u32 = 28;
 const ENV_GET_CORE_ASSETS_DIRECTORY: u32 = 30;
 const ENV_GET_SAVE_DIRECTORY: u32 = 31;
+const ENV_SET_HW_RENDER: u32 = 14;
+const ENV_GET_PREFERRED_HW_RENDER: u32 = 56;
 const ENV_SET_SYSTEM_AV_INFO: u32 = 32;
 const ENV_SET_CONTROLLER_INFO: u32 = 35;
 const ENV_SET_MEMORY_MAPS: u32 = 36;
@@ -41,6 +43,71 @@ const DEVICE_JOYPAD: c_uint = 1;
 const DEVICE_ANALOG: c_uint = 5;
 
 const MEMORY_SAVE_RAM: c_uint = 0;
+
+/// `RETRO_HW_FRAME_BUFFER_VALID`: the core rendered into the FBO we handed out.
+const HW_FRAME_BUFFER_VALID: usize = usize::MAX;
+
+/// `struct retro_hw_render_callback` (libretro.h).
+#[repr(C)]
+struct HwRenderCallback {
+    context_type: c_uint,
+    context_reset: Option<unsafe extern "C" fn()>,
+    get_current_framebuffer: Option<extern "C" fn() -> usize>,
+    get_proc_address: Option<extern "C" fn(*const c_char) -> *const c_void>,
+    depth: bool,
+    stencil: bool,
+    bottom_left_origin: bool,
+    version_major: c_uint,
+    version_minor: c_uint,
+    cache_context: bool,
+    context_destroy: Option<unsafe extern "C" fn()>,
+    debug_context: bool,
+}
+
+/// What the core asked for with `SET_HW_RENDER`; the GL context itself lives in `csrc/parlor_gl.m`.
+#[derive(Clone, Copy)]
+struct HwState {
+    reset: Option<unsafe extern "C" fn()>,
+    destroy: Option<unsafe extern "C" fn()>,
+    bottom_left: bool,
+}
+
+#[cfg(target_vendor = "apple")]
+mod gl {
+    use super::*;
+    extern "C" {
+        pub fn parlor_gl_supports(kind: c_uint, major: c_uint, minor: c_uint) -> c_int;
+        pub fn parlor_gl_create(kind: c_uint, major: c_uint, minor: c_uint, depth: c_int, stencil: c_int) -> c_int;
+        pub fn parlor_gl_make_current();
+        pub fn parlor_gl_resize(w: c_uint, h: c_uint) -> c_int;
+        pub fn parlor_gl_fbo() -> usize;
+        pub fn parlor_gl_proc(name: *const c_char) -> *mut c_void;
+        pub fn parlor_gl_read_bgra(w: c_uint, h: c_uint, bottom_left: c_int, dst: *mut u8) -> c_int;
+        pub fn parlor_gl_renderer() -> *const c_char;
+        pub fn parlor_gl_destroy();
+    }
+}
+/// Hosts without a GL backend (Linux unit tests) offer no hardware rendering.
+#[cfg(not(target_vendor = "apple"))]
+mod gl {
+    use super::*;
+    pub unsafe fn parlor_gl_supports(_: c_uint, _: c_uint, _: c_uint) -> c_int { 0 }
+    pub unsafe fn parlor_gl_create(_: c_uint, _: c_uint, _: c_uint, _: c_int, _: c_int) -> c_int { 0 }
+    pub unsafe fn parlor_gl_make_current() {}
+    pub unsafe fn parlor_gl_resize(_: c_uint, _: c_uint) -> c_int { 0 }
+    pub unsafe fn parlor_gl_fbo() -> usize { 0 }
+    pub unsafe fn parlor_gl_proc(_: *const c_char) -> *mut c_void { std::ptr::null_mut() }
+    pub unsafe fn parlor_gl_read_bgra(_: c_uint, _: c_uint, _: c_int, _: *mut u8) -> c_int { 0 }
+    pub unsafe fn parlor_gl_renderer() -> *const c_char { std::ptr::null() }
+    pub unsafe fn parlor_gl_destroy() {}
+}
+
+extern "C" fn hw_get_fbo() -> usize {
+    unsafe { gl::parlor_gl_fbo() }
+}
+extern "C" fn hw_get_proc(name: *const c_char) -> *const c_void {
+    unsafe { gl::parlor_gl_proc(name) as *const c_void }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Default, Debug)]
@@ -154,6 +221,7 @@ struct Shared {
     support_no_game: bool,
     shutdown_requested: bool,
     audio_muted: bool,
+    hw: Option<HwState>,
 }
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
@@ -314,14 +382,51 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             with(|s| s.support_no_game = v);
             true
         }
+        ENV_SET_HW_RENDER => {
+            if data.is_null() {
+                return false;
+            }
+            let hw = unsafe { &mut *(data as *mut HwRenderCallback) };
+            let ok = unsafe {
+                gl::parlor_gl_supports(hw.context_type, hw.version_major, hw.version_minor) != 0
+                    && gl::parlor_gl_create(hw.context_type, hw.version_major, hw.version_minor, hw.depth as c_int, hw.stencil as c_int) != 0
+            };
+            if !ok {
+                return false;
+            }
+            hw.get_current_framebuffer = Some(hw_get_fbo);
+            hw.get_proc_address = Some(hw_get_proc);
+            let st = HwState { reset: hw.context_reset, destroy: hw.context_destroy, bottom_left: hw.bottom_left_origin };
+            with(|s| s.hw = Some(st));
+            true
+        }
+        ENV_GET_PREFERRED_HW_RENDER => {
+            // Desktop GL core on macOS, GLES 3 on iOS/tvOS (the only GPU APIs libretro cores can use here).
+            let kind: c_uint = if cfg!(target_os = "macos") { 3 } else { 4 };
+            if data.is_null() || unsafe { gl::parlor_gl_supports(kind, 0, 0) } == 0 {
+                return false;
+            }
+            unsafe { *(data as *mut c_uint) = kind };
+            true
+        }
         ENV_SET_SYSTEM_AV_INFO => {
             let av = unsafe { *(data as *const SystemAvInfo) };
-            with(|s| s.av = av);
+            with(|s| {
+                s.av = av;
+                if s.hw.is_some() {
+                    unsafe { gl::parlor_gl_resize(av.geometry.max_width.max(av.geometry.base_width), av.geometry.max_height.max(av.geometry.base_height)) };
+                }
+            });
             true
         }
         ENV_SET_GEOMETRY => {
             let g = unsafe { *(data as *const GameGeometry) };
-            with(|s| s.av.geometry = g);
+            with(|s| {
+                s.av.geometry = g;
+                if s.hw.is_some() {
+                    unsafe { gl::parlor_gl_resize(g.max_width.max(g.base_width), g.max_height.max(g.base_height)) };
+                }
+            });
             true
         }
         ENV_SHUTDOWN => {
@@ -376,6 +481,19 @@ extern "C" fn perf_noop() {}
 extern "C" fn cb_video(data: *const c_void, w: c_uint, h: c_uint, pitch: size_t) {
     if data.is_null() || w == 0 || h == 0 {
         return; // frame duplicated by the core
+    }
+    if data as usize == HW_FRAME_BUFFER_VALID {
+        with(|s| {
+            let Some(hw) = s.hw else { return };
+            let f = &mut s.frame;
+            f.bgra.resize(w as usize * h as usize * 4, 255);
+            if unsafe { gl::parlor_gl_read_bgra(w, h, hw.bottom_left as c_int, f.bgra.as_mut_ptr()) } != 0 {
+                f.width = w;
+                f.height = h;
+                f.seq += 1;
+            }
+        });
+        return;
     }
     with(|s| {
         let (w, h) = (w as usize, h as usize);
@@ -494,6 +612,7 @@ impl Host {
                 support_no_game: false,
                 shutdown_requested: false,
                 audio_muted: false,
+                hw: None,
             });
         }
         let fail = |e: HostError| {
@@ -595,16 +714,34 @@ impl Host {
             get_av(&mut av);
             with(|s| s.av = av);
             self.loaded = true;
+            // Hardware-rendered core: allocate the FBO at the largest size it may use, then tell it the
+            // context exists (libretro: context_reset follows retro_load_game).
+            if let Some(hw) = with(|s| s.hw).flatten() {
+                let g = av.geometry;
+                if gl::parlor_gl_resize(g.max_width.max(g.base_width), g.max_height.max(g.base_height)) == 0 {
+                    return Err(HostError::LoadFailed);
+                }
+                if let Some(reset) = hw.reset {
+                    reset();
+                }
+            }
             Ok(())
         }
     }
 
+    /// GL renderer string when the core renders on the GPU, else None.
+    pub fn gpu_renderer(&self) -> Option<String> {
+        with(|s| s.hw).flatten().map(|_| cstr(unsafe { gl::parlor_gl_renderer() }))
+    }
     pub fn av_info(&self) -> SystemAvInfo {
         with(|s| s.av).unwrap_or_default()
     }
     pub fn run_frame(&mut self) {
         if self.loaded {
-            unsafe { (self.fns.run)() }
+            unsafe {
+                gl::parlor_gl_make_current();
+                (self.fns.run)()
+            }
         }
     }
     pub fn reset(&mut self) {
@@ -716,10 +853,20 @@ impl Host {
 impl Drop for Host {
     fn drop(&mut self) {
         unsafe {
+            let hw = with(|s| s.hw).flatten();
+            if hw.is_some() {
+                gl::parlor_gl_make_current();
+            }
             if self.loaded {
                 (self.fns.unload)();
             }
+            if let Some(destroy) = hw.and_then(|h| h.destroy) {
+                destroy();
+            }
             (self.fns.deinit)();
+            if hw.is_some() {
+                gl::parlor_gl_destroy();
+            }
             libc::dlclose(self.fns.handle);
         }
         *SHARED.lock().unwrap_or_else(|e| e.into_inner()) = None;
