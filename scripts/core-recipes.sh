@@ -1,7 +1,7 @@
 # Core recipes: id -> repo, pinned commit (or branch/tag), subdir, makefile, extra make args.
 # PIN=HEAD means "current default branch tip at build time" until a commit is recorded in cores.lock.
 recipe() {
-  PREPATCH=""; REPO=""; PLATFORM=unix; PIN=HEAD; SUBDIR="."; MAKEFILE="Makefile.libretro"; MAKEARGS=""; CDEFS=""
+  REPO=""; PLATFORM=unix; PIN=HEAD; SUBDIR="."; MAKEFILE="Makefile.libretro"; MAKEARGS=""; CDEFS=""
   case "$1" in
     fceumm)   REPO=https://github.com/libretro/libretro-fceumm.git ;;
     stella)   REPO=https://github.com/libretro/stella2023.git; SUBDIR=src/os/libretro; MAKEFILE=Makefile ;;
@@ -16,9 +16,16 @@ recipe() {
     clownmdemu) REPO=https://github.com/Clownacy/clownmdemu-libretro.git; MAKEFILE=Makefile ;;
     # Launch-list cores. Built by build-core.sh but only embedded once listed in shippable-cores.txt.
     melonds)  REPO=https://github.com/libretro/melonDS.git; MAKEFILE=Makefile; MAKEARGS="JIT_ARCH= HAVE_OPENGL=0" ;;
-    ppsspp)   REPO=https://github.com/hrydgard/ppsspp.git; SUBDIR=libretro; MAKEFILE=Makefile; MAKEARGS="HAVE_HW_RENDER=0 HAVE_JIT=0" ;;   # PLANNED: needs host GL/Vulkan path
-    mupen64plus_next) REPO=https://github.com/libretro/mupen64plus-libretro-nx.git; MAKEFILE=Makefile; PREPATCH='grep -q dyna_stop libretro/libretro.c || for f in dyna_jump dyna_stop dyna_start dynarec_jump_to dynarec_fin_block dynarec_notcompiled; do printf "\nvoid $f(void) {} /* never reached: the cached interpreter is used */\n" >> libretro/libretro.c; done; printf "\n#include <stdlib.h>\nvoid *memalign(size_t a, size_t n) { void *p = 0; return posix_memalign(&p, a, n) ? 0 : p; }\n" >> libretro/libretro.c; mkdir -p shim-inc/GL; : > shim-inc/fp.h; printf "#include <malloc/malloc.h>\n" > shim-inc/malloc.h; printf "#include <stddef.h>\n#define GL_SILENCE_DEPRECATION 1\n#include <OpenGL/gl3.h>\n#include <OpenGL/gl3ext.h>\n#define GL_STACK_OVERFLOW 0x0503\n#define GL_STACK_UNDERFLOW 0x0504\n" > shim-inc/GL/gl.h; printf "#include <OpenGL/gl3ext.h>\n" > shim-inc/GL/glext.h'; MAKEARGS="HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 WITH_DYNAREC= GL_LIB=-Wl,-framework,OpenGL" ;;   # PLANNED: needs host GL/Vulkan path
-    bumperbash|sliceshowdown|pizzapuck|toppingpanic) REPO=local ;;
+    # DS alternative: DeSmuME (GPL-2.0-or-later), software rasteriser, no JIT.
+    desmume)  REPO=https://github.com/libretro/desmume.git; SUBDIR=desmume/src/frontend/libretro; MAKEFILE=Makefile.libretro; MAKEARGS="DESMUME_JIT=0 DESMUME_JIT_ARM=0 DESMUME_OPENGL=0"
+      case "${SDK:-}" in macosx) PLATFORM=osx ;; iphone*) PLATFORM=ios-arm64 ;; appletv*) PLATFORM=tvos-arm64 ;; esac ;;
+    # PSP: GL backend (desktop core GL on macOS, GLES on iOS/tvOS) through the host's GL bridge; the CPU runs as an interpreter (no JIT in store builds).
+    ppsspp)   REPO=https://github.com/hrydgard/ppsspp.git; SUBDIR=libretro; MAKEFILE=Makefile; MAKEARGS="TARGET_ARCH=arm64 WITH_DYNAREC=1"; CDEFS="-DPNG_ARM_NEON_OPT=0"   # the arm64 JIT sources are linked (PPSSPP_ARCH(ARM64) needs them) but never run: the host answers GET_JIT_CAPABLE=false
+      case "${SDK:-}" in macosx) PLATFORM=osx ;; iphone*) PLATFORM=ios-arm64 ;; appletv*) PLATFORM=tvos-arm64 ;; esac ;;
+    # N64: GLideN64 (GL / GLES3) through the host's GL bridge. parallel-RDP/RSP need Vulkan and a JIT (lightning): off. No dynarec: cached interpreter.
+    mupen64plus_next) REPO=https://github.com/libretro/mupen64plus-libretro-nx.git; MAKEFILE=Makefile; MAKEARGS="HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 WITH_DYNAREC="
+      case "${SDK:-}" in macosx) PLATFORM=osx ;; iphone*) PLATFORM=ios-arm64 ;; appletv*) PLATFORM=tvos-arm64 ;; esac ;;
+    bumperbash|sliceshowdown|pizzapuck|toppingpanic|gltest) REPO=local ;;
     mgba)     REPO=https://github.com/libretro/mgba.git ;;
     *) echo "unknown core $1" >&2; exit 2 ;;
   esac

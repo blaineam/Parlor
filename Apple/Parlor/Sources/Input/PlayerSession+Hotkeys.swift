@@ -15,6 +15,9 @@ extension PlayerSession {
         case .fastForwardToggle: fastForward.toggle(); message = fastForward ? "Fast-forward on" : "Fast-forward off"
         case .fastForward: break          // hold: read from InputManager.fastForwardHeld on the emulation thread
         case .rewind: message = "Rewind isn't available yet"
+        case .toggleRecording: capture.toggleRecording()
+        case .saveReplay: capture.saveReplay()
+        case .screenshot: capture.screenshot()
         }
     }
 

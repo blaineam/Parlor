@@ -34,6 +34,10 @@ Beta labelling: versionName `0.x.y`, tags `android-v0.x.y-rc.N`, in-app "Beta" b
 
 **Revised milestones:** M0 (2026-12-03/04): app created, internal smoke build, upload key, declarations filled. M0b (2026-12-04/05): first AAB to closed testing, testers invited, listing submitted; **beta live when Google approves (est. 12-04 to 12-09)**. M1 (about 12-10): all software cores, controllers, saves. M2 (about 12-16): netplay, redesigned UI; apply for production only if the owner later wants it.
 
+### Status of session A (shell, library, release), 2026-12-03
+
+Done and verified on this branch: `assembleDebug`, `bundleRelease`, `assembleRelease` and `testDebugUnitTest` pass; a throwaway-key signed build verified with apksigner/jarsigner (versionCode/Name flow through; targetSdk 36, arm64-v8a only, no declared permissions); `scripts/check-android-16k.sh` passes on the 8 cores present (mgba, fceumm, stella, prosystem, gearsystem, clownmdemu, handy, pce_fast), on the CMake output, and now on APK/AAB files. On an arm64 API 35 emulator: shelf with the 33-game starter pack, system chips, Continue row, game launch (2600, 0 underruns), zip import of a renamed GBA ROM (added; an identical ROM was reported as already in the library), About with Beta badge, tablet-size layout. Screenshots in `docs/assets/android/` (real captures; the picker screens are not kept because the emulator holds unrelated files). Not done: the workflow was linted as YAML only and never ran (no GitHub repo yet); folder (tree) import and cue/m3u/CHD paths are implemented but not exercised on a device; bsnes (SNES), pcsx_rearmed and the Parlor Arcade cores are not packaged, so those cards say "Core not in this beta"; Data safety sheet is `PLAY-DATA-SAFETY.md`. The prebuilt `libparlor_host.a` came from the earlier spike worktree, not a fresh cargo build.
+
 ## 1. Verdict first
 
 | Question | Answer |

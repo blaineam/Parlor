@@ -9,7 +9,7 @@ struct ContinueShelf: View {
     var body: some View {
         if !sync.resumePoints.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Continue playing").font(.system(.headline, design: .rounded, weight: .heavy)).padding(.horizontal, 16)
+                Text("Continue playing").font(PFont.headline).foregroundStyle(Palette.text).padding(.horizontal, 16)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 14) {
                         ForEach(sync.resumePoints.prefix(8)) { p in

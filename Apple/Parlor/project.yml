@@ -31,6 +31,8 @@ targetTemplates:
         type: folder
         buildPhase: resources
       - path: Resources/Glyphs.xcassets
+      - path: Resources/Fonts
+        buildPhase: resources
     preBuildScripts:
       - name: Build Rust host
         basedOnDependencyAnalysis: false
@@ -47,9 +49,15 @@ targetTemplates:
         HEADER_SEARCH_PATHS: ["$(SRCROOT)/../../crates/parlor-host/include"]
         LIBRARY_SEARCH_PATHS: ["$(SRCROOT)/../../build/host/$(PLATFORM_NAME)"]
         OTHER_LDFLAGS: ["-lparlor_host"]
+        # parlor-host creates the OpenGL / OpenGL ES context the N64, PSP and (soon) other 3D cores render into.
+        "OTHER_LDFLAGS[sdk=macosx*]": ["-lparlor_host", "-framework", "OpenGL"]
+        "OTHER_LDFLAGS[sdk=iphone*]": ["-lparlor_host", "-framework", "OpenGLES"]
+        "OTHER_LDFLAGS[sdk=appletv*]": ["-lparlor_host", "-framework", "OpenGLES"]
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Parlor
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Parlor uses the microphone only if you turn on commentary for recordings and streams."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Parlor saves your clean game recordings and screenshots to Photos when you ask it to."
         LD_RUNPATH_SEARCH_PATHS: ["@executable_path/Frameworks", "@loader_path/Frameworks"]
 targets:
   Parlor:
@@ -75,6 +83,15 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [parlorskin]
         UIFileSharingEnabled: true
+        UIApplicationSceneManifest:
+          # One core per process, so no extra app windows; the external-display role below is the only extra scene.
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+            UIWindowSceneSessionRoleExternalDisplayNonInteractive:
+              - UISceneConfigurationName: Game only
+                UISceneDelegateClassName: Parlor.ExternalSceneDelegate
     sources:
       - path: Resources/Assets-iOS.xcassets
     settings:
@@ -85,7 +102,8 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Support/Parlor.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        # The scene manifest is written explicitly in `info` above (it adds the game-only external display scene).
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: NO
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
@@ -144,7 +162,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
         PRODUCT_NAME: Parlor
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor
-        CODE_SIGN_ENTITLEMENTS: Support/Parlor.entitlements
+        CODE_SIGN_ENTITLEMENTS: Support/Parlor-tvOS.entitlements
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     postBuildScripts:
       - name: Embed libretro cores
@@ -155,7 +173,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests
-        excludes: [Logic]
+        excludes: [Logic, SyncTests]
     dependencies:
       - target: Parlor
     settings:
@@ -173,8 +191,10 @@ targets:
       - path: Tests/Logic
       - path: Sources/Skins/Core
       - path: Sources/Core/SystemRegistry.swift
+      - path: Sources/Core/SystemLooks.swift
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core
+      - path: Sources/Capture/Core
       - path: Sources/Library/StarterCatalog.swift
       - path: Sources/Library/Import
     settings:

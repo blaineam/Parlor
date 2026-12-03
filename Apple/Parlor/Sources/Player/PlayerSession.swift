@@ -13,6 +13,8 @@ final class PlayerSession: @unchecked Sendable {
     let game: Game
     let system: GameSystem?
     let input = InputManager()
+    /// Clean capture, recording, replay and streaming (Sources/Capture).
+    let capture = CaptureController()
     var state: State = .idle
     var message: String?
     var fps: Double = 0
@@ -61,6 +63,9 @@ final class PlayerSession: @unchecked Sendable {
 
     func attach(view: MTKView) {
         renderer = GameRenderer(view: view)
+        renderer?.captureTap = capture.tap
+        capture.renderer = renderer
+        ExternalOutput.shared.bind(capture.tap)
         apply()
     }
 
@@ -75,6 +80,7 @@ final class PlayerSession: @unchecked Sendable {
         }
         do {
             let r = try CoreRunner(corePath: corePath, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path)
+            for (k, v) in CoreDefaults.options(core: info.id, tier: CoreDefaults.currentTier) { r.setOption(k, v) }
             if let url = game.romURL {
                 romData = r.needsFullPath ? nil : try Data(contentsOf: url, options: .mappedIfSafe)
                 try r.load(path: url.path, data: romData)
@@ -99,7 +105,9 @@ final class PlayerSession: @unchecked Sendable {
         RAService.shared.onResetRequested = { [weak self] in self?.reset() }
         RAService.shared.begin(game: game, coreName: r.coreName, runner: r, data: romData, path: game.romURL?.path ?? "")
         applyCheats()
+        audio.onAudio = { [capture] p, n in capture.pushAudio(p, frames: n) }
         audio.start(sampleRate: r.av.sampleRate, runner: r)
+        capture.configure(CaptureSource(width: r.av.width, height: r.av.height, aspect: Double(r.av.aspect), fps: r.av.fps, sampleRate: r.av.sampleRate, title: gameTitle))
         state = .running
         SyncHooks.sessionStarted(syncMeta) { [weak self] in self?.writeAutosave(); self?.writeSRAM() }
         sessionStart = Date()
@@ -198,6 +206,9 @@ final class PlayerSession: @unchecked Sendable {
         if let c = CoreInfo.resolve(preferred: game.coreID, system: game.systemID), !c.autoResume { return }
         coreLock.lock(); let d = runner?.serialize(); let thumb = runner?.thumbnailJPEG(); coreLock.unlock()
         if let d { try? d.write(to: autoStateURL, options: .atomic); writeRASidecar(autoStateURL); SyncHooks.saved(.auto(syncMeta.gameID), meta: syncMeta, thumbnail: thumb) }
+        // Clean last frame for the library cover (and 'Last frame' cover mode); skipped in streamer mode by the capture layer.
+        let lastFrameURL = LastFrame.url(for: game)
+        Task { @MainActor [capture] in _ = await capture.writeLastFrameThumbnail(to: lastFrameURL, maxEdge: 480) }
     }
 
     func writeSRAM() {
@@ -213,6 +224,8 @@ final class PlayerSession: @unchecked Sendable {
         let elapsed = Date().timeIntervalSince(sessionStart)
         stopFlag = true
         writeAutosave(); writeSRAM()
+        capture.sessionEnded(); ExternalOutput.shared.bind(nil)
+        audio.onAudio = nil
         audio.stop()
         coreLock.lock(); RAService.shared.end(); runner = nil; coreLock.unlock()   // deinit closes the core
         SyncHooks.sessionEnded(syncMeta)

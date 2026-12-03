@@ -50,7 +50,7 @@ final class SystemRegistryTests: XCTestCase {
                 XCTAssertTrue(c.systems.contains(s.id), "\(cid) does not list \(s.id)")
             }
             guard let c = SystemRegistry.core(s.defaultCore) else { continue }
-            XCTAssertTrue(SystemRegistry.isLicenseAllowed(c.license), "\(c.id): \(c.license)")
+            XCTAssertTrue(SystemRegistry.isCoreLicenseAllowed(c), "\(c.id): \(c.license)")
             // A system that ships must have a bundled default core; a planned one must not pretend to.
             if s.status == .shipping || s.status == .experimental { XCTAssertTrue(c.bundled, "\(s.id) ships without a bundled core") }
             if s.status == .planned { XCTAssertFalse(c.bundled, "\(s.id) is planned but its core is bundled") }
@@ -59,7 +59,7 @@ final class SystemRegistryTests: XCTestCase {
 
     func testEveryCoreLicenseIsAllowedAndSystemsExist() {
         for c in SystemRegistry.cores {
-            XCTAssertTrue(SystemRegistry.isLicenseAllowed(c.license), "\(c.id): \(c.license)")
+            XCTAssertTrue(SystemRegistry.isCoreLicenseAllowed(c), "\(c.id): \(c.license)")
             for sid in c.systems where sid != "parlor" { XCTAssertNotNil(SystemRegistry.system(sid), "\(c.id) lists unknown system \(sid)") }
         }
         XCTAssertFalse(SystemRegistry.isLicenseAllowed("GPL-2.0-only"))
@@ -116,5 +116,48 @@ final class SystemRegistryTests: XCTestCase {
         // bundled cores come before planned ones
         let firstUnbundled = rows.firstIndex { !$0.core.bundled } ?? rows.count
         XCTAssertTrue(rows[firstUnbundled...].allSatisfy { !$0.core.bundled })
+    }
+}
+
+final class SystemLooksTests: XCTestCase {
+    private var root: URL { URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent() }
+
+    func testEverySystemHasOneLookAndNothingExtra() {
+        XCTAssertEqual(Set(SystemLooks.all.map(\.id)), Set(SystemRegistry.systems.map(\.id)))
+        XCTAssertEqual(SystemLooks.all.count, SystemRegistry.systems.count)
+    }
+
+    func testJSONMirrorMatchesSwift() throws {
+        let file = try Data(contentsOf: root.appendingPathComponent("data/system-looks.json"))
+        XCTAssertEqual(file, try SystemLooks.jsonData(), "data/system-looks.json is stale: run scripts/gen-systems-json.sh")
+    }
+
+    func testNoColourIsYellowOrGold() {
+        func hue(_ hex: String) -> Double? {
+            let v = UInt32(hex.dropFirst(), radix: 16)!
+            let r = Double((v >> 16) & 255) / 255, g = Double((v >> 8) & 255) / 255, b = Double(v & 255) / 255
+            let mx = max(r, g, b), mn = min(r, g, b)
+            guard mx - mn > 0.12 else { return nil }
+            var h: Double
+            if mx == r { h = 60 * ((g - b) / (mx - mn)).truncatingRemainder(dividingBy: 6) }
+            else if mx == g { h = 60 * ((b - r) / (mx - mn) + 2) } else { h = 60 * ((r - g) / (mx - mn) + 4) }
+            if h < 0 { h += 360 }
+            return h
+        }
+        for l in SystemLooks.all {
+            let all = [l.shell.body, l.shell.shade, l.shell.plate, l.shell.ink] + l.palette
+            for c in all { if let h = hue(c) { XCTAssertFalse(h >= 38 && h <= 75, "\(l.id) \(c) is yellow/gold (hue \(h))") } }
+        }
+    }
+
+    func testMediaSpecsAreSane() {
+        for l in SystemLooks.all {
+            XCTAssertEqual(l.media.label.count, 4, l.id)
+            XCTAssertTrue(l.media.label.allSatisfy { $0 >= 0 && $0 <= 1 }, l.id)
+            XCTAssertTrue(l.media.label[0] + l.media.label[2] <= 1.0 && l.media.label[1] + l.media.label[3] <= 1.0, "\(l.id) label leaves the body")
+            XCTAssertTrue((0.5...2).contains(l.media.aspect), l.id)
+            XCTAssertTrue(l.palette.count >= 4 && l.palette.count <= 8, l.id)
+            XCTAssertFalse(l.chime.notes.isEmpty, l.id)
+        }
     }
 }

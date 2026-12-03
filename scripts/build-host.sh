@@ -13,6 +13,8 @@ case "$SDK" in
   *) echo "unknown sdk $SDK"; exit 2 ;;
 esac
 cd "$ROOT"
+# PARLOR_SKIP_HOST=1: reuse an existing build/host/<sdk> library (UI-only work, saves a cargo build).
+if [ -n "${PARLOR_SKIP_HOST:-}" ] && [ -f "build/host/$SDK/libparlor_host.a" ]; then echo "reusing build/host/$SDK/libparlor_host.a" >&2; exit 0; fi
 cargo build -p parlor-host --release --target "$T" >&2
 mkdir -p "build/host/$SDK"
 cp "target/$T/release/libparlor_host.a" "build/host/$SDK/libparlor_host.a"

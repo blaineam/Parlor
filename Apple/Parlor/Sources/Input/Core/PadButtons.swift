@@ -20,6 +20,7 @@ enum PadID: Int, Codable, CaseIterable, Sendable {
 /// Things a touch control or hotkey can trigger besides a pad button.
 enum HotkeyAction: String, Codable, CaseIterable, Sendable {
     case menu, saveState, loadState, nextSlot, previousSlot, fastForward, fastForwardToggle, rewind
+    case toggleRecording, saveReplay, screenshot
 
     var title: String {
         switch self {
@@ -31,6 +32,9 @@ enum HotkeyAction: String, Codable, CaseIterable, Sendable {
         case .fastForward: "Fast-forward (hold)"
         case .fastForwardToggle: "Fast-forward (toggle)"
         case .rewind: "Rewind (hold)"
+        case .toggleRecording: "Start / stop recording"
+        case .saveReplay: "Save instant replay"
+        case .screenshot: "Clean screenshot"
         }
     }
     /// Hold actions are active while the chord is down; the rest fire once on press.

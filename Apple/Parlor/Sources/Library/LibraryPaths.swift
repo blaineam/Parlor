@@ -4,9 +4,16 @@ import Foundation
 /// All on-device storage lives under Application Support/Parlor. Nothing leaves the device unless the user turns on sync.
 enum LibraryPaths {
     static let root: URL = {
+        #if os(tvOS)
+        // Each Apple TV profile (iCloud account) gets its own tree; see docs/TVOS-USERS.md.
+        let r = ProfileRuntime.root
+        try? FileManager.default.createDirectory(at: r, withIntermediateDirectories: true)
+        return r
+        #else
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Parlor", isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base
+        #endif
     }()
     static func dir(_ name: String) -> URL {
         let u = root.appendingPathComponent(name, isDirectory: true)

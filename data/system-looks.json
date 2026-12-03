@@ -1,0 +1,805 @@
+{
+  "looks" : [
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          72,
+          76,
+          79,
+          84
+        ],
+        "stepMs" : 90,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "nes",
+      "media" : {
+        "aspect" : 0.92,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.28,
+          0.76,
+          0.5
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 240,
+        "screens" : 1,
+        "width" : 256
+      },
+      "palette" : [
+        "#14141F",
+        "#2E2E5E",
+        "#5C5CC8",
+        "#E9E9E4"
+      ],
+      "shell" : {
+        "body" : "#9C9C96",
+        "ink" : "#E9E9E4",
+        "material" : "matte",
+        "plate" : "#34343A",
+        "shade" : "#6F6F6C"
+      },
+      "voice" : "bitmap",
+      "years" : "1983–1995"
+    },
+    {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          67,
+          71,
+          74,
+          79,
+          83
+        ],
+        "stepMs" : 110,
+        "wave" : "triangle"
+      },
+      "era" : "bit16",
+      "id" : "snes",
+      "media" : {
+        "aspect" : 1.22,
+        "grip" : "none",
+        "kind" : "cart",
+        "label" : [
+          0.1,
+          0.3,
+          0.8,
+          0.5
+        ],
+        "notch" : "none",
+        "shoulder" : 0.1,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 224,
+        "screens" : 1,
+        "width" : 256
+      },
+      "palette" : [
+        "#101028",
+        "#2B2B5E",
+        "#4D4FA8",
+        "#7F86E0",
+        "#B6B8BE",
+        "#F1F1F5"
+      ],
+      "shell" : {
+        "body" : "#B6B8BE",
+        "ink" : "#F1F1F5",
+        "material" : "matte",
+        "plate" : "#4A4670",
+        "shade" : "#8A8D98"
+      },
+      "voice" : "round",
+      "years" : "1990–2003"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          60,
+          67,
+          72,
+          76
+        ],
+        "stepMs" : 140,
+        "wave" : "triangle"
+      },
+      "era" : "bit3d",
+      "id" : "n64",
+      "media" : {
+        "aspect" : 1.1,
+        "grip" : "lip",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.3,
+          0.76,
+          0.52
+        ],
+        "notch" : "none",
+        "shoulder" : 0.05,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 240,
+        "screens" : 1,
+        "width" : 320
+      },
+      "palette" : [
+        "#08080F",
+        "#1A1B3A",
+        "#2F3F7A",
+        "#3C79B8",
+        "#63B5C9",
+        "#9FE0D8",
+        "#D6F2EE",
+        "#FFFFFF"
+      ],
+      "shell" : {
+        "body" : "#6E6F78",
+        "ink" : "#E6E6EE",
+        "material" : "translucent",
+        "plate" : "#23232B",
+        "shade" : "#474852"
+      },
+      "voice" : "chunk",
+      "years" : "1996–2002"
+    },
+    {
+      "boot" : "spin",
+      "chime" : {
+        "notes" : [
+          55,
+          62,
+          69,
+          74,
+          81
+        ],
+        "stepMs" : 170,
+        "wave" : "sine"
+      },
+      "era" : "bit3d",
+      "id" : "psx",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "none",
+        "kind" : "disc",
+        "label" : [
+          0.16,
+          0.16,
+          0.68,
+          0.68
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 240,
+        "screens" : 1,
+        "width" : 320
+      },
+      "palette" : [
+        "#05070D",
+        "#1A2036",
+        "#34436E",
+        "#5C7DB5",
+        "#9DB6DE",
+        "#E6EEF8"
+      ],
+      "shell" : {
+        "body" : "#C9CDD6",
+        "ink" : "#F2F4F8",
+        "material" : "metal",
+        "plate" : "#20242E",
+        "shade" : "#7C8392"
+      },
+      "voice" : "chunk",
+      "years" : "1994–2006"
+    },
+    {
+      "boot" : "spin",
+      "chime" : {
+        "notes" : [
+          69,
+          74,
+          76,
+          81
+        ],
+        "stepMs" : 150,
+        "wave" : "sine"
+      },
+      "era" : "handheld",
+      "id" : "psp",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "none",
+        "kind" : "caddy",
+        "label" : [
+          0.2,
+          0.14,
+          0.6,
+          0.6
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 272,
+        "screens" : 1,
+        "width" : 480
+      },
+      "palette" : [
+        "#04070C",
+        "#0E2230",
+        "#164B5E",
+        "#1FB5C9",
+        "#7FD8E4",
+        "#E4F6F9"
+      ],
+      "shell" : {
+        "body" : "#4A4E5A",
+        "ink" : "#EEF1F6",
+        "material" : "translucent",
+        "plate" : "#1E2128",
+        "shade" : "#2F323B"
+      },
+      "voice" : "clean",
+      "years" : "2004–2014"
+    },
+    {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          57,
+          64,
+          69,
+          76
+        ],
+        "stepMs" : 120,
+        "wave" : "square"
+      },
+      "era" : "bit16",
+      "id" : "genesis",
+      "media" : {
+        "aspect" : 1.42,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.1,
+          0.3,
+          0.8,
+          0.48
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 224,
+        "screens" : 1,
+        "width" : 320
+      },
+      "palette" : [
+        "#0A0A14",
+        "#16264A",
+        "#2A58A8",
+        "#2D9CDB",
+        "#8CC9EE",
+        "#E4E7EE"
+      ],
+      "shell" : {
+        "body" : "#24252B",
+        "ink" : "#E4E7EE",
+        "material" : "matte",
+        "plate" : "#3A4A66",
+        "shade" : "#121317"
+      },
+      "voice" : "round",
+      "years" : "1988–1997"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          64,
+          67,
+          71,
+          76
+        ],
+        "stepMs" : 90,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "sms",
+      "media" : {
+        "aspect" : 1.5,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.08,
+          0.14,
+          0.84,
+          0.64
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 0.85
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 256
+      },
+      "palette" : [
+        "#16101A",
+        "#4A2336",
+        "#9C3C58",
+        "#E9D6DC"
+      ],
+      "shell" : {
+        "body" : "#3B3F4B",
+        "ink" : "#F0E9EC",
+        "material" : "matte",
+        "plate" : "#6A2F3A",
+        "shade" : "#262932"
+      },
+      "voice" : "bitmap",
+      "years" : "1985–1992"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          72,
+          76,
+          79
+        ],
+        "stepMs" : 80,
+        "wave" : "square"
+      },
+      "era" : "handheld",
+      "id" : "gg",
+      "media" : {
+        "aspect" : 1.12,
+        "grip" : "lip",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.26,
+          0.76,
+          0.52
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 0.8
+      },
+      "native" : {
+        "height" : 144,
+        "screens" : 1,
+        "width" : 160
+      },
+      "palette" : [
+        "#0B1411",
+        "#1F4033",
+        "#3E8466",
+        "#A8E0C6"
+      ],
+      "shell" : {
+        "body" : "#1F2228",
+        "ink" : "#E6EEE9",
+        "material" : "matte",
+        "plate" : "#3E5A4A",
+        "shade" : "#0F1115"
+      },
+      "voice" : "bitmap",
+      "years" : "1990–1997"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          55,
+          59,
+          62
+        ],
+        "stepMs" : 110,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "atari2600",
+      "media" : {
+        "aspect" : 0.96,
+        "grip" : "grooves",
+        "kind" : "cart",
+        "label" : [
+          0.14,
+          0.3,
+          0.72,
+          0.46
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 160
+      },
+      "palette" : [
+        "#120F12",
+        "#4B2A2A",
+        "#9C4D45",
+        "#EAE6E5"
+      ],
+      "shell" : {
+        "body" : "#2B2A2E",
+        "ink" : "#EAE6E5",
+        "material" : "matte",
+        "plate" : "#6D3F3A",
+        "shade" : "#19191C"
+      },
+      "voice" : "bitmap",
+      "years" : "1977–1992"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          60,
+          64,
+          67,
+          72
+        ],
+        "stepMs" : 100,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "atari7800",
+      "media" : {
+        "aspect" : 1.12,
+        "grip" : "grooves",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.3,
+          0.76,
+          0.48
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 320
+      },
+      "palette" : [
+        "#0A1214",
+        "#1B3B40",
+        "#34A7A0",
+        "#E4EEF0"
+      ],
+      "shell" : {
+        "body" : "#232329",
+        "ink" : "#E4EEF0",
+        "material" : "matte",
+        "plate" : "#3E6B73",
+        "shade" : "#121216"
+      },
+      "voice" : "bitmap",
+      "years" : "1986–1992"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          62,
+          69,
+          74
+        ],
+        "stepMs" : 100,
+        "wave" : "triangle"
+      },
+      "era" : "handheld",
+      "id" : "lynx",
+      "media" : {
+        "aspect" : 1.34,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.1,
+          0.16,
+          0.8,
+          0.6
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 0.8
+      },
+      "native" : {
+        "height" : 102,
+        "screens" : 1,
+        "width" : 160
+      },
+      "palette" : [
+        "#08120F",
+        "#14352E",
+        "#3FB37F",
+        "#D6F3E6"
+      ],
+      "shell" : {
+        "body" : "#3C3F46",
+        "ink" : "#E3EEEC",
+        "material" : "matte",
+        "plate" : "#2E5E57",
+        "shade" : "#24262B"
+      },
+      "voice" : "bitmap",
+      "years" : "1989–1995"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          79,
+          84
+        ],
+        "stepMs" : 120,
+        "wave" : "square"
+      },
+      "era" : "handheld",
+      "id" : "gb",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.28,
+          0.76,
+          0.52
+        ],
+        "notch" : "topRight",
+        "shoulder" : 0,
+        "size" : 0.8
+      },
+      "native" : {
+        "height" : 144,
+        "screens" : 1,
+        "width" : 160
+      },
+      "palette" : [
+        "#0B2E2A",
+        "#1D5C4F",
+        "#4FA58A",
+        "#B7E4D2"
+      ],
+      "shell" : {
+        "body" : "#A7A9A8",
+        "ink" : "#EEF2F0",
+        "material" : "matte",
+        "plate" : "#4E6A60",
+        "shade" : "#7A7C7B"
+      },
+      "voice" : "bitmap",
+      "years" : "1989–2003"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          76,
+          81,
+          84,
+          88
+        ],
+        "stepMs" : 80,
+        "wave" : "square"
+      },
+      "era" : "handheld",
+      "id" : "gbc",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.28,
+          0.76,
+          0.52
+        ],
+        "notch" : "topRight",
+        "shoulder" : 0,
+        "size" : 0.8
+      },
+      "native" : {
+        "height" : 144,
+        "screens" : 1,
+        "width" : 160
+      },
+      "palette" : [
+        "#120A24",
+        "#3A2370",
+        "#7A5DB8",
+        "#B65FD6",
+        "#E9C9F5",
+        "#FFFFFF"
+      ],
+      "shell" : {
+        "body" : "#7A5DB8",
+        "ink" : "#F0EAFA",
+        "material" : "translucent",
+        "plate" : "#2F2354",
+        "shade" : "#4F3A86"
+      },
+      "voice" : "bitmap",
+      "years" : "1998–2003"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          69,
+          76,
+          81,
+          88
+        ],
+        "stepMs" : 90,
+        "wave" : "triangle"
+      },
+      "era" : "handheld",
+      "id" : "gba",
+      "media" : {
+        "aspect" : 1.38,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.26,
+          0.76,
+          0.54
+        ],
+        "notch" : "none",
+        "shoulder" : 0.05,
+        "size" : 0.8
+      },
+      "native" : {
+        "height" : 160,
+        "screens" : 1,
+        "width" : 240
+      },
+      "palette" : [
+        "#080A1E",
+        "#1E2766",
+        "#3B4DB8",
+        "#5B6CF0",
+        "#98A5F7",
+        "#E8EBFF"
+      ],
+      "shell" : {
+        "body" : "#4F5FC9",
+        "ink" : "#EEF0FF",
+        "material" : "translucent",
+        "plate" : "#1E2766",
+        "shade" : "#33408F"
+      },
+      "voice" : "round",
+      "years" : "2001–2010"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          72,
+          79,
+          84,
+          91
+        ],
+        "stepMs" : 100,
+        "wave" : "sine"
+      },
+      "era" : "handheld",
+      "id" : "nds",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.12,
+          0.12,
+          0.76,
+          0.62
+        ],
+        "notch" : "topRight",
+        "shoulder" : 0,
+        "size" : 0.6
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 2,
+        "width" : 256
+      },
+      "palette" : [
+        "#060810",
+        "#1A2030",
+        "#34415C",
+        "#5C70A0",
+        "#9AA5B8",
+        "#E6EAF2"
+      ],
+      "shell" : {
+        "body" : "#5E636E",
+        "ink" : "#EEF1F6",
+        "material" : "gloss",
+        "plate" : "#252932",
+        "shade" : "#3D414A"
+      },
+      "voice" : "clean",
+      "years" : "2004–2013"
+    },
+    {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          65,
+          72,
+          77,
+          84
+        ],
+        "stepMs" : 100,
+        "wave" : "square"
+      },
+      "era" : "bit16",
+      "id" : "pce",
+      "media" : {
+        "aspect" : 1.62,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.08,
+          0.14,
+          0.84,
+          0.62
+        ],
+        "notch" : "none",
+        "shoulder" : 0,
+        "size" : 0.75
+      },
+      "native" : {
+        "height" : 224,
+        "screens" : 1,
+        "width" : 256
+      },
+      "palette" : [
+        "#0C0F1C",
+        "#2A1F4A",
+        "#7A3A9C",
+        "#E04F9B",
+        "#F29CC9",
+        "#F4F6FA"
+      ],
+      "shell" : {
+        "body" : "#E1E3EA",
+        "ink" : "#F4F6FA",
+        "material" : "gloss",
+        "plate" : "#2F5D8A",
+        "shade" : "#B4B8C4"
+      },
+      "voice" : "round",
+      "years" : "1987–1994"
+    }
+  ]
+}

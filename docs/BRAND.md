@@ -65,7 +65,7 @@ The assignment of a family to a shape and colour is a user-facing choice in the 
 - Do not add the app name inside the icon.
 
 ## Trademark-avoidance checklist
-- [ ] No console, controller or cartridge silhouette (no D-pad cross, no handheld outline, no famous button layout)
+- [ ] No console or controller silhouette (no D-pad cross, no handheld outline, no famous button layout). Generic game-media objects (cartridge, card, disc) are allowed in the system presentation only, drawn from `data/system-looks.json` with no moulded product detail: see `docs/SYSTEMS-UX.md`
 - [ ] No colour scheme tied to a platform holder (no red/blue pairing, no black-and-green, no grey+purple retro-console scheme)
 - [ ] No logos, wordmarks, characters or lettering of third parties
 - [ ] Family glyphs are abstract shapes; labels use the family's plain name
@@ -73,4 +73,4 @@ The assignment of a family to a shape and colour is a user-facing choice in the 
 - [ ] No yellow/gold/amber
 - [ ] Reviewed again after any rename (a name can itself conflict)
 
-Concept 3 (cartridge tile) was dropped partly because it failed the first line. The cross-shaped family glyph was replaced by a four-point star for the same reason.
+Concept 3 (cartridge tile) was dropped for the app icon partly because it failed the first line; generic media objects are used inside the app (system shelves), never in the icon. The cross-shaped family glyph was replaced by a four-point star for the same reason.
