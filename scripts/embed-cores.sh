@@ -35,6 +35,8 @@ for DYLIB in "$ROOT/build/cores/$SDK/"*_libretro.dylib; do
 <key>CFBundleVersion</key><string>1</string>
 </dict></plist>
 PL
+  # Lean bundle: drop local symbols and debug info (cores export only retro_* globals; dlsym still works).
+  if [ "$SDK" = macosx ]; then strip -x -S "$FW/Versions/A/$CORE" 2>/dev/null || true; else strip -x -S "$FW/$CORE" 2>/dev/null || true; fi
   xattr -cr "$FW" 2>/dev/null || true   # iCloud/Finder xattrs break codesign
   codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --timestamp=none "$FW"
 done

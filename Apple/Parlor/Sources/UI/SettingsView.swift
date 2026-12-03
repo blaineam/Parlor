@@ -24,9 +24,16 @@ struct SettingsView: View {
                     LabeledContent("Games", value: "\(games.count)")
                 }
                 RASettingsSection()
+                // Temporary list; parlor-design owns the final Cores screen (data: CoreCatalog.entries()).
                 Section("Cores") {
-                    ForEach(CoreInfo.all) { c in
-                        HStack { VStack(alignment: .leading) { Text(c.name); Text(c.license).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text(c.isAvailable ? "Installed" : "Not built").font(.caption).foregroundStyle(c.isAvailable ? Theme.mint : .secondary) }
+                    ForEach(CoreCatalog.entries()) { c in
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack { Text(c.name); Spacer()
+                                Text(c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned")).font(.caption).foregroundStyle(c.isInstalled ? Theme.mint : .secondary) }
+                            Text("\(c.license) · v\(c.core.version.isEmpty ? "unpinned" : c.core.version)").font(.caption).foregroundStyle(.secondary)
+                            Text("Plays: \(c.systemsSummary)").font(.caption)
+                            Text("Default for: \(c.defaultSummary)").font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Section("About") {

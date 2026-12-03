@@ -14,6 +14,10 @@ recipe() {
     gearsystem) REPO=https://github.com/drhelius/Gearsystem.git; SUBDIR=platforms/libretro; MAKEFILE=Makefile ;;
     blastem)  REPO=https://github.com/libretro/blastem.git; MAKEFILE=Makefile.libretro ;;
     clownmdemu) REPO=https://github.com/Clownacy/clownmdemu-libretro.git; MAKEFILE=Makefile ;;
+    # Launch-list cores. Built by build-core.sh but only embedded once listed in shippable-cores.txt.
+    melonds)  REPO=https://github.com/libretro/melonDS.git; MAKEFILE=Makefile; MAKEARGS="HAVE_JIT=0 HAVE_OPENGL=0 HAVE_THREADS=0" ;;
+    ppsspp)   REPO=https://github.com/hrydgard/ppsspp.git; SUBDIR=libretro; MAKEFILE=Makefile; MAKEARGS="HAVE_HW_RENDER=0 HAVE_JIT=0" ;;   # PLANNED: needs host GL/Vulkan path
+    mupen64plus_next) REPO=https://github.com/libretro/mupen64plus-libretro-nx.git; MAKEFILE=Makefile; MAKEARGS="HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 WITH_DYNAREC=" ;;   # PLANNED: needs host GL/Vulkan path
     bumperbash) REPO=local ;;
     mgba)     REPO=https://github.com/libretro/mgba.git ;;
     *) echo "unknown core $1" >&2; exit 2 ;;

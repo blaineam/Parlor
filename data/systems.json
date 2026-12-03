@@ -1,0 +1,775 @@
+{
+  "cores" : [
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "mgba",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "MPL-2.0",
+      "name" : "mGBA",
+      "note" : "One core serves three systems.",
+      "systems" : [
+        "gb",
+        "gbc",
+        "gba"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "fceumm",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "FCEUmm",
+      "note" : "Fast and tiny.",
+      "systems" : [
+        "nes"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "bsnes",
+      "jit" : "none",
+      "jitNote" : "Accuracy profile, interpreter only.",
+      "license" : "GPL-3.0-only",
+      "name" : "bsnes",
+      "note" : "Accuracy first.",
+      "systems" : [
+        "snes"
+      ],
+      "version" : "63ee22f7af"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "stella",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later AND BSD-3-Clause",
+      "name" : "Stella",
+      "note" : "",
+      "systems" : [
+        "atari2600"
+      ],
+      "version" : "stella2023 ba52c43"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "prosystem",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later AND LGPL-2.0-only AND Zlib",
+      "name" : "ProSystem",
+      "note" : "Core/Pokey.c is LGPL-2.0-only: owner decision recorded in docs/CORES-LICENSING.md.",
+      "systems" : [
+        "atari7800"
+      ],
+      "version" : "8a88014"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "handy",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "Zlib AND LGPL-2.1-or-later",
+      "name" : "Handy",
+      "note" : "HLE boot, no BIOS.",
+      "systems" : [
+        "lynx"
+      ],
+      "version" : "bc55d46"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "pce_fast",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "Beetle PCE Fast",
+      "note" : "",
+      "systems" : [
+        "pce"
+      ],
+      "version" : "1.31 (2e08e70fdb)"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "gearsystem",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-3.0-or-later",
+      "name" : "Gearsystem",
+      "note" : "One core serves Master System and Game Gear.",
+      "systems" : [
+        "sms",
+        "gg"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "blastem",
+      "jit" : "none",
+      "jitNote" : "Runs as an interpreter on ARM64.",
+      "license" : "GPL-3.0-or-later",
+      "name" : "BlastEm",
+      "note" : "Default for Genesis. Also plays Master System cartridges, but Gearsystem is the default for that.",
+      "systems" : [
+        "genesis",
+        "sms"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : false,
+      "bundled" : false,
+      "id" : "clownmdemu",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "AGPL-3.0-or-later",
+      "name" : "ClownMDEmu",
+      "note" : "Buildable alternate, not bundled: a second Genesis core is bloat, and its savestates do not restore into a fresh process.",
+      "systems" : [
+        "genesis"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "pcsx_rearmed",
+      "jit" : "optional",
+      "jitNote" : "Built with the dynarec off; the interpreter runs on the App Store.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "PCSX-ReARMed",
+      "note" : "Software GPU (unai), HLE BIOS.",
+      "systems" : [
+        "psx"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : true,
+      "bundled" : false,
+      "id" : "melonds",
+      "jit" : "optional",
+      "jitNote" : "Built without the ARM64 JIT; interpreter and software renderer.",
+      "license" : "GPL-3.0-or-later",
+      "name" : "melonDS",
+      "note" : "Planned: see docs/CORE-QA.md for the bring-up result.",
+      "systems" : [
+        "nds"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : true,
+      "bundled" : false,
+      "id" : "ppsspp",
+      "jit" : "optional",
+      "jitNote" : "IR interpreter without JIT.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "PPSSPP",
+      "note" : "Planned: needs a GL/Vulkan host path.",
+      "systems" : [
+        "psp"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : true,
+      "bundled" : false,
+      "id" : "mupen64plus_next",
+      "jit" : "optional",
+      "jitNote" : "Cached interpreter without the ARM64 dynarec.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "Mupen64Plus-Next",
+      "note" : "Planned: needs a GL/Vulkan host path; bundled plugins carry their own licenses.",
+      "systems" : [
+        "n64"
+      ],
+      "version" : ""
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "bumperbash",
+      "jit" : "none",
+      "jitNote" : "Plain C.",
+      "license" : "AGPL-3.0-or-later",
+      "name" : "Bumper Bash",
+      "note" : "Our own built-in game; internal, not shown in the Cores list (the games shelf replaces it).",
+      "systems" : [
+
+      ],
+      "version" : "ours"
+    }
+  ],
+  "generatedBy" : "Apple/Parlor/Sources/Core/SystemRegistry.swift (scripts/gen-systems-json.sh)",
+  "schema" : 1,
+  "systems" : [
+    {
+      "accent" : "#E5484D",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+          "disksys.rom"
+        ],
+        "kind" : "optional",
+        "note" : "Only Famicom Disk System games need disksys.rom; import your own dump. Cartridges need nothing."
+      },
+      "defaultCore" : "fceumm",
+      "extensions" : [
+        "nes",
+        "fds",
+        "unf",
+        "unif"
+      ],
+      "hashDatabase" : "Nintendo - Nintendo Entertainment System",
+      "id" : "nes",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Nintendo Entertainment System",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "NES",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "The 8-bit classic, plus Famicom and Famicom Disk System images."
+    },
+    {
+      "accent" : "#8E7CF0",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "bsnes",
+      "extensions" : [
+        "sfc",
+        "smc",
+        "swc",
+        "fig"
+      ],
+      "hashDatabase" : "Nintendo - Super Nintendo Entertainment System",
+      "id" : "snes",
+      "jit" : "none",
+      "jitNote" : "Cycle-accurate interpreter; no JIT is involved or needed.",
+      "name" : "Super Nintendo",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "SNES",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "16-bit classics with accuracy first; coprocessor games (Super FX, SA-1) included."
+    },
+    {
+      "accent" : "#2FB67C",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "mupen64plus_next",
+      "extensions" : [
+        "n64",
+        "z64",
+        "v64"
+      ],
+      "hashDatabase" : "Nintendo - Nintendo 64",
+      "id" : "n64",
+      "jit" : "optional",
+      "jitNote" : "Mupen64Plus-Next is fast only with its ARM64 recompiler. The App Store build has no JIT, so it would run the much slower cached interpreter.",
+      "name" : "Nintendo 64",
+      "performance" : {
+        "appleTV" : "experimental",
+        "baseline" : "experimental",
+        "mac" : "good",
+        "newer" : "experimental"
+      },
+      "shortName" : "N64",
+      "status" : "planned",
+      "statusNote" : "Parlor's host has no OpenGL ES / Vulkan render path (tvOS has no GLES at all), and the software RDP (angrylion) plus an interpreter is far below full speed. Needs a GPU render path first; Mac-only JIT build is possible later.",
+      "summary" : "3D classics. Listed so you know it is coming, not playable yet."
+    },
+    {
+      "accent" : "#4C8DF6",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+          "scph5501.bin",
+          "scph1001.bin",
+          "scph5500.bin",
+          "scph5502.bin"
+        ],
+        "kind" : "optional",
+        "note" : "Runs on the built-in HLE BIOS with no files. A few games only boot with a real BIOS; import your own dump (scph5501.bin recommended). Parlor never bundles or downloads one."
+      },
+      "defaultCore" : "pcsx_rearmed",
+      "extensions" : [
+        "chd",
+        "pbp",
+        "iso",
+        "img",
+        "cue",
+        "m3u"
+      ],
+      "hashDatabase" : "Sony - PlayStation",
+      "id" : "psx",
+      "jit" : "optional",
+      "jitNote" : "PCSX-ReARMed has an ARM dynarec we cannot use on the App Store; the interpreter build runs at native resolution with the software renderer.",
+      "name" : "PlayStation",
+      "performance" : {
+        "appleTV" : "good",
+        "baseline" : "good",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "PS1",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "Discs in .chd, .cue/.bin, .pbp or .iso. Native-resolution software rendering."
+    },
+    {
+      "accent" : "#1FB5C9",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.7777778,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "ppsspp",
+      "extensions" : [
+        "cso"
+      ],
+      "hashDatabase" : "Sony - PlayStation Portable",
+      "id" : "psp",
+      "jit" : "optional",
+      "jitNote" : "PPSSPP's IR interpreter runs without JIT. Light 2D games may be fine; heavy 3D games will not hold full speed.",
+      "name" : "PlayStation Portable",
+      "performance" : {
+        "appleTV" : "experimental",
+        "baseline" : "experimental",
+        "mac" : "great",
+        "newer" : "experimental"
+      },
+      "shortName" : "PSP",
+      "status" : "planned",
+      "statusNote" : "The PPSSPP libretro core needs a GL/Vulkan context from the host, which Parlor does not provide yet; its software renderer on an interpreter is not playable. Revisit with a Metal/MoltenVK path.",
+      "summary" : "Handheld 3D. Listed honestly; not playable yet."
+    },
+    {
+      "accent" : "#2D9CDB",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "blastem",
+      "extensions" : [
+        "md",
+        "gen",
+        "smd"
+      ],
+      "hashDatabase" : "Sega - Mega Drive - Genesis",
+      "id" : "genesis",
+      "jit" : "none",
+      "jitNote" : "BlastEm runs as an interpreter on ARM64; no JIT is involved.",
+      "name" : "Mega Drive / Genesis",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "MD",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "Cartridge games. Sega CD and 32X are not supported."
+    },
+    {
+      "accent" : "#E5532D",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "gearsystem",
+      "extensions" : [
+        "sms"
+      ],
+      "hashDatabase" : "Sega - Master System - Mark III",
+      "id" : "sms",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Master System",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "SMS",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "Sega's 8-bit console, served by the same core as Game Gear."
+    },
+    {
+      "accent" : "#7BC043",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.1111112,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "gearsystem",
+      "extensions" : [
+        "gg"
+      ],
+      "hashDatabase" : "Sega - Game Gear",
+      "id" : "gg",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Game Gear",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "GG",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "The colour handheld, no extra download: it shares the Master System core."
+    },
+    {
+      "accent" : "#E8803A",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "stella",
+      "extensions" : [
+        "a26"
+      ],
+      "hashDatabase" : "Atari - 2600",
+      "id" : "atari2600",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Atari 2600",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "2600",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "The original cartridge console."
+    },
+    {
+      "accent" : "#34A7A0",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+          "7800 BIOS (U).rom",
+          "7800 BIOS (E).rom"
+        ],
+        "kind" : "optional",
+        "note" : "Runs without a BIOS. Real BIOS files only matter for strict cartridge checks; import your own dump if you want them."
+      },
+      "defaultCore" : "prosystem",
+      "extensions" : [
+        "a78"
+      ],
+      "hashDatabase" : "Atari - 7800",
+      "id" : "atari7800",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Atari 7800",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "7800",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "Atari's 1986 console, backward compatible with 2600 games in hardware (not in this core)."
+    },
+    {
+      "accent" : "#3FB37F",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.5686275,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed: Handy has a built-in boot."
+      },
+      "defaultCore" : "handy",
+      "extensions" : [
+        "lnx",
+        "lyx"
+      ],
+      "hashDatabase" : "Atari - Lynx",
+      "id" : "lynx",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Atari Lynx",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "Lynx",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "The first colour handheld."
+    },
+    {
+      "accent" : "#6AAE5A",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.1111112,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "mgba",
+      "extensions" : [
+        "gb"
+      ],
+      "hashDatabase" : "Nintendo - Game Boy",
+      "id" : "gb",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Game Boy",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "GB",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "The original handheld, shares one core with Game Boy Color and Game Boy Advance."
+    },
+    {
+      "accent" : "#B65FD6",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.1111112,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "mgba",
+      "extensions" : [
+        "gbc",
+        "cgb"
+      ],
+      "hashDatabase" : "Nintendo - Game Boy Color",
+      "id" : "gbc",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Game Boy Color",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "GBC",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "Colour Game Boy games."
+    },
+    {
+      "accent" : "#5B6CF0",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.5,
+      "bios" : {
+        "files" : [
+          "gba_bios.bin"
+        ],
+        "kind" : "optional",
+        "note" : "Uses mGBA's built-in HLE BIOS. A real gba_bios.bin is optional; import your own dump."
+      },
+      "defaultCore" : "mgba",
+      "extensions" : [
+        "gba"
+      ],
+      "hashDatabase" : "Nintendo - Game Boy Advance",
+      "id" : "gba",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Game Boy Advance",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "GBA",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "The 32-bit handheld."
+    },
+    {
+      "accent" : "#9AA5B8",
+      "alternates" : [
+
+      ],
+      "aspect" : 0.6666667,
+      "bios" : {
+        "files" : [
+          "bios7.bin",
+          "bios9.bin",
+          "firmware.bin"
+        ],
+        "kind" : "optional",
+        "note" : "Boots with melonDS's built-in FreeBIOS and generated firmware, no files needed. Real bios7.bin, bios9.bin and firmware.bin are optional (better compatibility); import your own dumps. DSi mode needs real DSi files."
+      },
+      "defaultCore" : "melonds",
+      "extensions" : [
+        "nds",
+        "dsi"
+      ],
+      "hashDatabase" : "Nintendo - Nintendo DS",
+      "id" : "nds",
+      "jit" : "optional",
+      "jitNote" : "melonDS has an ARM64 JIT we cannot use on the App Store; the interpreter with the software renderer runs most games near full speed on A17 Pro (measured status in docs/CORE-QA.md).",
+      "name" : "Nintendo DS",
+      "performance" : {
+        "appleTV" : "good",
+        "baseline" : "good",
+        "mac" : "great",
+        "newer" : "good"
+      },
+      "shortName" : "DS",
+      "status" : "planned",
+      "statusNote" : "Core not yet built and measured for the bundle; see docs/CORE-QA.md.",
+      "summary" : "Two screens, stacked. Touch input is the bottom screen."
+    },
+    {
+      "accent" : "#E04F9B",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "HuCards need no BIOS. CD games (not supported yet) would need syscard3.pce."
+      },
+      "defaultCore" : "pce_fast",
+      "extensions" : [
+        "pce",
+        "sgx"
+      ],
+      "hashDatabase" : "NEC - PC Engine - TurboGrafx 16",
+      "id" : "pce",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "PC Engine",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "PCE",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "TurboGrafx-16 HuCards."
+    }
+  ]
+}
