@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><radialGradient id="bg" cx="50%" cy="38%" r="80%"><stop offset="0" stop-color="#3a2490"/><stop offset=".55" stop-color="#1c1056"/><stop offset="1" stop-color="#0b0720"/></radialGradient></defs><rect width="1024" height="1024" fill="url(#bg)"/>
+<g transform="rotate(-8 512 512)"><rect x="262" y="212" width="500" height="560" rx="96" fill="#fff3ea"/>
+<rect x="318" y="268" width="388" height="300" rx="56" fill="#1c1056"/>
+<circle cx="408" cy="360" r="38" fill="#ff5d6c"/><circle cx="616" cy="360" r="38" fill="#2ee6c8"/><circle cx="408" cy="470" r="38" fill="#9a6bff"/><circle cx="616" cy="470" r="38" fill="#ff4d9d"/>
+<g fill="#9a6bff"><rect x="330" y="650" width="44" height="76" rx="14"/><rect x="396" y="650" width="44" height="76" rx="14"/><rect x="462" y="650" width="44" height="76" rx="14"/><rect x="528" y="650" width="44" height="76" rx="14"/><rect x="594" y="650" width="44" height="76" rx="14"/><rect x="660" y="650" width="44" height="76" rx="14"/></g></g></svg>

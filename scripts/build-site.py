@@ -12,7 +12,7 @@ def page(path, title, desc, body, current, depth):
     html = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}">
-<meta name="theme-color" content="#0b0720"><link rel="stylesheet" href="{up}assets/site.css">
+<meta name="theme-color" content="#0b0720"><link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="{up}assets/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="{up}assets/apple-touch-icon.png"><meta property="og:image" content="{up}assets/social-card.png"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="{up}assets/site.css">
 </head><body>
 <header class="nav"><div class="wrap"><a class="brand" href="{up}"><i></i>{NAME.upper()}</a>
 <nav aria-label="Main">{a("", "Overview", "home")}{a("couch/", "Couch play", "couch")}{a("features/", "Features", "features")}{a("faq/", "FAQ", "faq")}</nav></div></header>
