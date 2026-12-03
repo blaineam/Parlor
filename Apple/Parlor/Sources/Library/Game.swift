@@ -26,6 +26,12 @@ final class Game {
     var identified: Bool = false
     /// File name inside LibraryPaths.covers.
     var coverFileName: String = ""
+    /// The player chose this cover (or the game's own screenshot): automatic artwork never replaces it.
+    var coverIsCustom: Bool = false
+    /// The chosen cover's bytes (a small JPEG/PNG), so the choice syncs with the library row and any device can write the file again.
+    @Attribute(.externalStorage) var customCoverData: Data?
+    /// The player picked the details by hand (an Identify choice, or "Not in the list"): automatic identification leaves them alone.
+    var identityPinned: Bool = false
     /// Preferred core id, empty = system default. Always set for native (no-content) Parlor games.
     var coreOverride: String = ""
     /// Shelf the game belongs to ("arcade" = Parlor Arcade). A collection, never a system.

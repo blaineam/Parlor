@@ -9,6 +9,32 @@ struct DatEntry: Sendable, Equatable {
     var sha1: String = ""
     var serial: String = ""
     var size: Int = 0
+    /// Not in No-Intro / Redump lists; filled when a richer source supplies them.
+    var publisher: String = ""
+    var genre: String = ""
+    var yearOverride: Int?
+
+    /// Release year when the name says so ("(1994)", "(1994-05-01)"), else any supplied value.
+    var year: Int? {
+        if let y = yearOverride { return y }
+        guard let r = name.range(of: #"\((19|20)\d{2}(-\d{2}(-\d{2})?)?\)"#, options: .regularExpression) else { return nil }
+        return Int(name[name.index(after: r.lowerBound)...].prefix(4))
+    }
+
+    /// "USA, Europe" from the DAT's region field, or from the region tags in the name, in the order the name wrote them.
+    var regionLabel: String {
+        if !region.isEmpty { return region }
+        let known: Set<String> = ["usa", "europe", "japan", "world", "asia", "australia", "brazil", "canada", "china", "france", "germany", "italy", "korea", "netherlands", "russia", "spain", "sweden", "taiwan", "uk"]
+        var out: [String] = []
+        let ns = name as NSString
+        for m in (try? NSRegularExpression(pattern: #"\(([^)]*)\)"#))?.matches(in: name, range: NSRange(location: 0, length: ns.length)) ?? [] {
+            for part in ns.substring(with: m.range(at: 1)).split(separator: ",") {
+                let k = part.trimmingCharacters(in: .whitespaces)
+                if known.contains(k.lowercased()), !out.contains(k) { out.append(k) }
+            }
+        }
+        return out.joined(separator: ", ")
+    }
 }
 
 /// Parser for the clrmamepro-style DATs in libretro-database (CC-BY-SA-4.0).
@@ -94,6 +120,8 @@ struct DatIndex: Sendable {
     struct Match: Sendable { var entry: DatEntry; var method: Method }
 
     let entries: [DatEntry]
+    /// `TitleKey.base` of every entry, aligned with `entries`: what search compares against.
+    let baseKeys: [String]
     private let bySHA1: [String: Int]
     private let byCRC: [String: Int]
     private let bySerial: [String: Int]
@@ -104,6 +132,11 @@ struct DatIndex: Sendable {
 
     init(entries: [DatEntry]) {
         self.entries = entries
+        var baseCache: [String: String] = [:]
+        baseKeys = entries.map { e in
+            if let b = baseCache[e.name] { return b }
+            let b = TitleKey.base(e.name); baseCache[e.name] = b; return b
+        }
         var sha: [String: Int] = [:], crc: [String: Int] = [:], ser: [String: Int] = [:], nm: [String: [Int]] = [:], bs: [String: [Int]] = [:]
         var seenName = Set<String>()
         for (i, e) in entries.enumerated() {
@@ -112,7 +145,7 @@ struct DatIndex: Sendable {
             if !e.serial.isEmpty { let k = TitleKey.serial(e.serial); if ser[k] == nil { ser[k] = i } }
             if seenName.insert(e.name).inserted {
                 nm[TitleKey.exact(e.name), default: []].append(i)
-                bs[TitleKey.base(e.name), default: []].append(i)
+                bs[baseKeys[i], default: []].append(i)
             }
         }
         bySHA1 = sha; byCRC = crc; bySerial = ser; byName = nm; byBase = bs
