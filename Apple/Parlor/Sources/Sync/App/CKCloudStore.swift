@@ -9,7 +9,7 @@ import Foundation
 ///  - `SyncItem`  recordName = ItemID.raw. Fields: hash, size, modifiedAt, deviceID, deviceName, coreTag, gameTitle,
 ///                systemID, playSeconds, thumbnail (Bytes, small JPEG), data (Asset)
 ///  - `RomPart`   recordName = part name. Field: data (Asset), size
-final class CKCloudStore: CloudStore, @unchecked Sendable {
+final class CKCloudStore: SyncBackend, @unchecked Sendable {
     static let zoneName = "ParlorSync"
     private let db: CKDatabase
     private let zoneID: CKRecordZone.ID

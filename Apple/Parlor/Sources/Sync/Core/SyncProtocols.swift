@@ -8,8 +8,12 @@ struct RemoteChanges: Sendable {
     var reset = false   // server said our token expired: entries is the full set
 }
 
-/// The cloud side. `CKCloudStore` is the real one (private DB, custom zone); tests use `FakeCloudStore`.
-protocol CloudStore: Sendable {
+/// The remote side of sync, independent of any vendor. Implementations: `CKCloudStore` (CloudKit private DB, custom zone),
+/// `FolderCloudStore` (plain folder: dev lane, and the base for the Enter Space mirror), `FakeCloud` (tests).
+/// Contract: items are opaque blobs keyed by `ItemID.raw` with a `SyncEntry` (hash, modifiedAt, device, tag, coreTag);
+/// `fetchChanges` is incremental via an opaque `Data` token (nil = full listing); `upload` is compare-and-swap on the
+/// backend's per-item `tag`; ROM parts are named blobs. The merge/conflict engine knows nothing else.
+protocol SyncBackend: Sendable {
     func fetchChanges(since token: Data?) async throws -> RemoteChanges
     func download(_ id: ItemID) async throws -> Data
     /// Optimistic upload: throws `.conflict` if the server's tag is not `expectedTag`. Returns the new entry (with tag).
@@ -42,3 +46,6 @@ struct RetryPolicy: Sendable {
         return min(base * pow(2, Double(attempt)), cap)
     }
 }
+
+/// Source-compatibility alias for the pre-seam name.
+typealias CloudStore = SyncBackend

@@ -42,7 +42,7 @@ final class SyncService {
     var pendingLaunch: UUID?
 
     private var engine: SyncEngine?
-    private var cloud: CloudStore?
+    private var cloud: SyncBackend?
     private var library: (@MainActor () -> [GameInfo])?
     private var dedupe: (@MainActor () -> Void)?
     private var running = false
@@ -79,7 +79,7 @@ final class SyncService {
     }
 
     func rebuild() {
-        let store: CloudStore?
+        let store: SyncBackend?
         if let f = SyncConfig.folderOverride { store = FolderCloudStore(root: f) }
         else if SyncConfig.enabled && SyncConfig.cloudKitAvailable { store = CKCloudStore(containerID: SyncConfig.containerID) }
         else { store = nil }

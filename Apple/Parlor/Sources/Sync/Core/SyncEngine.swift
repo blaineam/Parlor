@@ -16,7 +16,7 @@ struct SyncReport: Equatable, Sendable {
 /// One sync pass = fetch remote changes, three-way merge every known item, apply. Safe to run repeatedly;
 /// interrupted passes resume because the ledger only advances after each item is fully applied.
 actor SyncEngine {
-    private let cloud: CloudStore
+    private let cloud: SyncBackend
     private let local: LocalStore
     private let deviceID: String
     private let deviceName: String
@@ -28,7 +28,7 @@ actor SyncEngine {
     private var forced: Set<String> = []
     private(set) var ledger: SyncLedger
 
-    init(cloud: CloudStore, local: LocalStore, deviceID: String, deviceName: String, ledgerURL: URL? = nil,
+    init(cloud: SyncBackend, local: LocalStore, deviceID: String, deviceName: String, ledgerURL: URL? = nil,
          sramPolicy: SRAMConflictPolicy = .keepBoth, eagerStateLimit: Int = .max, now: @escaping @Sendable () -> Date = { Date() }) {
         self.cloud = cloud; self.local = local; self.deviceID = deviceID; self.deviceName = deviceName
         self.ledgerURL = ledgerURL; self.sramPolicy = sramPolicy; self.now = now; self.eagerStateLimit = eagerStateLimit

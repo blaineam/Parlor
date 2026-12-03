@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
 
-/// A `CloudStore` backed by a plain folder. Used for development (two simulators / a Mac sharing a folder, or a
+/// A `SyncBackend` backed by a plain folder. Used for development (two simulators / a Mac sharing a folder, or a
 /// network drive) and for tests that need persistence across engine instances. Never used in release builds' defaults.
-final class FolderCloudStore: CloudStore, @unchecked Sendable {
+final class FolderCloudStore: SyncBackend, @unchecked Sendable {
     private let root: URL
     private let lock = NSLock()
     init(root: URL) {
