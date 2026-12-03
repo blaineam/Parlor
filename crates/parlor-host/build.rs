@@ -28,19 +28,27 @@ fn main() {
     }
     vendor.compile("rcheevos");
 
-    // Our shim: strict.
-    cc::Build::new()
-        .file(root.join("csrc/parlor_ra.c"))
+    // Our shim: strict (GNU-style flags; MSVC gets its own warning level and /WX).
+    let strict = |b: &mut cc::Build| {
+        if b.get_compiler().is_like_msvc() {
+            b.define("_CRT_SECURE_NO_WARNINGS", None).flag("/W3").flag("/WX");
+        } else {
+            b.flag("-Wall").flag("-Wextra").flag("-Werror");
+        }
+    };
+    let mut ra = cc::Build::new();
+    ra.file(root.join("csrc/parlor_ra.c"))
         .define("RC_CLIENT_SUPPORTS_HASH", None)
         .include(rc.join("include"))
         .include(rc.join("src"))
-        .include(root.join("vendor/libretro"))
-        .flag("-Wall")
-        .flag("-Wextra")
-        .flag("-Werror")
-        .compile("parlor_ra");
+        .include(root.join("vendor/libretro"));
+    strict(&mut ra);
+    ra.compile("parlor_ra");
 
-    cc::Build::new().file(root.join("csrc/parlor_log.c")).flag("-Wall").flag("-Wextra").flag("-Werror").compile("parlor_log");
+    let mut log = cc::Build::new();
+    log.file(root.join("csrc/parlor_log.c"));
+    strict(&mut log);
+    log.compile("parlor_log");
     println!("cargo:rerun-if-changed=csrc/parlor_log.c");
 
     // Offscreen GL for the 3D cores (N64, DS, PSP). GL is deprecated on Apple platforms, hence the warning waiver.

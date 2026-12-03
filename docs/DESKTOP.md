@@ -1,0 +1,143 @@
+# Parlor for Windows and Linux (ADR)
+
+Status: **accepted for a first beta**, spike working. Written 2026-12-03. Branch `claude/parlor-desktop`; spike code in `crates/parlor-desktop`, CI in `.github/workflows/desktop.yml`.
+
+Parlor is free and AGPL. Windows and Linux builds follow the same rules as the other platforms: no accounts, no logs, no infrastructure of ours, no games shipped (`ANTI_PIRACY.md`), cores bundled and never downloaded (`CORES-LICENSING.md`).
+
+## Decision
+
+**One Rust binary: an egui (eframe, OpenGL) shell that links `parlor-host` directly as a Rust library**, with `cpal` for audio, `gilrs` for gamepads and `rfd` for file dialogs. Libretro cores are built as `.so` / `.dll` next to the executable. Everything is built and tested on GitHub-hosted runners; the Mac is never used for these builds.
+
+Why, in one paragraph: `parlor-host` is already Rust and already runs the cores, so a Rust shell needs no FFI layer, no second runtime and no second UI language. It is the same stack as Blip, Glint and ES Light (egui through eframe, same CI shapes, same packaging and Store flow), so the CI, MSIX and Linux packaging work is reuse, not research. A single native GL context gives the N64 and PSP cores somewhere to draw. The result is a single small binary with no webview and no bundled JVM.
+
+## Options weighed
+
+| Option | Verdict | Reason |
+|---|---|---|
+| **egui / eframe (glow) on `parlor-host`** | **Chosen** | Pure Rust, links the host as a crate, one process, GL context available for hardware-rendered cores, same toolchain and CI as three other portfolio apps, about 10 MB binary. Weaknesses (native widget feel, IME, screen-reader depth) are acceptable for a full-screen, controller-first app and are covered in the risks. |
+| Slint | Rejected for now | Good declarative UI and licensing is fine for AGPL, but a second UI stack beside egui for no gain in the portfolio, and its GL-texture interop for a core-owned context is more work than egui's paint callback. Revisit only if egui's accessibility or text input proves too weak. |
+| iced | Rejected | wgpu-first. The N64/PSP cores need OpenGL, and sharing a GL context with a wgpu renderer is the hard way round. |
+| Tauri / Electron (web UI) | Rejected | Adds a webview and a second language; picture presentation and audio would cross a JS boundary; the browser Gamepad API is poorer than gilrs/XInput (no rumble parity, 4-pad quirks); latency and size cost with no benefit to a player whose UI is small. |
+| Compose Multiplatform Desktop (reuse Android UI) | Rejected | Would reuse screens but needs a JVM runtime (large, slow cold start), JNI into the host, and Skia/GL interop for the picture. The Android UI is touch-first; desktop wants a controller-first full-screen shell. |
+| Qt (C++/QML) | Rejected | LGPL dynamic-link obligations, large runtime, MSIX and Flatpak both heavier, and a new C++ toolchain for CI. |
+| SDL2 + Dear ImGui (RetroArch style) | Rejected | Fine technically, but it means C++ glue or bindings beside a Rust host, and the portfolio already has a better-fitting Rust path. SDL stays an option for gamepad support behind `gilrs` if mapping coverage disappoints. |
+| Native per app (WinUI 3 + GTK4) | Rejected | Two UIs to build and test, and the owner's capacity is one UI per platform family. |
+
+## Architecture
+
+```
+parlor (eframe/egui window)            emulation thread (owns the core; cores are process-global C)
+  UI thread: input, library, menus  ->  atomics/mutex: pad masks for 8 ports
+                                    <-  latest frame (BGRA) + counters
+  cpal output callback  <------------  audio ring (f32, resampled from the core's rate)
+```
+
+* **One emulation thread owns the `Host`.** The window never calls into the core. Input goes in through a small shared array; frames come out through a double buffer. This is the same threading model as the Apple and Android hosts (`docs/ANDROID.md` section 3).
+* **Audio is the master clock.** The thread runs a frame whenever the ring holds less than about 80 ms; with no audio device (CI, headless) it paces on the core's frame period. The spike's mutex-guarded `VecDeque` ring is replaced by a lock-free ring plus +/-0.5 % dynamic rate control in phase 1.
+* **Host changes are small and already landed in the spike:** core loading goes through a three-function `dl` module (`dlopen` on Unix, `LoadLibrary` on Windows, no new dependency), the one `gettimeofday` call became `std::time`, and `build.rs` picks MSVC-safe warning flags. Nothing else in `parlor-host`, `parlor-netplay` or `parlor-mirror` needed changes to compile and pass on Windows.
+
+### Rendering
+
+* **Software-framebuffer cores (every wave-1 core):** the host hands over BGRA; the shell uploads it to a texture with nearest filtering and presents it letterboxed at a whole-number scale when it fits, otherwise fitted. Phase 1 swaps this for the same sharp-bilinear / scanline / LCD / CRT passes as the Metal and GLES presenters, reading the same preset JSON, as a GLSL pass chain in an egui paint callback.
+* **Hardware-render cores (N64 GLideN64, PSP, melonDS GL):** implement the existing nine-function GL bridge (`parlor_gl_supports/create/make_current/release/resize/fbo/proc/read_bgra/renderer/destroy`, declared in `host.rs`) for desktop. Linux: EGL with a surfaceless or pbuffer context; Windows: a hidden WGL window (`glutin` can supply both). The core draws into an FBO and the existing read-back path produces the BGRA frame, so the presenter, shader chain, capture and netplay need no change. The cost of read-back at 640x480 is negligible; a zero-copy shared-texture path is a later optimisation, not a requirement. This is exactly how the Apple bridge works today.
+* OpenGL 3.3 core is the floor (Windows 10+, Mesa on Linux, llvmpipe in CI). Vulkan is not planned. Windows machines with only the generic Microsoft OpenGL driver (no GPU driver) show a clear message instead of a blank window; the spike's CI confirms the window path on Linux with Mesa software GL.
+
+### Audio
+
+`cpal`: WASAPI on Windows, ALSA on Linux (PulseAudio and PipeWire both expose an ALSA device, so no extra packages for users). Linear resampler from the core's rate (32 040, 44 100, 48 000 Hz and so on) to the device rate, device channel count handled (extra channels silent). Muting and the run-ahead / netplay "resimulated frames are muted" rule are already in the host.
+
+### Gamepads (eight ports)
+
+`gilrs` (XInput/WGI on Windows, evdev on Linux, SDL controller database built in, hot-plug). The first pad to connect takes port 0 and keeps its port until unplugged; up to eight pads map to ports 0-7. The mapping is positional like RetroArch auto-config: the bottom face button is libretro B, the right one A, left Y, top X; triggers, thumbs, start, select and the d-pad map one to one, sticks map to the analog axes with a 12 % dead zone. The keyboard is OR-ed into port 0 (arrows, Z/X/A/S, Q/W, Enter, Backspace). Phase 2 adds rebinding, per-pad profiles, rumble and stick-to-d-pad.
+
+### Importing games
+
+Same rules as `docs/IMPORT.md`, implemented once in Rust as a new crate **`parlor-import`**, ported from `Apple/Parlor/Sources/Library/Import/ImportPlanner.swift` and `ImportFiles.swift`:
+
+* single ROMs, zip extraction (dependency-free reader: Store and Deflate, ZIP64, zip-slip, password, entry-count and inflate-ratio limits), `.cue/.bin` repair, `.chd` v3/4/5 header SHA-1 without decompression and the parent-CHD refusal, `.iso/.img/.pbp` volume-header sniffing (PS1, PSP, Saturn, Sega CD), `.m3u`, "(Disc 1)" grouping into one game with a generated `.m3u`;
+* **`.md` is ambiguous** (Mega Drive and Markdown): `looksLikeGameData` is ported verbatim (`SEGA` at 0x100 or 0x101, interleaved `.smd` header bytes `AA BB` at 8-9, binary without a header accepted only if at least 0x104 bytes, mostly-printable text rejected), with the same table-driven tests and the same `ignorable` and `ambiguousExtensions` sets. A shared fixture list keeps the Swift and Rust planners honest until the Apple app can call the Rust one over the C ABI;
+* the importer reads only what the user picks (files, folders, drag and drop through `rfd` and egui), copies into the library folder, CRC-32 streamed in 1 MiB chunks, and reports added / duplicate / not imported with a reason per file. Reports never name games anywhere but the user's own screen; CI uses only the bundled homebrew starter pack, never any private library.
+
+### Skins and touch
+
+Off on desktop. The touch overlay and skin art are not drawn; the picture fills the window (the same "no controls over the picture" rule as the Mac player). Skin files still import and sync so a library is portable, but only the artwork that makes sense without touch (bezel or border image) is a later, optional phase.
+
+### Save states, auto-resume, cover, library
+
+Same behaviour and the same on-disk layout as Apple and Android so the mirror folder works across all platforms: per-game save RAM, four state slots, an automatic state written on exit and on window close and restored on launch (auto-resume is per-core in `data/systems.json`, `autoResume`), and the **last frame saved as the game's cover** while loading shows that cover instead of black. **Recently played** is the library's first row. The library is a plain folder tree in the user's data directory (`%LOCALAPPDATA%\Parlor` on Windows, `$XDG_DATA_HOME/parlor` on Linux) plus the JSON the other apps already use.
+
+### Full screen and window
+
+Borderless full screen on F11 and Alt+Enter; the cursor hides after 2 seconds idle; Esc opens the pause menu in full screen. The picture fills the window and never has chrome over it. Controller-first navigation of the library and pause menu is a phase 1 requirement.
+
+### Netplay
+
+`parlor-netplay` is sans-IO, so desktop adds only the relay socket: a WebSocket to the Tether relay (`tungstenite` with rustls, the same TLS choice as Blip so one Linux binary runs on any distro) driven from a worker thread that calls `pn_*`. The same per-core allow-list and cross-platform rules apply (`docs/NETPLAY.md`); desktop's cross-play claim is limited to cores marked `verified`, and a golden-vector run for Linux x64 and Windows x64 is added to the allow-list evidence before desktop joins cross-play. Cheats and RetroAchievements already live in the host (`cheats.rs`, rcheevos); desktop supplies the HTTP callback with `ureq` on a worker thread.
+
+## Cores for Windows and Linux
+
+* Cores are libretro shared libraries built **from the pinned recipes in `scripts/core-recipes.sh`** by `scripts/build-core-desktop.sh <id> <linux|windows>` on GitHub runners: Linux with gcc and each core's libretro makefile (`platform=unix`), Windows with the runner's MinGW-w64 (`platform=win`), CMake and Ninja for the cores that use them (mGBA, PPSSPP). Our own original cores (`Cores/*`) build with one `gcc` line on both platforms.
+* **Only ids in `scripts/shippable-cores.txt` are packaged.** The packaging step fails if a core is not in that list, exactly like `android.yml`. Licence rules are unchanged: GPL-2.0-only, non-commercial and unclear-licence cores are out, the N64 GPL-2.0-only question in `CORES-LICENSING.md` section 8 stays the owner's decision and gates the N64 core on desktop too. The spike builds FCEUmm (GPL-2.0-or-later) from the upstream pin purely as a CI fixture and never uploads it.
+* Cores sit in a `cores/` folder beside the executable and are loaded only from there, never from a user-supplied or downloaded path (same "no downloading code" rule as the stores). The only user-visible core controls are the ones in the pause menu.
+* **JIT:** desktop x86-64 has no store restriction, so dynamic recompilers (Mupen64Plus-Next, PPSSPP, melonDS) can be enabled for speed. The first beta keeps the interpreter builds the Apple and Android apps use, so netplay determinism, save-state compatibility and bug reports are comparable across platforms. Enabling JIT is a phase 3 per-core option, measured.
+* **Architectures:** x86-64 for both platforms first. arm64 (Windows on Arm, Linux arm64) follows in phase 2 using GitHub's free arm64 runners (`windows-11-arm`, `ubuntu-24.04-arm`); only the core recipes need arm64 flags, the shell is portable Rust.
+* **Core pins** are recorded once per release in a `cores.lock` (the recipes currently float on `HEAD`); desktop CI refuses an unpinned core on a release tag.
+
+## Packaging and distribution (all free)
+
+| Channel | What | Notes |
+|---|---|---|
+| **GitHub Releases** | Windows `Parlor-<v>-windows-x64.zip` (portable, runs from any folder), Linux `Parlor-<v>-linux-x64.tar.xz` and `.AppImage`, checksums | Tags `desktop-v*` (beta: `desktop-v0.x.y-rc.N`, prerelease), same convention as Blip's `linux-v*` / `windows-v*`, so they never collide with Apple `v*` or `android-v*` tags. |
+| **Microsoft Store** | MSIX built in CI, submitted through the free-store route already used for Blip and Glint: `msstore publish --noCommit`, `ms-submit.mjs`-style listing/screenshot upload, owner fills the portal-only fields (privacy URL `https://wemiller.com/privacy/`, pricing $0 picked explicitly, age rating IARC), owner presses Submit. Store builds contain the bundled cores and homebrew only. | Reserve the Store name first (the plain "Parlor" name may be taken: Blip and Glint both were; reserve a descriptive one). The Store signs MSIX for free, so no certificate is needed there. |
+| **Flatpak** | A `.flatpak` bundle attached to each release now, a static OSTree repo on GitHub Pages later, Flathub submission once stable | Flathub builds from source on its own infrastructure; the manifest builds the shell and the shippable cores from the pinned recipes. Sandbox: `--device=all` is not needed for gamepads in current Flatpak (`--device=input`), audio via PulseAudio/PipeWire socket, files through the portal (matches `rfd`). |
+| **AppImage** | Built on the oldest supported Ubuntu runner (glibc floor), x64 and arm64 | Same glibc-floor approach as Blip's Linux build (zig/cargo-zigbuild if a lower floor is wanted). |
+| **winget** | A manifest for the release zip (portable) and, once it exists, the Store-independent installer; updated by a release job with `wingetcreate` | Free; a pull request to the community repository per release. |
+| Optional later | Scoop bucket, `.deb`, AUR | Community-maintained is fine; none is required. |
+
+**Signing.** Release zips and AppImages are unsigned at first, so Windows SmartScreen shows its "unrecognised app" warning for the portable zip (the Store build does not). The free path to remove that is an open-source signing programme (for example SignPath Foundation); apply when the first public release is stable. Never buy a certificate for this.
+
+## CI (GitHub runners only)
+
+* One workflow, `desktop.yml`: **a Linux lane (`ubuntu-24.04`) and a Windows lane (`windows-latest`)**, one run per branch at a time (`concurrency`, cancel-in-progress), triggered only by changes under `crates/`, `Cores/`, the desktop scripts and the workflow. Nothing here runs on the Mac, and the Apple and Android workflows are untouched.
+* Each lane: build the shell, run its unit tests (gamepad mapping, resampler), build cores, **boot them headlessly** (`parlor --smoke`: picture not blank, audio reaches the resampler and ring with the right frame count, input changes the picture), launch the **real window** and save a PNG of it. Linux adds a virtual gamepad (`/dev/uinput`, `scripts/virtual-pad.py`) so the whole gilrs-to-port-0 path runs with no hardware, a PulseAudio null sink so an audio device exists, and Xvfb with Mesa software GL.
+* Heavy builds are the cores (PPSSPP, Mupen64Plus-Next): they build only on release tags and in a manual `workflow_dispatch`, cached by core pin, one lane at a time. Per-push CI builds only the small cores. This matches the "one heavy lane" rule.
+* QA: the Soren desktop QA route (GitHub runners plus containers, then the NAS VMs) applies as for Blip and Glint: a release-candidate pass on Windows 11 and a spread of Linux distros, not a daily run.
+
+## Spike results (2026-12-03)
+
+What `desktop.yml` proves on GitHub's runners (not the Mac):
+
+| Check | Linux x64 (Ubuntu 24.04) | Windows x64 (windows-latest, MSVC) |
+|---|---|---|
+| Build shell + unit tests (6) | pass | pass |
+| Core as `.so` / `.dll` | Bumper Bash and FCEUmm built | Bumper Bash built with the runner's MinGW gcc |
+| Boot, picture | 320x240, 61 colours; NES 256x224 on bundled homebrew | 320x240, 61 colours (identical frame hash to Linux and the Mac) |
+| Audio path | 4.0 s of audio resampled to 48 kHz with the exact frame count | same |
+| Input reaches the game | picture differs with START held (both cores) | same hashes as Linux |
+| Gamepad | virtual Xbox-class pad created through uinput; its START arrives on port 0 | subsystem initialises, 0 pads on a runner; mapping covered by unit tests (a virtual pad needs a driver on Windows) |
+| Window | real eframe window under Xvfb with Mesa software GL; PNG of the window saved and checked | **fails on the runner: "egui_glow requires opengl 2.0+"** (no GPU driver, only the generic Microsoft OpenGL 1.1). Confirms risk 1. The step is non-gating; a window proof on Windows needs a software OpenGL (Mesa llvmpipe `opengl32.dll`) fixture, planned for phase 1 together with the fallback |
+| Audio device | PulseAudio null sink so cpal opens a stream | runners have no output device; the headless ring path is what is gated |
+
+The frame hashes matching across macOS, Linux and Windows for the same core and input is a useful side result: the picture path is deterministic across all three.
+
+Also verified on the owner's Mac with the same crate (macOS is not a target, but the code is portable): window opened, game rendered with whole-number scaling, NES core smoke green.
+
+## Risks and open questions
+
+1. **GL on machines without a GPU driver** (RDP sessions, bare VMs): the generic Windows OpenGL 1.1 driver cannot run glow. Mitigation: detect, show a plain message, and offer a software-render fallback via ANGLE or Mesa llvmpipe bundled only if beta feedback shows it matters.
+2. **egui accessibility and IME.** AccessKit covers screen readers on Windows and Linux at a basic level; CJK text input in the (few) text fields is the weak spot. Acceptable for a controller-first player; track it.
+3. **Core builds on Windows** (MinGW makefiles are the least-maintained path in several cores). Each core is added to the Windows lane only after its smoke boot passes; a core that will not build stays Linux-only until it does and the listing says so.
+4. **N64 licence decision** (GPL-2.0-only GLideN64) blocks N64 on desktop exactly as on Apple and Android.
+5. **Flathub / Store policy review** of an emulator frontend: both accept emulators with no bundled games; the listing copy must stay in the quiet-legal style already agreed, with no console logos or trade dress and no mention of other platforms.
+6. **Determinism across OS/architecture for netplay** is unproven until the golden-vector runs for Linux and Windows exist (phase 2).
+
+## Phased plan
+
+| Phase | Scope | Exit |
+|---|---|---|
+| **0 - spike (done)** | Host builds on Windows, egui shell plays a core with picture, audio and gamepad, CI on both OSes | This document, green `desktop.yml` |
+| **1 - first beta (target `desktop-v0.1.0-rc.1`)** | Library screen with Recently played and the bundled homebrew starter pack; `parlor-import` (zip, CHD, cue/bin, m3u, multi-disc, `.md` sniffing); sharp-bilinear/scanline passes; save RAM, four state slots, auto-resume, last-frame cover; pause menu; full screen; keyboard + 8 pads with remapping; cores: mGBA (GB/GBC/GBA), FCEUmm, bsnes, Stella, ProSystem, Handy, PCE-Fast, Mega Drive core, PCSX-ReARMed, melonDS, our own arcade cores; Windows x64 zip + MSIX, Linux x64 tarball + AppImage; lock-free audio | Soren QA pass on Win 11 and three Linux distros, GitHub prerelease, MSIX to the Store draft (not submitted until the owner approves) |
+| **2 - parity** | Netplay (Tether relay) with the same allow-list; cheats UI; RetroAchievements; mirror/Enter Space sync; arm64 for both OSes; Flatpak bundle and winget; rumble; shader presets from the JSON | Golden-vector netplay evidence for Linux and Windows; Flatpak and winget live |
+| **3 - 3D and polish** | Desktop GL bridge (EGL/WGL) for N64 and PSP (and melonDS GL); optional JIT per core, measured; per-pad profiles; Flathub submission; signing programme; Store listing in nine languages | N64 and PSP homebrew boot with picture and audio in CI on a software-GL runner |
+
+**First beta scope in one line:** 2D systems, the starter pack, the full import rules, save states and auto-resume, eight pads, full screen, on Windows x64 and Linux x64; netplay and the 3D cores follow in phases 2 and 3.
