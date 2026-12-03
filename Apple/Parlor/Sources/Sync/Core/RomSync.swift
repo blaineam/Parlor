@@ -16,7 +16,7 @@ struct RomManifest: Codable, Equatable, Sendable {
 enum RomSyncError: Error, Equatable { case checksumMismatch, missingManifest, localFileMissing }
 
 struct RomSync: Sendable {
-    let cloud: CloudStore
+    let cloud: SyncBackend
     var partSize = 64 * 1024 * 1024
     let deviceID: String
     let deviceName: String

@@ -91,3 +91,14 @@ Not covered by automated tests (need a signed iCloud device): the CloudKit-speci
 - Library-row sync is whole-record last-writer-wins (a SwiftData/CloudKit limitation).
 - Hardcore RetroAchievements (sibling work) must refuse to load a state that arrived via sync; the `SyncHooks.stateLoadable` gate is the place.
 - Slot thumbnails are not synced (only the auto state's shelf thumbnail).
+
+## Backend seam (`SyncBackend`)
+
+`Sources/Sync/Core/` imports only Foundation. All vendor code sits behind `protocol SyncBackend`
+(`SyncProtocols.swift`): `fetchChanges(since:)` (opaque change token, nil = full listing), `download`,
+`upload(entry, data, expectedTag)` (compare-and-swap on the backend's per-item tag), `delete`, and named ROM-part
+blobs (`partExists/downloadPart/uploadPart`). Implementations: `CKCloudStore` (CloudKit), `FolderCloudStore`
+(plain folder, also the `--sync-folder` dev lane), `FakeCloud` (tests). The merge planner, ledger, ROM chunking,
+resume points and conflict policy are backend-agnostic. Item keys (`ItemID.raw`: `<uuid>.sram`, `.sram.alt`,
+`.slot.N`, `.auto`, `settings.<key>`) and `SyncEntry` fields are the cross-platform file layout contract.
+A second backend (e.g. an Enter Space folder mirror for Android/Windows/Linux) only has to implement `SyncBackend`.

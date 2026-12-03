@@ -202,7 +202,7 @@ final class SyncEngineTests: XCTestCase {
 
     func testNotSignedInIsTreatedAsOffline() async {
         let cloud = FakeCloud()
-        struct NoAccount: CloudStore {
+        struct NoAccount: SyncBackend {
             func fetchChanges(since: Data?) async throws -> RemoteChanges { throw SyncError.notSignedIn }
             func download(_ id: ItemID) async throws -> Data { throw SyncError.notSignedIn }
             func upload(_ e: SyncEntry, data: Data, expectedTag: String?) async throws -> SyncEntry { throw SyncError.notSignedIn }

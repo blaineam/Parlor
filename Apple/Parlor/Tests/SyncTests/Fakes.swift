@@ -29,7 +29,7 @@ final class FakeCloud: @unchecked Sendable {
     func device() -> FakeDeviceCloud { FakeDeviceCloud(cloud: self) }
 }
 
-struct FakeDeviceCloud: CloudStore {
+struct FakeDeviceCloud: SyncBackend {
     let cloud: FakeCloud
     func fetchChanges(since token: Data?) async throws -> RemoteChanges {
         try cloud.locked {
