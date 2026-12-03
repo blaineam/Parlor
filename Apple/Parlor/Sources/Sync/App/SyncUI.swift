@@ -55,13 +55,16 @@ struct SyncStatusLine: View {
     @State private var sync = SyncService.shared
     var body: some View {
         switch sync.status {
-        case .off: Text("iCloud sync is off.").foregroundStyle(.secondary)
-        case .idle: Text(sync.lastSync.map { "Up to date · \($0.formatted(.relative(presentation: .named)))" } ?? "Ready").foregroundStyle(.secondary)
-        case .syncing: HStack { ProgressView(); Text("Syncing…") }
-        case .offline: Text("Offline. Everything still works; changes sync when you're back online\(sync.pending > 0 ? " (\(sync.pending) waiting)" : "").").foregroundStyle(.secondary)
-        case .notSignedIn: Text("Sign in to iCloud in system settings to sync.").foregroundStyle(.secondary)
-        case .problem(let m): Text(m).foregroundStyle(Theme.pink)
+        case .off: line("iCloud sync is off.")
+        case .idle: line(sync.lastSync.map { "Up to date · \($0.formatted(.relative(presentation: .named)))" } ?? "Ready", color: Palette.mint)
+        case .syncing: HStack(spacing: 10) { ProgressView(); Text("Syncing…").font(PFont.callout).foregroundStyle(Palette.textMuted) }
+        case .offline: line("Offline. Everything still works; changes sync when you're back online\(sync.pending > 0 ? " (\(sync.pending) waiting)" : "").")
+        case .notSignedIn: line("Sign in to iCloud in system settings to sync.")
+        case .problem(let m): ParlorNotice(m, summary: "Sync hit a problem. Your games and saves are safe here; Parlor will try again.")
         }
+    }
+    private func line(_ t: String, color: Color = Palette.textMuted) -> some View {
+        Text(t).font(PFont.callout).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -73,27 +76,26 @@ struct SyncSettingsSection: View {
     @AppStorage(SyncConfig.cellularKey) private var cellular = false
 
     var body: some View {
-        Section {
+        ParlorSection("iCloud", tint: Palette.sky) {
             Toggle("Sync with iCloud", isOn: Binding(get: { enabled }, set: { enabled = $0; sync.setEnabled($0) }))
-            SyncStatusLine().font(.footnote)
+            SyncStatusLine()
             if enabled {
                 Toggle("Sync game files", isOn: $roms)
                 #if os(iOS)
                 Toggle("Use cellular data for game files", isOn: $cellular)
                 #endif
-                Button { Task { await sync.syncNow() } } label: { Label("Sync now", systemImage: "arrow.triangle.2.circlepath") }
+                Button { Task { await sync.syncNow() } } label: { ParlorRow(title: "Sync now", symbol: "arrow.triangle.2.circlepath", tint: Palette.cyan) }
                 ForEach(sync.conflicts) { c in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("Two devices changed the same save", systemImage: "exclamationmark.triangle").font(.subheadline.weight(.semibold))
-                        Text("Both copies are kept. Pick the one to continue with; the other stays recoverable from backups.").font(.caption).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 8 * ten) {
+                        ParlorRow(title: "Two devices changed the same save", subtitle: "Both copies are kept. Pick the one to continue with; the other stays recoverable from backups.", symbol: "exclamationmark.triangle", tint: Palette.violetText)
                         HStack {
                             Button("Keep newest") { sync.resolve(c, keepAlt: false) }
                             Button("Use older copy") { sync.resolve(c, keepAlt: true) }
-                        }.buttonStyle(.bordered)
+                        }.buttonStyle(.parlor(.secondary, compact: true))
                     }
                 }
             }
-        } header: { Text("iCloud") } footer: {
+        } footer: {
             Text("Your library, saves and game files sync through your own iCloud account. Nothing is sent to us. Turning sync on or off fully applies the next time you open Parlor.")
         }
     }

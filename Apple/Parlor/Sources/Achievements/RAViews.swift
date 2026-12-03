@@ -247,7 +247,7 @@ struct RASettingsSection: View {
                 ParlorRow(title: "Signed in", symbol: "person.crop.circle.badge.checkmark", tint: Palette.mint, value: StreamerMode.shared.redact(name))
                 if ra.displayScore > 0 { ParlorRow(title: "Points", value: "\(ra.displayScore)") }
             case .signingIn: HStack { ProgressView(); Text("Signing in…").font(PFont.body).foregroundStyle(Palette.textMuted) }
-            case .failed(let m): Text(m).font(PFont.caption).foregroundStyle(Palette.pink)
+            case .failed(let m): ParlorNotice(m, summary: "Couldn't sign in to RetroAchievements.")
             case .signedOut: if ra.hasSavedAccount { Text("Saved account found. It signs in when you start a game.").font(PFont.caption).foregroundStyle(Palette.textMuted) }
             }
             if ra.hasSavedAccount {
@@ -286,7 +286,7 @@ struct RALoginView: View {
                         .textContentType(.password)
                         #endif
                 } footer: { Text("Create a free account at retroachievements.org. Parlor sends your password to RetroAchievements once to get a token, then forgets it.") }
-                if case .failed(let m) = ra.login { Text(m).font(PFont.caption).foregroundStyle(Palette.pink) }
+                if case .failed(let m) = ra.login { ParlorSection("Problem") { ParlorNotice(m, summary: "Couldn't sign in. Check the name and password and try again.") } }
             }
             .parlorList().parlorRows()
             .navigationTitle("RetroAchievements")

@@ -9,28 +9,64 @@ struct SystemsView: View {
             ParlorSection("Systems", tint: Palette.cyan) {
                 ForEach(SystemRegistry.systems) { s in
                     let core = CoreInfo.resolve(preferred: s.defaultCore, system: s.id)
-                    HStack(alignment: .top, spacing: 12 * ten) {
-                        Circle().fill(GameSystem.byID(s.id)?.neon ?? Palette.violet).frame(width: 9, height: 9).padding(.top, 7)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(s.name).font(PFont.body).foregroundStyle(Palette.text)
-                            Text(s.summary).font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
-                            Text(core.map { "Core: \($0.name)" } ?? "No core in this build").font(PFont.caption).foregroundStyle(Palette.textFaint)
-                        }
-                        Spacer(minLength: 8)
-                        NeonBadge(text: core == nil ? "SOON" : "READY", color: Palette.mint, lit: core != nil)
-                    }
-                    .accessibilityElement(children: .combine)
+                    if let gs = GameSystem.byID(s.id) {
+                        NavigationLink { SystemPictureView(system: gs) } label: { row(s, core) }
+                    } else { row(s, core) }
                 }
-            } footer: { Text("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files.") }
+            } footer: { Text("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files. Open a system to set its picture: scaling, filter, CRT or LCD look.") }
             ParlorSection("Cores", tint: Palette.pink) {
                 ForEach(CoreCatalog.entries()) { c in
                     ParlorRow(title: c.name, subtitle: "\(c.license) · Plays \(c.systemsSummary)", symbol: c.isInstalled ? "checkmark.seal.fill" : "hammer", tint: Palette.cyan, value: c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned"))
                 }
             }
         }
-        .parlorList()
+        .parlorList().parlorRows()
         .parlorScreen(tint: Palette.cyan, floor: false)
         .navigationTitle("Systems and cores")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+
+    private func row(_ s: SystemInfo, _ core: CoreInfo?) -> some View {
+        HStack(alignment: .top, spacing: 12 * ten) {
+            Circle().fill(GameSystem.byID(s.id)?.neon ?? Palette.violet).frame(width: 9, height: 9).padding(.top, 7)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(s.name).font(PFont.body).foregroundStyle(Palette.text)
+                Text(s.summary).font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
+                Text(core.map { "Core: \($0.name)" } ?? "No core in this build").font(PFont.caption).foregroundStyle(Palette.textFaint)
+            }
+            Spacer(minLength: 8)
+            NeonBadge(text: core == nil ? "SOON" : "READY", color: Palette.mint, lit: core != nil)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One system's picture settings with a live preview rendered through the game's own Metal pass.
+struct SystemPictureView: View {
+    let system: GameSystem
+    @State private var settings: DisplaySettings
+
+    init(system: GameSystem) {
+        self.system = system
+        _settings = State(initialValue: DisplaySettings.load(system: system))
+    }
+
+    var body: some View {
+        List {
+            ParlorSection("Preview", tint: Palette.cyan) {
+                PicturePreview(settings: settings, system: system)
+            } footer: { Text("A test card drawn with the same filter the game uses. Changes apply to every \(system.name) game.") }
+            ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: $settings) }
+            ParlorSection("Reset", tint: Palette.red) {
+                Button(role: .destructive) { settings = DisplaySettings.defaults(for: system) } label: { ParlorRow(title: "Reset to defaults", symbol: "arrow.counterclockwise", tint: Palette.red) }
+            }
+        }
+        .parlorList().parlorRows()
+        .parlorScreen(tint: Palette.violet, floor: false)
+        .navigationTitle(system.name)
+        .onChange(of: settings) { _, new in new.save(system: system) }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
