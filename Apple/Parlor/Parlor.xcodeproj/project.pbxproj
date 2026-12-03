@@ -91,6 +91,7 @@
 		50798E8FE2AFBA6DFC2F6033 /* CheatDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACFF07D8957814069098E3F /* CheatDatabase.swift */; };
 		50A01A11AA8887652E21F81B /* GameDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5730BFE819D432D25C202C /* GameDatabase.swift */; };
 		53483464781FB6C63C5863AA /* Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185CE611E1C1659C0AB5C176 /* Hotkeys.swift */; };
+		53F678A67EE98BF991C41D9F /* CaptureHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE1997765C08F76F410E9339 /* CaptureHostTests.swift */; };
 		54EDCD7DB28E75B4A5F528AE /* PlayerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5022B0EBADF5C321AB0EE0F4 /* PlayerSession.swift */; };
 		55752E4076DA2B3B979BA99E /* TouchControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9E12BC7AF5B9F03A239B32 /* TouchControlsView.swift */; };
 		5610145B1E3DB3D6842CA054 /* TetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1BE4F1DC2BED6A3A136F94DF /* TetherKit */; };
@@ -100,6 +101,7 @@
 		595039C4DF0700886133E10C /* CheatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569A3849BA77043761D7AFD4 /* CheatStore.swift */; };
 		5A88A832CAA4E068D57279A9 /* TouchRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */; };
 		5DE19822D83381DA4659A426 /* ExternalOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C51C6311A33868E8DD96AA9 /* ExternalOutput.swift */; };
+		5F112AE3F14FDEC7A49FA346 /* CaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D22564BEAC1559ECD877C6C /* CaptureTests.swift */; };
 		601279CF1754D6ABF3D0FCAD /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
 		60FB02FBAADFBC8ACE4E820B /* CaptureEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3BAAE1500018B901F981A9C /* CaptureEncoder.swift */; };
 		618541EDB8216D50018490EF /* EncodedRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DEC02C37DA1CA427B08694 /* EncodedRing.swift */; };
@@ -283,6 +285,7 @@
 		79230D14CF2D4F6CA2F8C400 /* SkinModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinModel.swift; sourceTree = "<group>"; };
 		8688D24EAB1DCA0C1EAB0CA9 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltInSkins.swift; sourceTree = "<group>"; };
+		8D22564BEAC1559ECD877C6C /* CaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureTests.swift; sourceTree = "<group>"; };
 		9008583C9A46112029CD9A32 /* ParlorMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ParlorMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9132919BD90863F59A200594 /* PadButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadButtons.swift; sourceTree = "<group>"; };
 		9535E5AA20621252CFEEEE87 /* CaptureController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureController.swift; sourceTree = "<group>"; };
@@ -324,6 +327,7 @@
 		FA0B2789763516A7AF3842DA /* StreamerMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamerMode.swift; sourceTree = "<group>"; };
 		FACFF07D8957814069098E3F /* CheatDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatDatabase.swift; sourceTree = "<group>"; };
 		FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerHub.swift; sourceTree = "<group>"; };
+		FE1997765C08F76F410E9339 /* CaptureHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureHostTests.swift; sourceTree = "<group>"; };
 		FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinOverlay.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -436,6 +440,7 @@
 		3686127BD87F285721054982 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				FE1997765C08F76F410E9339 /* CaptureHostTests.swift */,
 				C57031AECDCF6D62332F92B0 /* ParlorTests.swift */,
 			);
 			path = Tests;
@@ -555,6 +560,7 @@
 		BDE1240F9A01B8668C342E71 /* Logic */ = {
 			isa = PBXGroup;
 			children = (
+				8D22564BEAC1559ECD877C6C /* CaptureTests.swift */,
 				DD23A6848447221004842B61 /* HitTestTests.swift */,
 				9E1EB18BCB2EC9412C7AD3A4 /* ImportTests.swift */,
 				67218C7FF8012AD60E54DC4F /* MappingTests.swift */,
@@ -925,6 +931,7 @@
 				60FB02FBAADFBC8ACE4E820B /* CaptureEncoder.swift in Sources */,
 				AB370A8EA2E351E45EED4191 /* CapturePipeline.swift in Sources */,
 				C483335E4A51357F727E7FD4 /* CaptureSettings.swift in Sources */,
+				5F112AE3F14FDEC7A49FA346 /* CaptureTests.swift in Sources */,
 				75FF5BBEE2BF187E528D60A0 /* CaptureTimeline.swift in Sources */,
 				88AD0FA2F59F91F4432663AD /* ClipWriter.swift in Sources */,
 				9E3B004FF6A3871D230192DC /* DeltaSkinImporter.swift in Sources */,
@@ -1085,6 +1092,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				53F678A67EE98BF991C41D9F /* CaptureHostTests.swift in Sources */,
 				5065AC1B01E901FD91E85306 /* ParlorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

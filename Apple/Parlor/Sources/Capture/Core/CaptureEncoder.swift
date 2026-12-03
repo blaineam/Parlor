@@ -14,9 +14,10 @@ struct CaptureSample: TimedSample, @unchecked Sendable {
     init(_ b: CMSampleBuffer, isVideo: Bool) {
         buffer = b; self.isVideo = isVideo
         pts = CMSampleBufferGetPresentationTimeStamp(b).seconds
-        if isVideo, let a = CMSampleBufferGetSampleAttachmentsArray(b, createIfNecessary: false) as? [[CFString: Any]], let f = a.first {
-            isKeyframe = !((f[kCMSampleAttachmentKey_NotSync] as? Bool) ?? false)
-        } else { isKeyframe = !isVideo }
+        // A sync frame has no NotSync attachment (or none at all).
+        let a = CMSampleBufferGetSampleAttachmentsArray(b, createIfNecessary: false) as? [NSDictionary]
+        let notSync = (a?.first?[kCMSampleAttachmentKey_NotSync] as? NSNumber)?.boolValue ?? false
+        isKeyframe = !isVideo || !notSync
     }
 
     /// A copy shifted earlier by `offset` seconds (clips start at zero).
@@ -49,6 +50,7 @@ final class VideoEncoder: @unchecked Sendable {
     private let lock = NSLock()
     private var inFlight = 0
     private var wantKeyframe = false
+    private var lastKeyPTS = -Double.infinity
     /// Frames the encoder may hold before we drop capture frames. Small on purpose: a late frame is worth nothing.
     static let maxInFlight = 3
 
@@ -124,7 +126,11 @@ final class VideoEncoder: @unchecked Sendable {
 
     func encode(_ pixels: CVPixelBuffer, pts: Double) {
         guard let session else { return }
-        lock.lock(); inFlight += 1; let key = wantKeyframe; wantKeyframe = false; lock.unlock()
+        // Keyframes on a fixed schedule (services want one every 2 s; the replay ring cuts on them), whatever the encoder's own idea of its interval.
+        lock.lock(); inFlight += 1
+        let key = wantKeyframe || pts - lastKeyPTS >= config.keyframeSeconds
+        if key { lastKeyPTS = pts }
+        wantKeyframe = false; lock.unlock()
         let props: CFDictionary? = key ? [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary : nil
         let t = CMTime(seconds: pts, preferredTimescale: 90_000)
         let rc = VTCompressionSessionEncodeFrame(session, imageBuffer: pixels, presentationTimeStamp: t,
