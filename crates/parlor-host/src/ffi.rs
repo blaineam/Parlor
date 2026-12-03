@@ -175,6 +175,14 @@ pub extern "C" fn ph_set_option(core: *mut PHCore, key: *const c_char, value: *c
     }
 }
 
+/// Remote play: put the core into its deterministic configuration (see `netplay_cores`). Call before `ph_load`.
+#[no_mangle]
+pub extern "C" fn ph_enter_netplay_mode(core: *mut PHCore) {
+    if let Some(c) = unsafe { core.as_mut() } {
+        c.host.enter_netplay_mode();
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn ph_serialize_size(core: *mut PHCore) -> size_t {
     unsafe { core.as_ref() }.map(|c| c.host.serialize_size()).unwrap_or(0)

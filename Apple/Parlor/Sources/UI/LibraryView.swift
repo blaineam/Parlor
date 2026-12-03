@@ -38,6 +38,7 @@ struct LibraryView: View {
     @State private var showSettings = false
     @State private var banner: String?
     @State private var netplayHost: Game?
+    @State private var netplayUnavailable: String?
     @State private var showJoin = false
     @State private var importRun: ImportRun?
     @State private var sync = SyncService.shared
@@ -158,6 +159,9 @@ struct LibraryView: View {
         .sheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
+        .alert("Remote play isn't available for this game", isPresented: Binding(get: { netplayUnavailable != nil }, set: { if !$0 { netplayUnavailable = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(netplayUnavailable ?? "") }
         .onOpenURL { url in if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true } }
         .onChange(of: sync.pendingLaunch) { _, id in
             guard let id else { return }
@@ -460,7 +464,11 @@ struct LibraryView: View {
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
         Button { play(g) } label: { Label("Play", systemImage: "play.fill") }
-        if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
+        if let why = NetplayAvailability.unavailableReason(g) {
+            Button { netplayUnavailable = why } label: { Label("Play with friends: not available", systemImage: "person.2.slash") }
+        } else {
+            Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
+        }
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }
         if !g.isNative && g.starterID.isEmpty { Button { identifyingGame = g } label: { Label("Identify…", systemImage: "magnifyingglass") } }

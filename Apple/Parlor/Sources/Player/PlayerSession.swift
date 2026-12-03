@@ -165,6 +165,9 @@ final class PlayerSession: @unchecked Sendable {
         do {
             let r = try CoreRunner(corePath: corePath, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path)
             for (k, v) in CoreDefaults.options(core: info.id, tier: CoreDefaults.currentTier) { r.setOption(k, v) }
+            // Remote play: switch the core to its deterministic configuration (fixed clock, no turbo, fixed power-on
+            // seed) BEFORE the game loads; some cores read these once at load.
+            if netplay != nil { r.enterNetplayMode() }
             if hasTouchScreen {
                 dsSideBySide = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
                 r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: dsSideBySide))

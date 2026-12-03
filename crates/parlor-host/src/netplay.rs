@@ -28,4 +28,7 @@ impl Sim for HostSim<'_> {
     fn load(&mut self, data: &[u8]) -> bool {
         self.0.unserialize(data)
     }
+    fn canonical(&self, state: &[u8], out: &mut Vec<u8>) {
+        crate::netplay_cores::canonical(&self.0.name, state, out);
+    }
 }

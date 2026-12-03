@@ -40,6 +40,8 @@ void ph_set_input(PHCore *, uint32_t port, uint16_t mask, int16_t lx, int16_t ly
 /* Absolute pointer / touch (libretro RETRO_DEVICE_POINTER): x,y in -32767..32767 across the whole video frame, pressed 0/1. */
 void ph_set_pointer(PHCore *, int16_t x, int16_t y, int pressed);
 void ph_set_option(PHCore *, const char *key, const char *value);
+/* Remote play: force the core's deterministic configuration (fixed clock, no turbo, fixed power-on seed). Call before ph_load. Idempotent. */
+void ph_enter_netplay_mode(PHCore *);
 size_t ph_serialize_size(PHCore *);
 size_t ph_serialize(PHCore *, uint8_t *buf, size_t cap);
 int ph_unserialize(PHCore *, const uint8_t *buf, size_t len);

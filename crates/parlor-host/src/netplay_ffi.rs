@@ -65,6 +65,7 @@ pub extern "C" fn pn_tick(s: *mut PNSession, core: *mut PHCore, local: *const u1
     }
     let (s, core) = unsafe { (&mut *s, &mut *core) };
     let masks: &[u16] = if local.is_null() || n == 0 { &[] } else { unsafe { std::slice::from_raw_parts(local, n) } };
+    core.host.enter_netplay_mode();
     let r = match s.sess.tick(&mut HostSim(&mut core.host), masks, now_ms) {
         Tick::Advanced { .. } => 1,
         Tick::Stalled => 0,
