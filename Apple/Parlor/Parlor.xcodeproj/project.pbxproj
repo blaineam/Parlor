@@ -1153,6 +1153,7 @@
 				);
 				INFOPLIST_FILE = "Support/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "AGPL-3.0-or-later";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1185,6 +1186,7 @@
 				);
 				INFOPLIST_FILE = "Support/Info-macOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "AGPL-3.0-or-later";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1237,6 +1239,7 @@
 				);
 				INFOPLIST_FILE = "Support/Info-iOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1351,6 +1354,7 @@
 					"$(SRCROOT)/../../crates/parlor-host/include",
 				);
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path/Frameworks",
@@ -1380,6 +1384,7 @@
 					"$(SRCROOT)/../../crates/parlor-host/include",
 				);
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path/Frameworks",
@@ -1500,6 +1505,7 @@
 				);
 				INFOPLIST_FILE = "Support/Info-iOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
