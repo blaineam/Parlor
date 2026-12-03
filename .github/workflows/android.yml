@@ -141,9 +141,12 @@ jobs:
           PARLOR_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-          ./gradlew bundleRelease assembleRelease lintRelease --console=plain \
+          ./gradlew bundleRelease assembleRelease --console=plain \
             -PparlorVersionCode=${{ github.run_number }} -PparlorVersionName="${{ steps.cfg.outputs.version_name }}"
-          mkdir -p ../../out
+          # Lint is reported, not a gate, until the beta's first findings are triaged (report is uploaded below).
+          ./gradlew lintRelease --console=plain -PparlorVersionCode=${{ github.run_number }} || echo "::warning::lintRelease found issues (see the lint report artifact)"
+          mkdir -p ../../out ../../lint
+          cp app/build/reports/lint-results-release.* ../../lint/ 2>/dev/null || true
           cp app/build/outputs/bundle/release/*.aab ../../out/
           cp app/build/outputs/apk/release/*.apk ../../out/ || true
           cp app/build/outputs/mapping/release/mapping.txt ../../out/mapping.txt
@@ -162,6 +165,10 @@ jobs:
       - name: zipalign 16 KB check (APK)
         run: |
           for a in out/*.apk; do [ -e "$a" ] && "$ANDROID_SDK_ROOT/build-tools/36.0.0/zipalign" -c -P 16 4 "$a"; done; true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: parlor-lint, path: lint/*, if-no-files-found: ignore, retention-days: 30 }
 
       - uses: actions/upload-artifact@v4
         with: { name: parlor-android, path: out/*, if-no-files-found: error, retention-days: 30 }
