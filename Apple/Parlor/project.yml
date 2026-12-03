@@ -42,6 +42,10 @@ targetTemplates:
         HEADER_SEARCH_PATHS: ["$(SRCROOT)/../../crates/parlor-host/include"]
         LIBRARY_SEARCH_PATHS: ["$(SRCROOT)/../../build/host/$(PLATFORM_NAME)"]
         OTHER_LDFLAGS: ["-lparlor_host"]
+        # parlor-host creates the OpenGL / OpenGL ES context the N64, PSP and (soon) other 3D cores render into.
+        "OTHER_LDFLAGS[sdk=macosx*]": ["-lparlor_host", "-framework", "OpenGL"]
+        "OTHER_LDFLAGS[sdk=iphone*]": ["-lparlor_host", "-framework", "OpenGLES"]
+        "OTHER_LDFLAGS[sdk=appletv*]": ["-lparlor_host", "-framework", "OpenGLES"]
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Parlor
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO

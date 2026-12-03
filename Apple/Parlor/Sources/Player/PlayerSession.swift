@@ -73,6 +73,7 @@ final class PlayerSession: @unchecked Sendable {
         }
         do {
             let r = try CoreRunner(corePath: corePath, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path)
+            for (k, v) in CoreDefaults.options(core: info.id, tier: CoreDefaults.currentTier) { r.setOption(k, v) }
             if let url = game.romURL {
                 romData = r.needsFullPath ? nil : try Data(contentsOf: url, options: .mappedIfSafe)
                 try r.load(path: url.path, data: romData)

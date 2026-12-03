@@ -917,11 +917,12 @@ impl Drop for Host {
             if hw.is_some() {
                 gl::parlor_gl_make_current();
             }
-            if self.loaded {
-                (self.fns.unload)();
-            }
+            // context_destroy first: some cores (PPSSPP) free the object it dispatches through in retro_unload_game.
             if let Some(destroy) = hw.and_then(|h| h.destroy) {
                 destroy();
+            }
+            if self.loaded {
+                (self.fns.unload)();
             }
             (self.fns.deinit)();
             if hw.is_some() {

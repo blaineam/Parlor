@@ -30,3 +30,15 @@ s = s.replace("#define LOG(A, ...)\n", '#define LOG(A, ...) do { if ((A) <= 4) {
 open(p, "w").write(s)
 PY
 fi
+# BufferedDrawer enables the rect VAO's barycoords attribute unconditionally but only points it at a buffer when the GL
+# has coverage support (needs GL 4.2 image load/store; Apple's GL stops at 4.1). An enabled attribute without a buffer
+# makes Apple's core profile fail every rect draw with GL_INVALID_OPERATION, so the whole picture stays black.
+python3 - "$B/GLideN64/src/Graphics/OpenGLContext/opengl_BufferedDrawer.cpp" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old = "enableVertexAttribArray(rectAttrib::barycoords, true);"
+assert old in s or "rectAttrib::barycoords, _glinfo.coverage" in s
+s = s.replace(old, "enableVertexAttribArray(rectAttrib::barycoords, _glinfo.coverage);")
+open(p, "w").write(s)
+PY
