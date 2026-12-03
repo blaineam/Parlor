@@ -1,7 +1,17 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "parlor_ra.h"
 
+#ifdef _WIN32
+/* The only pthread feature used is a plain mutex: map it to a Win32 critical section. */
+#include <windows.h>
+typedef CRITICAL_SECTION pthread_mutex_t;
+#define pthread_mutex_init(m, a) (InitializeCriticalSection(m), 0)
+#define pthread_mutex_lock(m) EnterCriticalSection(m)
+#define pthread_mutex_unlock(m) LeaveCriticalSection(m)
+#define pthread_mutex_destroy(m) DeleteCriticalSection(m)
+#else
 #include <pthread.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
