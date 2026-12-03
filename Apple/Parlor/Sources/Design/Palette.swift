@@ -4,32 +4,44 @@ import SwiftUI
 /// Parlor palette: deep navy night, neon tubes (hot pink, cyan, electric red, violet, mint) and warm white.
 /// HARD RULE: no yellow, gold or amber anywhere.
 enum Palette {
-    // Night
-    static let ink = Color(hex: 0x0B0720)       // deepest background
-    static let navy = Color(hex: 0x120B2E)      // screen background
-    static let booth = Color(hex: 0x1C1245)     // panels / booth leather
-    static let boothHi = Color(hex: 0x2A1C66)   // raised panel, strokes
-    static let line = Color(hex: 0x3B2C8A)      // hairlines on panels
+    // Night: three elevations only. Wall (ink) < surface (booth) < raised (boothHi). Hairline for edges.
+    static let ink = Color(hex: 0x0B0A1A)       // window background
+    static let navy = Color(hex: 0x100E26)      // screen background
+    static let booth = Color(hex: 0x1A1738)     // cards, rows, sheets (one step up)
+    static let boothHi = Color(hex: 0x262250)   // raised: pressed, selected rows
+    static let line = Color(hex: 0x37336A)      // hairlines
 
-    // Neon
+    // Neon is state, not wallpaper:
+    //   pink  = the brand and "this is selected / now playing"
+    //   cyan  = focus and interactive tint
+    //   mint  = ready, live, success
+    //   red   = the OPEN sign and destructive actions only
     static let pink = Color(hex: 0xFF4D9D)
     static let cyan = Color(hex: 0x2EE6FF)
     static let red = Color(hex: 0xFF3B4E)
-    static let violet = Color(hex: 0x9A6BFF)
     static let mint = Color(hex: 0x3DFFB0)
+    // System-tag hues (small dots and cabinet side art only; see SystemStyle)
+    static let violet = Color(hex: 0x9A6BFF)
     static let sky = Color(hex: 0x4DB8FF)
     static let lilac = Color(hex: 0xD9C9FF)
-    static let cream = Color(hex: 0xFFF3EA)     // warm white (very low saturation; never yellowish)
+    static let cream = Color(hex: 0xFFF3EA)     // warm white text (very low saturation; never yellowish)
 
-    // Text (all >= 4.5:1 on `navy`/`booth`)
+    // Text (>= 4.5:1 on navy and booth)
     static let text = cream
-    static let textMuted = Color(hex: 0xB9AEE6)   // 8.6:1 on navy
-    static let textFaint = Color(hex: 0x9588CC)   // 5.6:1 on navy; captions only
-    /// Text-safe versions of the darker accents.
+    static let textMuted = Color(hex: 0xB4ABDC)   // 8.2:1 on navy
+    static let textFaint = Color(hex: 0x9489C8)   // 5.5:1; captions only
     static let violetText = Color(hex: 0xB595FF)
 
     static let floor = LinearGradient(colors: [navy, ink], startPoint: .top, endPoint: .bottom)
-    static let boothLeather = LinearGradient(colors: [boothHi, booth], startPoint: .top, endPoint: .bottom)
+    static let boothLeather = LinearGradient(colors: [booth, booth], startPoint: .top, endPoint: .bottom)
+}
+
+/// One radius, spacing and elevation system for every screen.
+enum Metrics {
+    static let rSmall: CGFloat = 10      // chips inner, thumbnails, fields
+    static let rCard: CGFloat = 16       // cards, rows, cabinets
+    static let rSheet: CGFloat = 24      // signs, sheets
+    static let gutter: CGFloat = 16
 }
 
 extension Color {

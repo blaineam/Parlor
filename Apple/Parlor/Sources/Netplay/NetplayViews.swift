@@ -20,7 +20,7 @@ struct NetplayFlow: View {
             case .menu: joinMenu
             case .connecting:
                 VStack(spacing: 18) {
-                    NeonText("OPEN", color: Palette.cyan, font: PFont.sign(54), glow: 18)
+                    NeonText("OPEN", color: Palette.red, font: PFont.sign(54), tracking: 6, glow: 16)
                     ProgressView().tint(Palette.cyan)
                     Text("Finding your booth…").font(PFont.body).foregroundStyle(Palette.textMuted)
                 }
@@ -48,26 +48,26 @@ struct NetplayFlow: View {
         ScrollView {
             VStack(spacing: 20 * ten) {
                 VStack(spacing: 8) {
-                    NeonText("Join a booth", color: Palette.cyan, font: PFont.sign(40 * ten), glow: 16, flicker: true)
+                    Text("Join a booth").font(PFont.display)
                     Text("Ask your friend for the room code, or open their invite link.").font(PFont.body).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center)
                 }.padding(.top, 30)
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("ROOM CODE").font(PFont.arcade(9)).foregroundStyle(Palette.cyan)
+                    Text("ROOM CODE").font(PFont.label(9)).tracking(0.8).foregroundStyle(Palette.textMuted)
                     TextField("ABCD", text: $code).parlorField(Palette.cyan)
                         .font(.system(size: 28 * ten, weight: .heavy, design: .monospaced))
                         #if os(iOS)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                         #endif
-                    Text("YOUR NAME").font(PFont.arcade(9)).foregroundStyle(Palette.pink)
+                    Text("YOUR NAME").font(PFont.label(9)).tracking(0.8).foregroundStyle(Palette.textMuted)
                     TextField("Your name", text: $name).parlorField(Palette.pink)
                     Toggle("Just watch", isOn: $model.spectate).toggleStyle(.parlor)
                     if let e = model.errorText { Label(e, systemImage: "exclamationmark.triangle.fill").font(PFont.caption).foregroundStyle(Palette.pink) }
                 }
-                .parlorCard(tint: Palette.cyan.opacity(0.6), radius: 22, padding: 18)
+                .parlorCard(radius: Metrics.rSheet, padding: 18)
                 HStack(spacing: 14) {
-                    Button("Cancel", action: close).buttonStyle(.parlor(.secondary, tint: Palette.violet))
+                    Button("Cancel", action: close).buttonStyle(.parlor(.secondary))
                     Button("Join") { model.rename(name); Task { await model.join(code: code) } }
-                        .buttonStyle(.parlor(.primary, tint: Palette.mint)).disabled(code.count < 4)
+                        .buttonStyle(.parlor()).disabled(code.count < 4)
                 }
             }
             .padding(24).frame(maxWidth: 520).frame(maxWidth: .infinity)

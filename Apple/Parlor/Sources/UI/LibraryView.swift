@@ -36,6 +36,7 @@ struct LibraryView: View {
     @State private var banner: String?
     @State private var netplayHost: Game?
     @State private var showJoin = false
+    @Namespace private var chipNS
 
     private var usesSidebar: Bool {
         #if os(macOS)
@@ -150,7 +151,7 @@ struct LibraryView: View {
     private var sidebar: some View {
         List(selection: $selection) {
             Section {
-                NeonText("Parlor", color: Palette.pink, font: PFont.sign(30), glow: 12, flicker: true)
+                NeonText("Parlor", font: PFont.wordmark(40), glow: 12)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                     .listRowBackground(Color.clear).hideRowSeparator()
             }
@@ -162,7 +163,7 @@ struct LibraryView: View {
                 ForEach(systemsInLibrary) { s in
                     sidebarRow(s.name, glyph: s.neonGlyph, tint: s.neon, count: games.filter { $0.systemID == s.id }.count).tag(SidebarItem.system(s.id))
                 }
-            } header: { Text("Systems").font(PFont.arcade(9)).foregroundStyle(Palette.textMuted) }
+            } header: { Text("Systems").font(PFont.label(9)).foregroundStyle(Palette.textMuted) }
             Section {
                 Button { showJoin = true } label: { sidebarRow("Join a friend", symbol: "person.badge.plus", tint: Palette.cyan, count: nil) }.buttonStyle(.plain)
                 Button { showSettings = true } label: { sidebarRow("Settings", symbol: "gearshape.fill", tint: Palette.violet, count: nil) }.buttonStyle(.plain)
@@ -193,7 +194,7 @@ struct LibraryView: View {
     private var header: some View {
         VStack(spacing: 10 * ten) {
             HStack(spacing: 10) {
-                NeonText("Parlor", color: Palette.pink, font: PFont.sign(34 * ten), glow: 14, flicker: true)
+                NeonText("Parlor", font: PFont.wordmark(46 * ten), glow: 14)
                 Spacer(minLength: 8)
                 headerButtons
             }
@@ -209,10 +210,10 @@ struct LibraryView: View {
         HStack(spacing: 10) {
             layoutMenu
             #if !os(tvOS)
-            Button { importing = true } label: { Image(systemName: "plus") }.buttonStyle(.parlorIcon(Palette.mint)).accessibilityLabel("Add games")
+            Button { importing = true } label: { Image(systemName: "plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Add games")
             #endif
-            Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.buttonStyle(.parlorIcon(Palette.cyan)).accessibilityLabel("Join a friend's game")
-            Button { showSettings = true } label: { Image(systemName: "gearshape") }.buttonStyle(.parlorIcon(Palette.violetText)).accessibilityLabel("Settings")
+            Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Join a friend's game")
+            Button { showSettings = true } label: { Image(systemName: "gearshape") }.buttonStyle(.parlorIcon()).accessibilityLabel("Settings")
         }
     }
 
@@ -221,7 +222,7 @@ struct LibraryView: View {
             Picker("Layout", selection: $layout) { ForEach(LibraryLayout.allCases) { Label($0.rawValue, systemImage: $0.icon).tag($0) } }
             Picker("Sort", selection: $sort) { ForEach(LibrarySort.allCases) { Text($0.rawValue).tag($0) } }
         } label: { Image(systemName: layout.icon) }
-        .buttonStyle(.parlorIcon(Palette.pink)).accessibilityLabel("Layout and sort")
+        .buttonStyle(.parlorIcon()).accessibilityLabel("Layout and sort")
     }
 
     #if !os(tvOS)
@@ -233,17 +234,16 @@ struct LibraryView: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(Capsule().fill(Palette.booth))
-        .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1.5))
     }
     #endif
 
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                NeonChip(title: "All", color: Palette.pink, selected: selection == .all || selection == nil) { selection = .all }
-                if games.contains(where: \.isFavorite) { NeonChip(title: "Favorites", color: Palette.red, selected: selection == .favorites) { selection = .favorites } }
+                NeonChip(title: "All", selected: selection == .all || selection == nil, namespace: chipNS) { selection = .all }
+                if games.contains(where: \.isFavorite) { NeonChip(title: "Favorites", selected: selection == .favorites, namespace: chipNS) { selection = .favorites } }
                 ForEach(systemsInLibrary) { s in
-                    NeonChip(title: s.short, color: s.neon, glyph: s.neonGlyph, selected: systemFilter == s.id) { selection = .system(s.id) }
+                    NeonChip(title: s.short, color: s.neon, dot: true, selected: systemFilter == s.id, namespace: chipNS) { selection = .system(s.id) }
                 }
             }.padding(.vertical, 4).padding(.horizontal, 2)
         }
@@ -274,16 +274,14 @@ struct LibraryView: View {
     }
 
     private func sectionTitle(_ t: String, tint: Color = Palette.pink) -> some View {
-        HStack(spacing: 10) {
-            Text(t.uppercased()).font(PFont.arcade(10)).tracking(1).foregroundStyle(tint).neonGlow(tint, radius: 6, strength: 0.6)
-            Rectangle().fill(LinearGradient(colors: [tint.opacity(0.6), .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 1.5)
-        }
-        .padding(.horizontal, 16 * ten).accessibilityAddTraits(.isHeader)
+        Text(t).font(PFont.headline).foregroundStyle(Palette.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16 * ten).accessibilityAddTraits(.isHeader)
     }
 
     private var continueRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Continue", tint: Palette.cyan)
+            sectionTitle("Continue playing")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12 * ten) {
                     ForEach(continuePlaying) { g in
@@ -325,7 +323,7 @@ struct LibraryView: View {
     }
 
     private var list: some View {
-        LazyVStack(spacing: 8 * ten) {
+        LazyVStack(spacing: 0) {
             ForEach(visible) { g in
                 Button { playing = g } label: { GameRow(game: g) }
                     .buttonStyle(FocusLiftStyle(lift: 1.03))
@@ -357,7 +355,6 @@ struct LibraryView: View {
                                 }
                             }
                             .padding(.horizontal, 16 * ten).padding(.vertical, 6)
-                            .background(alignment: .bottom) { ShelfPlank(color: s.neon).padding(.bottom, 32 * ten) }
                         }
                     }
                 }
@@ -426,7 +423,6 @@ private struct WallCell: View {
 private struct ContinueCard: View {
     let game: Game
     var body: some View {
-        let c = game.system?.neon ?? Palette.violet
         HStack(spacing: 12 * ten) {
             CoverView(game: game, radius: 12).frame(width: 64 * ten, height: 64 * ten)
             VStack(alignment: .leading, spacing: 4) {
@@ -434,11 +430,11 @@ private struct ContinueCard: View {
                 HStack(spacing: 6) {
                     Image(systemName: "play.fill").font(.caption2)
                     Text("Resume").font(PFont.caption)
-                }.foregroundStyle(c)
+                }.foregroundStyle(Palette.pink)
             }
             .frame(width: 118 * ten, alignment: .leading)
         }
-        .parlorCard(tint: c, radius: 18, padding: 10)
+        .parlorCard(radius: Metrics.rCard, padding: 10)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Resume \(game.title)")
         .accessibilityAddTraits(.isButton)
@@ -454,28 +450,19 @@ private struct GameRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(game.title).font(PFont.body).foregroundStyle(Palette.text).lineLimit(1)
                 HStack(spacing: 6) {
-                    Text(game.system?.short.uppercased() ?? "").font(PFont.arcade(7)).foregroundStyle(Palette.ink).padding(.horizontal, 6).padding(.vertical, 3).background(c, in: Capsule())
+                    Circle().fill(c).frame(width: 7, height: 7)
+                    Text(game.system?.short ?? "").font(PFont.caption).foregroundStyle(Palette.textMuted)
                     Text([game.releaseYear.map(String.init), game.publisher.isEmpty ? nil : game.publisher].compactMap { $0 }.joined(separator: " · ")).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(1)
                 }
             }
             Spacer()
             if game.isFavorite { Image(systemName: "heart.fill").foregroundStyle(Palette.pink) }
-            Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(c)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.textFaint)
         }
-        .parlorCard(tint: c.opacity(0.6), radius: 16, padding: 8)
+        .padding(.vertical, 6).overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.4)).frame(height: 0.5).padding(.leading, 68 * ten) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(game.title), \(game.system?.name ?? "")")
         .accessibilityAddTraits(.isButton)
-    }
-}
-
-/// Wooden-ish shelf edge drawn as a gradient plank with a faint neon underglow.
-private struct ShelfPlank: View {
-    let color: Color
-    var body: some View {
-        RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [Palette.boothHi, Palette.booth], startPoint: .top, endPoint: .bottom))
-            .frame(height: 8)
-            .overlay(alignment: .bottom) { Rectangle().fill(color.opacity(0.8)).frame(height: 1.5) }
     }
 }
 
@@ -490,7 +477,7 @@ struct EmptyLibrary: View {
             EmptyState(glyph: "glyph-empty-library", title: "The wall is empty", message: "Add games you own, or free homebrew. Drop files here or tap Add.", tint: Palette.pink, actionTitle: "Add games", action: onImport)
             #endif
             if let onStarters {
-                Button("Add the starter games", action: onStarters).buttonStyle(.parlor(.secondary, tint: Palette.cyan))
+                Button("Add the starter games", action: onStarters).buttonStyle(.parlor(.secondary))
             }
         }
     }

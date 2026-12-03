@@ -1,27 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SwiftUI
 
-/// Cover art, or a generated placeholder (system colour + title) so the library looks good offline.
+/// Cover art (or the last frame, when the user chose that), or a calm generated placeholder: system tint, title, nothing else.
 struct CoverView: View {
     let game: Game
-    var radius: CGFloat = 10
+    var radius: CGFloat = Metrics.rSmall
+    var allowLastFrame = true
+    @AppStorage(LastFrame.coverModeKey) private var coverMode = LastFrame.Mode.artwork.rawValue
 
     var body: some View {
         let c = game.system?.neon ?? Palette.violet
         ZStack {
-            if let url = game.coverURL, let img = Self.load(url) {
+            if allowLastFrame, LastFrame.shows(game, mode: coverMode), let img = LastFrame.image(for: game) {
+                img.resizable().scaledToFill()
+            } else if let url = game.coverURL, let img = Self.load(url) {
                 img.resizable().scaledToFill()
             } else {
-                LinearGradient(colors: [c.opacity(0.9), c.opacity(0.35), Palette.ink], startPoint: .topLeading, endPoint: .bottomTrailing)
-                VStack(spacing: 6) {
-                    Text(game.system?.short.uppercased() ?? "").font(PFont.arcade(8)).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 6).padding(.vertical, 3).background(Palette.ink.opacity(0.55), in: Capsule())
-                    Text(game.title).font(.system(.callout, design: .rounded, weight: .heavy)).multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.6).padding(.horizontal, 8)
-                }
-                .foregroundStyle(.white).shadow(color: .black.opacity(0.5), radius: 2)
+                LinearGradient(colors: [c.opacity(0.55), Palette.ink], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Text(game.title).font(.system(.callout, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.6).padding(8)
+                    .foregroundStyle(Palette.text)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 1))
         .accessibilityHidden(true)
     }
 
@@ -34,110 +35,96 @@ struct CoverView: View {
     }
 }
 
-/// An arcade cabinet: marquee with the system's tag, the cover on the screen, control deck, coin door,
-/// side-art in the system colour. Pure vector (shapes + gradients); `lit` adds a single glow (use for the focused/selected one).
+/// The library wall's signature piece: a real-proportioned upright cabinet. Backlit marquee, black bezel around the cover (the star),
+/// a plain control panel with one stick and two buttons, coin door with two lit slots, and the system colour as thin side art.
+/// Pure vector, one flat colour per part, no gradients except the marquee backlight; `lit` adds the only glow (focus or hover).
 struct CabinetView: View {
     let game: Game
     var lit = false
-
     private var color: Color { game.system?.neon ?? Palette.violet }
 
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width
-            let u = w / 100            // design grid: cabinet is 100 wide x 150 tall
+            let u = geo.size.width / 100       // design grid: 100 wide x 168 tall
             ZStack(alignment: .top) {
-                // side art + body
-                RoundedRectangle(cornerRadius: 9 * u, style: .continuous)
-                    .fill(LinearGradient(colors: [color.opacity(0.95), color.opacity(0.45), Palette.ink], startPoint: .top, endPoint: .bottom))
-                RoundedRectangle(cornerRadius: 9 * u, style: .continuous)
-                    .strokeBorder(Palette.cream.opacity(0.25), lineWidth: max(1, u * 0.8))
-                // front panel
-                RoundedRectangle(cornerRadius: 6 * u, style: .continuous).fill(Palette.ink)
-                    .padding(.horizontal, 7 * u).padding(.top, 5 * u).padding(.bottom, 6 * u)
+                // cabinet body with side art
+                RoundedRectangle(cornerRadius: 5 * u, style: .continuous).fill(Color(hex: 0x07060F))
+                RoundedRectangle(cornerRadius: 5 * u, style: .continuous).strokeBorder(Palette.line.opacity(0.7), lineWidth: max(0.75, u * 0.5))
+                HStack { Rectangle().fill(color.opacity(0.85)).frame(width: 3 * u); Spacer(); Rectangle().fill(color.opacity(0.85)).frame(width: 3 * u) }
+                    .clipShape(RoundedRectangle(cornerRadius: 5 * u, style: .continuous)).padding(.top, 14 * u)
 
-                // marquee
-                ZStack {
-                    RoundedRectangle(cornerRadius: 4 * u, style: .continuous).fill(LinearGradient(colors: [color.opacity(0.9), color.opacity(0.5)], startPoint: .top, endPoint: .bottom))
-                    Text(game.system?.short.uppercased() ?? "ARCADE")
-                        .font(.custom("PressStart2P-Regular", fixedSize: max(6, 7.2 * u))).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 3 * u)
-                }
-                .frame(width: 80 * u, height: 14 * u).offset(y: 9 * u)
+                // marquee: backlit, system name in plain tracked caps
+                RoundedRectangle(cornerRadius: 2 * u, style: .continuous)
+                    .fill(LinearGradient(colors: [color.opacity(0.95), color.opacity(0.6)], startPoint: .top, endPoint: .bottom))
+                    .overlay(Text(game.systemLabel).font(.system(size: max(6, 6.6 * u), weight: .heavy, design: .rounded)).tracking(u * 0.5).foregroundStyle(Palette.ink.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 3 * u))
+                    .frame(width: 80 * u, height: 13 * u).offset(y: 6 * u)
 
-                // screen bezel + cover
-                RoundedRectangle(cornerRadius: 5 * u, style: .continuous).fill(Color.black)
-                    .frame(width: 78 * u, height: 62 * u).offset(y: 28 * u)
-                CoverView(game: game, radius: 3 * u).frame(width: 72 * u, height: 56 * u).offset(y: 31 * u)
-                    .overlay(alignment: .top) { // glass glare
-                        LinearGradient(colors: [.white.opacity(0.22), .clear], startPoint: .topLeading, endPoint: .center)
-                            .frame(width: 72 * u, height: 56 * u).clipShape(RoundedRectangle(cornerRadius: 3 * u)).offset(y: 31 * u).allowsHitTesting(false)
-                    }
+                // bezel and screen
+                RoundedRectangle(cornerRadius: 3 * u, style: .continuous).fill(Color.black).frame(width: 84 * u, height: 72 * u).offset(y: 23 * u)
+                CoverView(game: game, radius: 1.5 * u).frame(width: 76 * u, height: 64 * u).offset(y: 27 * u)
+                LinearGradient(colors: [.white.opacity(0.14), .clear], startPoint: .topLeading, endPoint: .center)
+                    .frame(width: 76 * u, height: 64 * u).clipShape(RoundedRectangle(cornerRadius: 1.5 * u)).offset(y: 27 * u).allowsHitTesting(false)
 
-                // control deck
-                DeckShape().fill(Palette.boothHi).frame(width: 84 * u, height: 14 * u).offset(y: 94 * u)
-                Circle().fill(Palette.red).frame(width: 6 * u, height: 6 * u).offset(x: -22 * u, y: 99 * u)
-                Circle().fill(Palette.cyan).frame(width: 5 * u, height: 5 * u).offset(x: 10 * u, y: 99.5 * u)
-                Circle().fill(Palette.pink).frame(width: 5 * u, height: 5 * u).offset(x: 20 * u, y: 99.5 * u)
-                Circle().fill(Palette.mint).frame(width: 5 * u, height: 5 * u).offset(x: 30 * u, y: 99.5 * u)
+                // control panel: angled, one stick, two buttons
+                Panel().fill(Palette.boothHi).frame(width: 88 * u, height: 17 * u).offset(y: 100 * u)
+                Circle().fill(Palette.cream.opacity(0.85)).frame(width: 5 * u, height: 5 * u).offset(x: -24 * u, y: 107 * u)
+                Circle().fill(Palette.pink.opacity(0.9)).frame(width: 4.5 * u, height: 4.5 * u).offset(x: 14 * u, y: 108 * u)
+                Circle().fill(Palette.cream.opacity(0.85)).frame(width: 4.5 * u, height: 4.5 * u).offset(x: 25 * u, y: 108 * u)
 
-                // coin door
-                RoundedRectangle(cornerRadius: 3 * u, style: .continuous).fill(Palette.booth)
-                    .overlay(RoundedRectangle(cornerRadius: 3 * u, style: .continuous).strokeBorder(Palette.line, lineWidth: max(0.5, u * 0.5)))
-                    .frame(width: 36 * u, height: 22 * u).offset(y: 117 * u)
-                HStack(spacing: 6 * u) {
+                // coin door: two slots with a small red lamp each
+                RoundedRectangle(cornerRadius: 2 * u, style: .continuous).fill(Palette.booth).frame(width: 34 * u, height: 26 * u).offset(y: 128 * u)
+                HStack(spacing: 7 * u) {
                     ForEach(0..<2, id: \.self) { _ in
                         VStack(spacing: 2 * u) {
-                            Circle().fill(Palette.red).frame(width: 3 * u, height: 3 * u)
-                            RoundedRectangle(cornerRadius: 0.5 * u).fill(Palette.ink).frame(width: 2 * u, height: 7 * u)
+                            Circle().fill(Palette.red.opacity(0.9)).frame(width: 2.6 * u, height: 2.6 * u)
+                            RoundedRectangle(cornerRadius: 0.5 * u).fill(Color.black).frame(width: 2 * u, height: 8 * u)
                         }
                     }
-                }.offset(y: 122 * u)
+                }.offset(y: 134 * u)
             }
-            .frame(width: w, height: w * 1.5)
-            .neonGlow(color, radius: 14, strength: lit ? 0.9 : 0)
+            .frame(width: geo.size.width, height: 168 * u)
+            .neonGlow(color, radius: 14, strength: lit ? 0.8 : 0)
         }
-        .aspectRatio(2.0 / 3.0, contentMode: .fit)
+        .aspectRatio(100.0 / 168.0, contentMode: .fit)
         .accessibilityHidden(true)
     }
-}
 
-private struct DeckShape: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX + r.width * 0.06, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX - r.width * 0.06, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
-        p.closeSubpath()
-        return p
+    private struct Panel: Shape {
+        func path(in r: CGRect) -> Path {
+            var p = Path()
+            p.move(to: CGPoint(x: r.minX + r.width * 0.05, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX - r.width * 0.05, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY)); p.addLine(to: CGPoint(x: r.minX, y: r.maxY)); p.closeSubpath()
+            return p
+        }
     }
 }
 
-/// Soft floor shadow under cabinets and the neon baseboard line between rows.
-struct CabinetFloorShadow: View {
-    var color: Color = Palette.violet
-    var body: some View {
-        Ellipse().fill(RadialGradient(colors: [color.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 60))
-            .frame(height: 14).allowsHitTesting(false)
-    }
-}
-
-/// Flat cover card (grid mode): cover with a coloured top rail and system tag.
+/// Flat cover card (grid mode): the cover, then title and system. No frame.
 struct CoverCard: View {
     let game: Game
     var body: some View {
-        let c = game.system?.neon ?? Palette.violet
         VStack(alignment: .leading, spacing: 8) {
-            CoverView(game: game, radius: 14).aspectRatio(1, contentMode: .fit)
-                .overlay(alignment: .topLeading) {
-                    Text(game.system?.short.uppercased() ?? "").font(PFont.arcade(7)).foregroundStyle(Palette.ink).padding(.horizontal, 6).padding(.vertical, 4)
-                        .background(c, in: Capsule()).padding(6)
-                }
-                .overlay(alignment: .topTrailing) { if game.isFavorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Palette.pink).padding(8) } }
-            Text(game.title).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+            CoverView(game: game, radius: Metrics.rCard).aspectRatio(1, contentMode: .fit)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(game.title).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(2)
+                HStack(spacing: 5) { Circle().fill(game.system?.neon ?? Palette.violet).frame(width: 6, height: 6); Text(game.systemLabel).font(PFont.caption).foregroundStyle(Palette.textMuted) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(game.title), \(game.system?.name ?? "")")
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+extension Game {
+    /// Short system name for tags (the games branch replaces this with `systemShort`).
+    var systemLabel: String { system?.short ?? "" }
+}
+
+/// Faint contact shadow so cabinets sit on the wall's floor.
+struct CabinetFloorShadow: View {
+    var color: Color = Palette.violet
+    var body: some View {
+        Ellipse().fill(RadialGradient(colors: [Color.black.opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 56)).frame(height: 10).allowsHitTesting(false)
     }
 }

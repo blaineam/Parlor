@@ -52,7 +52,7 @@ struct PlayerView: View {
             RAToastHost()
             if let netplay { NetplayHUD(model: netplay) }
             if let toast {
-                ParlorToast(text: toast, symbol: "bolt.fill", tint: Palette.cyan).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
+                ParlorToast(text: toast).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
                     .transition(.opacity)
             }
         }
@@ -86,11 +86,11 @@ struct PlayerView: View {
 
     private var topBar: some View {
         HStack {
-            Button { openMenu() } label: { Image(systemName: "pause.fill") }.buttonStyle(.parlorIcon(Palette.pink)).accessibilityLabel("Pause menu")
+            Button { openMenu() } label: { Image(systemName: "pause.fill") }.buttonStyle(.parlorIcon()).accessibilityLabel("Pause menu")
             Spacer()
-            Text(game.title.uppercased()).font(PFont.arcade(8)).tracking(0.5).lineLimit(1).foregroundStyle(Palette.textMuted).padding(.horizontal, 10).padding(.vertical, 6).background(Palette.ink.opacity(0.7), in: Capsule())
+            Text(game.title).font(PFont.caption).lineLimit(1).foregroundStyle(Palette.textMuted).padding(.horizontal, 12).padding(.vertical, 6).background(Palette.ink.opacity(0.7), in: Capsule())
             Spacer()
-            Button { session.fastForward.toggle() } label: { Image(systemName: session.fastForward ? "forward.fill" : "forward") }.buttonStyle(.parlorIcon(session.fastForward ? Palette.mint : Palette.cyan)).accessibilityLabel("Fast forward")
+            Button { session.fastForward.toggle() } label: { Image(systemName: session.fastForward ? "forward.fill" : "forward") }.buttonStyle(.parlorIcon(session.fastForward ? Palette.mint : Palette.text)).accessibilityLabel("Fast forward")
         }
         .padding(.horizontal, 16).padding(.top, 6)
     }
@@ -117,8 +117,8 @@ struct PauseMenu: View {
     var body: some View {
         NavigationStack {
             List {
-                MarqueeHeader(title: "Paused", subtitle: session.game.title, tint: Palette.cyan, accent: Palette.pink, flicker: false)
-                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4)).hideRowSeparator()
+                Text(session.game.title).font(PFont.title).foregroundStyle(Palette.text)
+                    .listRowBackground(Color.clear).hideRowSeparator()
                 ParlorSection("Game", tint: Palette.mint) {
                     Button { dismiss() } label: { ParlorRow(title: "Resume", symbol: "play.fill", tint: Palette.mint) }
                     Button { session.reset(); dismiss() } label: { ParlorRow(title: "Reset game", symbol: "arrow.counterclockwise", tint: Palette.pink) }
@@ -129,8 +129,8 @@ struct PauseMenu: View {
                             Image("glyph-save-state").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundStyle(Palette.cyan).accessibilityHidden(true)
                             Text("Slot \(n)").font(PFont.body)
                             Spacer()
-                            Button("Save") { session.saveSlot(n); Feedback.play(.success) }.buttonStyle(.parlor(.secondary, tint: Palette.cyan, compact: true))
-                            Button("Load") { session.loadSlot(n); dismiss() }.buttonStyle(.parlor(.secondary, tint: Palette.mint, compact: true)).disabled(!session.slotExists(n) || RAService.shared.hardcoreActive)
+                            Button("Save") { session.saveSlot(n); Feedback.play(.success) }.buttonStyle(.parlor(.secondary, compact: true))
+                            Button("Load") { session.loadSlot(n); dismiss() }.buttonStyle(.parlor(.secondary, compact: true)).disabled(!session.slotExists(n) || RAService.shared.hardcoreActive)
                         }
                     }
                 }

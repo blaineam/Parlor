@@ -9,13 +9,12 @@ struct SettingsView: View {
     @State private var status: String?
     @AppStorage("ui.haptics") private var haptics = true
     @AppStorage("ui.sounds") private var sounds = false
-    @AppStorage("ui.flicker") private var flicker = true
+    @AppStorage(LastFrame.coverModeKey) private var coverMode = LastFrame.Mode.artwork.rawValue
+    @State private var cleared = false
 
     var body: some View {
         NavigationStack {
             List {
-                MarqueeHeader(title: "Settings", subtitle: "House rules for your parlor", tint: Palette.violet, accent: Palette.pink)
-                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4)).hideRowSeparator()
                 ParlorSection("Controls", tint: Palette.cyan) {
                     NavigationLink { ControllersView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Controllers and buttons", subtitle: "Players, remapping, hotkeys", glyph: "glyph-controller", tint: Palette.cyan) }
                     #if os(iOS)
@@ -32,8 +31,11 @@ struct SettingsView: View {
                 ParlorSection("Look and feel", tint: Palette.mint) {
                     Toggle("Haptics", isOn: $haptics)
                     Toggle("Interface sounds", isOn: $sounds)
-                    Toggle("Neon flicker", isOn: $flicker)
-                } footer: { Text("Flicker and sounds are off with Reduce Motion or by default respectively. Nothing animates continuously.") }
+                } footer: { Text("Haptics are on by default; interface sounds are off.") }
+                ParlorSection("Game cards", tint: Palette.pink) {
+                    Picker("Cover shows", selection: $coverMode) { ForEach(LastFrame.Mode.allCases) { Text($0.rawValue).tag($0.rawValue) } }
+                    Button(role: .destructive) { LastFrame.clearAll(games); cleared = true } label: { ParlorRow(title: cleared ? "Last frames cleared" : "Clear saved last frames", symbol: "trash", tint: Palette.red) }
+                } footer: { Text("Last frame needs Resume where I left off. The frame stays on this device, is never synced, and falls back to artwork when a game has no saved state.") }
                 ParlorSection("About", tint: Palette.violet) {
                     Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.caption).foregroundStyle(Palette.text)
                     Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Interface lettering: Press Start 2P (SIL OFL 1.1).").font(PFont.caption).foregroundStyle(Palette.textMuted)

@@ -214,7 +214,7 @@ private struct AchievementRow: View {
 private struct Tag: View {
     let text: String
     init(_ t: String) { text = t }
-    var body: some View { Text(text.uppercased()).font(PFont.arcade(6)).foregroundStyle(Palette.violetText).padding(.horizontal, 6).padding(.vertical, 3).background(Palette.violet.opacity(0.25), in: Capsule()) }
+    var body: some View { Text(text.uppercased()).font(PFont.label(6)).foregroundStyle(Palette.violetText).padding(.horizontal, 6).padding(.vertical, 3).background(Palette.violet.opacity(0.25), in: Capsule()) }
 }
 
 private struct LeaderboardView: View {
@@ -224,7 +224,7 @@ private struct LeaderboardView: View {
         List {
             ParlorSection("Rules", tint: Palette.violet) { Text(board.detail).font(PFont.caption).foregroundStyle(Palette.textMuted) }
             ParlorSection("Top 10", tint: Palette.cyan) {
-                ForEach(ra.leaderboardEntries) { e in HStack { Text("#\(e.rank)").font(PFont.arcade(9)).foregroundStyle(Palette.cyan).frame(width: 52, alignment: .leading); Text(e.user).font(PFont.body); Spacer(); Text(e.score).font(PFont.mono) } }
+                ForEach(ra.leaderboardEntries) { e in HStack { Text("#\(e.rank)").font(PFont.label(9)).foregroundStyle(Palette.cyan).frame(width: 52, alignment: .leading); Text(e.user).font(PFont.body); Spacer(); Text(e.score).font(PFont.mono) } }
                 if ra.leaderboardEntries.isEmpty { Text("Loading… (needs a connection)").font(PFont.body).foregroundStyle(Palette.textMuted) }
             }
         }

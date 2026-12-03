@@ -1,91 +1,75 @@
-# Parlor UX: the design system
+# Parlor UX: design system
 
-Art direction: **a 1970s-80s pizza parlor with an arcade corner, at night.** Neon tube signs, a wall of arcade cabinets, diner booths and a checkered floor. Everything is drawn with SwiftUI shapes, gradients and one `Canvas` per texture; the only bundled asset is a 19 KB font subset. Code lives in `Apple/Parlor/Sources/Design/`.
+**Idea: the app is a quiet room at night, and neon is light, not decoration.** A 1970s-80s pizzeria with an arcade corner: the walls are dark and calm, the game art is the brightest thing in the room, and colour appears only to say something. Three signature moments carry the theme (the **Parlor** script wordmark, the library **wall of cabinets**, the room's **OPEN sign and booth**); everything else is quiet, typographic and native-feeling.
 
-Hard rules: **no yellow, gold or amber anywhere**; original artwork only (no console silhouettes or lookalike controllers); efficiency over bloat (no image or video assets, no per-frame blur stacks, nothing animates continuously).
+Hard rules: **no yellow, gold or amber anywhere**; original artwork only; efficiency over bloat (no image/video assets, no per-frame effects, nothing animates on its own). Code: `Apple/Parlor/Sources/Design/`.
 
-## Palette (`Palette.swift`)
+## Why each choice
 
-| Token | Hex | Use |
+**Palette** (`Palette.swift`). Three dark elevations (wall `ink`/`navy` < surface `booth` < raised `boothHi`) plus one hairline. Warm white text (`cream`, `FFF3EA`; low saturation so it never reads yellow). Neon has a *meaning*, so it can be rationed:
+
+| Colour | Means | Where |
 |---|---|---|
-| `ink` / `navy` / `booth` / `boothHi` / `line` | `0B0720` `120B2E` `1C1245` `2A1C66` `3B2C8A` | night wall, panels, hairlines |
-| `pink` `cyan` `red` `violet` `mint` `sky` `lilac` | `FF4D9D` `2EE6FF` `FF3B4E` `9A6BFF` `3DFFB0` `4DB8FF` `D9C9FF` | neon tubes, system tags, player colours |
-| `cream` | `FFF3EA` | warm white text, QR tile, pizza cheese |
-| `textMuted` / `textFaint` | `B9AEE6` / `9588CC` | secondary text (8.6:1 / 5.6:1 on navy) |
-| `violetText` | `B595FF` | violet used as text (plain violet is only for fills and strokes) |
+| pink `FF4D9D` | the brand, **selected**, **now playing** | wordmark, selected chip, "Resume", selected skin |
+| cyan `2EE6FF` | **focus** and interactive tint, "this seat is you" | tvOS focus ring, text cursor accents, your seat, the OPEN sign's border |
+| mint `3DFFB0` | **ready / live / on** | READY pill, switches, LIVE sign |
+| red `FF3B4E` | the **OPEN sign** (real OPEN signs are red) and destructive actions | OPEN letters, delete rows |
+| system tints | identity only, always small | a 7 pt dot on chips and rows, thin side art on a cabinet |
 
-Contrast: all body and caption text is >= 4.5:1 on `navy` and `booth` (WCAG AA). Neon *lettering* uses a tinted-white core with a coloured bloom, so glow never carries legibility.
+Contrast: text is >= 4.5:1 on navy and surface (muted `B4ABDC` is 8.2:1, faint `9489C8` 5.5:1, captions only). Primary buttons are cream on ink (>= 14:1).
 
-System colours: `SystemStyle.of(systemID)` returns a neon colour plus a family glyph (shape only). Use `GameSystem.neon` / `.neonGlyph`, never the old hue-derived `GameSystem.color` (it can land on amber). **Extension point:** a system registry replaces `SystemStyle.resolver`; unknown systems get a stable colour and shape from a hash of their id.
+**Type** (`Typography.swift`). Everything is system rounded with Dynamic Type, in a small set of roles (display, title, headline, body, callout, caption, label). One display face for one job: the wordmark is set in **Yellowtail** (Apache-2.0, subset to ASCII, 17 KB, licence bundled), the brush script that mid-century pizzeria neon is actually bent from. The OPEN/LIVE sign uses heavy rounded caps, as tube-lettering in signs is monoline and rounded. No pixel fonts: they read as costume.
 
-## Type (`Typography.swift`)
+**Light** (`Neon.swift`). A neon element has a hot tube colour, a near-white core, a tight bright halo and a wide soft falloff (two shadow layers, radius <= 18). It appears on the wordmark, the OPEN sign and focus, nowhere else. No flicker, no pulsing. Low Power Mode halves the glow; Reduce Transparency removes it.
 
-- Body and UI: system rounded (`PFont.display/title/headline/body/callout/caption/mono`), all Dynamic Type.
-- Arcade labels: **Press Start 2P**, SIL OFL 1.1, subset to ASCII (19 KB; licence text in `Resources/Fonts/OFL-PressStart2P.txt`, credited in Settings > About). Registered at launch with CoreText. Only for short caps labels (section headers, badges, marquee tags), never paragraphs.
-- Neon sign lettering: `PFont.sign(size)`, heavy rounded with tracking.
-- tvOS: the `ten` factor (1.6) scales paddings and icons for 10-foot viewing.
+**Surfaces and shape** (`Metrics`). One corner system (10 thumbnails and fields, 16 cards, 24 signs and sheets, all continuous), 16 pt gutters, one elevation step between wall and surface. No gradients on chrome, no borders on borders, no textures. Lists are real SwiftUI `List`s (native selection, swipe, accessibility) with a surface row colour and small-caps section labels.
 
-## Neon and glow (`Neon.swift`)
+**Controls** (`Components.swift`). Primary button: cream pill; secondary: hairline pill. Chips: a pink selection capsule that slides between chips with matched geometry. Switches are the native switch tinted mint. Press = spring scale plus a light haptic (iOS); sounds exist but are off by default. tvOS: a cyan focus ring and a 4% lift, never the system's white card. Reduce Motion: springs become a 0.12 s fade.
 
-- `neonGlow(color, radius, strength)`: exactly two shadow layers. Budget: radius <= 18; never inside scrolling cells unless selected or focused; Low Power Mode halves the radius; Reduce Transparency removes the halo.
-- `NeonText`, `NeonTube` (outline around any shape), `NeonBadge` (OPEN / READY / LIVE pills).
-- `NeonFlicker`: a rare (every 7-14 s) 0.3 s dim on one or two signs per screen. Off with Reduce Motion or Settings > Neon flicker.
+**The wall** (`Cabinet.swift`). The library's signature. A real-proportioned upright cabinet (100:168): black body with the system colour as thin side art, a backlit marquee naming the system, a black bezel around the cover (the cover is the star), an angled control panel with one stick and two buttons, a coin door with two small red lamps. One flat colour per part; a glow only on the focused or hovered cabinet. The other layouts are flat on purpose: **Grid** is covers with a title and a system dot, **List** is a native-feeling row with a hairline, **Shelves** is a horizontal row per system.
 
-## Surfaces and furniture
+**The room** (`Netplay/RoomView.swift`). The other signature. A red OPEN sign in a cyan tube frame (LIVE in mint while playing, BRB in violet while reconnecting), the table code and QR on a cream tile (QR needs a light background), four seat tiles (avatar in the player colour, name, READY / WAITING / AWAY, open seats dashed), your name and players-on-this-device, then Ready and Start. Wide layouts put sign and code beside the booth. `RoomView` takes plain `RoomState`, so it renders without a network.
 
-| Piece | File | Notes |
-|---|---|---|
-| `ParlorBackdrop`, `CheckerFloor`, `.parlorScreen()`, `.parlorList()`, `.parlorSheetStyle()` | `Backdrop.swift` | navy wall, two light pools, checker floor fading up from the bottom; drawn once |
-| `CabinetView`, `CoverView`, `CoverCard` | `Cabinet.swift` | arcade cabinet: marquee with the system tag, cover on the screen with glare, control deck, coin door, side art in the system colour. Lights up when focused or hovered |
-| `PizzaSlice`, `Avatar`, `parlorField()` | `Props.swift` | original pizza slice (cream cheese, red pepperoni, pink crust), player tokens, text fields |
-| `MarqueeHeader`, `BulbBorder` | `Components.swift` | theatre-bulb sign board for sheet headers |
-| `ParlorButtonStyle` (`.parlor(.primary/.secondary/.danger/.quiet)`), `.parlorIcon` | `Components.swift` | flat neon face with a lip that squashes on press (like the site's buttons); focus grows and glows on tvOS |
-| `NeonChip`, `ParlorRow`, `ParlorSection`, `parlorCard` | `Components.swift` | filters, settings rows with tinted glyph tiles, arcade-font section headers with a neon rule, booth-leather cards |
-| `ParlorToggleStyle` (`.parlor`) | `Components.swift` | tube-light switch; accessibility representation is a native Toggle |
-| `EmptyState`, `ParlorToast` / `.parlorToast($text)` | `Components.swift` | glyph in a neon ring + one action; solid toasts (no materials) announced to VoiceOver |
-| `Feedback` | `Feedback.swift` | haptics (on) and tiny system tick sounds (off by default), both in Settings > Look and feel |
-| `Motion`, `OnboardingView` / `RootView` | `Motion.swift`, `Onboarding.swift` | motion rules; first-launch sign with opt-in starter games |
-
-## Motion rules
-
-1. Nothing animates continuously. Glow is static.
-2. Ambient motion is limited to the rare sign flicker; Reduce Motion turns it off and replaces springs with a 0.15 s fade.
-3. One spring (`Motion.press`) for press and focus feedback.
+**Cards can show the last frame** (`LastFrame.swift`, Settings > Game cards). Display side of "show the last frame instead of the artwork": a small JPEG stored in the game's state folder (deleted with it), global default plus per-game override, falls back to artwork when no frame exists, never synced, with a "Clear saved last frames" action. The capture seam is `LastFrame.save(jpeg:for:)`, to be called on every autosave once the clean-frame tap from `parlor-capture` lands.
 
 ## Screens
 
-| Screen | Where | Highlights |
-|---|---|---|
-| Onboarding | `Design/Onboarding.swift` | PARLOR sign + OPEN badge, three points, opt-in starter games toggle |
-| Library | `UI/LibraryView.swift` | display modes **Wall** (cabinets), **Grid**, **List**, **Shelves**; system filter chips (iPhone, Apple TV) or sidebar (Mac, iPad regular width); search; sort; Continue row of recently played games; favourites |
-| Game detail / editor | `UI/GameEditor.swift` | the game's own cabinet as hero, cover tools, details, play options |
-| Settings, Systems and cores | `UI/SettingsView.swift`, `UI/SystemsView.swift` | marquee header, sectioned rows; cores screen reads `GameSystem.all` / `CoreInfo.all` |
-| Player chrome and pause menu | `Player/PlayerView.swift` | icon buttons and a title tag over the game; pause menu as a marquee + sections |
-| Controllers, skins, cheats, achievements | `Input/`, `Skins/`, `Cheats/`, `Achievements/` | same sections, rows, toggles and empty states |
-| **Room (lobby)** | `Netplay/RoomView.swift` | the best-looking screen: a hanging neon **OPEN** sign (turns **LIVE** when playing and **BRB** while reconnecting) over a diner booth with four seats (avatar, name, READY / WAITING / AWAY, open seats show a dim pizza slice), a ticket with the table code and QR, your seat (rename, players on this device), ready and start buttons. Wide layouts put sign and ticket beside the booth. `RoomView` takes a plain `RoomState`, so it renders without a network |
-| Join a booth | `Netplay/NetplayViews.swift` | code and name fields on a card |
+Onboarding (wordmark, three lines, opt-in starter games toggle) · Library (Wall / Grid / List / Shelves, Continue playing, search, sort, system chips on iPhone and Apple TV, sidebar on Mac and iPad) · Game editor (its own cabinet as hero) · Settings · Systems and cores · Player chrome and pause menu · Controllers · Skins · Cheats · Achievements · Join a booth · Room.
 
 ## Platforms
 
-- **iPhone**: custom header (sign, icon buttons, search, chips); no system nav bar on the library.
-- **iPad / Mac**: `NavigationSplitView` with a sidebar (All, Favorites, one row per system with counts, Join, Settings), native toolbar and `.searchable`. iPad switches to the iPhone layout in compact width (Split View, Slide Over).
-- **Apple TV**: stack layout, `ten` scaling, `FocusLiftStyle` (grow + glow on focus) on every cell and button, 220 pt cabinet columns.
-- Dynamic Type: all text uses text styles; arcade labels use `relativeTo:`. VoiceOver: cabinets and rows combine into one element with a label; decorative art is hidden; selected chips and skins carry the selected trait.
+- **iPhone:** custom header (wordmark, four icon buttons, search, chips).
+- **iPad / Mac:** `NavigationSplitView` with a sidebar (All, Favorites, one row per system with counts, Join, Settings), native toolbar and `.searchable`; iPad uses the iPhone layout in compact width.
+- **Apple TV:** stack layout, 1.6x scale (`ten`), focus ring on every cell and button, 220 pt cabinet columns.
+- Dynamic Type, VoiceOver (cabinets and rows are single labelled elements, decorative art hidden, selected traits), Reduce Motion and Reduce Transparency are honoured.
 
-## Extension points for other branches
+## Extension points
 
-- `SystemStyle.resolver`: map any system id to a colour and glyph.
-- `Skins/SkinMakerEntry.swift` (`SkinMakerEntryRow`): sits in the skin picker's Skin section; replace its body with a `NavigationLink` to `SkinMakerView` (see the comment in the file).
-- New screens: `.parlorScreen()` for the backdrop, `parlorList()` + `ParlorSection` / `ParlorRow` for lists, `.parlor` buttons and toggles, `EmptyState`, `.parlorToast`.
-- `Theme` is a compatibility shim over `Palette`.
+`SystemStyle.resolver` (system id to colour and glyph); `Skins/SkinMakerEntry.swift` (`SkinMakerEntryRow`, replace its body with a link to `SkinMakerView`); `.parlorScreen()`, `parlorList()`, `ParlorSection` / `ParlorRow`, `.parlor()` buttons, `EmptyState`, `.parlorToast` for new screens; `Theme` is a shim over `Palette`.
+
+## Before and after (course correction)
+
+The first pass was a costume. Removed, and why:
+
+| Removed | Why |
+|---|---|
+| Checkerboard floor on every screen | texture as wallpaper; the wall and the sign are enough |
+| Bulb-bordered marquee headers (Settings, Pause) | a gimmick on utility screens; native titles are calmer |
+| Press Start 2P everywhere | generic "arcade" shorthand and tiny text; replaced by rounded system type plus one real script wordmark |
+| Pizza-slice icons, ticket cut-outs, stitched booth, hanging chains | cartoon literalism |
+| Neon rule under every section, neon glow on buttons, badges, toasts, chips | glow stopped meaning anything; now it is only wordmark, OPEN sign and focus |
+| Rainbow per-row icon tiles | colour without a reason; icons are monochrome |
+| Flicker and its Settings switch | motion for its own sake |
+| 3D squash buttons, custom toggle | replaced by flat pills and the native switch |
+| Cabinet frames around every cover | only the wall uses cabinets; grid, list and shelves are flat covers |
 
 ## Screenshots and test hooks
 
-`scripts/ux-shots.sh <simulator UDID> <prefix> <Parlor.app>` (iOS, tvOS) and `scripts/ux-shots-mac.sh <Parlor.app>` write `docs/assets/ux/<platform>-<screen>.png`. Launch arguments: `--screen onboarding|room|settings|controllers|touch|cheats|achievements|systems|editor|join|pause`, `--layout wall|grid|list|shelf`, `--filter <systemID>`, `--sheet settings|editor|join`, `--seed-demo`, `--snapshot <png>` (Mac).
+`scripts/ux-shots.sh <simulator UDID> <prefix> <Parlor.app>` and `scripts/ux-shots-mac.sh <Parlor.app>` write `docs/assets/ux/<platform>-<screen>.png`. Launch arguments: `--screen onboarding|room|settings|controllers|touch|cheats|achievements|systems|editor|join|pause`, `--layout wall|grid|list|shelf`, `--filter <systemID>`, `--sheet settings|editor|join`, `--seed-demo`, `--snapshot <png>` (Mac).
 
 ## Owner decisions
 
-1. Press Start 2P as the arcade face (matches the site). Alternatives are a neon-script face for the sign; it would add another OFL font.
-2. Haptics default on, sounds default off.
-3. Library default display mode is **Wall**; Grid is one tap away.
-4. Whether to keep the hue-derived `GameSystem.color` at all (nothing in the UI uses it any more).
+1. Yellowtail for the wordmark (alternatives: a monoline neon script, or the Gather mark alone).
+2. Haptics on, sounds off by default.
+3. Wall as the default library layout.
+4. Last-frame covers: capture, "Resume where I left off" wiring and streamer-mode handling are still to do (needs `parlor-capture`'s frame tap and a streamer-mode setting that does not exist yet).

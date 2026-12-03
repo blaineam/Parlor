@@ -14,6 +14,7 @@ struct GameEditor: View {
     @State private var pick: PhotosPickerItem?
     #endif
     @State private var status: String?
+    @State private var coverOverride = ""
 
     private var cores: [CoreInfo] { CoreInfo.all.filter { $0.systems.contains(game.systemID) && $0.isAvailable } }
 
@@ -27,6 +28,11 @@ struct GameEditor: View {
                     #endif
                     Button { Task { await fetch() } } label: { ParlorRow(title: "Fetch artwork", symbol: "arrow.down.circle", tint: Palette.mint) }
                     if !game.coverFileName.isEmpty { Button { game.coverFileName = "" } label: { ParlorRow(title: "Remove cover", symbol: "xmark.circle", tint: Palette.red) } }
+                    Picker("Cover shows", selection: $coverOverride) {
+                        Text("Default").tag("")
+                        ForEach(LastFrame.Mode.allCases) { Text($0.rawValue).tag($0.rawValue) }
+                    }
+                    .onChange(of: coverOverride) { _, v in UserDefaults.standard.set(v, forKey: LastFrame.overrideKey(game)) }
                     if let status { Text(status).font(PFont.caption).foregroundStyle(Palette.textMuted) }
                 } footer: { Text("Artwork is fetched only when you ask, from a community collection, and kept on this device.") }
                 ParlorSection("Details", tint: Palette.pink) {
@@ -63,7 +69,7 @@ struct GameEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { try? context.save(); dismiss() } } }
-            .onAppear { year = game.releaseYear.map(String.init) ?? "" }
+            .onAppear { year = game.releaseYear.map(String.init) ?? ""; coverOverride = UserDefaults.standard.string(forKey: LastFrame.overrideKey(game)) ?? "" }
             #if !os(tvOS)
             .onChange(of: pick) { _, item in
                 guard let item else { return }

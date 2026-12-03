@@ -140,7 +140,7 @@ private struct CheatDownloadView: View {
                 switch state {
                 case .idle: ParlorSection("Look up", tint: Palette.cyan) { Button { Task { await search() } } label: { ParlorRow(title: "Look up codes for \(game.title)", symbol: "magnifyingglass", tint: Palette.cyan) } }
                 case .searching, .downloading: ParlorSection("Working", tint: Palette.cyan) { HStack { ProgressView(); Text(state == .searching ? "Searching…" : "Downloading…").font(PFont.body).foregroundStyle(Palette.textMuted) } }
-                case .message(let m): ParlorSection("Result", tint: Palette.cyan) { Text(m).font(PFont.body).foregroundStyle(Palette.textMuted); Button("Try again") { Task { await search() } }.buttonStyle(.parlor(.secondary, tint: Palette.cyan, compact: true)) }
+                case .message(let m): ParlorSection("Result", tint: Palette.cyan) { Text(m).font(PFont.body).foregroundStyle(Palette.textMuted); Button("Try again") { Task { await search() } }.buttonStyle(.parlor(.secondary, compact: true)) }
                 }
                 if !files.isEmpty {
                     ParlorSection("Matches", tint: Palette.pink) { ForEach(files) { f in Button { Task { await get(f) } } label: { ParlorRow(title: f.title, symbol: "arrow.down.circle", tint: Palette.pink) } } }

@@ -69,7 +69,7 @@ struct RoomView: View {
             Image("glyph-netplay").renderingMode(.template).resizable().scaledToFit().frame(width: 22 * ten, height: 22 * ten).foregroundStyle(Palette.cyan).accessibilityHidden(true)
             Text(state.isHost ? "You're hosting" : "Waiting for the host").font(PFont.caption).foregroundStyle(Palette.textMuted)
             Spacer()
-            Button("Leave", action: onLeave).buttonStyle(.parlor(.secondary, tint: Palette.pink, compact: true))
+            Button("Leave", action: onLeave).buttonStyle(.parlor(.secondary, compact: true))
         }
     }
 
@@ -81,21 +81,16 @@ struct RoomView: View {
 
     private var sign: some View {
         let (word, color) = signWord
-        return VStack(spacing: 0) {
-            // two chains the sign hangs from
-            HStack { Chain(); Spacer(); Chain() }.padding(.horizontal, 44 * ten).frame(height: 22 * ten)
-            VStack(spacing: 10 * ten) {
-                NeonText(word, color: color, font: PFont.sign(76 * ten), tracking: 8, glow: 22, flicker: state.connected)
-                Rectangle().fill(color.opacity(0.5)).frame(height: 1.5).padding(.horizontal, 24)
-                VStack(spacing: 4) {
-                    Text("NOW PLAYING").font(PFont.arcade(8)).foregroundStyle(Palette.cyan)
-                    Text(state.title).font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
-                }
+        return VStack(spacing: 12 * ten) {
+            NeonText(word, color: color, font: PFont.sign(72 * ten), tracking: 8, glow: 20)
+            VStack(spacing: 2) {
+                Text("Now playing").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                Text(state.title).font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
             }
-            .padding(.vertical, 22 * ten).padding(.horizontal, 18 * ten).frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Palette.ink.opacity(0.9)))
-            .overlay(NeonTube(shape: RoundedRectangle(cornerRadius: 24, style: .continuous), color: Palette.cyan, width: 3, glow: 12))
         }
+        .padding(.vertical, 26 * ten).padding(.horizontal, 18 * ten).frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous).fill(Palette.ink))
+        .overlay(NeonTube(shape: RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous), color: Palette.cyan, width: 2.5, glow: 10))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(word == "OPEN" ? "Room open" : word == "LIVE" ? "Match in progress" : "Reconnecting"). Now playing \(state.title).")
         .accessibilityAddTraits(.isHeader)
@@ -106,58 +101,52 @@ struct RoomView: View {
             HStack(spacing: 16 * ten) {
                 if let qr = state.qr {
                     Image(decorative: qr, scale: 1).interpolation(.none).resizable().scaledToFit()
-                        .padding(8).frame(width: 116 * ten, height: 116 * ten)
-                        .background(Palette.cream, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .padding(8).frame(width: 112 * ten, height: 112 * ten)
+                        .background(Palette.cream, in: RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous))
                         .accessibilityLabel("Invite QR code")
                 }
                 VStack(alignment: .leading, spacing: 6 * ten) {
-                    HStack(spacing: 6) { PizzaSlice().frame(width: 18 * ten); Text("TABLE CODE").font(PFont.arcade(8)).foregroundStyle(Palette.pink) }
-                    Text(code).font(.system(size: 36 * ten, weight: .heavy, design: .monospaced)).tracking(4).foregroundStyle(Palette.cream).neonGlow(Palette.cyan, radius: 8, strength: 0.7)
+                    Text("Room code").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    Text(code).font(.system(size: 36 * ten, weight: .bold, design: .monospaced)).tracking(4).foregroundStyle(Palette.cream)
                         .lineLimit(1).minimumScaleFactor(0.5).accessibilityLabel("Room code \(code.map(String.init).joined(separator: " "))")
                     #if !os(tvOS)
                     if let url = state.inviteURL {
-                        ShareLink(item: url, message: Text("Pull up a chair: join my game of \(state.title) on Parlor")) { Label("Share invite", systemImage: "square.and.arrow.up") }
-                            .buttonStyle(.parlor(.secondary, tint: Palette.cyan, compact: true))
+                        ShareLink(item: url, message: Text("Join my game of \(state.title) on Parlor")) { Label("Share invite", systemImage: "square.and.arrow.up") }
+                            .buttonStyle(.parlor(.secondary, compact: true))
                     }
                     #endif
                 }
                 Spacer(minLength: 0)
             }
-            .padding(16 * ten)
-            .background(TicketShape().fill(Palette.boothLeather))
-            .overlay(TicketShape().stroke(Palette.line, style: StrokeStyle(lineWidth: 1.5)))
-            .overlay { TicketShape().stroke(Palette.pink.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 5])).padding(5) }
+            .parlorCard(padding: 16)
         }
     }
 
     private var booth: some View {
-        VStack(spacing: 14 * ten) {
+        VStack(spacing: 12 * ten) {
             HStack {
-                Text("THE BOOTH").font(PFont.arcade(10)).tracking(1).foregroundStyle(Palette.pink).neonGlow(Palette.pink, radius: 6, strength: 0.6)
+                Text("The booth").font(PFont.headline)
                 Spacer()
-                Text("\(state.seats.filter { !$0.isEmpty }.count) of \(state.seats.count) seats").font(PFont.mono).foregroundStyle(Palette.textMuted)
+                Text("\(state.seats.filter { !$0.isEmpty }.count) of \(state.seats.count) seats").font(PFont.caption).foregroundStyle(Palette.textMuted)
             }
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12 * ten), GridItem(.flexible(), spacing: 12 * ten)], spacing: 12 * ten) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10 * ten), GridItem(.flexible(), spacing: 10 * ten)], spacing: 10 * ten) {
                 ForEach(state.seats) { SeatCard(seat: $0) }
             }
             if !state.watchers.isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("AT THE COUNTER").font(PFont.arcade(7)).foregroundStyle(Palette.textMuted)
+                    Text("Watching").font(PFont.caption).foregroundStyle(Palette.textMuted)
                     Text(state.watchers.joined(separator: ", ")).font(PFont.caption).foregroundStyle(Palette.text)
                     Spacer()
                 }
             }
         }
-        .padding(16 * ten)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(LinearGradient(colors: [Color(hex: 0x3A1244), Color(hex: 0x1F0F48)], startPoint: .top, endPoint: .bottom)))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.pink.opacity(0.5), lineWidth: 1.5))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Palette.pink.opacity(0.25), style: StrokeStyle(lineWidth: 1, dash: [5, 4])).padding(5)) // stitching
+        .parlorCard(padding: 16)
     }
 
     private var yourSeat: some View {
         VStack(alignment: .leading, spacing: 12 * ten) {
-            Text("YOUR SEAT").font(PFont.arcade(9)).foregroundStyle(Palette.cyan)
+            Text("Your seat").font(PFont.headline)
             TextField("Your name", text: $name).parlorField(Palette.cyan).onSubmit(onRename)
                 #if os(iOS)
                 .submitLabel(.done)
@@ -171,7 +160,7 @@ struct RoomView: View {
             }
             #endif
         }
-        .parlorCard(tint: Palette.cyan.opacity(0.5), radius: 22, padding: 16)
+        .parlorCard(padding: 16)
     }
 
     @ViewBuilder private var actions: some View {
@@ -179,12 +168,12 @@ struct RoomView: View {
             if let e = state.error { Label(e, systemImage: "exclamationmark.triangle.fill").font(PFont.caption).foregroundStyle(Palette.pink) }
             if !state.spectating {
                 Button { onReady(!state.myReady) } label: { Text(state.myReady ? "Not ready" : "I'm ready").frame(maxWidth: .infinity) }
-                    .buttonStyle(.parlor(state.myReady ? .secondary : .primary, tint: state.myReady ? Palette.pink : Palette.mint))
+                    .buttonStyle(.parlor(state.myReady ? .secondary : .primary))
                     .disabled(state.error != nil && !state.isHost)
             }
             if state.isHost {
                 Button(action: onStart) { Text(state.canStart ? "Start the game" : "Waiting for everyone to be ready").frame(maxWidth: .infinity) }
-                    .buttonStyle(.parlor(.primary, tint: Palette.pink)).disabled(!state.canStart)
+                    .buttonStyle(.parlor()).disabled(!state.canStart)
             } else {
                 Text(state.started ? "Joining the match…" : "The host starts the game when everyone is ready.").font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center)
             }
@@ -195,40 +184,24 @@ struct RoomView: View {
 private struct SeatCard: View {
     let seat: RoomSeat
     var body: some View {
-        let c = Avatar.colors[seat.slot % 4]
         VStack(spacing: 8 * ten) {
             if seat.isEmpty {
-                PizzaSlice(color: Palette.textFaint).frame(width: 34 * ten).opacity(0.35).frame(height: 52 * ten)
-                Text("Open seat").font(PFont.caption).foregroundStyle(Palette.textMuted)
-                Text("P\(seat.slot + 1)").font(PFont.arcade(8)).foregroundStyle(Palette.textFaint)
+                Circle().strokeBorder(Palette.line, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 52 * ten, height: 52 * ten)
+                Text("Open seat").font(PFont.callout).foregroundStyle(Palette.textMuted)
+                Text("P\(seat.slot + 1)").font(PFont.caption).foregroundStyle(Palette.textFaint)
             } else {
                 Avatar(name: seat.name, slot: seat.slot, size: 52 * ten)
                 Text(seat.name + (seat.you ? " (you)" : "")).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
-                if seat.away { NeonBadge(text: "AWAY", color: Palette.violet, lit: false) }
+                if seat.away { NeonBadge(text: "AWAY", lit: false) }
                 else if seat.ready { NeonBadge(text: "READY", color: Palette.mint) }
-                else { NeonBadge(text: "WAITING", color: Palette.pink, lit: false) }
+                else { NeonBadge(text: "WAITING", lit: false) }
             }
         }
         .frame(maxWidth: .infinity).padding(.vertical, 14 * ten).padding(.horizontal, 8)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(seat.isEmpty ? Palette.ink.opacity(0.35) : Palette.ink.opacity(0.7)))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .strokeBorder(seat.isEmpty ? Palette.line : (seat.you ? Palette.cyan : c.opacity(0.7)), style: StrokeStyle(lineWidth: seat.you ? 2.5 : 1.5, dash: seat.isEmpty ? [5, 4] : []))
-            .modifier(NeonGlow(color: Palette.cyan, radius: 8, strength: seat.you ? 0.7 : 0)))
+        .background(RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous).fill(Palette.ink.opacity(seat.isEmpty ? 0.4 : 0.8)))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous).strokeBorder(seat.you ? Palette.cyan : Palette.line.opacity(0.6), lineWidth: seat.you ? 2 : 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(seat.isEmpty ? "Seat \(seat.slot + 1), open" : "Seat \(seat.slot + 1), \(seat.name)\(seat.you ? ", you" : ""), \(seat.away ? "away" : seat.ready ? "ready" : "not ready")")
-    }
-}
-
-private struct Chain: View {
-    var body: some View {
-        VStack(spacing: 2) { ForEach(0..<4, id: \.self) { _ in Capsule().strokeBorder(Palette.textFaint, lineWidth: 1.5).frame(width: 6, height: 7) } }.accessibilityHidden(true)
-    }
-}
-
-/// Ticket stub outline.
-private struct TicketShape: Shape {
-    func path(in r: CGRect) -> Path {
-        Path(roundedRect: r, cornerRadius: 18)
     }
 }
 
