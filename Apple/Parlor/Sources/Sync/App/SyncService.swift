@@ -229,9 +229,10 @@ final class SyncService {
         SyncHooks.flushRunningSession()          // autosave + SRAM to disk right now
         SyncHooks.setBackgrounded(true)          // lets this pass upload the running game's files
         #if os(iOS) || os(tvOS)
-        var bg: UIBackgroundTaskIdentifier = .invalid
-        bg = UIApplication.shared.beginBackgroundTask(withName: "parlor.sync") { UIApplication.shared.endBackgroundTask(bg) }
-        Task { if let e = engine { await e.markDirty(.auto(SyncHooks.runningGameID ?? "")) }; await syncNow(); UIApplication.shared.endBackgroundTask(bg) }
+        final class BG: @unchecked Sendable { var id: UIBackgroundTaskIdentifier = .invalid }
+        let bg = BG()
+        bg.id = UIApplication.shared.beginBackgroundTask(withName: "parlor.sync") { UIApplication.shared.endBackgroundTask(bg.id) }
+        Task { if let e = engine { await e.markDirty(.auto(SyncHooks.runningGameID ?? "")) }; await syncNow(); UIApplication.shared.endBackgroundTask(bg.id) }
         #else
         Task { await syncNow() }
         #endif
