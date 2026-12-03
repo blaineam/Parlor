@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @SuppressLint("RestrictedApi")   // lint false positive: ComponentActivity.dispatchKeyEvent is the public Activity override
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val em = emu
         if (em != null && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) when (e.keyCode) {
