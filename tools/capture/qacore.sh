@@ -12,7 +12,7 @@ run() { # <name> <core> <rom> [qacore args...]
   echo "== $name"; "$Q" --core "$C/$core" --rom "$rom" "$@" > "$O/$name.txt" 2>&1; echo "rc=$?" >> "$O/$name.txt"
   tail -9 "$O/$name.txt" | head -8
 }
-SNES="$H/snes/nebula-orbs.sfc"; SMS="$H/sms/prism-orbs.sms"; PCE="$H/pce/comet-orbs.pce"; MD="$ROOT/Showcase/roms/genesis/FIREBRAWL.bin"
+SNES="$H/snes/aurora-veil.sfc"; SMS="$H/sms/gem-grotto.sms"; PCE="$H/pce/meteor-parade.pce"; MD="$ROOT/Showcase/roms/genesis/FIREBRAWL.bin"
 run bsnes-snes        bsnes_libretro.dylib  "$SNES" --dump-state-diff 5
 run bsnes-snes-entropy-none bsnes_libretro.dylib "$SNES" --option bsnes_entropy=None --dump-state-diff 5
 run mesens-snes       mesens_libretro.dylib "$SNES"

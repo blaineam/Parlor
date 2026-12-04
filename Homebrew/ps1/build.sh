@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Builds glimmer-dash.cue/.bin (a CD image) with PSn00bSDK v0.24 (MPL-2.0). Needs Docker. The SDK release is downloaded
-# once into ./.sdk (Linux x86-64 binaries, run in an amd64 container). Output: Homebrew/ps1/glimmer-dash.bin + .cue
+# Builds tidebeat.cue/.bin (a CD image) with PSn00bSDK v0.24 (MPL-2.0). Needs Docker. The SDK release is downloaded
+# once into ./.sdk (Linux x86-64 binaries, run in an amd64 container). Output: Homebrew/ps1/tidebeat.bin + .cue
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK=.sdk/PSn00bSDK-0.24-Linux
@@ -19,13 +19,13 @@ docker run --rm --platform linux/amd64 -v "$PWD/..":/work -w /work/ps1 ubuntu:24
   cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=$SDK/lib/libpsn00b/cmake/sdk.cmake -DCMAKE_BUILD_TYPE=Release -DPSN00BSDK_TC="" -DPSN00BSDK_TARGET=mipsel-none-elf
   cmake --build build
 '
-cp build/iso.bin glimmer-dash.bin 2>/dev/null || cp build/glimmer.bin glimmer-dash.bin
+cp build/iso.bin tidebeat.bin 2>/dev/null || cp build/tidebeat.bin tidebeat.bin
 
 # The starter pack ships single files, so cut the 2048-byte user data out of the raw Mode 2 sectors into a plain .iso.
 python3 - <<'PY'
-raw = open("glimmer-dash.bin", "rb").read()
+raw = open("tidebeat.bin", "rb").read()
 n = len(raw) // 2352
-open("glimmer-dash.iso", "wb").write(b"".join(raw[i * 2352 + 24:i * 2352 + 24 + 2048] for i in range(n)))
+open("tidebeat.iso", "wb").write(b"".join(raw[i * 2352 + 24:i * 2352 + 24 + 2048] for i in range(n)))
 PY
-rm -f glimmer-dash.bin
-ls -l glimmer-dash.iso
+rm -f tidebeat.bin
+ls -l tidebeat.iso

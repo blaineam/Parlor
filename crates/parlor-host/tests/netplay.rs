@@ -182,7 +182,7 @@ fn real_cores_two_process_rollback_soak() {
         ("bsnes", "snes/gothicvania.sfc"), ("mesens", "snes/gothicvania.sfc"),
         ("stella", "atari2600/2048.bin"), ("stella", "atari2600/cyloid.a26"),
         ("prosystem", "sp:prism-chase.a78"), ("gearsystem", "sms/balloon-master.sms"), ("gearsystem", "gg/waternet.gg"),
-        ("pce_fast", "sp:comet-orbs.pce"), ("handy", "sp:lantern-drift.lnx"), ("mednafen_lynx", "sp:lantern-drift.lnx"),
+        ("pce_fast", "sp:meteor-parade.pce"), ("handy", "sp:lantern-drift.lnx"), ("mednafen_lynx", "sp:lantern-drift.lnx"),
     ];
     let mut fails = Vec::new();
     for (name, rom) in cases {

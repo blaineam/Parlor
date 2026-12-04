@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <iso_project>
 	<track type="data">
-		<identifiers system="PLAYSTATION" volume="GLIMMERDASH" volume_set="GLIMMERDASH" publisher="PARLOR PROJECT"
+		<identifiers system="PLAYSTATION" volume="TIDEBEAT" volume_set="TIDEBEAT" publisher="PARLOR PROJECT"
 			data_preparer="PSN00BSDK ${PSN00BSDK_VERSION}" application="PLAYSTATION" copyright="README.TXT;1" />
 		<directory_tree>
 			<file name="SYSTEM.CNF" type="data" source="${PROJECT_SOURCE_DIR}/system.cnf" />
-			<file name="GLIMMER.EXE" type="data" source="glimmer.exe" />
+			<file name="TIDEBEAT.EXE" type="data" source="tidebeat.exe" />
 		</directory_tree>
 	</track>
 </iso_project>

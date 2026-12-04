@@ -14,8 +14,8 @@ adb shell "mkdir -p $D" ; adb push -q "$B/ph_smoke" $D/
 # core | rom (repo-relative, - for none)
 CASES=(
  "fceumm|Showcase/roms/nes/rhde.nes" "stella|Showcase/roms/atari2600/2048.bin" "prosystem|Homebrew/atari7800/prism.a78"
- "gearsystem|Homebrew/sms/prism-orbs.sms" "clownmdemu|Showcase/roms/genesis/FIREBRAWL.bin" "handy|Homebrew/lynx/lantern.lnx"
- "pce_fast|Homebrew/pce/comet-orbs.pce" "bsnes|Homebrew/snes/nebula-orbs.sfc" "mgba|Showcase/roms/gba/the-hat-chooses-the-wizard.gba"
+ "gearsystem|Homebrew/sms/gem-grotto.sms" "clownmdemu|Showcase/roms/genesis/FIREBRAWL.bin" "handy|Homebrew/lynx/lantern.lnx"
+ "pce_fast|Homebrew/pce/meteor-parade.pce" "bsnes|Homebrew/snes/aurora-veil.sfc" "mgba|Showcase/roms/gba/the-hat-chooses-the-wizard.gba"
  "mgba|Showcase/roms/gb/tobu.gb" "gearsystem|Showcase/roms/gg/waternet.gg" "pcsx_rearmed|info"
  "bumperbash|-" "sliceshowdown|-" "pizzapuck|-" "toppingpanic|-" )
 WANT=("$@"); rc=0

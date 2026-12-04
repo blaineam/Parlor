@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Generates data/*.bin for the Comet Orbs PC Engine test cartridge.
+# Generates data/*.bin for the Meteor Parade PC Engine test cartridge.
 # All art is original to the Parlor project (procedurally generated, see ../art/orbart.py).
 # usage: python3 -I gen_data.py
 import importlib.util, os, struct
 here = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("orbart", os.path.join(here, "..", "art", "orbart.py"))
 A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
+T = A.theme("parade")
 
 def plane(t, y, p):
     b = 0
@@ -39,7 +40,7 @@ def w(name, data):
     open(os.path.join(here, "data", name), "wb").write(data)
 
 BASE = 0x100  # first BG tile number: VRAM $1000, above the 32x32 BAT
-banner = A.title_image("COMET ORBS", "PARLOR TEST CART FOR PC ENGINE", "P1 P2 PAD MOVES  I COLOR  II BLIP")
+banner = A.title_image("METEOR PARADE", "ORIGINAL PARLOR HOMEBREW FOR PC ENGINE", "TWO COMETS  I COLOR  II ZAP")
 tiles, rows = A.to_tiles(banner)
 first_star = len(tiles)
 tiles += A.star_tiles()
@@ -50,9 +51,9 @@ for r in range(len(rows)):
 for r in range(30, 32):
     m[r] = [0] * 32
 w("map.bin", b"".join(struct.pack("<H", BASE + v) for r in m for v in r))
-w("sprites.bin", sprite16(A.orb(0)) + sprite16(A.orb(1)))
-pal = [A.BG_PAL[i] if i < len(A.BG_PAL) else (0, 0, 0) for i in range(16)]
-obj = [(0, 0, 0)] + A.RAMPS[0] + A.RAMPS[1] + [(0, 0, 0)] * 7
+w("sprites.bin", sprite16(T.sprite(0)) + sprite16(T.sprite(1)))
+pal = [T.BG_PAL[i] if i < len(T.BG_PAL) else (0, 0, 0) for i in range(16)]
+obj = [(0, 0, 0)] + T.RAMPS[0] + T.RAMPS[1] + [(0, 0, 0)] * 7
 w("pal.bin", b"".join(struct.pack("<H", grb9(c)) for c in pal + obj))
-w("ramps.bin", b"".join(struct.pack("<H", grb9(c)) for r in A.RAMPS for c in r))
+w("ramps.bin", b"".join(struct.pack("<H", grb9(c)) for r in T.RAMPS for c in r))
 print("bg tiles", len(tiles), "bytes", sum(len(open(os.path.join(here, 'data', f), 'rb').read()) for f in os.listdir(os.path.join(here, 'data'))))

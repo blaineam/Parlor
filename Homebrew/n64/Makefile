@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Builds glimmer-dash.z64 with libdragon (use ./build.sh, which runs this in the libdragon container).
+# Builds moonlap.z64 with libdragon (use ./build.sh, which runs this in the libdragon container).
 ROOTDIR = $(N64_INST)
-N64_ROM_TITLE = "GLIMMER DASH"
-CFLAGS += -DGD_FMT_N64 -I../glimmer
+N64_ROM_TITLE = "MOONLAP"
+CFLAGS += -DPG_FMT_N64 -I../games
 include $(N64_INST)/include/n64.mk
 
-all: glimmer-dash.z64
-glimmer-dash.elf: main.o game.o synth.o
+all: moonlap.z64
+moonlap.elf: main.o game.o synth.o
 main.o: main.c
-game.o: ../glimmer/game.c
+game.o: ../games/moonlap.c
 	$(CC) -c $(CFLAGS) -o $@ $<
-synth.o: ../glimmer/synth.c
+synth.o: ../games/synth.c
 	$(CC) -c $(CFLAGS) -o $@ $<
 clean:
 	rm -f *.o *.d *.elf *.bin *.z64

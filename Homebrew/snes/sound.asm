@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: AGPL-3.0-or-later
-; Sound program for the Nebula Orbs SNES test cartridge (SPC700), original to the Parlor project.
+; Sound program for the Aurora Veil SNES homebrew (SPC700), original to the Parlor project.
 ; Loaded into SPC RAM at $0200 by the CPU through the IPL boot protocol.
 ; Port 0 is a trigger counter; ports 1/2 carry the 14-bit pitch (hi/lo). Each change of
 ; port 0 key-ons voice 0 (a looping 16-sample square-wave BRR block with a decay envelope).
