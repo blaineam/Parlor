@@ -1,12 +1,12 @@
-# Remote seat in a browser (experimental)
+# Remote seat in a browser 
 
-Status: working end to end between a macOS host and real Chrome guests (evidence below); iPhone and iPad hosting written and run in the iOS Simulator (section "iPhone and iPad as the host"); app UI wired behind **Settings > Experimental**; physical iPhone/iPad/Apple TV runs not yet done (listed under "Not proven"). Rules this keeps: **free to operate, no accounts, no logs, privacy first, no infrastructure of ours** (the Tether relay Worker only passes the join and answer messages; media is peer to peer).
+Status: working end to end between a macOS host and real Chrome guests (evidence below); iPhone and iPad hosting written and run in the iOS Simulator (section "iPhone and iPad as the host"); app UI wired behind **Settings > Friends**; physical iPhone/iPad/Apple TV runs not yet done (listed under "Not proven"). Rules this keeps: **free to operate, no accounts, no logs, privacy first, no infrastructure of ours** (the Tether relay Worker only passes the join and answer messages; media is peer to peer).
 
 Goal: a friend with only a web browser (any phone or computer, nothing to install) joins a game hosted from Parlor, for **any** game the host can run, and plays a seat or watches. This is *host-rendered streaming*: the emulator keeps running on the host; the guest sees the picture and hears the sound, and their controller goes to a player seat. Unlike [NETPLAY.md](NETPLAY.md) nothing has to be deterministic, the core never runs in the browser, and the guest needs no copy of the game.
 
 ## What the owner gets
 
-* Library > game menu > **Play with friends…** shows **A friend in a web browser (experimental)** once Settings > Experimental > "Friends can play in a web browser" is on (games whose core is not on the netplay allow-list get just the browser option).
+* Library > game menu > **Play with friends…** shows **A friend in a web browser ** once Settings > Friends > "Friends can play in a web browser" is on (games whose core is not on the netplay allow-list get just the browser option).
 * An invite screen: link, QR, Share, **New link** (rotates the secret), streaming quality, "let people in without asking" (off by default).
 * Guests ask to join; the host taps **Let in to play**, **Just watch** or **No**. Each guest has a seat chip (P2, P3… or WATCH) that moves them to a free seat or removes them. Guests can join, leave and rejoin while the game runs.
 * A small in-game badge (`2 IN BROWSER`) opens the same panel; join requests show as a banner.

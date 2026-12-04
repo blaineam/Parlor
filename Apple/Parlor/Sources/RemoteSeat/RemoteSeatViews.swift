@@ -2,7 +2,7 @@
 #if !os(tvOS)
 import SwiftUI
 
-/// "Invite a friend to watch or play in a browser" (experimental). Opens from the library's "Play with friends…" menu.
+/// "Invite a friend to watch or play in a browser". Opens from the library's "Play with friends…" menu.
 /// Share the link or QR, let people in, give them a seat, then start the game; guests can still join or leave while you play.
 struct RemoteSeatFlow: View {
     let game: Game

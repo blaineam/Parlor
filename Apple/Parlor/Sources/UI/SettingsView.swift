@@ -10,7 +10,7 @@ struct SettingsView: View {
     @AppStorage("ui.haptics") private var haptics = true
     @AppStorage("ui.sounds") private var sounds = false
     #if !os(tvOS)
-    @AppStorage(RemoteSeatFlag.key) private var remoteSeat = false
+    @AppStorage(RemoteSeatFlag.key) private var remoteSeat = true
     #endif
     @AppStorage(AutosavePolicy.resumeKey) private var resumeWhereILeftOff = true
     @AppStorage(LastFrame.coverModeKey) private var coverMode = LastFrame.Mode.artwork.rawValue
@@ -57,9 +57,9 @@ struct SettingsView: View {
                     Toggle("Resume where I left off", isOn: $resumeWhereILeftOff)
                 } footer: { Text("On: Parlor saves your exact place every 30 seconds, when you pause, leave the app or quit, and puts you back there next time. Games that keep their own saves (memory cards, battery saves) are always kept. Off: games start fresh and no place is saved. Resume is skipped during remote play and Hardcore achievements, and a few systems cannot resume (see Systems and cores).") }
                 #if !os(tvOS)
-                ParlorSection("Experimental", tint: Palette.violet) {
+                ParlorSection("Friends", tint: Palette.violet) {
                     Toggle("Friends can play in a web browser", isOn: $remoteSeat)
-                } footer: { Text("Adds \"Play with friends in a browser\" to a game's menu. Your friend opens a link on any phone or computer, no install and no account; this device streams the picture and sound straight to them over an encrypted connection. Some networks (school or work Wi-Fi, a few mobile carriers) can't connect, and a hot device lowers the quality. Still being tested.") }
+                } footer: { Text("Adds \"Play with friends in a browser\" to a game's menu. Your friend opens a link on any phone or computer, no install and no account; this device streams the picture and sound straight to them over an encrypted connection. Some networks (school or work Wi-Fi, a few mobile carriers) can't connect, and a hot device lowers the quality.") }
                 #endif
                 ParlorSection("Game cards", tint: Palette.pink) {
                     Picker("Cover shows", selection: $coverMode) { ForEach(LastFrame.Mode.allCases) { Text($0.rawValue).tag($0.rawValue) } }

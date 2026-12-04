@@ -10,10 +10,10 @@ import TetherKit
 import UIKit
 #endif
 
-/// Experimental switch (Settings > Experimental). Off by default: the feature is complete enough to try but not yet field-tested.
+/// "Friends can play in a web browser" (Settings > Friends). On by default; the player can turn it off.
 enum RemoteSeatFlag {
-    static let key = "remoteSeat.experimental"
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: key) }
+    static let key = "remoteSeat.enabled"
+    static var isEnabled: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 }
 
 /// Everything about one "invite a friend to a browser seat" session: the relay lobby the invite link points at, the WebRTC host,
