@@ -28,6 +28,29 @@ Limits and handling: CloudKit documents a per-asset cap (about 250 MB) and priva
 
 Only user-imported files travel (the bundled original game and bundled homebrew are never uploaded; they are in every install).
 
+### Disc folders, large files and upload status (2026-12-04)
+
+Every disc game (PS1, PSP, Saturn, PC Engine CD, Sega CD ... anything the importer sorts as a `disc` bundle: .cue/.bin sets, .m3u multi-disc sets and even a single .iso/.chd/.pbp/.cso) is stored in its **own folder** under `ROMs/` (`Importer.place`, so `fileName` is `<folder>/<main>`). Until now `SyncService` skipped every `fileName` containing "/" ("never uploaded"), so no disc game ever reached a second device, and a failed upload of a plain file was swallowed. Now:
+
+- **Folder = one archive.** `FolderArchive` packs the folder into a deterministic stream (sorted relative paths, no dates, 1 MB blocks, never in memory) that travels through the same `RomSync` parts as a single file; the manifest carries `kind: "folder"`. The receiver unpacks it into the same folder (`ROMs/<folder>/...`), so cue sheets, bins and m3u playlists keep resolving each other. Unpacking rejects absolute paths, `..` and empty components. The unpacked folder replaces any old one in one swap after the SHA-256 of the archive matched.
+- **Streaming and bounded.** Parts are copied file to file in 1 MB blocks (the old code read each 64 MB part into one `Data`). A download appends each part to one staged file and deletes it, so peak extra space is the file plus one part (folders: twice the archive, checked up front). A cut connection resumes at the first missing part (the staged file's size says where); uploads skip parts already in the cloud. Part names carry the first 8 hex digits of the content hash, so a changed file never mixes with stale parts.
+- **Retry with backoff.** Rate limits and transient errors retry per part with `RetryPolicy` (2 s doubling to 60 s, 6 tries); offline fails fast and resumes later. Cancellation is honoured.
+- **Free space.** `RomSyncError.insufficientSpace` says how much is needed and free before any bytes move (tvOS uses `volumeAvailableCapacity`, which is the only key tvOS has).
+- **Upload status travels with the entry.** The `<game>.rom` entry's metadata (`coreTag`/`gameTitle` fields, no schema change) says `uploading n%`, `failed: reason` or (empty) ready. The receiving device therefore tells apart *not in iCloud* (no entry: "open Parlor on the device that has this game"), *waiting for the other device* (uploading n%), *upload failed on the other device* (with the reason) and *in iCloud*. The source device shows `Upload failed: reason` with a Retry button on the game's detail page and a chip on the tile; the error is kept per game (it is no longer swallowed) and the pass retries it after 10 minutes (an iCloud-full error after an hour, or at once on Retry).
+- `SyncEngine` ignores `.rom` entries (they used to be run through the save merge and written to UserDefaults under a garbage key).
+- Opening a game whose file is in iCloud downloads it (`ensureROM` handles folders) with real progress on every platform, including Apple TV.
+
+### Saves: what is fetched when (2026-12-04)
+
+- **Before the core starts.** Opening a game from its tile now waits (at most about 20 s, 6 s to learn what iCloud holds plus 12 s of transfer) for the battery save (SRAM) and the auto-resume state (`SavePrep.run`, `SyncService.prepareSaves`). Before, only the Continue shelf did this; a tile launch used whatever the last sync pass had delivered, and a fresh Apple TV could start the game from the beginning while the saves were still in iCloud.
+- **All slots.** The pause menu lists every cloud slot ("In iCloud, from iPhone. Load downloads it."); Load downloads that slot on demand, then loads it, with a visible reason on failure. Slots are no longer limited to the single newest one.
+- **State tags.** `GameInfo.coreTag` was the bare core id while states are tagged `AutosavePolicy.stateTag` (`ppsspp#2`), so every PSP resume point was judged incompatible; fixed.
+- **Visible reasons.** A cloud save that cannot be applied says so in the player's message line: different core version (names both tags), could not be downloaded in time, or the core rejected the state (then the game starts from its battery save, which is always fetched and applied first).
+
+### Artwork
+
+Chosen covers (`customCoverData`, a SwiftData external-storage attribute that CloudKit mirrors as an asset on the Game record) already travel with the row and are written back by `restoreCustomCovers`. Fetched covers only synced as a *file name* (`coverFileName`), so a second device had a name and no picture. `ArtworkService.backfill` now fetches the same libretro art for any synced, identified game whose cover file is missing, once per launch, in the background and also on Apple TV, storing it under the **row's own file name** (the row is not rewritten, so devices cannot keep renaming each other's covers). `ArtworkRevision` redraws tiles when the file appears. Bundled starter covers are repaired from the app bundle as before; the last-frame cover is seeded from the auto state's thumbnail.
+
 ## Merge model (per item)
 
 Each device keeps a **ledger** (`Sync/ledger.json`): server change token, the **base hash** both sides last agreed on per item, cached remote metadata, and the pending queue. A pass fetches remote changes, then for every known item compares `local`, `remote`, `base` (`MergePlanner`):
@@ -103,6 +126,7 @@ Not covered by automated tests (need a signed iCloud device): the CloudKit-speci
 - Library-row sync is whole-record last-writer-wins (a SwiftData/CloudKit limitation).
 - Hardcore RetroAchievements (sibling work) must refuse to load a state that arrived via sync; the `SyncHooks.stateLoadable` gate is the place.
 - Slot thumbnails are not synced (only the auto state's shelf thumbnail).
+- Not verifiable from here: the Production CloudKit schema must contain the SwiftData-generated `CD_customCoverData` asset field (deploy the Development schema in the CloudKit Console after the first run of this build); until then chosen covers fall back to the automatic art lookup above.
 
 ## Backend seam (`SyncBackend`)
 

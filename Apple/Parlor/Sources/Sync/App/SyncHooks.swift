@@ -34,6 +34,11 @@ enum SyncHooks {
         Task { @MainActor in SyncService.shared.localChanged(id) }
     }
 
+    nonisolated(unsafe) private static var _notices: [String: String] = [:]
+    /// One line for the player when a cloud save exists but could not be applied (set before launch, read once by the player).
+    static func setLaunchNotice(_ s: String?, for gameID: String) { lock.lock(); _notices[gameID] = s; lock.unlock() }
+    static func takeLaunchNotice(for gameID: String) -> String? { lock.lock(); defer { lock.unlock() }; return _notices.removeValue(forKey: gameID) }
+
     /// States are pinned to the core that wrote them; refuse to load a mismatch rather than corrupt the game.
     static func stateLoadable(_ id: ItemID, core: String) -> Bool {
         AutosavePolicy.canLoad(storedTag: FileLocalStore.shared.entryMeta(id)?.coreTag ?? "", core: core)

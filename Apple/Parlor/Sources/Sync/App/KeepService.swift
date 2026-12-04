@@ -64,7 +64,7 @@ final class KeepService {
                      cover: g.coverFileName,
                      size: sync.cloudROMSizes[g.id] ?? 0,
                      local: g.romPresent,
-                     inCloud: sync.cloudROMs.contains(g.id) && !g.fileName.contains("/"),
+                     inCloud: sync.cloudROMs.contains(g.id),
                      pinned: pins.contains(g.id), lastPlayed: g.lastPlayedAt, hasContent: g.hasContent)
         }
     }

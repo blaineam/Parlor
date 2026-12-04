@@ -172,6 +172,7 @@ struct GameTile: View {
 
     private var look: SystemLook { game.system?.look ?? SystemLooks.fallback }
     private var art: AnyView? {
+        _ = ArtworkRevision.shared.value
         guard let u = game.coverURL, FileManager.default.fileExists(atPath: u.path) else { return nil }
         return AnyView(CoverView(game: game, radius: 0, allowLastFrame: false).aspectRatio(contentMode: .fill))
     }

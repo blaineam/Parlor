@@ -138,8 +138,15 @@ struct CloudBadge: ViewModifier {
         case .inICloud: chip("icloud.and.arrow.down", a.label, Palette.sky)
         case .downloading(let p): HStack(spacing: 4) { ProgressView(value: p).progressViewStyle(.circular).controlSize(.mini); Text(a.label).font(.caption2) }.padding(.horizontal, 6).padding(.vertical, 3).background(.ultraThinMaterial, in: Capsule())
         case .downloaded: if keep.isKept(game.id.uuidString) { chip("checkmark.circle.fill", a.label, Palette.mint) }
+        case .waitingForUpload(let p): chip("icloud.and.arrow.up", p > 0 ? "Uploading \(Int((p * 100).rounded()))%" : "Waiting for upload", Palette.sky)
+        case .uploadFailed: chip("exclamationmark.icloud", "Upload failed", Palette.pink)
+        case .unavailable: chip("icloud.slash", "Not in iCloud", Palette.pink)
         default:
-            if case .uploading? = sync.romStates[game.id.uuidString] { chip("icloud.and.arrow.up", "Uploading", Palette.sky) }
+            switch sync.romStates[game.id.uuidString] {
+            case .uploading(let p)?: chip("icloud.and.arrow.up", "Uploading \(Int((p * 100).rounded()))%", Palette.sky)
+            case .uploadFailed?: chip("exclamationmark.icloud", "Upload failed", Palette.pink)
+            default: EmptyView()
+            }
         }
     }
     private func chip(_ symbol: String, _ text: String, _ tint: Color) -> some View {
@@ -158,3 +165,29 @@ import AppKit
 typealias PlatformImage = NSImage
 extension Image { init(platform i: NSImage) { self.init(nsImage: i) } }
 #endif
+
+
+/// Detail-page status of this game's file in iCloud: uploading n%, upload failed (Retry), or what the other device is doing.
+struct GameFileSyncRow: View {
+    let game: Game
+    @State private var sync = SyncService.shared
+    var body: some View {
+        let id = game.id.uuidString
+        switch sync.romStates[id] {
+        case .uploading(let p)?:
+            ParlorRow(title: "Uploading to iCloud \(Int((p * 100).rounded()))%", subtitle: "Other devices can download this game when it finishes", symbol: "icloud.and.arrow.up", tint: Palette.sky)
+        case .uploadFailed(let why)?:
+            VStack(alignment: .leading, spacing: 6) {
+                ParlorNotice("Upload failed: \(why). This game is not in iCloud yet, so your other devices cannot download it.", summary: "Upload failed: \(why)", symbol: "exclamationmark.icloud", tint: Palette.pink)
+                Button("Retry upload") { sync.retryUpload(id) }.buttonStyle(.parlor(.secondary, compact: true))
+            }
+        case .waitingForUpload(let p, let device)?:
+            ParlorRow(title: "Waiting for \(device.isEmpty ? "the other device" : device) to finish uploading", subtitle: p > 0 ? "\(Int((p * 100).rounded()))% uploaded" : "Keep Parlor open there", symbol: "icloud.and.arrow.up", tint: Palette.sky)
+        case .remoteUploadFailed(let why, let device)?:
+            ParlorNotice("The upload failed on \(device.isEmpty ? "the other device" : device): \(why). Open Parlor there and tap Retry upload.", summary: "Upload failed on \(device)", symbol: "exclamationmark.icloud", tint: Palette.pink)
+        case .failed(let why)?:
+            ParlorNotice("\(why): open Parlor on the device that has this game so it can upload it.", summary: why, symbol: "icloud.slash", tint: Palette.pink)
+        default: EmptyView()
+        }
+    }
+}

@@ -170,6 +170,10 @@ struct LibraryView: View {
             ArtworkService.restoreCustomCovers(games)
             if StarterPack.repairCovers(games) > 0 { try? context.save() }
         }
+        // Games that synced in from another device show their art without tapping "Fetch missing artwork" (Apple TV included).
+        .task(id: games.filter { ArtworkService.needsBackfill($0) }.map(\.id)) {
+            _ = await ArtworkService.backfill(games)
+        }
         .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
         .task {
             // First launch with an empty library: offer the starter pack once. Opt-in; dismissing it changes nothing.
@@ -219,7 +223,7 @@ struct LibraryView: View {
     private func play(_ g: Game) {
         let info = GameInfo(id: g.id.uuidString, title: g.title, systemID: g.systemID, fileName: g.fileName, coreTag: g.coreID,
                             romPresent: g.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
-        if info.romPresent || !info.hasContent { playing = g; return }
+        if info.romPresent || !info.hasContent { launch(g, info); return }
         // Not on this device yet. With no network there is nothing to wait for: say so at once instead of timing out.
         if sync.isOffline {
             flash("You're offline, and \(g.title) isn't downloaded on this device. Connect to download it. To play offline next time, turn on Keep games downloaded in Settings.")
@@ -227,9 +231,19 @@ struct LibraryView: View {
         }
         flash("Downloading \(g.title) from iCloud…")
         Task {
-            do { try await sync.ensureROM(info); playing = g }
-            catch { flash(sync.isOffline ? "You're offline, so \(g.title) couldn't be downloaded. Try again when you're connected." : "Couldn't download \(g.title). Check your connection and try again.") }
+            do { try await sync.ensureROM(info); launch(g, info) }
+            catch {
+                if sync.isOffline { flash("You're offline, so \(g.title) couldn't be downloaded. Try again when you're connected.") }
+                else if let e = error as? LocalizedError, let m = e.errorDescription { flash("\(g.title): \(m)") }
+                else { flash("Couldn't download \(g.title) (\(RomSync.describe(error))). Check your connection and try again.") }
+            }
         }
+    }
+
+    /// Start the player only after this game's cloud saves (battery save + auto-resume state) are on the device.
+    private func launch(_ g: Game, _ info: GameInfo) {
+        guard info.hasContent, sync.isEnabled, !sync.isOffline else { playing = g; return }
+        Task { await sync.prepareSaves(info); playing = g }
     }
 
     private func resume(_ p: ResumePoint) {

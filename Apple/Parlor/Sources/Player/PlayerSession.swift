@@ -236,8 +236,14 @@ final class PlayerSession: @unchecked Sendable {
             if r.unserialize(st) {
                 resumedFromAutosave = true; message = "Resumed where you left off"
                 RAService.shared.restoreProgress(try? Data(contentsOf: raSidecar(autoStateURL)))
+            } else {
+                message = "Couldn't resume your saved position, so the game starts from its battery save."
             }
+        } else if FileManager.default.fileExists(atPath: autoStateURL.path), AutosavePolicy.resumeBlocked(autosaveContext()) == nil,
+                  !SyncHooks.stateLoadable(.auto(syncMeta.gameID), core: game.coreID) {
+            message = "Your saved position was made by a different core version, so the game starts from its battery save."
         }
+        if !resumedFromAutosave, let n = SyncHooks.takeLaunchNotice(for: syncMeta.gameID) { message = n }
         RAService.shared.onResetRequested = { [weak self] in self?.reset() }
         RAService.shared.begin(game: game, coreName: r.coreName, runner: r, data: romData, path: game.romURL?.path ?? "")
         applyCheats()
@@ -379,6 +385,19 @@ final class PlayerSession: @unchecked Sendable {
         coreLock.unlock()
         message = ok ? "Loaded slot \(n)" : "Couldn't load slot \(n)"
     }
+
+    /// Pause menu: a slot that only exists in iCloud downloads first, then loads. Says why when it can't.
+    func loadSlotDownloading(_ n: Int) async {
+        if !slotExists(n) {
+            message = "Downloading slot \(n) from iCloud…"
+            let why = await SyncService.shared.fetchSlot(gameID: syncMeta.gameID, slot: n, coreTag: syncMeta.coreTag)
+            if let why { message = why; return }
+        }
+        loadSlot(n)
+    }
+
+    /// The slot as iCloud holds it (nil: not in iCloud).
+    @MainActor func cloudSlot(_ n: Int) -> CloudSlot? { SyncService.shared.cloudSlots[syncMeta.gameID]?.first { $0.slot == n } }
 
     func slotExists(_ n: Int) -> Bool { FileManager.default.fileExists(atPath: slotURL(n).path) }
 

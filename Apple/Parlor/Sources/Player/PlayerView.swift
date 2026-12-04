@@ -290,10 +290,16 @@ struct PauseMenu: View {
                     ForEach(1...3, id: \.self) { n in
                         HStack(spacing: 10) {
                             Image("glyph-save-state").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundStyle(Palette.cyan).accessibilityHidden(true)
-                            Text("Slot \(n)").font(PFont.body)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Slot \(n)").font(PFont.body)
+                                if let c = session.cloudSlot(n), !session.slotExists(n) {
+                                    Text(SavePrep.incompatibility(stored: c.coreTag, current: AutosavePolicy.stateTag(core: session.game.coreID), device: c.deviceName) ?? "In iCloud, from \(c.deviceName.isEmpty ? "another device" : c.deviceName). Load downloads it.")
+                                        .font(PFont.caption).foregroundStyle(Palette.textMuted)
+                                }
+                            }
                             Spacer()
                             Button("Save") { session.saveSlot(n); Feedback.play(.success) }.buttonStyle(.parlor(.secondary, compact: true))
-                            Button("Load") { session.loadSlot(n); dismiss() }.buttonStyle(.parlor(.secondary, compact: true)).disabled(!session.slotExists(n) || RAService.shared.hardcoreActive)
+                            Button("Load") { if session.slotExists(n) { session.loadSlot(n); dismiss() } else { Task { await session.loadSlotDownloading(n); dismiss() } } }.buttonStyle(.parlor(.secondary, compact: true)).disabled((!session.slotExists(n) && session.cloudSlot(n) == nil) || RAService.shared.hardcoreActive)
                         }
                     }
                 }
