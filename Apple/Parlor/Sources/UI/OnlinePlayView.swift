@@ -114,11 +114,11 @@ struct OnlinePlayView: View {
     private var serverSection: some View {
         ParlorSection(model.system.serverNoun.capitalizedFirst, tint: Palette.cyan) {
             ForEach(model.servers) { s in
-                Button { model.setServer(s.id) } label: { serverRow(s) }.buttonStyle(.plain)
+                Button { model.setServer(s.id) } label: { serverRow(s) }.parlorRows()
             }
             Button { model.setServer(OnlineServer.customID) } label: {
                 row(title: "Custom address", subtitle: model.system == .nds ? "A DNS server you trust, four numbers like 178.62.43.212." : "A server's name or IPv4 address, like play.example.org.", selected: model.isCustom)
-            }.buttonStyle(.plain)
+            }.parlorRows()
             if model.isCustom {
                 TextField(model.system == .nds ? "DNS server address" : "Server address", text: Binding(get: { model.profile.customHost }, set: { model.setCustom($0) }))
                     .font(PFont.body)

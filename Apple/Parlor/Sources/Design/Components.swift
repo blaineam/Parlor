@@ -29,19 +29,20 @@ struct ParlorButtonStyle: ButtonStyle {
 
         var body: some View {
             let shape = Capsule()
+            let lit = focused ? (kind == .danger ? ParlorFocus.litDanger : ParlorFocus.lit) : nil
             configuration.label
                 .font(PFont.callout.weight(.semibold))
-                .foregroundStyle(kind == .primary ? Palette.ink : (kind == .danger ? Palette.red : Palette.text))
+                .foregroundStyle(lit?.text ?? (kind == .primary ? Palette.ink : (kind == .danger ? Palette.red : Palette.text)))
                 .padding(.horizontal, (compact ? 16 : 24) * ten).padding(.vertical, (compact ? 8 : 13) * ten)
                 .frame(minHeight: (compact ? 36 : 48) * ten)
-                .background(kind == .primary ? Palette.cream : (kind == .quiet ? Color.clear : Palette.boothHi.opacity(0.6)), in: shape)
+                .background(lit?.fill ?? (kind == .primary ? Palette.cream : (kind == .quiet ? Color.clear : Palette.boothHi.opacity(0.6))), in: shape)
                 .overlay(shape.strokeBorder(kind == .secondary || kind == .danger ? Palette.line : .clear, lineWidth: 1))
-                .overlay(shape.strokeBorder(Palette.cyan, lineWidth: focused ? 3 : 0).padding(-4))
                 .opacity(enabled ? 1 : 0.4)
-                .scaleEffect(configuration.isPressed ? 0.96 : (focused ? 1.04 : 1))
+                .scaleEffect(configuration.isPressed ? 0.96 : 1)
+                .parlorFocusEffect(focused, in: shape, ringInset: 4)
                 .animation(reduceMotion ? .easeOut(duration: 0.12) : Motion.press, value: configuration.isPressed)
-                .animation(reduceMotion ? nil : Motion.press, value: focused)
                 .contentShape(shape)
+                .parlorNoSystemFocus()
                 #if os(iOS)
                 .onChange(of: configuration.isPressed) { _, p in if p { Feedback.play(.tap) } }
                 #endif
@@ -53,17 +54,27 @@ extension ButtonStyle where Self == ParlorButtonStyle {
 }
 
 /// Round icon button for headers and toolbars: quiet surface, symbol in cream; accent only when `tint` says state.
+/// Focused (Apple TV): cream disc with a dark symbol, the shared ring and glow.
 struct IconButtonStyle: ButtonStyle {
     var tint: Color = Palette.text
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 16 * ten, weight: .semibold, design: .rounded))
-            .foregroundStyle(tint)
-            .frame(width: 40 * ten, height: 40 * ten)
-            .background(Circle().fill(Palette.booth))
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
-            .animation(Motion.press, value: configuration.isPressed)
-            .contentShape(Circle())
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, tint: tint) }
+
+    private struct Face: View {
+        let configuration: ButtonStyleConfiguration
+        let tint: Color
+        @Environment(\.isFocused) private var focused
+        var body: some View {
+            configuration.label
+                .font(.system(size: 16 * ten, weight: .semibold, design: .rounded))
+                .foregroundStyle(focused ? ParlorFocus.lit.text : tint)
+                .frame(width: 40 * ten, height: 40 * ten)
+                .background(Circle().fill(focused ? ParlorFocus.lit.fill : Palette.booth))
+                .scaleEffect(configuration.isPressed ? 0.92 : 1)
+                .parlorFocusEffect(focused, in: Circle(), lift: 1.12, ringInset: 4)
+                .animation(Motion.press, value: configuration.isPressed)
+                .contentShape(Circle())
+                .parlorNoSystemFocus()
+        }
     }
 }
 extension ButtonStyle where Self == IconButtonStyle {
@@ -86,16 +97,31 @@ struct NeonChip: View {
 
     var body: some View {
         Button(action: { Feedback.play(.select); action() }) {
+            Face(title: title, color: color, dot: dot, selected: selected, namespace: namespace)
+        }
+        .buttonStyle(FocusLiftStyle(shape: .capsule))
+        .animation(reduceMotion ? .easeOut(duration: 0.12) : Motion.press, value: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private struct Face: View {
+        let title: String
+        let color: Color
+        let dot: Bool
+        let selected: Bool
+        let namespace: Namespace.ID?
+        @Environment(\.isFocused) private var focused
+        var body: some View {
             HStack(spacing: 6) {
                 if dot { Circle().fill(color).frame(width: 7, height: 7) }
                 Text(title).font(PFont.callout).lineLimit(1)
             }
-            .foregroundStyle(selected ? Palette.text : Palette.textMuted)
+            .foregroundStyle(focused ? ParlorFocus.lit.text : (selected ? Palette.text : Palette.textMuted))
             .padding(.horizontal, 14 * ten).padding(.vertical, 8 * ten)
             .background {
                 ZStack {
-                    Capsule().fill(Palette.booth)
-                    if selected {
+                    Capsule().fill(focused ? ParlorFocus.lit.fill : Palette.booth)
+                    if selected && !focused {
                         if let namespace { Capsule().fill(Palette.pink.opacity(0.22)).overlay(Capsule().strokeBorder(Palette.pink, lineWidth: 1.5)).matchedGeometryEffect(id: "chip.sel", in: namespace) }
                         else { Capsule().fill(Palette.pink.opacity(0.22)).overlay(Capsule().strokeBorder(Palette.pink, lineWidth: 1.5)) }
                     }
@@ -104,33 +130,30 @@ struct NeonChip: View {
             .frame(minHeight: 44)
             .contentShape(Capsule())
         }
-        .buttonStyle(FocusLiftStyle())
-        .animation(reduceMotion ? .easeOut(duration: 0.12) : Motion.press, value: selected)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-/// List-row button style: cyan focus ring on tvOS instead of the system's white card; flat otherwise.
+/// List-row button style: on Apple TV the shared focus look (raised surface, cyan ring, glow; the text stays cream on dark) instead of
+/// the system's white card; flat elsewhere.
 struct ParlorRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { Inner(configuration: configuration) }
     private struct Inner: View {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isFocused) private var focused
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous)
             configuration.label
-                .padding(.horizontal, focused ? 6 : 0)
-                .background(RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous).fill(Palette.cyan.opacity(focused ? 0.16 : 0)))
-                .overlay(RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous).strokeBorder(Palette.cyan, lineWidth: focused ? 3 : 0))
+                .padding(.horizontal, focused ? 12 : 0).padding(.vertical, focused ? 6 : 0)
+                .background(shape.fill(focused ? ParlorFocus.rowLit.fill : Color.clear))
                 .opacity(configuration.isPressed ? 0.7 : 1)
-                #if os(tvOS)
-                .focusEffectDisabled()
-                #endif
+                .parlorFocusEffect(focused, in: shape, lift: 1.02)
+                .parlorNoSystemFocus()
         }
     }
 }
 
 extension View {
-    /// Button style for rows inside a parlor List: cyan focus ring on tvOS, plain elsewhere.
+    /// Button style for rows inside a parlor List: the shared focus look on tvOS, plain elsewhere.
     func parlorRows() -> some View {
         #if os(tvOS)
         return buttonStyle(ParlorRowStyle())
@@ -140,23 +163,37 @@ extension View {
     }
 }
 
-/// Press/focus feedback for custom-drawn buttons (cabinets, cards): dip on press, lift and cyan ring on focus (tvOS).
+/// Press/focus feedback for custom-drawn buttons (cabinets, cards, chips): dip on press, the shared focus look on tvOS
+/// (lift, cyan ring, glow). The control keeps its own fill.
 struct FocusLiftStyle: ButtonStyle {
-    var lift: CGFloat = 1.06
-    func makeBody(configuration: Configuration) -> some View { Inner(configuration: configuration, lift: lift) }
+    enum Shape { case card, capsule, circle }
+    var lift: CGFloat = ParlorFocus.lift
+    var shape: Shape = .card
+    var radius: CGFloat = Metrics.rCard
+    func makeBody(configuration: Configuration) -> some View { Inner(configuration: configuration, lift: lift, shape: shape, radius: radius) }
     private struct Inner: View {
         let configuration: ButtonStyleConfiguration
         let lift: CGFloat
+        let shape: Shape
+        let radius: CGFloat
         @Environment(\.isFocused) private var focused
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         var body: some View {
             configuration.label
-                .scaleEffect(configuration.isPressed ? 0.96 : (focused ? lift : 1))
-                .animation(reduceMotion ? nil : Motion.press, value: focused)
+                .scaleEffect(configuration.isPressed ? 0.96 : 1)
+                .modifier(Ring(focused: focused, shape: shape, lift: lift, radius: radius))
                 .animation(reduceMotion ? nil : Motion.press, value: configuration.isPressed)
-                #if os(tvOS)
-                .focusEffectDisabled()
-                #endif
+                .parlorNoSystemFocus()
+        }
+    }
+    private struct Ring: ViewModifier {
+        let focused: Bool; let shape: Shape; let lift: CGFloat; let radius: CGFloat
+        func body(content: Content) -> some View {
+            switch shape {
+            case .card: content.parlorFocusEffect(focused, in: RoundedRectangle(cornerRadius: radius, style: .continuous), lift: lift, ringInset: 3)
+            case .capsule: content.parlorFocusEffect(focused, in: Capsule(), lift: lift, ringInset: 3)
+            case .circle: content.parlorFocusEffect(focused, in: Circle(), lift: lift, ringInset: 3)
+            }
         }
     }
 }
@@ -232,11 +269,37 @@ struct ParlorRow: View {
 // MARK: - Toggle
 
 /// The platform's own switch, tinted mint (on = live, like a lit lamp). Same control and haptics as the system.
+/// On Apple TV the system row paints a white card behind cream text, so a switch there is a row button with an On/Off pill and the shared focus look.
 struct ParlorToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
+        #if os(tvOS)
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 12 * ten) {
+                configuration.label.font(PFont.body).foregroundStyle(Palette.text)
+                Spacer(minLength: 8)
+                TVSwitchPill(on: configuration.isOn)
+            }
+        }
+        .buttonStyle(ParlorRowStyle())
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(configuration.isOn ? "On" : "Off")
+        #else
         Toggle(configuration).toggleStyle(.automatic).tint(Palette.mint)
+        #endif
     }
 }
+#if os(tvOS)
+/// Apple TV switch state: mint with dark text when on, a quiet pill with light text when off. Contrast holds on every row surface.
+struct TVSwitchPill: View {
+    let on: Bool
+    var body: some View {
+        Text(on ? "On" : "Off").font(PFont.callout.weight(.bold))
+            .foregroundStyle(on ? Palette.ink : Palette.text)
+            .padding(.horizontal, 18 * ten).padding(.vertical, 5 * ten)
+            .background(Capsule().fill(on ? Palette.mint : Palette.line))
+    }
+}
+#endif
 extension ToggleStyle where Self == ParlorToggleStyle {
     static var parlor: ParlorToggleStyle { ParlorToggleStyle() }
 }

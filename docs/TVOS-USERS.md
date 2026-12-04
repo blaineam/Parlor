@@ -67,3 +67,13 @@ Apple's old tvOS guidance (archived Programming Guide) allowed ~500 KB of UserDe
 - The tvOS Simulator cannot switch Apple TV users, and the multi-user entitlement only works on a physical device (Apple: "You must run this sample code project on a physical device"). The simulator run verifies launch, layout and the guest/signed-out path only.
 - On the Apple TV (device `00008110-000A79E41482401E`, Release build installed): open Parlor as profile A and note the library and Settings > Apple TV profiles. Hold the TV button, switch to profile B (signed in to a different iCloud account): Parlor relaunches, shows "Loading B's games", then B's own library (or the starter-pack offer if B has none). Switch back: A's library, saves and Continue playing are unchanged. A profile without iCloud shows the Guest session.
 - Verified: the Release build signs with the `user-management` entitlement (automatic provisioning accepted it), and the app installs. Not verified: actual profile switching on hardware, and whether a second iCloud account has data.
+
+
+## Owner-feedback pass (build 9 on a real Apple TV)
+
+- **Identity without iCloud Drive.** tvOS has no iCloud Drive and `FileManager.ubiquityIdentityToken` is tied to it, so a signed-in Apple TV can report no token. `SystemProfileProvider` now falls back to CloudKit's user record id (`CloudAccount`, at most a 4 s wait once at launch, hashed like the token). `SyncConfig.cloudKitAvailable` on tvOS follows that identity, so the SwiftData CloudKit store, `CKCloudStore` game-file transfer and Keep games downloaded all run. Needs a real Apple TV to confirm (the simulator has no iCloud account).
+- **Storage** is unchanged: Application Support when writable, else Caches, everything re-downloadable; games download on demand when played.
+- **Entitlements** (`Parlor-tvOS.entitlements`) match iOS/macOS: CloudKit, the same container, push (`aps-environment` is the tvOS spelling), plus iCloud key-value storage for preferences.
+- **Keychain.** The RetroAchievements token is now an iCloud Keychain item with the same service name on every platform (the tvOS profile suffix is gone for the synced item; the OS keeps Keychain per profile under Runs as Current User). Items written by earlier builds are moved on first read.
+- **Settings sync** is iCloud key-value storage (allowlist, newest edit wins, never per-device keys); it follows the Sync with iCloud switch.
+- **Siri Remote as a controller** when no game controller is paired: see docs/UX.md, "Apple TV focus and remote".

@@ -25,7 +25,14 @@ enum SyncConfig {
 
     /// An iCloud account is signed in and this build carries the iCloud entitlement. (Without the entitlement
     /// `ubiquityIdentityToken` is nil, so unsigned/unprovisioned builds quietly stay local instead of crashing in CloudKit.)
-    static var cloudKitAvailable: Bool { FileManager.default.ubiquityIdentityToken != nil && hasCloudKitEntitlement }
+    static var cloudKitAvailable: Bool {
+        #if os(tvOS)
+        // The profile identity already asked iCloud (token, else CloudKit) who is signed in; a guest has no account to sync with.
+        return ProfileRuntime.identity.isAccount && hasCloudKitEntitlement
+        #else
+        return FileManager.default.ubiquityIdentityToken != nil && hasCloudKitEntitlement
+        #endif
+    }
 
     /// A signed-in iCloud account is not enough: SwiftData traps if the binary lacks the CloudKit entitlement (unsandboxed
     /// debug builds, ad-hoc signed copies). Read the entitlement from our own signature.

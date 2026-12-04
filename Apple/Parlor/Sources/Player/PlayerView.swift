@@ -83,6 +83,10 @@ struct PlayerView: View {
     var body: some View {
         ZStack {
             Color(red: 0.03, green: 0.02, blue: 0.08).ignoresSafeArea()
+            #if os(tvOS)
+            // The remote's clicks and Menu land here: the only focusable thing on screen while a game is up.
+            SiriRemoteSurface(onMenu: { if !showMenu { openMenu() } }).ignoresSafeArea()
+            #endif
             #if os(iOS)
             if let skin = activeSkin {
                 SkinStage(skin: skin, settings: touchSettings, input: session.input, suspended: showMenu, attach: { session.attach(view: $0) }, session: session.hasTouchScreen ? session : nil, display: session.display)
@@ -98,7 +102,9 @@ struct PlayerView: View {
             #else
             // Mac: the same bar as on iPhone, above the picture (the library's window toolbar is hidden while a game is up).
             VStack(spacing: 0) {
-                topBar
+                #if !os(tvOS)
+                topBar   // Apple TV has no pointer: the pause menu is the Menu button
+                #endif
                 GameSurface(session: session)
             }
             #endif
@@ -126,7 +132,12 @@ struct PlayerView: View {
         .sheet(isPresented: $showMenu, onDismiss: { session.resume() }) { PauseMenu(session: session, onQuit: { showMenu = false; close() }).parlorSheetStyle() }
         .onChange(of: session.menuRequests) { _, _ in if !showMenu { openMenu() } }
         .animation(.easeOut(duration: 0.25), value: session.isLoading)
-        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.start() } }   // let the loading cover draw before the core load blocks the main thread
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.start() }
+            #if os(tvOS)
+            if hub.remoteActsAsController { session.message = "Siri Remote is your controller: swipe or click the edges to move, click for A, Play/Pause for Start, Menu to pause" }
+            #endif
+        }   // let the loading cover draw before the core load blocks the main thread
         #if DEBUG && os(macOS)
         .task { await DebugAutoplayShot.runIfRequested(session) }
         #endif
@@ -256,6 +267,9 @@ struct PauseMenu: View {
             List {
                 Text(session.game.title).font(PFont.title).foregroundStyle(Palette.text)
                     .listRowBackground(Color.clear).hideRowSeparator()
+                #if os(tvOS)
+                SiriRemoteHintSection()
+                #endif
                 ParlorSection("Game", tint: Palette.mint) {
                     Button { dismiss() } label: { ParlorRow(title: "Resume", symbol: "play.fill", tint: Palette.mint) }
                     #if os(macOS)

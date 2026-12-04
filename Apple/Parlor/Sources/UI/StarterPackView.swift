@@ -18,7 +18,7 @@ struct StarterPackView: View {
             ZStack {
                 Theme.bg.ignoresSafeArea()
                 if entries.isEmpty {
-                    Text("The starter pack is not part of this build.").foregroundStyle(.secondary).padding()
+                    Text("The starter games are not part of this build.").foregroundStyle(.secondary).padding()
                 } else {
                     List {
                         Section {
@@ -35,7 +35,7 @@ struct StarterPackView: View {
                     #endif
                 }
             }
-            .navigationTitle("Starter pack")
+            .navigationTitle("Starter games")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(done == nil ? "Not now" : "Done") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -90,7 +90,7 @@ struct StarterPackView: View {
                     .accessibilityLabel(have ? "Already in your library" : (picked.contains(e.id) ? "Selected" : "Not selected"))
             }.contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .parlorRows()   // plain on iPhone/iPad/Mac; the shared focus look on Apple TV
         .accessibilityElement(children: .combine)
         .accessibilityHint(e.credit)
     }
