@@ -40,6 +40,8 @@ void ph_set_input(PHCore *, uint32_t port, uint16_t mask, int16_t lx, int16_t ly
 /* Absolute pointer / touch (libretro RETRO_DEVICE_POINTER): x,y in -32767..32767 across the whole video frame, pressed 0/1. */
 void ph_set_pointer(PHCore *, int16_t x, int16_t y, int pressed);
 void ph_set_option(PHCore *, const char *key, const char *value);
+/* Remote play: force the core's deterministic configuration (fixed clock, no turbo, fixed power-on seed). Call before ph_load. Idempotent. */
+void ph_enter_netplay_mode(PHCore *);
 /* Core options as the core declares them (v0/v1/v2, visibility, categories). Strings returned: free with ph_string_free.
  * JSON: {"format","dynamic","categories":[{key,desc,info}],"options":[{key,desc,info,category,default,value,
  *        values:[{value,label}],visible,apply:"unknown|live|restart"}]}. The app owns saved values and pushes them with ph_set_option. */
@@ -86,6 +88,10 @@ size_t pn_status(PNSession *, char *buf, size_t cap);
 double pn_time_scale(PNSession *); /* frame-period multiplier, >= 1.0 */
 /* 0 = core is on the netplay allow-list; else 1 and a user-facing reason in buf. */
 int pn_check_core(const char *core_id, int cross_platform, char *buf, size_t cap);
+/* Same, for one game: also refuses a system the core is not cleared for (system_id = library id such as "gba"; NULL = core only). */
+int pn_check_content(const char *core_id, const char *system_id, int cross_platform, char *buf, size_t cap);
+/* Controllers (seats) the core offers for remote play, 1...4. */
+int pn_core_max_players(const char *core_id);
 
 /* ---- mirror (parlor-mirror; platform-independent sync folder, see docs/MIRROR.md) ------------
  * JSON in/out. Strings returned: free with pm_free_string. Byte buffers: pm_free_bytes(ptr, len). Errors: pm_last_error(). */

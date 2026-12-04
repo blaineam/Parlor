@@ -327,22 +327,25 @@ impl Session {
         Ok(depth)
     }
 
-    fn after_frame<S: Sim>(&mut self, _sim: &mut S) {
-        self.run_hashes();
+    fn after_frame<S: Sim>(&mut self, sim: &mut S) {
+        self.run_hashes(sim);
         self.serve_snapshots();
     }
 
-    fn run_hashes(&mut self) {
+    fn run_hashes<S: Sim>(&mut self, sim: &S) {
         let iv = self.cfg.hash_interval;
         if iv == 0 || self.frame == 0 { return; }
         let top = self.confirmed().min(self.frame - 1);
         let len = self.snaps.len();
+        let mut canon: Vec<u8> = Vec::new();
         while self.next_hash <= top {
             let f = self.next_hash;
             self.next_hash += iv;
             let slot = &self.snaps[f as usize % len];
             if slot.frame != Some(f) { continue; }
-            let h = fnv1a64(&slot.data);
+            canon.clear();
+            sim.canonical(&slot.data, &mut canon);
+            let h = fnv1a64(&canon);
             self.my_hashes.insert(f, h);
             self.hash_log.insert(f, h);
             while self.hash_log.len() > 4096 { let k = *self.hash_log.keys().next().unwrap(); self.hash_log.remove(&k); }

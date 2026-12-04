@@ -162,3 +162,53 @@ fn parlor_arcade_cores_survive_two_process_rollback_soak() {
             reps[0]["rollbacks"], reps[1]["rollbacks"], reps[0]["max_rollback"], reps[0]["state_bytes"]);
     }
 }
+
+/// Real emulator cores on the freely licensed homebrew ROMs: two processes, 45 ms + 30 ms jitter, 4 % loss,
+/// forced rollbacks. `PARLOR_SOAK_ONLY=mgba,stella` limits the cores, `PARLOR_SOAK_FRAMES` sets the length.
+/// Prints `EVIDENCE soak ...` lines; asserts 0 hash disagreements. Run:
+/// cargo test --release -p parlor-host --test netplay -- --ignored --nocapture real_cores
+#[test]
+#[ignore = "evidence run (slow)"]
+fn real_cores_two_process_rollback_soak() {
+    let showcase = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Showcase/roms");
+    let starter = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Apple/Parlor/Resources/StarterPack");
+    let only: Vec<String> = std::env::var("PARLOR_SOAK_ONLY").map(|s| s.split(',').map(str::to_string).collect()).unwrap_or_default();
+    let frames: u32 = std::env::var("PARLOR_SOAK_FRAMES").ok().and_then(|s| s.parse().ok()).unwrap_or(900);
+    let cases: Vec<(&str, &str)> = vec![
+        ("mgba", "gb/tobu.gb"), ("mgba", "gbc/geometrix.gbc"), ("mgba", "gba/the-hat-chooses-the-wizard.gba"),
+        ("fceumm", "nes/rhde.nes"), ("fceumm", "nes/croom.nes"),
+        ("clownmdemu", "genesis/FIREBRAWL.bin"), ("clownmdemu", "genesis/kleleatoms.md"),
+        ("genesis_plus_gx", "genesis/FIREBRAWL.bin"),
+        ("bsnes", "snes/gothicvania.sfc"), ("mesens", "snes/gothicvania.sfc"),
+        ("stella", "atari2600/2048.bin"), ("stella", "atari2600/cyloid.a26"),
+        ("prosystem", "sp:prism-chase.a78"), ("gearsystem", "sms/balloon-master.sms"), ("gearsystem", "gg/waternet.gg"),
+        ("pce_fast", "sp:comet-orbs.pce"), ("handy", "sp:lantern-drift.lnx"), ("mednafen_lynx", "sp:lantern-drift.lnx"),
+    ];
+    let mut fails = Vec::new();
+    for (name, rom) in cases {
+        if !only.is_empty() && !only.iter().any(|o| o == name) { continue; }
+        if core_named(name).is_none() { eprintln!("skip: {name} not built"); continue; }
+        let rp = match rom.strip_prefix("sp:") { Some(r) => starter.join(r), None => showcase.join(rom) };
+        if !rp.exists() { eprintln!("skip: no {rom}"); continue; }
+        let rps = rp.to_string_lossy().into_owned();
+        let tmp = std::env::temp_dir();
+        let (d0, d1) = (tmp.join(format!("parlor-soak-{name}-0")), tmp.join(format!("parlor-soak-{name}-1")));
+        for d in [&d0, &d1] { let _ = std::fs::remove_dir_all(d); std::fs::create_dir_all(d).unwrap(); }
+        let f = frames.to_string();
+        let mk = |slot: &str, seed: &str, dir: &PathBuf| Peer { args: args(&["--slots", "2", "--local", slot, "--frames", &f, "--seed", seed, "--rom", &rps, "--save-dir", &dir.to_string_lossy()]), spawn_ms: 0 };
+        let reps = run_core(name, vec![mk("0", "11", &d0), mk("1", "22", &d1)], Model { latency_ms: 45.0, jitter_ms: 30.0, loss: 0.04, rto_ms: 200.0 }, 5);
+        let (bad, n) = disagreements(&reps[0], &reps[1], 0);
+        if bad > 0 {
+            let (ha, hb) = (hashes(&reps[0]), hashes(&reps[1]));
+            let frames: Vec<u32> = ha.iter().filter(|(k, v)| hb.get(k).is_some_and(|w| w != *v)).map(|(k, _)| *k).collect();
+            eprintln!("EVIDENCE soak {name} {rom}: hashes differ at frames {frames:?}");
+        }
+        let done = reps.iter().all(|r| r["frame"].as_u64().unwrap() >= frames as u64 && !r["failed"].as_bool().unwrap());
+        let desyncs = reps[0]["desyncs"].as_u64().unwrap() + reps[1]["desyncs"].as_u64().unwrap();
+        let ok = done && bad == 0 && desyncs == 0 && n >= (frames / 30 - 2) as usize;
+        eprintln!("EVIDENCE soak {name} {rom} {} frames={frames} rollbacks {}/{} max depth {} state {} B: {bad} disagreements of {n} hashes, desync events {desyncs}",
+            if ok { "PASS" } else { "FAIL" }, reps[0]["rollbacks"], reps[1]["rollbacks"], reps[0]["max_rollback"], reps[0]["state_bytes"]);
+        if !ok { fails.push(format!("{name} {rom}")); }
+    }
+    assert!(fails.is_empty(), "soak failures: {fails:?}");
+}

@@ -25,6 +25,11 @@ pub struct CoreEntry {
     pub reason: String,
     pub evidence: String,
     pub platforms: Vec<String>,
+    /// Controllers the core exposes (the roster never offers more seats than this; extra people can watch).
+    pub max_players: u8,
+    /// Systems this core runs that are NOT cleared even though the core is: `(system id, plain-language reason)`.
+    /// A core id alone cannot tell Game Boy from Game Boy Advance, so the content's system is checked too.
+    pub blocked_systems: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -63,6 +68,9 @@ impl Allowlist {
                 max_prediction: c.get("max_prediction").and_then(Value::as_u64).unwrap_or(12) as u8,
                 input_delay: c.get("input_delay").and_then(Value::as_u64).unwrap_or(2) as u8,
                 lockstep_only: c.get("lockstep_only").and_then(Value::as_bool).unwrap_or(false),
+                max_players: c.get("max_players").and_then(Value::as_u64).unwrap_or(4).clamp(1, 4) as u8,
+                blocked_systems: c.get("blocked_systems").and_then(Value::as_object)
+                    .map(|o| o.iter().filter_map(|(k, v)| v.as_str().map(|r| (k.clone(), r.to_string()))).collect()).unwrap_or_default(),
                 platforms: c.get("platforms").and_then(Value::as_array).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default(),
             });
         }
@@ -70,6 +78,16 @@ impl Allowlist {
     }
 
     pub fn get(&self, id: &str) -> Option<&CoreEntry> { self.entries.iter().find(|e| e.id == id) }
+
+    /// Like [`check`](Self::check) for a particular game: also refuses a system the core is not cleared for
+    /// (`system` is the library's system id, e.g. "gba"; empty = unknown, only the core is checked).
+    pub fn check_content(&self, id: &str, system: &str, cross_platform: bool) -> Result<&CoreEntry, AllowError> {
+        let e = self.check(id, cross_platform)?;
+        match e.blocked_systems.iter().find(|(s, _)| s == system) {
+            Some((_, reason)) => Err(AllowError::Blocked { core: id.to_string(), reason: reason.clone() }),
+            None => Ok(e),
+        }
+    }
 
     /// `cross_platform` = a browser/other-architecture peer is in the session (needs `Verified`).
     pub fn check(&self, id: &str, cross_platform: bool) -> Result<&CoreEntry, AllowError> {
@@ -95,6 +113,15 @@ mod tests {
         assert!(matches!(a.check("not-a-core", true), Err(AllowError::Unknown(_))));
         assert!(matches!(a.check("pcsx_rearmed", false), Err(AllowError::Blocked { .. })));
         for e in &a.entries { assert!(e.status == CoreStatus::Blocked || !e.evidence.is_empty()); }
+    }
+    #[test]
+    fn per_system_blocks_and_seat_limits() {
+        let a = Allowlist::parse(r#"{"cores":[{"id":"c","status":"same_build","evidence":"e","max_players":1,"blocked_systems":{"gba":"too flaky"}}]}"#).unwrap();
+        assert!(a.check_content("c", "gb", false).is_ok());
+        assert!(matches!(a.check_content("c", "gba", false), Err(AllowError::Blocked { .. })));
+        assert!(a.check_content("c", "", false).is_ok());
+        assert_eq!(a.get("c").unwrap().max_players, 1);
+        assert_eq!(Allowlist::embedded().get("bumperbash").unwrap().max_players, 4);
     }
     #[test]
     fn evidence_required() {

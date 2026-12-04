@@ -32,6 +32,11 @@ pub trait Sim {
     fn save(&self, out: &mut Vec<u8>) -> bool;
     /// Restore a state produced by `save`.
     fn load(&mut self, data: &[u8]) -> bool;
+    /// Append the *game-visible* part of a saved state: what two peers (or a replay) must agree on.
+    /// Cores whose serialization also carries output-only or bookkeeping bytes (audio sample buffers,
+    /// capacitor charge, scheduler clocks) zero or drop them here. Used for desync hashes and the
+    /// sync-test comparison; snapshots for rollback and resync always carry the full `save` bytes.
+    fn canonical(&self, state: &[u8], out: &mut Vec<u8>) { out.extend_from_slice(state); }
 }
 
 /// Scripted inputs shared by the native and WASM golden-vector parity runs.

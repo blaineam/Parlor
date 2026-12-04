@@ -42,6 +42,9 @@ impl parlor_netplay::Sim for Flaky<'_> {
     fn load(&mut self, data: &[u8]) -> bool {
         self.inner.load(data)
     }
+    fn canonical(&self, state: &[u8], out: &mut Vec<u8>) {
+        self.inner.canonical(state, out)
+    }
 }
 
 fn main() {
@@ -61,8 +64,13 @@ fn main() {
         cfg.max_prediction = arg(&a, "--maxpred").unwrap_or("12".into()).parse().unwrap();
     }
     cfg.join_in_progress |= a.iter().any(|x| x == "--join");
-    let mut host = Host::open(&core, "/tmp", "/tmp").expect("open core");
-    host.load("", &[]).expect("load");
+    let save_dir = arg(&a, "--save-dir").unwrap_or("/tmp".into());
+    let mut host = Host::open(&core, &save_dir, &save_dir).expect("open core");
+    host.enter_netplay_mode();
+    match arg(&a, "--rom") {
+        Some(rom) => { let data = std::fs::read(&rom).expect("read rom"); host.load(&rom, &data).expect("load rom"); }
+        None => host.load("", &[]).expect("load"),
+    }
     let mut sess = Session::new(cfg).expect("session");
 
     let (tx, rx) = mpsc::channel::<(u32, String)>();

@@ -18,5 +18,6 @@ mod netplay_ffi;
 /// The mirror C ABI (pm_*) rides in this static library so Apple targets link one Rust archive.
 pub use parlor_mirror::ffi as mirror_ffi;
 pub mod netplay;
+pub mod netplay_cores;
 
 pub use host::{Frame, Host, HostError};

@@ -270,6 +270,7 @@ pub struct Host {
     pub need_fullpath: bool,
     rom: Vec<u8>,
     rom_path: CString,
+    netplay_mode: bool,
 }
 
 // SAFETY: the core is only ever driven from one thread at a time by the caller (documented);
@@ -783,6 +784,7 @@ impl Host {
                 need_fullpath: info.need_fullpath,
                 rom: Vec::new(),
                 rom_path: CString::default(),
+                netplay_mode: false,
             })
         }
     }
@@ -934,6 +936,17 @@ impl Host {
                 s.input[port] = [mask as i16, lx, ly, rx, ry, 0];
             }
         });
+    }
+    /// Switch the core into its deterministic remote-play configuration (see `netplay_cores::netplay_options`).
+    /// Idempotent; call before the first netplay frame is stepped. Solo play never calls it.
+    pub fn enter_netplay_mode(&mut self) {
+        if self.netplay_mode {
+            return;
+        }
+        self.netplay_mode = true;
+        for (k, v) in crate::netplay_cores::netplay_options(&self.name) {
+            self.set_option(k, v);
+        }
     }
     pub fn set_option(&self, key: &str, value: &str) {
         let cb = with(|s| {
