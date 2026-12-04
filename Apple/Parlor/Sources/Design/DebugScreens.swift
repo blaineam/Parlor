@@ -139,6 +139,15 @@ enum DebugMetalViews {
 #if os(macOS)
 import AppKit
 extension ScreenshotHooks {
+    /// A cache-display bitmap for `v`, always at 2x (a Mac on a non-Retina display still renders the 2880x1800 store size).
+    static func retinaRep(_ v: NSView) -> NSBitmapImageRep? {
+        let k = max(2, Int((v.window?.backingScaleFactor ?? 2).rounded()))
+        let w = Int(v.bounds.width) * k, h = Int(v.bounds.height) * k
+        guard w > 0, h > 0, let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                     colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        r.size = v.bounds.size
+        return r
+    }
     /// `--snapshot <png path>` (run an unsandboxed copy, see scripts/ux-shots-mac.sh): once a window has been up a few seconds,
     /// writes it (or the sheet on top) to a PNG and quits. Needs no screen-recording permission. Retries while the machine is busy.
     static func scheduleMacSnapshot() {
@@ -155,14 +164,41 @@ extension ScreenshotHooks {
             #endif
             let wins = NSApp.windows.filter { $0.isVisible && $0.contentView != nil && $0.frame.width > 200 }.sorted { $0.frame.width * $0.frame.height > $1.frame.width * $1.frame.height }
             let sheet = ProcessInfo.processInfo.environment["PARLOR_SNAPSHOT_MAIN"] != nil ? nil : NSApp.windows.first { $0.isSheet && $0.isVisible }
+            #if DEBUG
+            // `--compose-sheet`: store-size shot of the whole window with the sheet drawn over it (a sheet is its own window, so it is composited by hand).
+            let compose = a.contains("--compose-sheet")
+            #else
+            let compose = false
+            #endif
             // `--window-size 1440x900` (points) sizes the main window first, so a Retina Mac renders the 2880x1800 store size.
-            if sheet == nil, !resized, let w = wins.first, let d = arg("--window-size")?.split(separator: "x").compactMap({ Double($0) }), d.count == 2 {
+            if sheet == nil || compose, !resized, let w = wins.first, let d = arg("--window-size")?.split(separator: "x").compactMap({ Double($0) }), d.count == 2 {
                 resized = true
                 w.setContentSize(CGSize(width: d[0], height: d[1])); w.center()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { attempt() }
                 return
             }
-            if let w = sheet ?? wins.first, let v = w.contentView?.superview ?? w.contentView, var rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+            #if DEBUG
+            if compose, let sh = sheet, let parent = sh.sheetParent, !(resized == false && arg("--window-size") != nil),
+               let pv = parent.contentView?.superview ?? parent.contentView, let sv = sh.contentView?.superview ?? sh.contentView,
+               var prep = retinaRep(pv), let srep = retinaRep(sv) {
+                pv.cacheDisplay(in: pv.bounds, to: prep)
+                sv.cacheDisplay(in: sv.bounds, to: srep)
+                if let out = MainActor.assumeIsolated({ DebugMetalViews.composite(prep, of: pv) }) { prep = NSBitmapImageRep(cgImage: out) }
+                if let base = prep.cgImage, let top = srep.cgImage {
+                    let k = CGFloat(base.width) / pv.bounds.width
+                    let ctx = CGContext(data: nil, width: base.width, height: base.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                        bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue)!
+                    ctx.draw(base, in: CGRect(x: 0, y: 0, width: base.width, height: base.height))
+                    ctx.setFillColor(CGColor(gray: 0, alpha: 0.4)); ctx.fill(CGRect(x: 0, y: 0, width: base.width, height: base.height))
+                    let r = CGRect(x: (sh.frame.minX - parent.frame.minX) * k, y: (sh.frame.minY - parent.frame.minY) * k, width: sh.frame.width * k, height: sh.frame.height * k)
+                    ctx.draw(top, in: r)
+                    if let img = ctx.makeImage() { try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path)) }
+                    NSApp.terminate(nil)
+                    return
+                }
+            }
+            #endif
+            if let w = sheet ?? wins.first, let v = w.contentView?.superview ?? w.contentView, var rep = retinaRep(v) {
                 v.cacheDisplay(in: v.bounds, to: rep)
                 #if DEBUG
                 if let out = MainActor.assumeIsolated({ DebugMetalViews.composite(rep, of: v) }) { rep = NSBitmapImageRep(cgImage: out) }   // a Metal layer is blank in cacheDisplay: paint the game picture into its rect

@@ -58,6 +58,14 @@ struct ContinueShelf: View {
 struct SyncStatusLine: View {
     @State private var sync = SyncService.shared
     var body: some View {
+        #if DEBUG
+        // Store-screenshot rigs run unsigned with no iCloud account: `--shot-sync-idle` shows the signed-in, up-to-date line instead.
+        if ProcessInfo.processInfo.arguments.contains("--shot-sync-idle") { line("Up to date · just now", color: Palette.mint) } else { statusBody }
+        #else
+        statusBody
+        #endif
+    }
+    @ViewBuilder private var statusBody: some View {
         switch sync.status {
         case .off: line("iCloud sync is off.")
         case .idle: line(sync.lastSync.map { "Up to date · \($0.formatted(.relative(presentation: .named)))" } ?? "Ready", color: Palette.mint)

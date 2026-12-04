@@ -26,8 +26,8 @@ PROJ="$ROOT/Apple/Parlor/Parlor.xcodeproj"
 BID=com.blainemiller.parlor
 # The wide shelf: every bundled Parlor Arcade game plus the bundled homebrew (all openly licensed, THIRD_PARTY_NOTICES.md). Short system names
 # (NES, SNES, Game Boy...) are allowed on cabinets and chips; commercial titles and art never appear because none are installed (scratch data root).
-# Left out on purpose: pong-2600 (a famous commercial title name).
-IDS="bumperbash,sliceshowdown,pizzapuck,toppingpanic,aurora-veil,gem-grotto,meteor-parade,ripple-duel,prism-chase,lantern-drift,moonlap,tidebeat,dimmer,fizzpop,furniture-fight,firebrawl,annalog,thwaite,concentration-room,tobu,tobu-deluxe,dawn-will-come,hat-wizard,robotfindskitten,libbet,geometrix,ucity,grimlight,kleleatoms,cyloid,legendary-spear,berta-butterflies,gothicvania"
+# Left out on purpose: pong-2600 (a famous commercial title name) and geometrix (its title screen names its author).
+IDS="bumperbash,sliceshowdown,pizzapuck,toppingpanic,aurora-veil,gem-grotto,meteor-parade,ripple-duel,prism-chase,lantern-drift,moonlap,tidebeat,dimmer,fizzpop,furniture-fight,firebrawl,annalog,thwaite,concentration-room,tobu,tobu-deluxe,dawn-will-come,hat-wizard,robotfindskitten,libbet,ucity,grimlight,kleleatoms,cyloid,legendary-spear,berta-butterflies,gothicvania"
 STARTER=(--install-starter --starter-ids "$IDS")
 NATIVE=(--install-starter --starter-ids "bumperbash,sliceshowdown,pizzapuck,toppingpanic")
 WHICH="${1:-all}"
@@ -166,16 +166,22 @@ PL
   for scene in \
     "library|10|${STARTER[*]} --layout wall --hide-sidebar" \
     "game|25|${STARTER[*]} --autoplay Bumper --press 3@8" \
-    "pause|25|${STARTER[*]} --autoplay Pizza --pause-after 14" \
+    "pause|8|--seed-demo --screen pause" \
     "play-with-friends|8|--seed-demo --screen room" \
-    "settings|10|${STARTER[*]} --sheet settings"; do
+    "settings|10|${STARTER[*]} --layout wall --hide-sidebar --sheet settings --compose-sheet --shot-sync-idle"; do
     i=$((i + 1)); IFS='|' read -r n after args <<< "$scene"
     [ -n "${ONLY:-}" ] && [ "$ONLY" != "$n" ] && continue
     local f; f="$dir/$(printf '%02d' $i)-$n.png"; rm -f "$f"
     local root; root="$(mktemp -d /tmp/parlor-shots-root.XXXX)"
+    # Launched from a plain shell, SwiftUI sometimes never opens the default window (NSApp.windows stays empty and the run exits
+    # without a PNG). A "reopen" event from LaunchServices creates it, so poke the running copy once shortly after launch.
     for try in 1 2 3; do
+      pkill -f "Parlor.app/Contents/MacOS/Parlor" >/dev/null 2>&1
       # shellcheck disable=SC2086
-      PARLOR_DATA_ROOT="$root" timeout 150 "$W/Parlor.app/Contents/MacOS/Parlor" --snapshot "$f" --snapshot-after "$after" --window-size 1440x900 $args >/dev/null 2>&1
+      PARLOR_DATA_ROOT="$root" timeout 150 "$W/Parlor.app/Contents/MacOS/Parlor" --snapshot "$f" --snapshot-after "$after" --window-size 1440x900 $args >/dev/null 2>&1 &
+      local app=$!
+      sleep 3; open "$W/Parlor.app" >/dev/null 2>&1
+      wait "$app"
       [ -f "$f" ] && { echo "shot mac/$(basename "$f")"; break; }
     done
     rm -rf "$root"

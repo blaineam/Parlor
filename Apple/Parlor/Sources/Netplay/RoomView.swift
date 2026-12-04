@@ -209,8 +209,8 @@ extension RoomState {
     /// Fixed data for screenshots and previews.
     static func demo(opened: Bool = true) -> RoomState {
         RoomState(title: "Bumper Bash", code: "K7QM", qr: Self.qr("https://example.invalid/parlor/?c=K7QM"), inviteURL: URL(string: "https://example.invalid/parlor/?c=K7QM"),
-                  seats: [RoomSeat(slot: 0, name: "Alex", you: true, ready: true), RoomSeat(slot: 1, name: "Maya", ready: true), RoomSeat(slot: 2, name: "Sam", ready: false), RoomSeat(slot: 3)],
-                  watchers: ["Grandpa"], isHost: true, canStart: false, myReady: true)
+                  seats: [RoomSeat(slot: 0, name: "Alex", you: true, ready: true), RoomSeat(slot: 1, name: "Player 2", ready: true), RoomSeat(slot: 2, name: "Player 3", ready: false), RoomSeat(slot: 3)],
+                  watchers: ["Viewer"], isHost: true, canStart: false, myReady: true)
     }
     static func qr(_ s: String) -> CGImage? {
         let f = CIFilter.qrCodeGenerator(); f.message = Data(s.utf8); f.correctionLevel = "M"
