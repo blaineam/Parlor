@@ -36,12 +36,7 @@ enum StarterPack {
             } else {
                 game.coreOverride = e.core
             }
-            if !e.cover.isEmpty, let src = Bundle.main.url(forResource: e.cover, withExtension: nil, subdirectory: folder),
-               let data = try? Data(contentsOf: src) {
-                let name = "starter-\(e.id).png"
-                try? data.write(to: LibraryPaths.covers.appendingPathComponent(name), options: .atomic)
-                game.coverFileName = name
-            }
+            if let name = writeBundledCover(e) { game.coverFileName = name }
             game.starterID = e.id
             game.collection = e.collection
             game.publisher = e.author
@@ -57,6 +52,53 @@ enum StarterPack {
         }
         try? context.save()
         return added
+    }
+
+    /// The bundled cover bytes for an entry (nil when the entry has none or the bundle lacks the file).
+    static func bundledCoverData(_ e: StarterEntry) -> Data? {
+        guard !e.cover.isEmpty, let src = Bundle.main.url(forResource: e.cover, withExtension: nil, subdirectory: folder) else { return nil }
+        return try? Data(contentsOf: src)
+    }
+
+    /// Copies the entry's bundled cover into the covers folder under its canonical name; returns that name on success.
+    @discardableResult
+    static func writeBundledCover(_ e: StarterEntry, data: Data? = nil) -> String? {
+        guard let data = data ?? bundledCoverData(e), !data.isEmpty else { return nil }
+        let name = Game.bundledCoverName(forStarterID: e.id)
+        do {
+            try FileManager.default.createDirectory(at: ArtworkService.coversDirectory(), withIntermediateDirectories: true)
+            try data.write(to: ArtworkService.coversDirectory().appendingPathComponent(name), options: .atomic)
+        } catch { return nil }
+        return name
+    }
+
+    /// Launch-time repair: a starter game whose cover is unset or whose cover file is missing on this device (installed before covers
+    /// were wired, a library row synced from another device, a wiped Covers folder) gets its cover copied from the bundle again.
+    /// A cover the player chose (with its bytes) and any existing automatic cover are left alone. Returns how many were repaired.
+    @discardableResult
+    static func repairCovers(_ games: [Game], entries: [StarterEntry]? = nil, cover: ((StarterEntry) -> Data?)? = nil) -> Int {
+        let withID = games.filter { !$0.starterID.isEmpty && !$0.coverFileExists }
+        guard !withID.isEmpty, let entries = entries ?? catalog()?.entries else { return 0 }
+        let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var n = 0
+        for g in withID {
+            // A chosen cover that can still be rewritten from its synced bytes belongs to ArtworkService.restoreCustomCovers.
+            if g.coverIsCustom && !g.coverFileName.isEmpty && g.customCoverData != nil { continue }
+            guard let e = byID[g.starterID], let name = writeBundledCover(e, data: cover?(e)) else { continue }
+            g.coverFileName = name
+            g.coverIsCustom = false
+            g.customCoverData = nil
+            n += 1
+        }
+        return n
+    }
+
+    /// Repair for the whole library, saving when anything changed.
+    @discardableResult
+    static func repairCovers(in context: ModelContext) -> Int {
+        let n = repairCovers((try? context.fetch(FetchDescriptor<Game>())) ?? [])
+        if n > 0 { try? context.save() }
+        return n
     }
 
     /// Earlier builds seeded Bumper Bash under a fake "Originals" system with no collection tag: tag it so it shelves correctly.

@@ -29,6 +29,7 @@ struct ParlorApp: App {
             #endif
             .onAppear {
                 StarterPack.migrateLegacy(in: container.mainContext)
+                StarterPack.repairCovers(in: container.mainContext)
                 SyncBootstrap.start(container)
             }
             .task {

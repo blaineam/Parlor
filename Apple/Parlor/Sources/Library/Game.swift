@@ -68,7 +68,15 @@ final class Game {
     var isMultiDisc: Bool { discCount > 1 }
     /// Key for duplicate detection: the CHD SHA-1 when there is one, else the CRC-32.
     var identityKey: String { (sha1.isEmpty ? crc32 : sha1) + "|" + systemID }
-    var coverURL: URL? { coverFileName.isEmpty ? nil : LibraryPaths.covers.appendingPathComponent(coverFileName) }
+    var coverURL: URL? { coverFileName.isEmpty ? nil : ArtworkService.coversDirectory().appendingPathComponent(coverFileName) }
+    /// The cover file is on this device (a synced row can name a file another device wrote).
+    var coverFileExists: Bool {
+        guard let u = coverURL else { return false }
+        return ((try? FileManager.default.attributesOfItem(atPath: u.path)[.size]) as? Int ?? 0) > 0
+    }
+    static func bundledCoverName(forStarterID id: String) -> String { "starter-\(id).png" }
+    /// The cover is the one that ships with a starter game: automatic artwork never replaces or removes it.
+    var hasBundledCover: Bool { !starterID.isEmpty && coverFileName == Self.bundledCoverName(forStarterID: starterID) }
     var coreID: String { coreOverride.isEmpty ? (system?.defaultCoreID ?? "") : coreOverride }
     var sortTitle: String { title.lowercased().replacingOccurrences(of: "the ", with: "", options: .anchored) }
 }

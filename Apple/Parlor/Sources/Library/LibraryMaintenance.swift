@@ -68,7 +68,7 @@ final class LibraryMaintenance {
 
     func fetchArtwork(_ games: [Game], context: ModelContext) async {
         guard !isRunning else { return }
-        let todo = Self.candidates(games).filter { $0.coverFileName.isEmpty }
+        let todo = Self.candidates(games).filter { !$0.coverFileExists }
         begin(.artwork, total: todo.count)
         var added = 0
         var offline = false

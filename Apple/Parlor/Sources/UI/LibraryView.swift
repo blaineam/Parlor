@@ -150,7 +150,11 @@ struct LibraryView: View {
         .sheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }
         .sheet(item: $identifyingGame) { g in IdentifySheet(game: g) { flash($0) }.parlorSheetStyle() }
         // A cover chosen on another device arrives with the library row; write its file here.
-        .task(id: games.map(\.coverFileName)) { ArtworkService.restoreCustomCovers(games) }
+        // A starter game's cover (or any cover file) missing on this device is restored from the bundle / the synced bytes.
+        .task(id: games.map(\.coverFileName)) {
+            ArtworkService.restoreCustomCovers(games)
+            if StarterPack.repairCovers(games) > 0 { try? context.save() }
+        }
         .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
         .task {
             // First launch with an empty library: offer the starter pack once. Opt-in; dismissing it changes nothing.

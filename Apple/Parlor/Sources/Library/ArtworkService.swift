@@ -11,9 +11,11 @@ enum ArtworkService {
         case offline(String)            // could not reach the server
         case failed(String)             // wrote or decoded badly
         case keptCustom                 // the player chose this cover; automatic artwork never replaces it
+        case keptBundled                // a starter game's own cover; automatic artwork never replaces it
         var reason: String {
             switch self {
             case .keptCustom: "You chose this cover yourself, so it was left as it is"
+            case .keptBundled: "This game's own artwork ships with it, so it was left as it is"
             case .fetched: "Added"
             case .notIdentified: "Not identified yet, so there is no title to look up"
             case .notAvailable: "The artwork project has no picture for this title"
@@ -72,6 +74,7 @@ enum ArtworkService {
     /// Never touches a cover the player chose.
     static func fetchOutcome(for game: Game, using override: GameSystem? = nil) async -> Outcome {
         if game.coverIsCustom { return .keptCustom }
+        if game.hasBundledCover && game.coverFileExists { return .keptBundled }
         guard let system = override ?? game.system, !game.databaseTitle.isEmpty else { return .notIdentified }
         var names = [game.databaseTitle]
         names += await GameDatabase.shared.siblings(of: game.databaseTitle, system: system).prefix(4)
@@ -90,6 +93,7 @@ enum ArtworkService {
     @MainActor @discardableResult
     static func refresh(_ game: Game, using override: GameSystem? = nil, identityChanged: Bool = false) async -> Outcome {
         let r = await fetchOutcome(for: game, using: override)
+        if game.hasBundledCover { return r }   // a starter game's cover is never removed or replaced by a lookup
         switch r {
         case .fetched(let name):
             removeOwned(game.coverFileName, for: game, except: name)
