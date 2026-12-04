@@ -271,7 +271,7 @@ struct CoreOptionRow: View {
                 Spacer(minLength: 0)
                 if model.isResettable(option) {
                     Button { model.reset(option) } label: { Label("Reset", systemImage: "arrow.counterclockwise").font(PFont.caption) }
-                        .buttonStyle(.plain).foregroundStyle(Palette.cyan).accessibilityLabel("Reset \(option.title)")
+                        .buttonStyle(FocusLiftStyle(shape: .capsule)).foregroundStyle(Palette.cyan).accessibilityLabel("Reset \(option.title)")
                 }
             }
         }

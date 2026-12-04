@@ -110,7 +110,7 @@ struct SystemShelfHeader: View {
             Text("\(count)").font(PFont.mono).foregroundStyle(Palette.textMuted)
             if let onInfo {
                 Button(action: onInfo) { Image(systemName: "info.circle").font(.system(size: 17 * ten)).foregroundStyle(Palette.textMuted).frame(minWidth: 32, minHeight: 32) }
-                    .buttonStyle(.plain).accessibilityLabel("About \(system.name)")
+                    .buttonStyle(FocusLiftStyle(shape: .circle)).accessibilityLabel("About \(system.name)")
             }
         }
         .accessibilityElement(children: .contain).accessibilityAddTraits(.isHeader)
@@ -274,7 +274,7 @@ struct MediaShelves: View {
                 HStack(alignment: .top, spacing: 14 * ten) {
                     ForEach(rows) { g in
                         Button { onPlay(g) } label: { GameTile(game: g, stand: stand).syncBadge(g) }
-                            .buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
+                            .buttonStyle(FocusLiftStyle()).tileFocus(g.id).contextMenu { menu(g) }
                     }
                 }
                 .padding(.horizontal, 16 * ten).padding(.vertical, 6)

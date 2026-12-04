@@ -3,7 +3,8 @@ import GameController
 import Observation
 
 /// Owns every connected game controller (up to 8), their port assignment, bindings and hotkey engines.
-/// The Siri Remote (micro gamepad) is never a player: tvOS menus use it through SwiftUI focus.
+/// The Siri Remote (micro gamepad) is never a numbered player. On Apple TV it stands in for player 1 only while no game controller
+/// is paired (see `RemotePad`); the moment a real controller connects it takes over. Menus use the remote through SwiftUI focus.
 @Observable
 final class ControllerHub: @unchecked Sendable {
     static let shared = ControllerHub()
@@ -65,7 +66,15 @@ final class ControllerHub: @unchecked Sendable {
             let n = seen[m, default: 0]; seen[m] = n + 1
             keyed.append(("\(m)#\(n)", p))
         }
+        #if os(tvOS)
+        let micro = GCController.controllers().first { $0.extendedGamepad == nil }?.microGamepad
+        micro?.reportsAbsoluteDpadValues = false
+        micro?.allowsRotation = true
+        #endif
         lock.lock()
+        #if os(tvOS)
+        remoteMicro = micro
+        #endif
         let gone = Set(byKey.keys).subtracting(keyed.map(\.0))
         for k in gone { assigner.disconnect(k); engines[k] = nil }
         byKey = Dictionary(uniqueKeysWithValues: keyed)
@@ -74,6 +83,11 @@ final class ControllerHub: @unchecked Sendable {
         lock.unlock()
         publish(keyed: keyed, assigner: snapshot)
     }
+
+    #if os(tvOS)
+    @ObservationIgnored private var remoteMicro: GCMicroGamepad?
+    private var gameControllerCount: Int { lock.lock(); defer { lock.unlock() }; return byKey.count }
+    #endif
 
     private func publish(keyed: [(String, GCController)], assigner a: PortAssigner) {
         for (k, p) in keyed { if let s = a.slot(of: k) { p.playerIndex = GCControllerPlayerIndex(rawValue: s) ?? .indexUnset } }
@@ -96,6 +110,15 @@ final class ControllerHub: @unchecked Sendable {
     var primaryPad: PadCapabilities? { controllers.first { $0.port == 0 }?.pads }
 
     var hasController: Bool { lock.lock(); defer { lock.unlock() }; return !byKey.isEmpty }
+
+    /// True on Apple TV while the Siri Remote is playing for player 1 (no game controller paired). Drives the hints in the pause menu.
+    var remoteActsAsController: Bool {
+        #if os(tvOS)
+        return RemotePad.isActive(remotePresent: true, gameControllers: controllers.count)
+        #else
+        return false
+        #endif
+    }
 
     private func saveHotkeys() { if let d = try? JSONEncoder().encode(hotkeyConfig) { UserDefaults.standard.set(d, forKey: Self.hotkeyKey) } }
 
@@ -127,6 +150,9 @@ final class ControllerHub: @unchecked Sendable {
             lock.lock(); engines[key] = engine; lock.unlock()
         }
         if port == 0 { mergeKeyboard(into: &out) }
+        #if os(tvOS)
+        if port == 0, key == nil, RemotePad.isActive(remotePresent: true, gameControllers: gameControllerCount) { out.mask |= RemoteInput.shared.mask(micro: remoteMicro) }
+        #endif
         return out
     }
 

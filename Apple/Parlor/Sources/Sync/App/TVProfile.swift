@@ -7,17 +7,49 @@ import SwiftUI
 /// CloudKit) and relaunches it on a switch; the fingerprint below is the belt-and-braces check that no data is ever shared.
 struct SystemProfileProvider: ProfileProvider {
     func current() -> ProfileIdentity {
-        guard let token = FileManager.default.ubiquityIdentityToken,
-              let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) else { return .signedOut }
-        return .account(fingerprint: ProfileIdentity.fingerprint(of: data))
+        if let token = FileManager.default.ubiquityIdentityToken,
+           let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) { return .account(fingerprint: ProfileIdentity.fingerprint(of: data)) }
+        #if os(tvOS)
+        // tvOS has no iCloud Drive, and `ubiquityIdentityToken` is tied to it: an Apple TV that is signed in to iCloud (and so has CloudKit)
+        // can still report no token. Ask CloudKit who the account is instead, or the profile would look signed out and never sync.
+        if let data = CloudAccount.userRecordData(containerID: SyncConfig.containerID) { return .account(fingerprint: ProfileIdentity.fingerprint(of: data)) }
+        #endif
+        return .signedOut
     }
     func changes() -> AsyncStream<ProfileIdentity> {
         AsyncStream { cont in
-            let obs = NotificationCenter.default.addObserver(forName: NSNotification.Name.NSUbiquityIdentityDidChange, object: nil, queue: nil) { _ in cont.yield(Self().current()) }
-            cont.onTermination = { _ in NotificationCenter.default.removeObserver(obs) }
+            var tokens: [NSObjectProtocol] = []
+            tokens.append(NotificationCenter.default.addObserver(forName: NSNotification.Name.NSUbiquityIdentityDidChange, object: nil, queue: nil) { _ in cont.yield(Self().current()) })
+            #if os(tvOS)
+            tokens.append(NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: nil) { _ in cont.yield(Self().current()) })
+            #endif
+            let obs = tokens
+            cont.onTermination = { _ in obs.forEach(NotificationCenter.default.removeObserver) }
         }
     }
 }
+
+#if os(tvOS)
+import CloudKit
+/// The signed-in iCloud account as CloudKit sees it (tvOS). Blocks the caller for at most `timeout` seconds, once, at launch.
+enum CloudAccount {
+    nonisolated(unsafe) private static var cached: Data??
+    private static let lock = NSLock()
+
+    static func userRecordData(containerID: String, timeout: TimeInterval = 4) -> Data? {
+        lock.lock(); defer { lock.unlock() }
+        if let c = cached { return c }
+        let sem = DispatchSemaphore(value: 0)
+        let box = Box()
+        CKContainer(identifier: containerID).fetchUserRecordID { id, _ in box.name = id?.recordName; sem.signal() }
+        let ok = sem.wait(timeout: .now() + timeout) == .success
+        let data = box.name.map { Data($0.utf8) }
+        if ok { cached = .some(data) }   // a timeout is not cached: the next call may succeed
+        return data
+    }
+    private final class Box: @unchecked Sendable { var name: String? }
+}
+#endif
 
 /// Process-wide profile state. Paths are resolved synchronously at first use (LibraryPaths is static), which is safe
 /// because the profile cannot change inside a process: tvOS relaunches the app, and an iCloud change mid-session

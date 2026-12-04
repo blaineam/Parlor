@@ -15,7 +15,7 @@ struct ContinueShelf: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 14) {
                         ForEach(sync.resumePoints.prefix(8)) { p in
-                            Button { onResume(p) } label: { card(p) }.buttonStyle(.plain)
+                            Button { onResume(p) } label: { card(p) }.buttonStyle(FocusLiftStyle())
                                 .disabled(p.availability == .incompatible)
                         }
                     }.padding(.horizontal, 16)
@@ -63,7 +63,12 @@ struct SyncStatusLine: View {
         case .idle: line(sync.lastSync.map { "Up to date · \($0.formatted(.relative(presentation: .named)))" } ?? "Ready", color: Palette.mint)
         case .syncing: HStack(spacing: 10) { ProgressView(); Text("Syncing…").font(PFont.callout).foregroundStyle(Palette.textMuted) }
         case .offline: line("Offline. Everything still works; changes sync when you're back online\(sync.pending > 0 ? " (\(sync.pending) waiting)" : "").")
-        case .notSignedIn: line("Sign in to iCloud in system settings to sync.")
+        case .notSignedIn:
+            #if os(tvOS)
+            line("Sign in to iCloud in Settings > Users and Accounts on this Apple TV to sync your games.")
+            #else
+            line("Sign in to iCloud in system settings to sync.")
+            #endif
         case .problem(let m): ParlorNotice(m, summary: "Sync hit a problem. Your games and saves are safe here; Parlor will try again.")
         }
     }

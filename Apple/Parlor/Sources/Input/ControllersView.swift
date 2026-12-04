@@ -9,6 +9,9 @@ struct ControllersView: View {
 
     var body: some View {
         List {
+            #if os(tvOS)
+            SiriRemoteHintSection()
+            #endif
             ParlorSection(title: "Players", tint: Palette.cyan) {
                 ForEach(0..<ControllerHub.maxPorts, id: \.self) { port in
                     let current = hub.controllers.first { $0.port == port }

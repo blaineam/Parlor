@@ -43,7 +43,9 @@
 		0E9C93781E6EB7F93FAA07DE /* SyncModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1200CDDB888A787A11D68E02 /* SyncModel.swift */; };
 		0EB6AB35A215B3AEB748DEBA /* SyncBootstrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A29EE48AC3F2ED175ABD6A63 /* SyncBootstrap.swift */; };
 		0EC16AF4E1FA5E195518B911 /* StarterPackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACAFC10792A21DA09A44ECC /* StarterPackView.swift */; };
+		0ECB23C14DDF43667C657D85 /* SettingsSyncCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82D4FA998CC8FE21862BE4B /* SettingsSyncCore.swift */; };
 		0F54FFE43D1A113C5CD4D29E /* RemoteSeatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A624B7465EE92A4AB640FC7 /* RemoteSeatTests.swift */; };
+		0FFF56598DC2E088F533CBE5 /* RemotePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67116D251D366DBFBA6E964 /* RemotePad.swift */; };
 		102A28D3ED4CF2F2A1A33659 /* CHDHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22450845E11760611F8A48A /* CHDHeader.swift */; };
 		1058D69B80223443FF534A04 /* MicCommentary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A626B2426B0EC9CC931E80E8 /* MicCommentary.swift */; };
 		11C6A53E0909A8BB2CFB6FA3 /* AutosavePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54C5C094AD7F4AD6233E8AB4 /* AutosavePolicyTests.swift */; };
@@ -72,6 +74,7 @@
 		1C49A04E95085CD94F8038D0 /* CHDHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22450845E11760611F8A48A /* CHDHeader.swift */; };
 		1C92FA84B95B00FF1E53DE98 /* RAViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0CD92686A3714C832753DB /* RAViews.swift */; };
 		1CBD765F1721F7DC7BC8F908 /* SyncUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BEC9E477E53B4E46FCA556E /* SyncUI.swift */; };
+		1D1538FE88C7B78D6AD8CFE4 /* SettingsSyncCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82D4FA998CC8FE21862BE4B /* SettingsSyncCore.swift */; };
 		1D9F35517FFD10314B4D9D2B /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AA8492B7E29605FF4158EAE /* SyncEngine.swift */; };
 		1DB5B56C0F90CA5C261EB7AC /* CoreOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = D69E3024499EF19F8BD3C269 /* CoreOptions.swift */; };
 		1E5362DA15D448B63EE09121 /* GIFExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D7DC5D4E75EBC752970C51 /* GIFExport.swift */; };
@@ -129,6 +132,7 @@
 		31D6EFB3330E4C8FF05E8B44 /* ImportPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A11E4D6003C974B4FDB1017 /* ImportPlanner.swift */; };
 		32319B7FFD0867C8CA5D47D1 /* RAModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F8972717A3C73D49C6746B5 /* RAModels.swift */; };
 		32ED19D876480722F57579FB /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EEC89CA676C57288356D1E /* Game.swift */; };
+		3399EBFC817F242BBDAC4248 /* RemotePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67116D251D366DBFBA6E964 /* RemotePad.swift */; };
 		33A84A4232413D1FD68290E2 /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
 		344B85D244E8A96845908AEC /* SystemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DCA130877EAC2CDE8A07CE /* SystemsView.swift */; };
 		358CDB2F9C483A7060B1CD1D /* SystemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DCA130877EAC2CDE8A07CE /* SystemsView.swift */; };
@@ -140,9 +144,11 @@
 		369AC932D4FB6F38369867D1 /* CueSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FFD552B1AAC8A6D83D7F91 /* CueSheet.swift */; };
 		36DA9A22F1A9A4650E77C5E6 /* SkinShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F07069FD241D26544432613 /* SkinShare.swift */; };
 		376746161A4A20F6121C2946 /* CoreOptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B766AF29B9062891C09C97B /* CoreOptionsTests.swift */; };
+		3822285D2843B5B8F929721D /* RemotePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67116D251D366DBFBA6E964 /* RemotePad.swift */; };
 		3826236A72F62507752F9518 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
 		387A91892A6531ACA0BB3ED4 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
 		38D1D9E9BAE4F67018E11645 /* CaptureSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7B174DCD0FEDA27CA67901 /* CaptureSettings.swift */; };
+		392D0D0850ABA9220F99574C /* RemotePadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20ECC5661F21269385DCED38 /* RemotePadTests.swift */; };
 		397007D5C34FADD2EB745B40 /* BorderDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5A88AC241A65C7E7E30E55 /* BorderDetector.swift */; };
 		39DF751E723C3F8B0F013B31 /* ZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46357936973112C4E94B8635 /* ZipReader.swift */; };
 		39E7C68660CBF7232AE16AE5 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D780B665924F9413A9412AC /* Feedback.swift */; };
@@ -175,6 +181,7 @@
 		47FE8FD8A13ECE74785AD442 /* PointerSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BDB84D62FB28C9DB0B3C410 /* PointerSurface.swift */; };
 		48E6509DCEB61D016ED10FD9 /* Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155186C86676A74FB8A98BD6 /* Bindings.swift */; };
 		4904FB25B5B9CF45EC1CFB3A /* StarterCoverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 866C35D885C1B79FA36A0C06 /* StarterCoverTests.swift */; };
+		49E6F85A33C67C8C168C601C /* SettingsSyncCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82D4FA998CC8FE21862BE4B /* SettingsSyncCore.swift */; };
 		4A0EC241EBBED54182F88AD8 /* CoverImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0FE10E92BB1047AF5BF001 /* CoverImage.swift */; };
 		4BD91980330FEF891D8ADB5C /* OnlinePlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA9041BAB7F790445F92694F /* OnlinePlayView.swift */; };
 		4BDFFB7D32B1E27CC00DAEAA /* RTMPPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B2FFF25975CB5E25805900 /* RTMPPublisher.swift */; };
@@ -217,6 +224,7 @@
 		586A643E0B13FCCFAD33D2A6 /* CaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9535E5AA20621252CFEEEE87 /* CaptureController.swift */; };
 		589F638AE94C2CB0B061EF59 /* LibraryDedupe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F5B3257BABC9BDEC1D726A4 /* LibraryDedupe.swift */; };
 		595039C4DF0700886133E10C /* CheatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569A3849BA77043761D7AFD4 /* CheatStore.swift */; };
+		59E4C50FF82973D70024A890 /* TVUITestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC56C8F2F3CDC0EE5B3427B2 /* TVUITestCase.swift */; };
 		5A88A832CAA4E068D57279A9 /* TouchRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */; };
 		5ADBF1CAD37182DC2AA3911E /* RomSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1123ACA76AD4BD1F9038E /* RomSync.swift */; };
 		5AF2D898DC4ECD82D219E132 /* RoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E62D5B431D150F8F8700A79A /* RoomView.swift */; };
@@ -224,11 +232,14 @@
 		5D43EC0C0EB34AEC617FE32A /* CueSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FFD552B1AAC8A6D83D7F91 /* CueSheet.swift */; };
 		5D662301F4906D7F0839A86D /* CKCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21EBC746B638A5CDA77966D8 /* CKCloudStore.swift */; };
 		5DE19822D83381DA4659A426 /* ExternalOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C51C6311A33868E8DD96AA9 /* ExternalOutput.swift */; };
+		5DE32360B46A0BCA11CADACB /* RemotePad.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67116D251D366DBFBA6E964 /* RemotePad.swift */; };
 		5EFEA0D41A9E694569E20E28 /* ControllerAndTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 600754F403487E6CA751BF6F /* ControllerAndTouchTests.swift */; };
 		5F112AE3F14FDEC7A49FA346 /* CaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D22564BEAC1559ECD877C6C /* CaptureTests.swift */; };
 		601279CF1754D6ABF3D0FCAD /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40C5899B42E88A044E7B1E /* LibraryView.swift */; };
+		608CC9099FAA97FF2FE34297 /* Focus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002AC2A4480DDD1C9BB7D95E /* Focus.swift */; };
 		60FB02FBAADFBC8ACE4E820B /* CaptureEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3BAAE1500018B901F981A9C /* CaptureEncoder.swift */; };
 		618541EDB8216D50018490EF /* EncodedRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DEC02C37DA1CA427B08694 /* EncodedRing.swift */; };
+		619571DBF9AF68CF296492E1 /* Focus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002AC2A4480DDD1C9BB7D95E /* Focus.swift */; };
 		61EE5D4B9BBDC8ABA841A0B3 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
 		633DDCF1772472AB43052ABC /* Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185CE611E1C1659C0AB5C176 /* Hotkeys.swift */; };
 		64A53EE32AE8B114F58F15AC /* PictureGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADEB73B49E72F737099140E3 /* PictureGeometry.swift */; };
@@ -269,10 +280,12 @@
 		6FE63F709527D8115E2D6F02 /* Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155186C86676A74FB8A98BD6 /* Bindings.swift */; };
 		70DDC31B9E9B350AEEFC48D2 /* RemoteSeatMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1074F5EBDD67C37ED8C41E9 /* RemoteSeatMedia.swift */; };
 		71024EF11E23642EDF54A6C6 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
+		712910F3A59FD314E678CCDA /* SiriRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1394109814DDA29C9040369B /* SiriRemote.swift */; };
 		71557C11737258F2F3EBC897 /* CKCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21EBC746B638A5CDA77966D8 /* CKCloudStore.swift */; };
 		720F23097ED5BBCE8BAC1478 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
 		728DBEFB55322CDA92F1714F /* MirrorFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60E6B6C7AD5B384984381E66 /* MirrorFolder.swift */; };
 		72D245ACD5E81FA0EABC077D /* StreamHash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DBEF328529403A369CF3EAC /* StreamHash.swift */; };
+		72D8A956C632F4CA476A7305 /* SiriRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1394109814DDA29C9040369B /* SiriRemote.swift */; };
 		743C2BEA784BF66A60529B0E /* KeepService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3025F99F9B19606CE1800DE9 /* KeepService.swift */; };
 		75FF5BBEE2BF187E528D60A0 /* CaptureTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F6E5D0CA4BE7A8B7162D8F4 /* CaptureTimeline.swift */; };
 		76C75C20C0A3E217F05CE183 /* StreamerMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0B2789763516A7AF3842DA /* StreamerMode.swift */; };
@@ -379,6 +392,7 @@
 		A264A323E321F157E2476203 /* CoreDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4744EEDC23F725ABE6228B09 /* CoreDefaults.swift */; };
 		A32C5126DAD5E2A83BE790B7 /* ImportProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBFD08835CE56446596903E /* ImportProgress.swift */; };
 		A355FE476C077C3378B086CF /* CaptureSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7B174DCD0FEDA27CA67901 /* CaptureSettings.swift */; };
+		A3AB3579688F6F6A4C978161 /* SiriRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1394109814DDA29C9040369B /* SiriRemote.swift */; };
 		A3FCE711614CD91BB0825F10 /* HitTestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD23A6848447221004842B61 /* HitTestTests.swift */; };
 		A4857387BD158D829BA2E3EC /* SkinOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */; };
 		A498F3D0D9CFCCE2ECBBD61F /* PicturePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296B3B7A9AF69DBE35A7A039 /* PicturePreview.swift */; };
@@ -411,6 +425,7 @@
 		B15EDB3651E91D15C8AE6312 /* CHDHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22450845E11760611F8A48A /* CHDHeader.swift */; };
 		B17D95F0F64CC470878E119F /* ExternalOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C51C6311A33868E8DD96AA9 /* ExternalOutput.swift */; };
 		B1F2E94644EE619673E926E1 /* RemoteSeatViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EFA479B8B1F2AAAF0922D67 /* RemoteSeatViews.swift */; };
+		B2B54C0CE1DD5FADCA677016 /* SettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA88610E87C31E655C3B7427 /* SettingsSync.swift */; };
 		B2BAE4EBFA8DD5BF06CBE94C /* SystemComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96309732456F55920B6ACB3F /* SystemComponents.swift */; };
 		B2E93827E5AE5E186C3C3D92 /* MediaObject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89021B950F2624EAC08A802C /* MediaObject.swift */; };
 		B30552CDB30C7ECF4663C685 /* CheatDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACFF07D8957814069098E3F /* CheatDatabase.swift */; };
@@ -453,6 +468,7 @@
 		C2BB944524604AA2D9ED6905 /* ImportProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBFD08835CE56446596903E /* ImportProgress.swift */; };
 		C2DF6B212D0AF7F963E68A8B /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC9FAF9E00C775350513A /* PlayerView.swift */; };
 		C3B516F70EC4CB62EE6F7FFF /* CapturePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39E732AEFD3D3AB5C7B06707 /* CapturePipeline.swift */; };
+		C41CA14C5B5930D5C8C96280 /* TVFocusUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3204D4CDF095AB7FAF8FD321 /* TVFocusUITests.swift */; };
 		C46D346FD8151E95DCA0F9E6 /* SystemsGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EFB35D66D265FD1C11256C /* SystemsGallery.swift */; };
 		C483335E4A51357F727E7FD4 /* CaptureSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7B174DCD0FEDA27CA67901 /* CaptureSettings.swift */; };
 		C4857454BD550D48BDFC9DFD /* InputManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABA0346729EA4EA54EE5D2C /* InputManager.swift */; };
@@ -466,6 +482,7 @@
 		C8D20B0E1348D4640F0D3C33 /* TetherKit in Frameworks */ = {isa = PBXBuildFile; productRef = BF9C221E69C4E3DDFB6E4AE5 /* TetherKit */; };
 		C90CB1D86119609589F317D0 /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
 		C9CBEB084AA7B37AF6C3FC11 /* RAViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0CD92686A3714C832753DB /* RAViews.swift */; };
+		CA0B72F9E4EF6E314D08D83E /* SettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA88610E87C31E655C3B7427 /* SettingsSync.swift */; };
 		CA53AE77C9981808D2482013 /* RoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E62D5B431D150F8F8700A79A /* RoomView.swift */; };
 		CA6949D637A8E4D8C6D68F99 /* StreamHash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DBEF328529403A369CF3EAC /* StreamHash.swift */; };
 		CA8A946091CBA3258A50B57A /* SyncProtocols.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B89EFAA854C2000FEF0880 /* SyncProtocols.swift */; };
@@ -513,6 +530,7 @@
 		DA6AF7767C5F2BB5A45D09B0 /* Cabinet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB3EA68E8B515EC995C42DE8 /* Cabinet.swift */; };
 		DAC8AB165744D31E10A22908 /* IdentifyFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D58541909AF6312725562CD /* IdentifyFlowTests.swift */; };
 		DB52CC33F19DB82ADF0DCA3D /* MergePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D26D34027431914823F7204 /* MergePlanner.swift */; };
+		DBC644B83882114F8C5224E7 /* Focus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002AC2A4480DDD1C9BB7D95E /* Focus.swift */; };
 		DDA4B67282D14F991709C47D /* BuiltInSkins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */; };
 		DE236B8D562E7FA59B9EB99D /* CapturePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39E732AEFD3D3AB5C7B06707 /* CapturePipeline.swift */; };
 		DE6AEF29F2D81BA1A3FF2BBE /* DeltaSkinImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567D651D5D58FE1F8A3615B0 /* DeltaSkinImporter.swift */; };
@@ -547,6 +565,8 @@
 		EBE3E9DF1E7CD4FEA51E9F31 /* NetplayDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE31BBBB361283B5E4C5FD2D /* NetplayDriver.swift */; };
 		EC143EB6A63D00A5A5361127 /* GIFExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D7DC5D4E75EBC752970C51 /* GIFExport.swift */; };
 		EC4A0279C0088E4FAECD6C87 /* CaptureViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 258B49DBD7222F4DF2B605D7 /* CaptureViews.swift */; };
+		ECA0563F36CE3C8DBAB4A36D /* RAKeychainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B7A48C0DEC501B0D3AD282A /* RAKeychainTests.swift */; };
+		ED00B3D9482E907F2C1210CB /* SettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA88610E87C31E655C3B7427 /* SettingsSync.swift */; };
 		ED0537EF01033D039E2426B9 /* LICENSE-Yellowtail-Apache-2.0.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6AB66EDCE859AAE2F382D387 /* LICENSE-Yellowtail-Apache-2.0.txt */; };
 		ED11E14223CCE98D9FCF3C6E /* SkinPictureRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6203B4DD5450754938F31DAE /* SkinPictureRegion.swift */; };
 		EE07F9668E959357CADAEF8E /* StarterCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140E90835763A3E67F3D0223 /* StarterCatalog.swift */; };
@@ -600,9 +620,17 @@
 			remoteGlobalIDString = 34E16FC415701ADFD2599A8C;
 			remoteInfo = Parlor;
 		};
+		B95920DC276A66D2BE37EE33 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C277E7C2B1F7854EAB6634CF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D9C66F893A99D73C0949BA2C;
+			remoteInfo = ParlorTV;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		002AC2A4480DDD1C9BB7D95E /* Focus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Focus.swift; sourceTree = "<group>"; };
 		023056D2F79CAA0988741D8C /* SyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncService.swift; sourceTree = "<group>"; };
 		0813AFEAA1AC4328814E0ED6 /* PictureCropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureCropTests.swift; sourceTree = "<group>"; };
 		08AFBE843523FF7188CD9404 /* CoreSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreSettingsView.swift; sourceTree = "<group>"; };
@@ -614,6 +642,7 @@
 		0F5B3257BABC9BDEC1D726A4 /* LibraryDedupe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryDedupe.swift; sourceTree = "<group>"; };
 		104A688849F761B5CCE42B1C /* SystemVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVoice.swift; sourceTree = "<group>"; };
 		1200CDDB888A787A11D68E02 /* SyncModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncModel.swift; sourceTree = "<group>"; };
+		1394109814DDA29C9040369B /* SiriRemote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriRemote.swift; sourceTree = "<group>"; };
 		140E90835763A3E67F3D0223 /* StarterCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarterCatalog.swift; sourceTree = "<group>"; };
 		155186C86676A74FB8A98BD6 /* Bindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bindings.swift; sourceTree = "<group>"; };
 		185CE611E1C1659C0AB5C176 /* Hotkeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hotkeys.swift; sourceTree = "<group>"; };
@@ -622,9 +651,11 @@
 		1D58541909AF6312725562CD /* IdentifyFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentifyFlowTests.swift; sourceTree = "<group>"; };
 		2080591CAD3EFF1437852842 /* SkinStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinStore.swift; sourceTree = "<group>"; };
 		20DEC02C37DA1CA427B08694 /* EncodedRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncodedRing.swift; sourceTree = "<group>"; };
+		20ECC5661F21269385DCED38 /* RemotePadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemotePadTests.swift; sourceTree = "<group>"; };
 		21EBC746B638A5CDA77966D8 /* CKCloudStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CKCloudStore.swift; sourceTree = "<group>"; };
 		236D7CB6509BB84BFC1FF9A5 /* SkinArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinArchive.swift; sourceTree = "<group>"; };
 		23D83915DA948A28995B551D /* MakerSystems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakerSystems.swift; sourceTree = "<group>"; };
+		24573ED0F3E59C4111EA8E87 /* ParlorTVUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ParlorTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		25696600FDBA5E512FE34C3B /* DisplaySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplaySettings.swift; sourceTree = "<group>"; };
 		258B49DBD7222F4DF2B605D7 /* CaptureViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureViews.swift; sourceTree = "<group>"; };
 		25C4FF4ACEFDC835EB97542E /* SystemUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemUITests.swift; sourceTree = "<group>"; };
@@ -640,6 +671,7 @@
 		2F8972717A3C73D49C6746B5 /* RAModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAModels.swift; sourceTree = "<group>"; };
 		3025F99F9B19606CE1800DE9 /* KeepService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepService.swift; sourceTree = "<group>"; };
 		30735B7F0C65B174266BBEB7 /* Importer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Importer.swift; sourceTree = "<group>"; };
+		3204D4CDF095AB7FAF8FD321 /* TVFocusUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVFocusUITests.swift; sourceTree = "<group>"; };
 		32B89EFAA854C2000FEF0880 /* SyncProtocols.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncProtocols.swift; sourceTree = "<group>"; };
 		32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPaths.swift; sourceTree = "<group>"; };
 		33F6527B9B9421EFE60E375B /* CRC32.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CRC32.swift; sourceTree = "<group>"; };
@@ -679,6 +711,7 @@
 		569A3849BA77043761D7AFD4 /* CheatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatStore.swift; sourceTree = "<group>"; };
 		57258D176B9D957246CB6554 /* ControllersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllersView.swift; sourceTree = "<group>"; };
 		5A3F0471F77837FC49E644F4 /* RANetwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RANetwork.swift; sourceTree = "<group>"; };
+		5B7A48C0DEC501B0D3AD282A /* RAKeychainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAKeychainTests.swift; sourceTree = "<group>"; };
 		5BC52B0C8176718C3C6D7875 /* MakerTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakerTemplates.swift; sourceTree = "<group>"; };
 		5BEC9E477E53B4E46FCA556E /* SyncUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncUI.swift; sourceTree = "<group>"; };
 		5C7B174DCD0FEDA27CA67901 /* CaptureSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureSettings.swift; sourceTree = "<group>"; };
@@ -735,6 +768,7 @@
 		A4921106D95ECDF4488E42F8 /* RAService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAService.swift; sourceTree = "<group>"; };
 		A626B2426B0EC9CC931E80E8 /* MicCommentary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicCommentary.swift; sourceTree = "<group>"; };
 		A7EFB35D66D265FD1C11256C /* SystemsGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemsGallery.swift; sourceTree = "<group>"; };
+		AA88610E87C31E655C3B7427 /* SettingsSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSync.swift; sourceTree = "<group>"; };
 		AD9BDC6814AB086BBC3D7C07 /* CheatManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatManagerView.swift; sourceTree = "<group>"; };
 		ADEB73B49E72F737099140E3 /* PictureGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureGeometry.swift; sourceTree = "<group>"; };
 		AE0FE10E92BB1047AF5BF001 /* CoverImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverImage.swift; sourceTree = "<group>"; };
@@ -777,6 +811,7 @@
 		DA3CB7008FACF1AF7E87EED8 /* SystemRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemRegistry.swift; sourceTree = "<group>"; };
 		DABA0346729EA4EA54EE5D2C /* InputManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputManager.swift; sourceTree = "<group>"; };
 		DB3EA68E8B515EC995C42DE8 /* Cabinet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cabinet.swift; sourceTree = "<group>"; };
+		DC56C8F2F3CDC0EE5B3427B2 /* TVUITestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVUITestCase.swift; sourceTree = "<group>"; };
 		DCC1CABFF4243BC884BFAA08 /* GameSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSearchTests.swift; sourceTree = "<group>"; };
 		DD23A6848447221004842B61 /* HitTestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HitTestTests.swift; sourceTree = "<group>"; };
 		DD3392326E3A87F723FBA0FB /* FileLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLocalStore.swift; sourceTree = "<group>"; };
@@ -787,7 +822,9 @@
 		E2A289B2766853E24AA8379F /* StarterPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarterPack.swift; sourceTree = "<group>"; };
 		E3DC861A62A201DB8A93E959 /* Parlor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Parlor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E62D5B431D150F8F8700A79A /* RoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomView.swift; sourceTree = "<group>"; };
+		E67116D251D366DBFBA6E964 /* RemotePad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemotePad.swift; sourceTree = "<group>"; };
 		E69B43AFBA83FF9ADF4977A7 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
+		E82D4FA998CC8FE21862BE4B /* SettingsSyncCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSyncCore.swift; sourceTree = "<group>"; };
 		E97602747D93AB116DDE2098 /* RemoteSeatPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSeatPolicy.swift; sourceTree = "<group>"; };
 		E9ADD8F24B14FEEBEB0143CC /* CleanRender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanRender.swift; sourceTree = "<group>"; };
 		EB5730BFE819D432D25C202C /* GameDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDatabase.swift; sourceTree = "<group>"; };
@@ -889,6 +926,7 @@
 				3025F99F9B19606CE1800DE9 /* KeepService.swift */,
 				87743414698BD64EF8571714 /* KeepUI.swift */,
 				0F5B3257BABC9BDEC1D726A4 /* LibraryDedupe.swift */,
+				AA88610E87C31E655C3B7427 /* SettingsSync.swift */,
 				A29EE48AC3F2ED175ABD6A63 /* SyncBootstrap.swift */,
 				BA8D36BDCE653816281C5BE8 /* SyncConfig.swift */,
 				A2F5439BB3A502451C88B36F /* SyncHooks.swift */,
@@ -907,6 +945,7 @@
 				9008583C9A46112029CD9A32 /* ParlorMac.app */,
 				B6251ADF88EDA9395CBEDA36 /* ParlorTests.xctest */,
 				77B7EC4897896534621CEF8C /* ParlorTV.app */,
+				24573ED0F3E59C4111EA8E87 /* ParlorTVUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -928,6 +967,7 @@
 				185CE611E1C1659C0AB5C176 /* Hotkeys.swift */,
 				9132919BD90863F59A200594 /* PadButtons.swift */,
 				EB9285557DB7431BC46DFC41 /* PadCoverage.swift */,
+				E67116D251D366DBFBA6E964 /* RemotePad.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -973,6 +1013,7 @@
 				7960FA543FC279A1CD4DB21F /* NetplayPlatformTests.swift */,
 				C57031AECDCF6D62332F92B0 /* ParlorTests.swift */,
 				341048CEAF461E7AE7292AF7 /* PictureRenderTests.swift */,
+				5B7A48C0DEC501B0D3AD282A /* RAKeychainTests.swift */,
 				0D6B3695BB0C6DB22BC73BEE /* SkinStoreMakerTests.swift */,
 				866C35D885C1B79FA36A0C06 /* StarterCoverTests.swift */,
 				25C4FF4ACEFDC835EB97542E /* SystemUITests.swift */,
@@ -1015,6 +1056,16 @@
 				F2F63AA80D5FE7CA82E73F2F /* Import */,
 			);
 			path = Library;
+			sourceTree = "<group>";
+		};
+		5EA76CF967785341893C5CF0 /* TVUI */ = {
+			isa = PBXGroup;
+			children = (
+				3204D4CDF095AB7FAF8FD321 /* TVFocusUITests.swift */,
+				DC56C8F2F3CDC0EE5B3427B2 /* TVUITestCase.swift */,
+			);
+			name = TVUI;
+			path = Tests/TVUI;
 			sourceTree = "<group>";
 		};
 		6F78878F64D092FFCFB8B69A /* Skins */ = {
@@ -1105,6 +1156,7 @@
 				EA66DB18F2CE0EAAFCE2D180 /* Resources */,
 				27B33AC0BDF2FA4197C5723C /* Sources */,
 				3686127BD87F285721054982 /* Tests */,
+				5EA76CF967785341893C5CF0 /* TVUI */,
 				16BEDF81B03402CF3E43DA3A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -1115,6 +1167,7 @@
 				FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */,
 				57258D176B9D957246CB6554 /* ControllersView.swift */,
 				65E7A6C8DCC77526002DAC14 /* PlayerSession+Hotkeys.swift */,
+				1394109814DDA29C9040369B /* SiriRemote.swift */,
 				1B49F2B62E87910CFCBB8A91 /* Core */,
 			);
 			path = Input;
@@ -1177,6 +1230,7 @@
 				194565F157BD6200CEBD616C /* ProfileCore.swift */,
 				919BEEADE1834572F16AC78D /* ResumePoints.swift */,
 				C0A1123ACA76AD4BD1F9038E /* RomSync.swift */,
+				E82D4FA998CC8FE21862BE4B /* SettingsSyncCore.swift */,
 				36386B70309AAA5CF16B0B3F /* StateHeader.swift */,
 				0AA8492B7E29605FF4158EAE /* SyncEngine.swift */,
 				BEA9116B1BE58982EC99ACC0 /* SyncLedger.swift */,
@@ -1217,6 +1271,7 @@
 				67218C7FF8012AD60E54DC4F /* MappingTests.swift */,
 				8C8783C2789BE78F78F1D86C /* OnlinePlayTests.swift */,
 				0813AFEAA1AC4328814E0ED6 /* PictureCropTests.swift */,
+				20ECC5661F21269385DCED38 /* RemotePadTests.swift */,
 				0A624B7465EE92A4AB640FC7 /* RemoteSeatTests.swift */,
 				54F9C68A7E06E3800257C6EF /* SkinTests.swift */,
 				D794D81FFEFD3AA6450B0720 /* StarterPackTests.swift */,
@@ -1234,6 +1289,7 @@
 				85AAF1E2E74EF54B9C4177E8 /* Components.swift */,
 				85F9F128F47214FB556A4260 /* DebugScreens.swift */,
 				6D780B665924F9413A9412AC /* Feedback.swift */,
+				002AC2A4480DDD1C9BB7D95E /* Focus.swift */,
 				473F79C1F930B4265F3F24CC /* LastFrame.swift */,
 				EDE97B44A886FCDB04B30483 /* Motion.swift */,
 				BA69F1A503979B73C604F727 /* Neon.swift */,
@@ -1339,6 +1395,24 @@
 			productReference = E3DC861A62A201DB8A93E959 /* Parlor.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A42AC0BB510724A21D0E16E4 /* ParlorTVUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 714A80E2B8CDE147C0B61436 /* Build configuration list for PBXNativeTarget "ParlorTVUITests" */;
+			buildPhases = (
+				E129BCDC7FFA0DE1FFC64200 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F97B54099E404144686ECE3D /* PBXTargetDependency */,
+			);
+			name = ParlorTVUITests;
+			packageProductDependencies = (
+			);
+			productName = ParlorTVUITests;
+			productReference = 24573ED0F3E59C4111EA8E87 /* ParlorTVUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		CDB87E6E273EBA694E37EFD7 /* ParlorTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 09DE714D16772ED9B4081138 /* Build configuration list for PBXNativeTarget "ParlorTests" */;
@@ -1416,6 +1490,10 @@
 					34E16FC415701ADFD2599A8C = {
 						DevelopmentTeam = 8ZVSPZYSVF;
 					};
+					A42AC0BB510724A21D0E16E4 = {
+						DevelopmentTeam = 8ZVSPZYSVF;
+						TestTargetID = D9C66F893A99D73C0949BA2C;
+					};
 					CDB87E6E273EBA694E37EFD7 = {
 						DevelopmentTeam = 8ZVSPZYSVF;
 					};
@@ -1448,6 +1526,7 @@
 				E9FC7B9A18F7B36A0DF39EFE /* ParlorMac */,
 				D9C66F893A99D73C0949BA2C /* ParlorTV */,
 				CDB87E6E273EBA694E37EFD7 /* ParlorTests */,
+				A42AC0BB510724A21D0E16E4 /* ParlorTVUITests */,
 				2BE7CCD48C8EF4A14C5D5D71 /* ParlorLogicTests */,
 			);
 		};
@@ -1660,6 +1739,8 @@
 				D573053FD8142E69BA7564A0 /* ROMHasher.swift in Sources */,
 				A9ED8E8FC3F79C29B074705A /* RTMPProtocol.swift in Sources */,
 				2671A565E477E615E43D4F4A /* RTMPPublisher.swift in Sources */,
+				0FFF56598DC2E088F533CBE5 /* RemotePad.swift in Sources */,
+				392D0D0850ABA9220F99574C /* RemotePadTests.swift in Sources */,
 				977FF4D0D28A95C0A88B298C /* RemoteSeatMedia.swift in Sources */,
 				19094AD7B51253FE22C081C1 /* RemoteSeatPolicy.swift in Sources */,
 				0F54FFE43D1A113C5CD4D29E /* RemoteSeatTests.swift in Sources */,
@@ -1729,6 +1810,7 @@
 				5DE19822D83381DA4659A426 /* ExternalOutput.swift in Sources */,
 				43038937F82B24862EF117AC /* Feedback.swift in Sources */,
 				02AEB9D72142C89F2AADAC43 /* FileLocalStore.swift in Sources */,
+				619571DBF9AF68CF296492E1 /* Focus.swift in Sources */,
 				E64798F453A5A78351ADC00E /* FolderCloudStore.swift in Sources */,
 				2DF0B141B5FBBC53AFD4FA7A /* GIFExport.swift in Sources */,
 				32ED19D876480722F57579FB /* Game.swift in Sources */,
@@ -1797,6 +1879,7 @@
 				C8326FE2B0AFB3FBBA413CCA /* ROMHasher.swift in Sources */,
 				FC01840EA5F888D3C84252A0 /* RTMPProtocol.swift in Sources */,
 				7F8001AAA59917552E0A80AC /* RTMPPublisher.swift in Sources */,
+				3399EBFC817F242BBDAC4248 /* RemotePad.swift in Sources */,
 				676BF3944FB8C32833BFD9D1 /* RemoteSeatHost.swift in Sources */,
 				145EABD99D1F9B5B817D663B /* RemoteSeatMedia.swift in Sources */,
 				2C7498B79378BFBD29D41747 /* RemoteSeatModel.swift in Sources */,
@@ -1807,7 +1890,10 @@
 				E98AECC4FB4DACB2E40D1E9A /* RomSync.swift in Sources */,
 				5AF2D898DC4ECD82D219E132 /* RoomView.swift in Sources */,
 				987CAE5C360DEB7074CA11DE /* RosterLogic.swift in Sources */,
+				CA0B72F9E4EF6E314D08D83E /* SettingsSync.swift in Sources */,
+				49E6F85A33C67C8C168C601C /* SettingsSyncCore.swift in Sources */,
 				7922873984877F4EC6CAF6BC /* SettingsView.swift in Sources */,
+				A3AB3579688F6F6A4C978161 /* SiriRemote.swift in Sources */,
 				936D1DD4B66AFA0B792822C7 /* SkinArchive.swift in Sources */,
 				4EDA74AB517C153B31EB2875 /* SkinDraft.swift in Sources */,
 				53E7746FEACD495006FB8CE4 /* SkinEditing.swift in Sources */,
@@ -1900,6 +1986,7 @@
 				B17D95F0F64CC470878E119F /* ExternalOutput.swift in Sources */,
 				6BCBF1CF327A506FFF2EB97F /* Feedback.swift in Sources */,
 				367E911B971DD6310880C7BB /* FileLocalStore.swift in Sources */,
+				DBC644B83882114F8C5224E7 /* Focus.swift in Sources */,
 				FB02B146CEFEA9972C0162B4 /* FolderCloudStore.swift in Sources */,
 				1E5362DA15D448B63EE09121 /* GIFExport.swift in Sources */,
 				027FF719C4419A8AA05D4E03 /* Game.swift in Sources */,
@@ -1968,6 +2055,7 @@
 				E7B0F6CC995245A50E2042C9 /* ROMHasher.swift in Sources */,
 				503C583DAD8B47DD2E609A92 /* RTMPProtocol.swift in Sources */,
 				26A0DA1C8462228969FE51B7 /* RTMPPublisher.swift in Sources */,
+				5DE32360B46A0BCA11CADACB /* RemotePad.swift in Sources */,
 				14FD058C44ACB01FE8C9B405 /* RemoteSeatHost.swift in Sources */,
 				70DDC31B9E9B350AEEFC48D2 /* RemoteSeatMedia.swift in Sources */,
 				190D75CF7A66B579CB074EFC /* RemoteSeatModel.swift in Sources */,
@@ -1978,7 +2066,10 @@
 				5ADBF1CAD37182DC2AA3911E /* RomSync.swift in Sources */,
 				93F5EBC12AA9B8BF5D27FD7B /* RoomView.swift in Sources */,
 				1F94EF813705F7CD8B6C9C9B /* RosterLogic.swift in Sources */,
+				ED00B3D9482E907F2C1210CB /* SettingsSync.swift in Sources */,
+				0ECB23C14DDF43667C657D85 /* SettingsSyncCore.swift in Sources */,
 				AE0870D98DFE1FAADEACB510 /* SettingsView.swift in Sources */,
+				72D8A956C632F4CA476A7305 /* SiriRemote.swift in Sources */,
 				2A2B1E6354CD26D3D54F7796 /* SkinArchive.swift in Sources */,
 				99268ADA52F688D28447AB51 /* SkinDraft.swift in Sources */,
 				91835B63E9B7AFDCE16BB8DF /* SkinEditing.swift in Sources */,
@@ -2033,9 +2124,19 @@
 				46A8E326E347A3BE1518B934 /* NetplayPlatformTests.swift in Sources */,
 				5065AC1B01E901FD91E85306 /* ParlorTests.swift in Sources */,
 				363DA76D6D8E34FD91EE3B00 /* PictureRenderTests.swift in Sources */,
+				ECA0563F36CE3C8DBAB4A36D /* RAKeychainTests.swift in Sources */,
 				6875771AC505390BAB34042D /* SkinStoreMakerTests.swift in Sources */,
 				4904FB25B5B9CF45EC1CFB3A /* StarterCoverTests.swift in Sources */,
 				C095396E2516B98FA8C2ED57 /* SystemUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E129BCDC7FFA0DE1FFC64200 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C41CA14C5B5930D5C8C96280 /* TVFocusUITests.swift in Sources */,
+				59E4C50FF82973D70024A890 /* TVUITestCase.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2087,6 +2188,7 @@
 				882BBF823DF9608A0A684B65 /* ExternalOutput.swift in Sources */,
 				39E7C68660CBF7232AE16AE5 /* Feedback.swift in Sources */,
 				6972224A61F020E2E3860373 /* FileLocalStore.swift in Sources */,
+				608CC9099FAA97FF2FE34297 /* Focus.swift in Sources */,
 				8BA3FA46681F8596EFAB1A23 /* FolderCloudStore.swift in Sources */,
 				EC143EB6A63D00A5A5361127 /* GIFExport.swift in Sources */,
 				0C2EA1C1954E59A981E2B7CF /* Game.swift in Sources */,
@@ -2155,6 +2257,7 @@
 				214A5D5B66E42CCDB7D1602C /* ROMHasher.swift in Sources */,
 				4655FB91256662BB776BED13 /* RTMPProtocol.swift in Sources */,
 				4BDFFB7D32B1E27CC00DAEAA /* RTMPPublisher.swift in Sources */,
+				3822285D2843B5B8F929721D /* RemotePad.swift in Sources */,
 				4425D5A608064AB40E70BBF7 /* RemoteSeatHost.swift in Sources */,
 				82F4D903A85F1DDB2AB3BDCB /* RemoteSeatMedia.swift in Sources */,
 				CC77C3E89F540F41C9C74521 /* RemoteSeatModel.swift in Sources */,
@@ -2165,7 +2268,10 @@
 				FC2564FEAB9F7BE9D8023D5C /* RomSync.swift in Sources */,
 				CA53AE77C9981808D2482013 /* RoomView.swift in Sources */,
 				0C0F8C9FE141903D1455DC27 /* RosterLogic.swift in Sources */,
+				B2B54C0CE1DD5FADCA677016 /* SettingsSync.swift in Sources */,
+				1D1538FE88C7B78D6AD8CFE4 /* SettingsSyncCore.swift in Sources */,
 				E7A784156CC1846C6DD198E5 /* SettingsView.swift in Sources */,
+				712910F3A59FD314E678CCDA /* SiriRemote.swift in Sources */,
 				95CAEED700B046B38F2798CB /* SkinArchive.swift in Sources */,
 				3F959A79D685F015A4CF9358 /* SkinDraft.swift in Sources */,
 				289C6BABC8AEE731961C8FB3 /* SkinEditing.swift in Sources */,
@@ -2217,6 +2323,11 @@
 			isa = PBXTargetDependency;
 			target = 34E16FC415701ADFD2599A8C /* Parlor */;
 			targetProxy = A1ACBA8B8C4D1C68528E876C /* PBXContainerItemProxy */;
+		};
+		F97B54099E404144686ECE3D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D9C66F893A99D73C0949BA2C /* ParlorTV */;
+			targetProxy = B95920DC276A66D2BE37EE33 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -2551,6 +2662,40 @@
 			};
 			name = Release;
 		};
+		910B57125A8FA32862EAFBDF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor.tvuitests;
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_TARGET_NAME = ParlorTV;
+			};
+			name = Release;
+		};
+		A444AFEDCF4C89269E381992 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor.tvuitests;
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_TARGET_NAME = ParlorTV;
+			};
+			name = Debug;
+		};
 		A8F7FE3D7675A4D5A5C1BAFD /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -2770,6 +2915,15 @@
 			buildConfigurations = (
 				2678C73097FDFF5AAAA8DA39 /* Debug */,
 				04A4263122D25ED0688BAC2B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		714A80E2B8CDE147C0B61436 /* Build configuration list for PBXNativeTarget "ParlorTVUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A444AFEDCF4C89269E381992 /* Debug */,
+				910B57125A8FA32862EAFBDF /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
