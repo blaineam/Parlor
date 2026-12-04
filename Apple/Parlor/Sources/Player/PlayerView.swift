@@ -372,6 +372,7 @@ struct StrengthControl: View {
 /// `--shot <png> [--shot-after <seconds>]` writes the renderer's clean last frame to the PNG after the delay (no screen-recording
 /// permission needed), reports whether it is blank, and quits. Extras:
 ///   `--shot-count <n> --shot-every <s>`  more frames: `<png>` then `<name>-1.png` ...
+///   `--shot-crop` / `--shot-scaling`     picture settings for this run only, never saved (off|auto|overscan, fit|fillwidth|fillscreen|integer|stretch)
 ///   `--shot-present <W>x<H>`             also `<name>.present.png`: the picture as the window presents it at that size
 ///                                        (Metal "Sharp pixels" pass included), which the clean frame does not show
 /// `--keep-saves` keeps a throwaway game's states for a second run, which then reports `resumed=true` when the restore worked.
@@ -382,6 +383,13 @@ enum DebugAutoplayShot {
         guard let i = a.firstIndex(of: "--shot"), i + 1 < a.count else { return }
         func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } }
         FileHandle.standardError.write(Data("SHOT armed\n".utf8))
+        // `--shot-crop off|auto|overscan`, `--shot-scaling fit|fillwidth|fillscreen|integer|stretch`: picture settings for this run only (never saved).
+        if arg("--shot-crop") != nil || arg("--shot-scaling") != nil {
+            var d = session.display
+            if let c = arg("--shot-crop") { d.crop = CropMode.allCases.first { $0.rawValue.lowercased() == c } ?? d.crop }
+            if let c = arg("--shot-scaling") { d.scaling = PictureScaling.allCases.first { $0.label.lowercased().replacingOccurrences(of: " ", with: "") == c } ?? d.scaling }
+            session.debugDisplay = d; session.debugApplyDisplay()
+        }
         let after = arg("--shot-after").flatMap(Double.init) ?? 30
         let count = max(1, arg("--shot-count").flatMap(Int.init) ?? 1)
         let every = arg("--shot-every").flatMap(Double.init) ?? 1
