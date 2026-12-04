@@ -37,6 +37,8 @@ pub enum AllowError {
     Unknown(String),
     Blocked { core: String, reason: String },
     NeedsNativePeers { core: String, evidence: String },
+    /// Players are on different kinds of device and this core's cross-platform parity (see `CoreEntry::platforms`) does not cover them.
+    PlatformMismatch { core: String, platforms: Vec<String> },
 }
 
 impl std::fmt::Display for AllowError {
@@ -44,6 +46,7 @@ impl std::fmt::Display for AllowError {
         match self {
             Self::Unknown(c) => write!(f, "Remote play hasn't been tested with the {c} core yet, so it isn't available."),
             Self::Blocked { core, reason } => write!(f, "Remote play is off for the {core} core: {reason}"),
+            Self::PlatformMismatch { core, .. } => write!(f, "The {core} core has not been proven to play identically on these different kinds of device (for example a Mac and an iPhone), so everyone needs to be on the same kind of device for this game."),
             Self::NeedsNativePeers { core, .. } => write!(f, "The {core} core works for remote play between devices running the same version of Parlor, but not yet with browser guests."),
         }
     }
@@ -89,6 +92,20 @@ impl Allowlist {
         }
     }
 
+    /// Like [`check_content`](Self::check_content) for a session whose players run on `platforms` (`"macos-arm64"`, `"ios-arm64"`,
+    /// `"tvos-arm64"`, one entry per player; empty entries are ignored). One kind of device needs only a local pass. A mix needs the
+    /// core to be `Verified`, or every platform in the mix to be listed in the entry's `platforms`, which is only ever written after the
+    /// golden hash vectors from each of those platforms matched (docs/NETPLAY.md, "Cross-platform parity").
+    pub fn check_peers(&self, id: &str, system: &str, platforms: &[&str]) -> Result<&CoreEntry, AllowError> {
+        let mut kinds: Vec<&str> = platforms.iter().copied().filter(|p| !p.is_empty()).collect();
+        kinds.sort_unstable();
+        kinds.dedup();
+        let e = self.check_content(id, system, false)?;
+        if kinds.len() <= 1 || e.status == CoreStatus::Verified { return Ok(e); }
+        if kinds.iter().all(|k| e.platforms.iter().any(|p| p == k)) { Ok(e) }
+        else { Err(AllowError::PlatformMismatch { core: id.to_string(), platforms: kinds.iter().map(|k| k.to_string()).collect() }) }
+    }
+
     /// `cross_platform` = a browser/other-architecture peer is in the session (needs `Verified`).
     pub fn check(&self, id: &str, cross_platform: bool) -> Result<&CoreEntry, AllowError> {
         let e = self.get(id).ok_or_else(|| AllowError::Unknown(id.to_string()))?;
@@ -122,6 +139,20 @@ mod tests {
         assert!(a.check_content("c", "", false).is_ok());
         assert_eq!(a.get("c").unwrap().max_players, 1);
         assert_eq!(Allowlist::embedded().get("bumperbash").unwrap().max_players, 4);
+    }
+    #[test]
+    fn mixed_devices_need_proven_parity() {
+        let a = Allowlist::parse(r#"{"cores":[
+            {"id":"both","status":"same_build","evidence":"e","platforms":["macos-arm64","ios-arm64"]},
+            {"id":"macOnly","status":"same_build","evidence":"e","platforms":["macos-arm64"]},
+            {"id":"v","status":"verified","evidence":"e"}]}"#).unwrap();
+        assert!(a.check_peers("macOnly", "", &["macos-arm64", "macos-arm64"]).is_ok(), "same kind of device always passes");
+        assert!(a.check_peers("macOnly", "", &["ios-arm64", ""]).is_ok(), "unknown peers are ignored");
+        assert!(matches!(a.check_peers("macOnly", "", &["macos-arm64", "ios-arm64"]), Err(AllowError::PlatformMismatch { .. })));
+        assert!(a.check_peers("both", "", &["macos-arm64", "ios-arm64", "ios-arm64"]).is_ok());
+        assert!(matches!(a.check_peers("both", "", &["ios-arm64", "tvos-arm64"]), Err(AllowError::PlatformMismatch { .. })));
+        assert!(a.check_peers("v", "", &["macos-arm64", "tvos-arm64"]).is_ok());
+        assert!(matches!(a.check_peers("nope", "", &["macos-arm64"]), Err(AllowError::Unknown(_))));
     }
     #[test]
     fn evidence_required() {

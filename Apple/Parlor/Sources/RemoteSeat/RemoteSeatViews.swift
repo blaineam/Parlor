@@ -29,11 +29,28 @@ struct RemoteSeatFlow: View {
             }
         }
         .parlorScreen(tint: Palette.cyan)
-        .task { await model.start(game: game, corePorts: RemoteSeatPorts.count(for: game)) }
+        .task {
+            await model.start(game: game, corePorts: RemoteSeatPorts.count(for: game))
+            #if DEBUG
+            // Simulator check hook (`--remote-seat-auto`): let guests in unasked, record the invite for the test driver, start the game.
+            if ProcessInfo.processInfo.arguments.contains("--remote-seat-auto"), let u = model.inviteURL {
+                model.autoApprove = true
+                if let f = ProcessInfo.processInfo.environment["PARLOR_REMOTE_INVITE_FILE"] { try? u.absoluteString.write(toFile: f, atomically: true, encoding: .utf8) }
+                try? await Task.sleep(for: .milliseconds(800)); playing = true
+            }
+            #endif
+        }
         .onDisappear { model.stop() }
     }
 
     private func close() { model.stop(); dismiss() }
+
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var hSize
+    private var wide: Bool { hSize == .regular }
+    #else
+    private var wide: Bool { false }
+    #endif
 
     private var invite: some View {
         ScrollView {
@@ -48,16 +65,47 @@ struct RemoteSeatFlow: View {
                     Text("They open the link in any browser, on any phone or computer. Nothing to install, no account.")
                         .font(PFont.body).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center)
                 }
-                ticket
-                RemoteSeatRoster(model: model)
-                quality
-                Button { playing = true } label: { Text(model.guests.isEmpty ? "Start the game" : "Start the game (\(model.liveCount) in)").frame(maxWidth: .infinity) }
-                    .buttonStyle(.parlor())
+                if wide {
+                    // iPad and landscape: the link and settings on one side, the table on the other, so nothing scrolls off.
+                    HStack(alignment: .top, spacing: 18) {
+                        VStack(spacing: 18 * ten) { ticket; quality; networkCard }.frame(maxWidth: .infinity)
+                        VStack(spacing: 18 * ten) { RemoteSeatRoster(model: model); startButton }.frame(maxWidth: .infinity)
+                    }
+                } else {
+                    ticket
+                    networkCard
+                    RemoteSeatRoster(model: model)
+                    quality
+                    startButton
+                }
                 Text("Video goes straight from this device to your friend's browser. The relay only helps them find you and keeps nothing.")
                     .font(PFont.caption).foregroundStyle(Palette.textFaint).multilineTextAlignment(.center)
+                #if os(iOS)
+                Text("Keep Parlor open while you play: if you switch apps your guests see \"Host paused\" until you come back. The screen stays awake for you.")
+                    .font(PFont.caption).foregroundStyle(Palette.textFaint).multilineTextAlignment(.center)
+                #endif
             }
-            .padding(24).frame(maxWidth: 560).frame(maxWidth: .infinity)
+            .padding(24).frame(maxWidth: wide ? 980 : 560).frame(maxWidth: .infinity)
         }
+    }
+
+    private var startButton: some View {
+        Button { playing = true } label: { Text(model.guests.isEmpty ? "Start the game" : "Start the game (\(model.liveCount) in)").frame(maxWidth: .infinity) }
+            .buttonStyle(.parlor())
+    }
+
+    /// Mobile data awareness: a heads-up with the real cost, and the Wi-Fi only switch (on by default on phones and tablets).
+    @ViewBuilder private var networkCard: some View {
+        #if os(iOS)
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle("Wi-Fi only", isOn: $model.wifiOnly).toggleStyle(.parlor)
+            Text(model.wifiOnly ? "Guests can only join while this device is on Wi-Fi. Streaming uses your upload data." : "Guests can join on mobile data too. Each one streams video out of your plan.")
+                .font(PFont.caption).foregroundStyle(Palette.textMuted)
+            if let w = model.networkAdvice.warning { Label(w, systemImage: model.network == .offline ? "wifi.slash" : "antenna.radiowaves.left.and.right").font(PFont.caption).foregroundStyle(Palette.pink) }
+        }.parlorCard(padding: 16)
+        #else
+        EmptyView()
+        #endif
     }
 
     private var ticket: some View {
@@ -162,34 +210,96 @@ struct RemoteSeatRoster: View {
     }
 }
 
-/// In-game: a small badge while guests are at the table, a banner when someone asks to join, and a panel to manage the table.
+/// In-game: a small chip while guests are at the table, a banner when someone asks to join, and a panel to manage the table.
+/// The chip is the only thing that stays on screen: it is tiny, fades to a faint dot a few seconds after anything happens, and can be
+/// dragged to whichever corner covers the least of the picture (the corner is remembered). It never reserves layout space.
 struct RemoteSeatHUD: View {
     @Bindable var model: RemoteSeatModel
     @State private var showPanel = false
+    @State private var dimmed = false
+    @State private var dragging: CGPoint?
+    @State private var toast: String?
+    @AppStorage("remoteSeat.badgeCorner") private var corner = 1   // 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
+
+    private var tint: Color { model.pauseReason != nil ? Palette.cyan : (model.plan.note == nil && model.networkAdvice.warning == nil ? Palette.mint : Palette.pink) }
+    private var activity: Int { model.guests.count * 10 + model.pending.count + (model.pauseReason == nil ? 0 : 100) }
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Spacer()
-                Button { showPanel = true } label: { NeonBadge(text: model.guests.isEmpty ? "INVITE" : "\(model.liveCount) IN BROWSER", color: model.plan.note == nil ? Palette.mint : Palette.pink) }
-                    .buttonStyle(.plain).accessibilityLabel("Guests in the browser: \(model.liveCount)")
+        GeometryReader { geo in
+            ZStack {
+                if let g = model.pending.first {
+                    VStack {
+                        HStack(spacing: 8) {
+                            Label("\(g.name) wants to join", systemImage: "hand.raised.fill").font(PFont.callout).lineLimit(1)
+                            Spacer(minLength: 4)
+                            Button("Let in") { model.approve(g) }.buttonStyle(.parlor(compact: true))
+                            Button("No") { model.deny(g) }.buttonStyle(.parlor(.secondary, compact: true))
+                        }.padding(10).background(Palette.ink.opacity(0.92), in: RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous))
+                        Spacer()
+                    }.padding(.horizontal, 12).padding(.top, 6).transition(.opacity)
+                }
+                if let t = toast { ParlorToast(text: t, symbol: "gauge.with.dots.needle.33percent", tint: Palette.pink).frame(maxHeight: .infinity, alignment: .top).padding(.top, 56).transition(.opacity) }
+                chip
+                    .position(chipPosition(in: geo.size))
+                    .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .named("remote-hud"))
+                        .onChanged { dragging = $0.location; dimmed = false }
+                        .onEnded { v in
+                            let right = v.location.x > geo.size.width / 2, bottom = v.location.y > geo.size.height / 2
+                            withAnimation(.easeOut(duration: 0.2)) { corner = (bottom ? 2 : 0) + (right ? 1 : 0); dragging = nil }
+                        })
             }
-            if let g = model.pending.first {
-                HStack {
-                    Label("\(g.name) wants to join", systemImage: "hand.raised.fill").font(PFont.callout)
-                    Spacer()
-                    Button("Let in") { model.approve(g) }.buttonStyle(.parlor(compact: true))
-                    Button("No") { model.deny(g) }.buttonStyle(.parlor(.secondary, compact: true))
-                }.padding(10).background(Palette.ink.opacity(0.92), in: RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous))
-            }
-            if let n = model.plan.note { ParlorToast(text: n, symbol: "gauge.with.dots.needle.33percent", tint: Palette.pink) }
-            Spacer()
+            .coordinateSpace(name: "remote-hud")
         }
-        .padding(.top, 44).padding(.horizontal, 16).frame(maxWidth: .infinity)
+        .allowsHitTesting(true)
+        .animation(.easeOut(duration: 0.2), value: model.pending.count)
+        .task(id: activity) { dimmed = false; try? await Task.sleep(nanoseconds: 3_500_000_000); if !Task.isCancelled && model.pending.isEmpty { dimmed = true } }
+        .onChange(of: model.plan.note) { _, n in
+            guard let n else { return }
+            toast = n
+            Task { try? await Task.sleep(nanoseconds: 3_000_000_000); if toast == n { toast = nil } }
+        }
         .sheet(isPresented: $showPanel) {
-            ScrollView { VStack(spacing: 14) { RemoteSeatRoster(model: model); if let u = model.inviteURL { ShareLink(item: u) { Label("Share link", systemImage: "square.and.arrow.up") }.buttonStyle(.parlor(.secondary, compact: true)) } }.padding(20) }
-                .parlorSheetStyle()
+            ScrollView {
+                VStack(spacing: 14) {
+                    if let r = model.pauseReason { Label(RemoteSeatPolicy.pauseText(r), systemImage: "pause.circle").font(PFont.caption).foregroundStyle(Palette.cyan) }
+                    if let w = model.networkAdvice.warning { Label(w, systemImage: "antenna.radiowaves.left.and.right").font(PFont.caption).foregroundStyle(Palette.pink) }
+                    RemoteSeatRoster(model: model)
+                    if let n = model.plan.note { Label(n, systemImage: "gauge.with.dots.needle.33percent").font(PFont.caption).foregroundStyle(Palette.cyan) }
+                    #if os(iOS)
+                    Toggle("Wi-Fi only", isOn: $model.wifiOnly).toggleStyle(.parlor).parlorCard(padding: 14)
+                    #endif
+                    if let u = model.inviteURL { ShareLink(item: u) { Label("Share link", systemImage: "square.and.arrow.up") }.buttonStyle(.parlor(.secondary, compact: true)) }
+                }.padding(20).frame(maxWidth: 620)
+            }
+            .parlorSheetStyle()
+            #if os(iOS)
+            .presentationDetents([.medium, .large])
+            #endif
         }
+    }
+
+    private var chip: some View {
+        Button { showPanel = true; dimmed = false } label: {
+            HStack(spacing: 5) {
+                Circle().fill(tint).frame(width: 7, height: 7).shadow(color: tint, radius: 3)
+                Image(systemName: model.pauseReason == nil ? "safari" : "pause.fill").font(.system(size: 10, weight: .bold))
+                Text("\(model.liveCount)").font(PFont.label(11)).monospacedDigit()
+            }
+            .foregroundStyle(Palette.text)
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .background(Palette.ink.opacity(0.72), in: Capsule())
+            .overlay(Capsule().stroke(tint.opacity(0.5), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .opacity(dimmed ? 0.3 : 1).animation(.easeOut(duration: 0.4), value: dimmed)
+        .accessibilityLabel("Guests in the browser: \(model.liveCount)").accessibilityHint("Opens the table")
+    }
+
+    private func chipPosition(in size: CGSize) -> CGPoint {
+        if let d = dragging { return d }
+        let x: CGFloat = corner % 2 == 1 ? size.width - 40 : 40
+        let y: CGFloat = corner >= 2 ? size.height - 28 : 28
+        return CGPoint(x: x, y: y)
     }
 }
 #endif

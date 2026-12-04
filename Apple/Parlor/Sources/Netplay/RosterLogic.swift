@@ -6,16 +6,18 @@ import Foundation
 extension Roster {
     var freeSlots: [Int] { (0..<maxPlayers).filter { s in !members.contains { $0.slots.contains(s) } } }
 
-    mutating func hello(token: String, peerID: Int, couch: Int, spectate: Bool) {
+    mutating func hello(token: String, peerID: Int, couch: Int, spectate: Bool, platform: String = "") {
         if let i = members.firstIndex(where: { $0.token == token }) {
             members[i].peerID = peerID          // rejoin: same seat, new connection
+            if !platform.isEmpty { members[i].platform = platform }
             return
         }
         guard !started else {                    // mid-match newcomers can only watch
-            members.append(Member(token: token, peerID: peerID, ready: true, spectator: true))
+            members.append(Member(token: token, peerID: peerID, ready: true, spectator: true, platform: platform))
             return
         }
         var m = Member(token: token, peerID: peerID)
+        m.platform = platform
         if spectate { m.spectator = true; m.ready = true }
         else {
             let want = min(max(1, couch), maxPlayers)

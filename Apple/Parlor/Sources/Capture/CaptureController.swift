@@ -290,6 +290,9 @@ final class CaptureController: @unchecked Sendable {
                     var st = p.stats
                     if let pub = self.publisher { st.framesDropped += pub.droppedVideo }
                     self.stats = st
+                    #if DEBUG
+                    if self.remoteSink != nil { NSLog("PARLOR-REMOTE offered=%d encoded=%d dropped=%d kbps=%d", st.framesOffered, st.framesEncoded, st.framesDropped, st.bitrateKbps) }
+                    #endif
                     let o = st.framesOffered - self.lastDrops.offered, d = st.framesDropped - self.lastDrops.dropped
                     self.lastDrops = (st.framesOffered, st.framesDropped)
                     if self.remoteSink != nil, o > 0 { self.onDropRate?(Double(d) / Double(o)) }
@@ -303,7 +306,9 @@ final class CaptureController: @unchecked Sendable {
     private func thermalChanged() {
         let a = AdaptivePolicy.evaluate(thermal: ProcessInfo.processInfo.thermalState, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
         thermalNote = a.stop ? "Device is very hot" : (a.bitrateScale < 1 ? "Device is warm: quality lowered" : nil)
-        pipeline?.setBitrateScale(a.bitrateScale)
+        // With browser guests the remote-seat plan (RemoteSeatPolicy, which also reads heat and Low Power Mode) owns the bitrate;
+        // this generic scale would overwrite it with a number computed for recordings.
+        if remoteSink == nil { pipeline?.setBitrateScale(a.bitrateScale) }
         if a.stop && isCapturing {
             message = "Stopped capture: the device is too hot"
             if isRecording { stopRecording() }

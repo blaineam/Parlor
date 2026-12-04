@@ -2,7 +2,9 @@
 #if !os(tvOS)
 import CoreGraphics
 import Foundation
+import Network
 import Observation
+import os
 import TetherKit
 #if canImport(UIKit)
 import UIKit
@@ -32,6 +34,25 @@ final class RemoteSeatModel {
     }
     var autoApprove = false { didSet { host?.updateConfig { $0.autoApprove = autoApprove } } }
     var notice: String?
+    /// Mobile data never carries guests while this is on (default on for iPhone and iPad: uploads are metered and slow).
+    var wifiOnly: Bool = (UserDefaults.standard.object(forKey: "remoteSeat.wifiOnly") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(wifiOnly, forKey: "remoteSeat.wifiOnly"); replan() }
+    }
+    private(set) var network: RemoteNetwork = .wifi
+    private(set) var networkAdvice = RemoteNetworkAdvice(acceptGuests: true, warning: nil, capKbps: nil)
+    /// Why guests currently see "Host paused" (nil = playing).
+    private(set) var pauseReason: RemotePauseReason?
+    @ObservationIgnored private var inBackground = false
+    @ObservationIgnored private var menuOpen = false
+    @ObservationIgnored private var audioInterrupted = false
+    /// The player view pauses and resumes the emulation itself (the model only knows the lifecycle).
+    @ObservationIgnored var onHostPause: ((Bool) -> Void)?
+    @ObservationIgnored private var pathMonitor: NWPathMonitor?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    #if os(iOS)
+    @ObservationIgnored private var bgTask = UIBackgroundTaskIdentifier.invalid
+    @ObservationIgnored private var idleWasDisabled = false
+    #endif
 
     @ObservationIgnored private(set) var host: RemoteSeatHost?
     @ObservationIgnored private let lobby: Lobby
@@ -92,11 +113,13 @@ final class RemoteSeatModel {
             if let s = inviteURL?.absoluteString { qr = Lobby.qrImage(for: s, scale: 6) }
         }
         _ = code
+        startMonitoring()
         replan()
         phase = .ready
     }
 
     func stop() {
+        stopMonitoring()
         tasks.forEach { $0.cancel() }; tasks = []
         host?.stop(); host = nil
         Task { await lobby.leave() }
@@ -150,12 +173,120 @@ final class RemoteSeatModel {
     private func replan() {
         let p = ProcessInfo.processInfo
         let n = max(1, liveCount)
-        var next = RemoteSeatPolicy.plan(quality: quality, guests: liveCount, minBweKbps: bweFloor, encoderDrop: lastEncoderDrop, thermal: p.thermalState.rawValue, lowPower: p.isLowPowerModeEnabled, device: device)
+        var next = RemoteSeatPolicy.plan(quality: quality, guests: liveCount, minBweKbps: bweFloor, encoderDrop: lastEncoderDrop, thermal: p.thermalState.rawValue, lowPower: p.isLowPowerModeEnabled, device: device, network: network)
         // One encode serves everyone, so a bigger table shares one upload budget.
         next.kbps = min(next.kbps, max(quality.minKbps, RemoteSeatPolicy.uplinkBudgetKbps / n))
-        host?.updateConfig { $0.maxGuests = next.refuseNew ? max(self.liveCount, 1) : self.device.maxGuests }
+        let advice = RemoteSeatPolicy.networkAdvice(network, wifiOnly: wifiOnly, videoKbps: next.kbps)
+        if advice != networkAdvice { networkAdvice = advice }
+        let memoryOK = RemoteSeatPolicy.memoryAllowsGuest(availableBytes: Self.availableMemory)
+        host?.updateConfig {
+            $0.maxGuests = next.refuseNew ? max(self.liveCount, 1) : self.device.maxGuests
+            $0.acceptJoins = advice.acceptGuests && memoryOK
+            $0.joinBlockedReason = !advice.acceptGuests ? (self.network == .offline ? "The host is offline right now." : "The host is on mobile data and isn't taking guests right now. Ask them to connect to Wi-Fi.") : "The host's device is low on memory and can't take another guest."
+        }
         if next != plan { plan = next; onPlan?(next) }
     }
+
+    /// Bytes the app may still allocate before iOS ends it (0 where the OS doesn't say, e.g. macOS).
+    static var availableMemory: Int {
+        #if os(iOS)
+        return Int(os_proc_available_memory())
+        #else
+        return 0
+        #endif
+    }
+
+    // MARK: device conditions (path, heat, battery, app state, audio)
+
+    private func startMonitoring() {
+        guard pathMonitor == nil else { return }
+        let m = NWPathMonitor()
+        m.pathUpdateHandler = { [weak self] path in
+            let kind: RemoteNetwork
+            if path.status != .satisfied { kind = .offline }
+            else if path.usesInterfaceType(.cellular) || path.isExpensive { kind = .cellular }   // a phone hotspot counts: it is metered too
+            else if path.usesInterfaceType(.wiredEthernet) { kind = .wired }
+            else { kind = .wifi }
+            Task { @MainActor in self?.networkChanged(kind) }
+        }
+        m.start(queue: DispatchQueue(label: "parlor.remote.path"))
+        pathMonitor = m
+        let nc = NotificationCenter.default
+        let refresh: (Notification) -> Void = { [weak self] _ in Task { @MainActor in self?.replan() } }
+        observers.append(nc.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main, using: refresh))
+        observers.append(nc.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main, using: refresh))
+        #if os(iOS)
+        // The screen must stay on: a locked phone suspends the app and every guest freezes.
+        idleWasDisabled = UIApplication.shared.isIdleTimerDisabled
+        UIApplication.shared.isIdleTimerDisabled = true
+        observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.appBackgrounded() } })
+        observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.appActive() } })
+        observers.append(nc.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.memoryWarning() } })
+        observers.append(nc.addObserver(forName: AudioOut.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            let began = (n.userInfo?["began"] as? Bool) ?? false
+            Task { @MainActor in self?.audioInterrupted = began; self?.applyPause() }
+        })
+        #endif
+    }
+
+    private func stopMonitoring() {
+        let wasMonitoring = pathMonitor != nil
+        pathMonitor?.cancel(); pathMonitor = nil
+        observers.forEach { NotificationCenter.default.removeObserver($0) }; observers = []
+        #if os(iOS)
+        if wasMonitoring { UIApplication.shared.isIdleTimerDisabled = idleWasDisabled }
+        endBackgroundTask()
+        #endif
+        inBackground = false; menuOpen = false; audioInterrupted = false; pauseReason = nil
+    }
+
+    private func networkChanged(_ k: RemoteNetwork) {
+        let old = network
+        network = k
+        if old != k, old != .offline, k != .offline, phase == .ready { notice = k == .cellular ? "Switched to mobile data" : "Back on Wi-Fi" }
+        replan()
+    }
+
+    private func memoryWarning() {
+        // Refuse new guests until the warning passes; existing ones keep playing. The next replan re-evaluates.
+        host?.updateConfig { $0.acceptJoins = false; $0.joinBlockedReason = "The host's device is low on memory and can't take another guest." }
+    }
+
+    /// The host opened or closed the pause menu: guests see it too.
+    func setMenuOpen(_ on: Bool) { menuOpen = on; applyPause() }
+
+    private func applyPause() {
+        let r: RemotePauseReason? = inBackground ? .background : (audioInterrupted ? .interrupted : (menuOpen ? .menu : nil))
+        guard r != pauseReason else { return }
+        pauseReason = r
+        host?.setPaused(r)
+        // The emulation pauses for the background and for the menu; an audio interruption leaves it running (guests keep seeing it).
+        let stopGame = r == .background || r == .menu
+        onHostPause?(stopGame)
+    }
+
+    #if os(iOS)
+    /// iOS suspends the app moments after it leaves the screen. Say so first, and ask for a little background time so the "paused" message
+    /// actually leaves the device and the connection survives a quick app switch.
+    private func appBackgrounded() {
+        inBackground = true
+        endBackgroundTask()
+        bgTask = UIApplication.shared.beginBackgroundTask(withName: "parlor.remote-seat") { [weak self] in Task { @MainActor in self?.endBackgroundTask() } }
+        applyPause()
+    }
+
+    private func appActive() {
+        guard inBackground else { return }
+        inBackground = false
+        endBackgroundTask()
+        applyPause()
+        notice = "Welcome back. Your guests were told you paused."
+    }
+
+    private func endBackgroundTask() {
+        if bgTask != .invalid { UIApplication.shared.endBackgroundTask(bgTask); bgTask = .invalid }
+    }
+    #endif
 }
 
 extension JSONValue {

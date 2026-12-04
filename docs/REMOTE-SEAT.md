@@ -1,6 +1,6 @@
 # Remote seat in a browser (experimental)
 
-Status: working end to end between a macOS host and real Chrome guests (evidence below); app UI wired behind **Settings > Experimental**; iPhone/iPad/Apple TV device runs and Safari/Firefox guests not yet exercised (listed under "Not proven"). Rules this keeps: **free to operate, no accounts, no logs, privacy first, no infrastructure of ours** (the Tether relay Worker only passes the join and answer messages; media is peer to peer).
+Status: working end to end between a macOS host and real Chrome guests (evidence below); iPhone and iPad hosting written and run in the iOS Simulator (section "iPhone and iPad as the host"); app UI wired behind **Settings > Experimental**; physical iPhone/iPad/Apple TV runs not yet done (listed under "Not proven"). Rules this keeps: **free to operate, no accounts, no logs, privacy first, no infrastructure of ours** (the Tether relay Worker only passes the join and answer messages; media is peer to peer).
 
 Goal: a friend with only a web browser (any phone or computer, nothing to install) joins a game hosted from Parlor, for **any** game the host can run, and plays a seat or watches. This is *host-rendered streaming*: the emulator keeps running on the host; the guest sees the picture and hears the sound, and their controller goes to a player seat. Unlike [NETPLAY.md](NETPLAY.md) nothing has to be deterministic, the core never runs in the browser, and the guest needs no copy of the game.
 
@@ -54,6 +54,44 @@ Goal: a friend with only a web browser (any phone or computer, nothing to instal
 ### Licence and distribution notes
 
 str0m, str0m-proto, str0m-apple-crypto, dimpl, sctp-proto and `is`: MIT OR Apache-2.0 (add to THIRD_PARTY_NOTICES). No code is downloaded at run time: the host and the page are static code shipped in the app and on the relay; the page only receives H.264/Opus media and sends controller bits. For App Review: this is a video call style peer-to-peer stream of the app's own output, equal in kind to AirPlay mirroring or a video chat; it uses encryption already exempt under the standard HTTPS/DTLS category (`ITSAppUsesNonExemptEncryption` stays as it is now; DTLS-SRTP is provided by the system crypto, not custom algorithms). The feature is off until switched on in Settings, labelled experimental, and the host approves every guest. Review notes (2.3.2 / 5.2.x): "Streams the host's own emulator window to a friend's browser over WebRTC; the user supplies their own games; no game files are sent or downloaded; no executable code is downloaded."
+
+## iPhone and iPad as the host
+
+Written and checked 2026-12-03 (iOS Simulator host on a Mac, browser guests on the same Mac; no physical iPhone or iPad was used).
+
+| Concern | What the app does |
+|---|---|
+| Capture and encode | The same pipeline as macOS: Metal clean frame, VideoToolbox H.264 Constrained Baseline with low-latency rate control and hardware acceleration, AudioToolbox Opus. Both run on iOS (`RemoteSeatTests` run on an iOS Simulator; the encoder needs iOS 14.5+ for low latency rate control and the app targets 17). |
+| Crypto in the engine | str0m with `apple-crypto` (Security / CommonCrypto) on macOS and iOS; tvOS uses pure Rust. The iOS Simulator library links and the DTLS handshake with Chrome and WebKit guests completes (measured below). |
+| Screen sleep | `isIdleTimerDisabled = true` from the invite screen until the session ends (the previous value is restored). A locked phone suspends the app and freezes every guest. Same during a rollback netplay match. |
+| App in the background | iOS suspends the app moments after it leaves the screen (the app has no audio or voip background mode, on purpose). On `didEnterBackground` the host asks for background time, pauses the emulation (autosave and SRAM are written), and sends `{"t":"paused","why":"background","text":"Host paused: ..."}` to every guest; the page keeps the last picture and shows a bar and releases held buttons. On return it resumes, sends `{"t":"resumed"}` and forces a keyframe. Measured in the simulator, which suspends the app at once and grants no background time: the guest saw the paused bar 0.1 s after leaving, and Safari's WebRTC ended the session about 3 s later; the page then says the friend left Parlor and offers Try again. On a device the background task keeps the process running for up to about 30 s, which should keep a quick app switch alive; that is unproven. The pause menu uses the same message (`why":"menu"`). |
+| Audio interruptions (call, alarm, Siri, headphones) | `AudioOut` watches `AVAudioSession.interruptionNotification`, `AVAudioEngineConfigurationChange` and media-services-reset, re-activates the session and restarts the engine (this also restarts the guests' audio, which is tapped from that engine). Guests are told "Host paused: a call or alarm interrupted the game" while it lasts; the game keeps running. |
+| Heat and Low Power Mode | `ProcessInfo.thermalStateDidChange` and `NSProcessInfoPowerStateDidChange` now trigger a re-plan at once (before, only roster and stats events did). The generic capture governor no longer overwrites the table's bitrate while guests are connected (it computed a scale for recordings). |
+| Cellular | `NWPathMonitor` classifies Wi-Fi, wired, cellular (a phone hotspot counts, `isExpensive`) and offline. Default **Wi-Fi only on**: on mobile data joins are refused ("The host is on mobile data..."); with it off, guests may join, the shared bitrate is capped at 1.5 Mbps and the screen says about 0.8 GB an hour per guest (`RemoteSeatPolicy.networkAdvice`). A network change mid-game drops the connection (no ICE restart); guests rejoin from the same link. |
+| Memory | New guests are refused when `os_proc_available_memory()` is below 120 MB or after a memory warning; existing guests keep playing. A guest costs a few hundred KB (packet buffers); the encoder and Metal targets are the 720p clean frame. Not measured on a device. |
+| Local network | `NSLocalNetworkUsageDescription` was missing from the app (it is now in `project.yml`). Guests on the same Wi-Fi are reached through the local network, which iOS gates behind that prompt; if the host declines, guests still connect through their public address when the router allows it. |
+
+### The guest page on iPhone and iPad Safari
+
+`crates/parlor-remote/web/index.html` now: loads with `viewport-fit=cover`, `100dvh`, `apple-mobile-web-app-capable`; primes an `AudioContext` and the video element in the "Ask to join" tap and shows a **Tap to start the game** button when Safari still refuses to start sound or video (iPhone Safari does not allow unmuted playback that did not begin inside a tap); has a landscape phone layout where the picture takes the middle and the pad sits in the side margins (never over the picture); hides the Full screen button where the browser has none (iPhone) ; releases held buttons when the page is hidden; tells the host when the tab closes (seat freed at once); blocks pinch zoom; hides the touch pad when a controller connects (the Gamepad API works in Safari on iOS and iPadOS); and shows the "Host paused" bar.
+
+### Measured on the iOS Simulator (2026-12-03)
+
+Host: the real app (Debug build) on an iPhone 17 Pro simulator, bundled homebrew only (Pizza Puck, started with the DEBUG-only `--install-starter --remote-seat-auto "Pizza Puck"` launch arguments, which also write the invite link to `PARLOR_REMOTE_INVITE_FILE`). Guests: Playwright WebKit (Safari's engine) with the iPhone 15 and iPad profiles and Chromium with the iPhone profile, the page served locally with `?relay=` pointing at the live relay for signalling. Driver: `crates/parlor-remote/web/mobile-guest.mjs`.
+
+| Check | Result |
+|---|---|
+| Connect (page tap to first decoded frame) | 2.8 to 3.4 s, WebKit and Chromium |
+| Video | H.264 Constrained Baseline 960x720, 46 to 53 fps shown, 0 packets lost, 0 freezes, 0 NACKs in 8 s runs |
+| Bitrate | 0.73 to 0.79 Mbps on the static title screen (bandwidth estimate still ramping) |
+| Audio | Opus, 440 to 650 packets, 0 lost |
+| Round trip over loopback | 1.7 to 3 ms (page ping on the control channel) |
+| Autoplay with sound | video element not paused and not muted in WebKit; the Tap to start fallback did not need to show |
+| Touch | a WebKit touchscreen tap on D-pad right put bit 7 (128) on the wire; before the press latch a tap shorter than one animation frame was lost |
+| Pause | background the host: the guest showed "Host paused: they switched to another app..." 0.1 s later (control channel `paused`) |
+| Layout | iPhone portrait and landscape and iPad: no button off screen, no button over the picture (checked with `layout.mjs`) |
+
+What this cannot show: the simulator encodes H.264 in software and rejects the low-latency rate-control key, so glass-to-glass latency and CPU figures are not meaningful (the Mac figures above remain the evidence; a phone adds hardware-encoder and cellular effects). Two real defects the run found and fixed: the pad was never visible on touch devices (a stylesheet rule hid it) and overflowed a 390 px phone, and `VideoEncoder` gave no video at all where the low-latency key is refused (it now retries without the key, then without hardware; the simulator also needs a per-frame flush, in `#if targetEnvironment(simulator)`).
 
 ## Latency budget
 

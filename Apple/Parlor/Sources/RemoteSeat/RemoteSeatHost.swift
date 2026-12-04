@@ -33,6 +33,9 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         var hostPlayers: Int
         var maxGuests: Int
         var autoApprove = false
+        /// False while the host is on metered data with Wi-Fi only, offline, or short of memory: joins are refused with `joinBlockedReason`.
+        var acceptJoins = true
+        var joinBlockedReason = "The host isn't taking guests right now."
         var loopback = false
         var debugTelemetry = false
         var stun = ["stun.l.google.com:19302", "stun.cloudflare.com:3478"]
@@ -50,6 +53,8 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     private var masks: [Int: (mask: UInt16, at: Double)] = [:]
     private var lastAck: [UInt32: Int] = [:]
     private var lastKey = 0.0
+    /// Set while the host's game is not running (app in the background, pause menu, audio interruption); guests see "Host paused".
+    private var pauseReason: RemotePauseReason?
     private(set) var config: Config
     /// Encoded access-unit sizes seen so far (evidence for the relay-transport maths in docs/REMOTE-SEAT.md).
     struct AUStats { var keyCount = 0, keyBytes = 0, maxKey = 0, deltaCount = 0, deltaBytes = 0, maxDelta = 0 }
@@ -110,6 +115,29 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     }
 
     func updateConfig(_ f: (inout Config) -> Void) { lock.lock(); f(&config); lock.unlock() }
+
+    // MARK: host paused / resumed
+
+    var isPaused: Bool { lock.lock(); defer { lock.unlock() }; return pauseReason != nil }
+
+    /// Tell every guest the game stopped (`reason`) or carries on (`nil`). Guests keep the connection; the page overlays the frozen picture
+    /// with the message and clears it on resume. Idempotent. Held button masks are dropped so nothing is stuck when play restarts.
+    func setPaused(_ reason: RemotePauseReason?) {
+        lock.lock()
+        let changed = pauseReason != reason
+        pauseReason = reason
+        let ids = guests.values.filter { $0.state == .live }.map(\.id)
+        if reason != nil { masks.removeAll() }
+        lock.unlock()
+        guard changed else { return }
+        for id in ids { sendPauseState(id) }
+        if reason == nil { onKeyframeRequest?() }   // the picture on the guests' side is stale: give it a clean frame right away
+    }
+
+    private func sendPauseState(_ id: UInt32) {
+        lock.lock(); let r = pauseReason; lock.unlock()
+        if let r { sendCtl(id, ["t": "paused", "why": r.rawValue, "text": RemoteSeatPolicy.pauseText(r)]) } else { sendCtl(id, ["t": "resumed"]) }
+    }
 
     // MARK: media in (encoder / audio threads)
 
@@ -185,6 +213,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         func reply(_ t: String, _ why: String?) { sendSignal?(from, ["k": "rs", "t": t, "why": why ?? ""]) }
         guard remote != nil else { return reply("deny", "The host isn't taking guests right now.") }
         if banned { return reply("deny", "You were removed from this game.") }
+        guard cfg.acceptJoins else { return reply("deny", cfg.joinBlockedReason) }
         guard let sdp = d["sdp"] as? String, sdp.utf8.count <= 14_000, (d["v"] as? Int) == 1 else { return reply("deny", "That page is out of date. Reload and try again.") }
         guard RemoteSeatPolicy.secretMatches((d["s"] as? String) ?? "", cfg.secret) else { return reply("deny", "That invite link isn't valid any more. Ask for a new one.") }
         if dup != nil { return }                  // a second join while one is open is ignored, not queued
@@ -305,7 +334,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
                 lock.unlock()
                 if gone { drop(g, notify: true) } else { changed = true }
             case "channel":
-                if d["label"] as? String == "ctl" { lock.lock(); let gu = guests[g]; lock.unlock(); if let gu { sendSeat(gu) } }
+                if d["label"] as? String == "ctl" { lock.lock(); let gu = guests[g]; lock.unlock(); if let gu { sendSeat(gu); if isPaused { sendPauseState(gu.id) } } }
             case "key":
                 let now = Date().timeIntervalSince1970
                 if now - lastKey > 0.4 { lastKey = now; onKeyframeRequest?() }
@@ -342,6 +371,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
             lock.unlock()
         case "ping":
             if let ts = m["ts"] { sendCtl(g, ["t": "pong", "ts": ts]) }
+        case "bye": drop(g, notify: true)   // the guest closed the tab or left: free the seat now instead of after the timeout
         default: break
         }
     }

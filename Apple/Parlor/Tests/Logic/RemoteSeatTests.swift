@@ -77,6 +77,48 @@ final class RemoteSeatTests: XCTestCase {
         XCTAssertTrue(a.allSatisfy { "ABCDEFGHJKMNPQRSTUVWXYZ23456789".contains($0) })
     }
 
+    // MARK: iPhone and iPad conditions
+
+    func testMobileDataCapsTheBitrateAndSaysSo() {
+        let wifi = RemoteSeatPolicy.plan(quality: .sharp, guests: 1, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .wifi)
+        XCTAssertEqual(wifi.kbps, 5000)
+        let cell = RemoteSeatPolicy.plan(quality: .sharp, guests: 1, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .cellular)
+        XCTAssertEqual(cell.kbps, RemoteSeatPolicy.cellularCapKbps)
+        XCTAssertNotNil(cell.note)
+        let smooth = RemoteSeatPolicy.plan(quality: .smooth, guests: 1, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .cellular)
+        XCTAssertEqual(smooth.kbps, 1000, "a choice below the cap is kept")
+    }
+
+    func testWifiOnlyRefusesGuestsOnMobileDataAndOffline() {
+        XCTAssertTrue(RemoteSeatPolicy.networkAdvice(.wifi, wifiOnly: true, videoKbps: 2500).acceptGuests)
+        XCTAssertTrue(RemoteSeatPolicy.networkAdvice(.wired, wifiOnly: true, videoKbps: 2500).acceptGuests)
+        let blocked = RemoteSeatPolicy.networkAdvice(.cellular, wifiOnly: true, videoKbps: 2500)
+        XCTAssertFalse(blocked.acceptGuests); XCTAssertNotNil(blocked.warning)
+        let allowed = RemoteSeatPolicy.networkAdvice(.cellular, wifiOnly: false, videoKbps: 2500)
+        XCTAssertTrue(allowed.acceptGuests); XCTAssertEqual(allowed.capKbps, RemoteSeatPolicy.cellularCapKbps)
+        XCTAssertTrue(allowed.warning?.contains("MB an hour") == true)
+        XCTAssertFalse(RemoteSeatPolicy.networkAdvice(.offline, wifiOnly: false, videoKbps: 2500).acceptGuests)
+    }
+
+    func testDataCostEstimateMatchesTheUplinkMaths() {
+        // (1500 + 96) kbps * 1.12 headroom * 3600 s / 8 bits = about 804 MB
+        XCTAssertEqual(RemoteSeatPolicy.megabytesPerHour(videoKbps: 1500), 804)
+        XCTAssertEqual(RemoteSeatPolicy.megabytesPerHour(videoKbps: 1000), 552)
+    }
+
+    func testLowMemoryRefusesANewGuestButUnknownMemoryDoesNot() {
+        XCTAssertTrue(RemoteSeatPolicy.memoryAllowsGuest(availableBytes: 0), "macOS reports nothing: do not refuse")
+        XCTAssertTrue(RemoteSeatPolicy.memoryAllowsGuest(availableBytes: 400 * 1024 * 1024))
+        XCTAssertFalse(RemoteSeatPolicy.memoryAllowsGuest(availableBytes: 60 * 1024 * 1024))
+    }
+
+    func testPauseMessagesNameTheReason() {
+        XCTAssertTrue(RemoteSeatPolicy.pauseText(.background).contains("another app"))
+        XCTAssertTrue(RemoteSeatPolicy.pauseText(.menu).lowercased().contains("paused"))
+        XCTAssertTrue(RemoteSeatPolicy.pauseText(.interrupted).contains("call"))
+        for r in [RemotePauseReason.background, .menu, .interrupted] { XCTAssertTrue(RemoteSeatPolicy.pauseText(r).hasPrefix("Host paused")) }   // the page keys its bar on this
+    }
+
     // MARK: media
 
     /// A minimal AVCC sample (one IDR NAL, 4-byte length prefix) with real SPS/PPS in its format description.
@@ -110,6 +152,41 @@ final class RemoteSeatTests: XCTestCase {
         XCTAssertEqual(Array(key.suffix(10)), [0, 0, 0, 1, 0x65, 0x88, 0x84, 0x00, 0x10, 0xFF])
         let delta = try XCTUnwrap(AnnexB.convert(sb, isKeyframe: false))
         XCTAssertEqual(delta, [0, 0, 0, 1, 0x65, 0x88, 0x84, 0x00, 0x10, 0xFF])
+    }
+
+    /// The remote seat's own pipeline settings (Constrained Baseline H.264, low latency, no B-frames) must produce Annex-B access units on the
+    /// platform under test: this is the iPhone/iPad encode path, and the simulator needs the per-frame flush in `VideoEncoder`.
+    func testRemotePipelineDeliversAnnexBVideoAndOpusAudio() throws {
+        final class Sink: RemoteMediaSink, @unchecked Sendable {
+            let lock = NSLock(); var video = [[UInt8]](); var pcm = 0
+            func remoteVideo(_ s: CaptureSample) { if let au = AnnexB.convert(s.buffer, isKeyframe: s.isKeyframe) { lock.lock(); video.append(au); lock.unlock() } }
+            func remotePCM(_ f: UnsafeBufferPointer<Float>, pts: Double) { lock.lock(); pcm += f.count / 2; lock.unlock() }
+        }
+        let cfg = CapturePipeline.Config(geometry: CaptureGeometry(canvasWidth: 640, canvasHeight: 480, contentWidth: 640, contentHeight: 480), codec: .h264, fps: 60, videoKbps: 2500, audioKbps: 96,
+                                         coreSampleRate: 32_768, lowLatency: true, baseline: true)
+        let p = try XCTUnwrap(CapturePipeline(config: cfg))
+        let sink = Sink(); p.setRemoteSink(sink)
+        let start = CapturePipeline.now
+        for i in 0..<90 {
+            while CapturePipeline.now < start + Double(i) / 60 { Thread.sleep(forTimeInterval: 0.001) }
+            var pcm = [Int16](repeating: 0, count: 546 * 2)
+            for k in 0..<546 { pcm[2 * k] = Int16((k * 40) % 8000); pcm[2 * k + 1] = pcm[2 * k] }
+            pcm.withUnsafeBufferPointer { p.pushAudio($0.baseAddress!, frames: 546) }
+            guard let pb = p.nextBuffer() else { continue }
+            CVPixelBufferLockBaseAddress(pb, [])
+            let base = CVPixelBufferGetBaseAddress(pb)!.assumingMemoryBound(to: UInt8.self)
+            let bpr = CVPixelBufferGetBytesPerRow(pb)
+            for y in 0..<CVPixelBufferGetHeight(pb) { for x in stride(from: 0, to: CVPixelBufferGetWidth(pb), by: 4) { let o = y * bpr + x * 4; base[o] = UInt8((x + i * 4) & 255); base[o + 1] = UInt8(y & 255); base[o + 2] = UInt8(i & 255); base[o + 3] = 255 } }
+            CVPixelBufferUnlockBaseAddress(pb, [])
+            p.submit(pb, host: CapturePipeline.now)
+        }
+        Thread.sleep(forTimeInterval: 0.6)
+        p.shutdown()
+        sink.lock.lock(); defer { sink.lock.unlock() }
+        XCTAssertGreaterThan(sink.video.count, 20, "H.264 access units reached the remote sink")
+        let first = try XCTUnwrap(sink.video.first)
+        XCTAssertEqual(Array(first.prefix(4)), [0, 0, 0, 1]); XCTAssertEqual(first[4] & 0x1f, 7, "the first unit is a keyframe that starts with an SPS NAL")
+        XCTAssertGreaterThan(sink.pcm, 48_000 / 2, "48 kHz PCM for Opus arrived (more than half a second)")
     }
 
     func testOpusEncoderProducesTwentyMillisecondPackets() throws {

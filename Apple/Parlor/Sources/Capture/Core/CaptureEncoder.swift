@@ -63,13 +63,21 @@ final class VideoEncoder: @unchecked Sendable {
     init?(config: Config, onSample: @escaping (CaptureSample) -> Void) {
         self.config = config
         self.onSample = onSample
-        var spec: [CFString: Any] = ["EnableHardwareAcceleratedVideoEncoder" as CFString: true]   // the symbol needs iOS 17.4; the key is older
-        if config.lowLatency { spec[kVTVideoEncoderSpecification_EnableLowLatencyRateControl] = true }
+        // Ask for hardware + low-latency rate control first; a device or simulator whose encoder refuses that combination gets a plain
+        // session instead of no video at all (the iOS Simulator has no hardware encoder and rejects the low-latency key).
         var s: VTCompressionSession?
-        let rc = VTCompressionSessionCreate(allocator: nil, width: Int32(config.width), height: Int32(config.height),
+        var rc: OSStatus = -1
+        for attempt in 0..<3 {
+            var spec: [CFString: Any] = [:]
+            if attempt < 2 { spec["EnableHardwareAcceleratedVideoEncoder" as CFString] = true }   // the symbol needs iOS 17.4; the key is older
+            if config.lowLatency && attempt == 0 { spec[kVTVideoEncoderSpecification_EnableLowLatencyRateControl] = true }
+            rc = VTCompressionSessionCreate(allocator: nil, width: Int32(config.width), height: Int32(config.height),
                                             codecType: config.codec == .hevc ? kCMVideoCodecType_HEVC : kCMVideoCodecType_H264,
                                             encoderSpecification: spec as CFDictionary, imageBufferAttributes: nil,
                                             compressedDataAllocator: nil, outputCallback: nil, refcon: nil, compressionSessionOut: &s)
+            if rc == noErr, s != nil { break }
+            s = nil
+        }
         guard rc == noErr, let s else { return nil }
         session = s
         func set(_ k: CFString, _ v: CFTypeRef) { VTSessionSetProperty(s, key: k, value: v) }
@@ -147,6 +155,11 @@ final class VideoEncoder: @unchecked Sendable {
             } else { self.lock.unlock() }
         }
         if rc != noErr { lock.lock(); inFlight -= 1; framesDropped += 1; lock.unlock() }
+        #if targetEnvironment(simulator)
+        // The simulator's software H.264 encoder holds frames until flushed. Flushing per frame costs nothing real there and lets
+        // simulator runs of the remote seat produce a picture; devices and Macs never take this path.
+        if rc == noErr { VTCompressionSessionCompleteFrames(session, untilPresentationTimeStamp: t) }
+        #endif
     }
 
     func finish() { if let s = session { VTCompressionSessionCompleteFrames(s, untilPresentationTimeStamp: .invalid) } }

@@ -139,6 +139,16 @@ Untrusted-peer hardening: decode rejects malformed/oversized frames (limits on s
 
 Browser guests for **any** game (not just Bumper Bash) are a different feature: the host streams its own picture and sound to the browser and the browser sends only controller input. See [REMOTE-SEAT.md](REMOTE-SEAT.md).
 
+## Cross-platform parity (macOS and iOS)
+
+`same_build` used to mean "the same Parlor build on the same kind of device". The golden vectors pinned the Mac arm64 build only. On 2026-12-03 the same test binaries were built for `aarch64-apple-ios-sim` and run **inside the iOS Simulator** (`xcrun simctl spawn`, cores built by `scripts/build-core.sh <core> iphonesimulator`, `PARLOR_CORE_DIR=build/cores/iphonesimulator`). The golden vectors in `crates/parlor-host/tests/golden/` were generated on macOS and **reproduced bit for bit on iOS** for every allow-listed core: NES (fceumm: rhde, croom), Game Boy / Color (mGBA: tobu, geometrix; new vectors), Mega Drive (clownmdemu: FIREBRAWL, kleleatoms), Atari 2600 (stella: 2048, cyloid), Atari 7800 (prosystem: prism-chase), PC Engine (pce_fast: comet-orbs), the three Parlor Arcade originals and Bumper Bash (3600 frames, a hash every 60). The 900-frame sync-test in remote-play mode (`netplay_wide`) gives the same pass and fail set as macOS, including the known failures (annalog.nes, GBA).
+
+Why a simulator run is a fair proxy: the simulator runs the same arm64 instruction set natively on the Mac (no emulation), with the iOS SDK's libc and libm. A device build compiles the same C sources for the same ISA (the cores use no floating-point fast-math flags and no platform `#ifdef` in emulation paths that we know of), so a mismatch on a real iPhone would need a codegen or libm difference that the simulator hides. **A device run has not been done**; it is the one remaining gap, and is cheap: build the test binary for `aarch64-apple-ios` and run it from an XCTest on a phone.
+
+What changed in the product: a core entry's `platforms` list names the platforms whose golden vectors matched (`macos-arm64`, `ios-arm64`). `Allowlist::check_peers` (C ABI `pn_check_peers`) takes the device kind of every player. One kind of device is the old local check; a mix needs every kind to be in the list (or the core to be `verified`). The lobby carries each player's platform (`plat` in hello and roster); a host refuses a player whose device would make the table unproven, with a plain message, and a guest checks the roster the same way. Cores without `ios-arm64` in their list (Mesen-S, Lynx, both not shipped) stay same-device-kind only. `status` stays `same_build` because browser guests still need a WASM build (only Bumper Bash has one). tvOS has not been run, so it is not listed.
+
+Join a friend from iOS against a Mac host (and the reverse) uses the same relay lobby and roster; nothing in it is Mac specific. The iOS-specific changes: the screen stays awake during a match, and the platform check above.
+
 ## Verifying
 
 ```bash
@@ -153,6 +163,10 @@ PARLOR_MATRIX_ONLY=mgba,stella PARLOR_MATRIX_FRAMES=900 cargo test --release -p 
 PARLOR_DIAG=stella:atari2600/2048.bin PARLOR_DIAG_BOOT=120 PARLOR_DIAG_FRAMES=300 cargo test --release -p parlor-host --test netplay_wide diag_diff_ranges -- --ignored --nocapture   # which state bytes differ
 PARLOR_SOAK_ONLY=stella cargo test --release -p parlor-host --test netplay -- --ignored --nocapture real_cores   # two processes, jitter, loss, rollbacks, hash exchange
 cargo test --release -p parlor-host --test netplay_golden                                                   # native golden vectors (PARLOR_WRITE_GOLDEN=1 to regenerate)
+# the same on iOS: build the test binaries for the simulator and run them inside it
+IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo test --release --target aarch64-apple-ios-sim -p parlor-host --test netplay_golden --test netplay_matrix --test netplay_wide --no-run
+for s in sliceshowdown pizzapuck toppingpanic; do bash scripts/build-core.sh $s iphonesimulator; done   # plus the other cores for iphonesimulator
+SIMCTL_CHILD_PARLOR_CORE_DIR=$PWD/build/cores/iphonesimulator xcrun simctl spawn booted target/aarch64-apple-ios-sim/release/build/parlor-host/<hash>/out/netplay_golden-<hash> --nocapture
 ```
 Rebuild a patched core: `scripts/build-core.sh mgba|stella|prosystem <sdk>` (patch scripts in `scripts/patches/`).
 
@@ -160,7 +174,7 @@ Rebuild a patched core: `scripts/build-core.sh mgba|stella|prosystem <sdk>` (pat
 
 1. **Relay quota** (above): decide whether ~17 session-hours/day on the free plan is acceptable, or budget $5/month for Workers Paid, or fund option B (WebRTC).
 2. Hosting the browser page on the shared Tether Worker means a Tether redeploy ships it; the page and the Rust/WASM source live in the Parlor repo.
-3. Only Bumper Bash is `verified`; every emulator core is `same_build` (native Apple builds of the same Parlor version). Cross-build parity of the patched cores (iOS device against Mac) has not been run: the golden vectors pin the Mac arm64 build only. Open per-core issues are in the table above (fceumm annalog.nes, mGBA waternet.gbc and Game Boy Advance, Gearsystem, bsnes).
+3. Only Bumper Bash is `verified`; every emulator core is `same_build`. macOS against iOS parity is proven in the iOS Simulator (see "Cross-platform parity"); an iOS **device** run and a tvOS run have not been done. Open per-core issues are in the table above (fceumm annalog.nes, mGBA waternet.gbc and Game Boy Advance, Gearsystem, bsnes).
 4. No analog sticks or pointer/lightgun input on the wire yet.
 5. Host-leaves ends the match (no host migration of the game authority); a dropped player stalls everyone until they return or leave (no AI/zero-input substitution).
 6. TetherKit is a local XcodeGen package (`../../../Tether/swift/TetherKit`); CI needs it vendored or cloned (same caveat as the other Tether apps). In git worktrees that path needs a sibling `Tether` checkout or symlink.

@@ -7,58 +7,64 @@
       "status": "verified",
       "platforms": [
         "macos-arm64",
-        "wasm32"
+        "wasm32",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
-      "evidence": "2026-12-02: sync-test 1200 frames pass (state 4748 B, 0.78 ms/frame); native vs WASM golden vector identical for 3600 frames x 4 players (crates/parlor-netplay-web/golden/bumperbash.json, web/parity.mjs and the native test bumperbash_native_matches_golden_vector); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss: 0 hash disagreements; forced desync detected and resynced; late spectator joined via snapshot; WASM guest vs WASM guest over the real relay: 0 disagreements."
+      "evidence": "2026-12-02: sync-test 1200 frames pass (state 4748 B, 0.78 ms/frame); native vs WASM golden vector identical for 3600 frames x 4 players (crates/parlor-netplay-web/golden/bumperbash.json, web/parity.mjs and the native test bumperbash_native_matches_golden_vector); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss: 0 hash disagreements; forced desync detected and resynced; late spectator joined via snapshot; WASM guest vs WASM guest over the real relay: 0 disagreements. iOS Simulator arm64 run (2026-12-03): sync-test 1200 frames pass and the 3600-frame x 4 player golden vector is identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "sliceshowdown",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
-      "evidence": "2026-12-02: Slice Showdown (original Parlor Arcade core, Cores/sliceshowdown): sync-test 1200 frames pass (state 3520 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/sliceshowdown.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 75/37: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified)."
+      "evidence": "2026-12-02: Slice Showdown (original Parlor Arcade core, Cores/sliceshowdown): sync-test 1200 frames pass (state 3520 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/sliceshowdown.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 75/37: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified). iOS Simulator arm64 run (2026-12-03): sync-test 1200 frames pass and the 3600-frame x 4 player golden vector is identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "pizzapuck",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
-      "evidence": "2026-12-02: Pizza Puck (original Parlor Arcade core, Cores/pizzapuck): sync-test 1200 frames pass (state 3612 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/pizzapuck.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 43/54: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified)."
+      "evidence": "2026-12-02: Pizza Puck (original Parlor Arcade core, Cores/pizzapuck): sync-test 1200 frames pass (state 3612 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/pizzapuck.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 43/54: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified). iOS Simulator arm64 run (2026-12-03): sync-test 1200 frames pass and the 3600-frame x 4 player golden vector is identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "toppingpanic",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
-      "evidence": "2026-12-02: Topping Panic (original Parlor Arcade core, Cores/toppingpanic): sync-test 1200 frames pass (state 4560 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/toppingpanic.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 45/38: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified)."
+      "evidence": "2026-12-02: Topping Panic (original Parlor Arcade core, Cores/toppingpanic): sync-test 1200 frames pass (state 4560 B); native golden vector of 3600 frames x 4 players (crates/parlor-host/tests/golden/toppingpanic.json, test parlor_arcade_native_matches_golden_vectors); two-process rollback soak, 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 45/38: 0 hash disagreements of 30 (test parlor_arcade_cores_survive_two_process_rollback_soak). Integer-only core, same source as the Bumper Bash kit. No WASM build yet, so no browser guests (same_build, not verified). iOS Simulator arm64 run (2026-12-03): sync-test 1200 frames pass and the 3600-frame x 4 player golden vector is identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "fceumm",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
       "max_players": 2,
-      "evidence": "2026-12-03: sync-test 900 frames pass on 5 of 6 bundled NES ROMs (rhde 21958 B, croom, thwaite128, zorchen-runner, robotfindskitten; 0.3-0.4 ms/frame); two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 61/39 and 54/52: 0 hash disagreements of 30 (rhde, croom); native golden vectors 3600 frames x 2 players (tests/golden/fceumm-*.json). KNOWN LIMIT: annalog.nes (MMC3 with battery RAM, NES 2.0 header) fails the sync-test at frame 3 (re-run differs at bytes 5124, 5349-5365; goes away with constant input or with the sound channels off, so it is input/APU-dependent state the core does not save). Left allowed because the strict check passes on the other ROMs and the hash check plus host resync catch a divergence at runtime; owner decision whether to keep NES enabled with this known exception."
+      "evidence": "2026-12-03: sync-test 900 frames pass on 5 of 6 bundled NES ROMs (rhde 21958 B, croom, thwaite128, zorchen-runner, robotfindskitten; 0.3-0.4 ms/frame); two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 61/39 and 54/52: 0 hash disagreements of 30 (rhde, croom); native golden vectors 3600 frames x 2 players (tests/golden/fceumm-*.json). KNOWN LIMIT: annalog.nes (MMC3 with battery RAM, NES 2.0 header) fails the sync-test at frame 3 (re-run differs at bytes 5124, 5349-5365; goes away with constant input or with the sound channels off, so it is input/APU-dependent state the core does not save). Left allowed because the strict check passes on the other ROMs and the hash check plus host resync catch a divergence at runtime; owner decision whether to keep NES enabled with this known exception. iOS Simulator arm64 run (2026-12-03, simulator build of core and host): the same 5 of 6 ROMs pass the 900-frame sync-test (annalog.nes fails at frame 3 exactly as on macOS) and golden vectors rhde and croom are bit-identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "mgba",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
@@ -66,51 +72,55 @@
       "blocked_systems": {
         "gba": "the GBA emulation does not replay a frame identically after a state is loaded (a few CPU cycles of drift on some frames and the sound generator is not restored exactly), so a rollback would drift."
       },
-      "evidence": "2026-12-03 (core patched, scripts/patches/mgba.sh: remote-play mode freezes the real-time clock to mGBA's fake epoch that advances with emulated frames only, and turns the turbo buttons off, because both kept state outside the save state): Game Boy / Color: sync-test 900 frames pass on all 8 bundled ROMs (tobu, libbet, big2small, royal-game-of-ur, tobudx; waternet, geometrix, ucity), and 2400 frames on 7 of them, with the canonical hash ignoring only the sound generator's private state, the rendered audio buffer, the NR52 channel-on bits and a stale EI-pending counter; two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 53/39 (tobu.gb) and 49/55 (geometrix.gbc): 0 hash disagreements of 30. KNOWN LIMIT: waternet.gbc diverges at frame 994 of a 2400-frame run (the timer register TIMA differs after a reload; mGBA's lazily updated timer event). mGBA exposes one controller (no link cable), so remote play is one player plus spectators. Game Boy Advance stays blocked: load(save()) differs in the sound generator from frame 0 and re-running a frame from the same state drifts by 8 cycles on some frames (the-hat-chooses-the-wizard.gba and grimlight.gba fail; soak: 29 of 30 hashes disagree)."
+      "evidence": "2026-12-03 (core patched, scripts/patches/mgba.sh: remote-play mode freezes the real-time clock to mGBA's fake epoch that advances with emulated frames only, and turns the turbo buttons off, because both kept state outside the save state): Game Boy / Color: sync-test 900 frames pass on all 8 bundled ROMs (tobu, libbet, big2small, royal-game-of-ur, tobudx; waternet, geometrix, ucity), and 2400 frames on 7 of them, with the canonical hash ignoring only the sound generator's private state, the rendered audio buffer, the NR52 channel-on bits and a stale EI-pending counter; two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 53/39 (tobu.gb) and 49/55 (geometrix.gbc): 0 hash disagreements of 30. KNOWN LIMIT: waternet.gbc diverges at frame 994 of a 2400-frame run (the timer register TIMA differs after a reload; mGBA's lazily updated timer event). mGBA exposes one controller (no link cable), so remote play is one player plus spectators. Game Boy Advance stays blocked: load(save()) differs in the sound generator from frame 0 and re-running a frame from the same state drifts by 8 cycles on some frames (the-hat-chooses-the-wizard.gba and grimlight.gba fail; soak: 29 of 30 hashes disagree). iOS Simulator arm64 run (2026-12-03): Game Boy / Color 8 of 8 ROMs pass the 900-frame sync-test, GBA fails exactly as on macOS, and new golden vectors (tobu.gb, geometrix.gbc, 3600 frames) generated on macOS reproduce bit-for-bit on iOS (cross-platform parity macOS and iOS for Game Boy and Game Boy Color)."
     },
     {
       "id": "clownmdemu",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
       "max_players": 2,
-      "evidence": "2026-12-03 (unpatched ClownMDEmu v1.6.12): sync-test 900 frames pass on FIREBRAWL.bin, kleleatoms.md and royal-game-of-ur.md (state 1,132,752 B, 1.6-2.2 ms per sync-test frame, i.e. one save plus two steps); two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 56/48 and 48/60: 0 hash disagreements of 30 on FIREBRAWL and kleleatoms; native golden vectors 3600 frames x 2 players (tests/golden/clownmdemu-*.json). This is the Genesis core Parlor ships; Genesis Plus GX (not shipped, non-commercial license) fails, see its entry."
+      "evidence": "2026-12-03 (unpatched ClownMDEmu v1.6.12): sync-test 900 frames pass on FIREBRAWL.bin, kleleatoms.md and royal-game-of-ur.md (state 1,132,752 B, 1.6-2.2 ms per sync-test frame, i.e. one save plus two steps); two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 56/48 and 48/60: 0 hash disagreements of 30 on FIREBRAWL and kleleatoms; native golden vectors 3600 frames x 2 players (tests/golden/clownmdemu-*.json). This is the Genesis core Parlor ships; Genesis Plus GX (not shipped, non-commercial license) fails, see its entry. iOS Simulator arm64 run (2026-12-03): 900 frames pass on 3 ROMs and both golden vectors (FIREBRAWL, kleleatoms) are bit-identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "stella",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
       "max_players": 2,
-      "evidence": "2026-12-03 (core patched, scripts/patches/stella.sh): sync-test 900 frames pass on 2048.bin, cyloid.a26 and pong.a26 (state 1,216 B, 0.8-1.8 ms/frame); two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 47/58 and 69/43: 0 hash disagreements of 30; native golden vectors 3600 frames x 2 players (tests/golden/stella-*.json). Causes found and fixed: TV-jitter emulation counters zeroed by load (JitterEmulation::load called setSensitivity after reading them), TIA developer settings re-applied after the saved delay flags, the audio sample list saved and cleared inside every save, and the power-on RAM seed taken from the clock (remote play fixes it through `stella_parlor_netplay`)."
+      "evidence": "2026-12-03 (core patched, scripts/patches/stella.sh): sync-test 900 frames pass on 2048.bin, cyloid.a26 and pong.a26 (state 1,216 B, 0.8-1.8 ms/frame); two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 47/58 and 69/43: 0 hash disagreements of 30; native golden vectors 3600 frames x 2 players (tests/golden/stella-*.json). Causes found and fixed: TV-jitter emulation counters zeroed by load (JitterEmulation::load called setSensitivity after reading them), TIA developer settings re-applied after the saved delay flags, the audio sample list saved and cleared inside every save, and the power-on RAM seed taken from the clock (remote play fixes it through `stella_parlor_netplay`). iOS Simulator arm64 run (2026-12-03): 900 frames pass on 3 ROMs and both golden vectors (2048, cyloid) are bit-identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "prosystem",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
       "max_players": 2,
-      "evidence": "2026-12-03 (core patched, scripts/patches/prosystem.sh: the state now also carries the CPU cycles carried over the last scanline and the RIOT timer, 64 extra bytes; older states still load): Atari 7800 sync-test 900 frames pass on prism-chase.a78 (state 49,285 B, 0.4 ms/frame) with the canonical hash ignoring the dead stack bytes below the stack pointer; two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 38/55: 0 hash disagreements of 30; native golden vector 3600 frames x 2 players (tests/golden/prosystem-prism-chase.json). One 7800 ROM is bundled, so this is thin evidence."
+      "evidence": "2026-12-03 (core patched, scripts/patches/prosystem.sh: the state now also carries the CPU cycles carried over the last scanline and the RIOT timer, 64 extra bytes; older states still load): Atari 7800 sync-test 900 frames pass on prism-chase.a78 (state 49,285 B, 0.4 ms/frame) with the canonical hash ignoring the dead stack bytes below the stack pointer; two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 38/55: 0 hash disagreements of 30; native golden vector 3600 frames x 2 players (tests/golden/prosystem-prism-chase.json). One 7800 ROM is bundled, so this is thin evidence. iOS Simulator arm64 run (2026-12-03): 900 frames pass and the golden vector (prism-chase) is bit-identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "pce_fast",
       "status": "same_build",
       "platforms": [
-        "macos-arm64"
+        "macos-arm64",
+        "ios-arm64"
       ],
       "max_prediction": 12,
       "input_delay": 2,
       "max_players": 2,
-      "evidence": "2026-12-03 (unpatched Beetle PCE Fast v1.31): sync-test 900 frames pass on comet-orbs.pce (state 80,586 B, 0.5 ms/frame; the accurate Beetle PCE sibling also passes); two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 50/57: 0 hash disagreements of 30; native golden vector 3600 frames x 2 players (tests/golden/pce_fast-comet-orbs.json). One PC Engine ROM is bundled."
+      "evidence": "2026-12-03 (unpatched Beetle PCE Fast v1.31): sync-test 900 frames pass on comet-orbs.pce (state 80,586 B, 0.5 ms/frame; the accurate Beetle PCE sibling also passes); two-process rollback soak 900 frames, 45 ms + 30 ms jitter + 4% loss, rollbacks 50/57: 0 hash disagreements of 30; native golden vector 3600 frames x 2 players (tests/golden/pce_fast-comet-orbs.json). One PC Engine ROM is bundled. iOS Simulator arm64 run (2026-12-03): 900 frames pass and the golden vector (comet-orbs) is bit-identical to macOS (cross-platform parity macOS and iOS)."
     },
     {
       "id": "gearsystem",

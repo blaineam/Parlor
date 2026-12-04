@@ -32,6 +32,19 @@ enum RemoteDevice: String, Sendable {
     var maxGuests: Int { switch self { case .iPhone: 4; case .iPad: 6; case .mac: 7; case .tv: 0 } }
 }
 
+/// What kind of path the host's device is on. Upload is the scarce thing for a stream, and a phone's is metered.
+enum RemoteNetwork: String, Sendable { case wifi, wired, cellular, offline }
+
+/// What the network means for a session: whether new guests may join, a plain-language heads-up, and a bitrate ceiling.
+struct RemoteNetworkAdvice: Equatable, Sendable {
+    var acceptGuests: Bool
+    var warning: String?
+    var capKbps: Int?
+}
+
+/// Why guests are told the host stopped: the app left the screen, or the host opened the pause menu.
+enum RemotePauseReason: String, Sendable { case background, menu, interrupted }
+
 struct RemotePlan: Equatable, Sendable {
     var fps: Int
     var kbps: Int
@@ -47,7 +60,7 @@ enum RemoteSeatPolicy {
     ///   - minBweKbps: lowest bandwidth estimate among them, nil until measured
     ///   - encoderBusy: fraction of capture frames the encoder had to drop in the last window (0...1)
     ///   - thermal: ProcessInfo.ThermalState raw (0 nominal ... 3 critical)
-    static func plan(quality: RemoteQuality, guests: Int, minBweKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice) -> RemotePlan {
+    static func plan(quality: RemoteQuality, guests: Int, minBweKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice, network: RemoteNetwork = .wifi) -> RemotePlan {
         var (fps, kbps) = quality.start
         var note: String?
         var watchersFrom: Int?
@@ -64,6 +77,8 @@ enum RemoteSeatPolicy {
             fps = 30; kbps = min(kbps, 1500)
             note = lowPower ? "Low Power Mode: 30 fps" : (thermal >= 2 ? "Device is warm: 30 fps" : "Device is busy: 30 fps")
         }
+        // 2b. Mobile data: a metered, slow uplink. Cap the shared bitrate whatever the quality choice was.
+        if network == .cellular { kbps = min(kbps, cellularCapKbps); note = note ?? "On mobile data: picture quality is lowered to save data" }
         // 3. Still struggling, or hot: extra guests become watchers so the table keeps its real players smooth.
         if thermal >= 3 || encoderDrop > 0.4 { watchersFrom = 1; refuse = true; note = "Device is very hot: only the first guest can play" }
         else if guests > 4 && (thermal >= 2 || lowPower) { watchersFrom = 4; note = "Large table on a warm device: guests after the fourth watch only" }
@@ -73,6 +88,40 @@ enum RemoteSeatPolicy {
     /// One shared upload budget (kbps) the single encode is divided against: a bigger table gets a lower shared bitrate
     /// instead of saturating a home or cellular uplink. 12 Mbps leaves room for the household on a typical 20+ Mbps uplink.
     static let uplinkBudgetKbps = 12_000
+
+    /// Shared bitrate ceiling on mobile data (about 0.8 GB per hour per guest at this rate).
+    static let cellularCapKbps = 1500
+
+    /// Megabytes one guest costs per hour of play at a video bitrate (audio and overhead included).
+    static func megabytesPerHour(videoKbps: Int, audioKbps: Int = 96) -> Int {
+        Int((Double(videoKbps + audioKbps) * 1.12 * 3600 / 8 / 1000).rounded())
+    }
+
+    /// `wifiOnly` is the host's choice (default on for phones): mobile data never carries guests unless they turn it off.
+    static func networkAdvice(_ n: RemoteNetwork, wifiOnly: Bool, videoKbps: Int) -> RemoteNetworkAdvice {
+        switch n {
+        case .wifi, .wired: return RemoteNetworkAdvice(acceptGuests: true, warning: nil, capKbps: nil)
+        case .offline: return RemoteNetworkAdvice(acceptGuests: false, warning: "No internet connection. Guests can't reach you until you're back online.", capKbps: nil)
+        case .cellular:
+            if wifiOnly { return RemoteNetworkAdvice(acceptGuests: false, warning: "You're on mobile data and Wi-Fi only is on, so nobody can join. Connect to Wi-Fi, or turn Wi-Fi only off.", capKbps: cellularCapKbps) }
+            let mb = megabytesPerHour(videoKbps: min(videoKbps, cellularCapKbps))
+            return RemoteNetworkAdvice(acceptGuests: true, warning: "You're on mobile data: each guest uses about \(mb) MB an hour from your plan.", capKbps: cellularCapKbps)
+        }
+    }
+
+    /// Below this much free memory (iOS reports it per app) a new guest is refused so the game itself is never the thing that gets killed.
+    static let minFreeMemoryForGuest = 120 * 1024 * 1024
+
+    static func memoryAllowsGuest(availableBytes: Int) -> Bool { availableBytes <= 0 || availableBytes >= minFreeMemoryForGuest }
+
+    /// The message guests see while the host is away (the page shows it over the frozen picture).
+    static func pauseText(_ r: RemotePauseReason) -> String {
+        switch r {
+        case .background: return "Host paused: they switched to another app. The game resumes when they come back."
+        case .menu: return "Host paused the game."
+        case .interrupted: return "Host paused: a call or alarm interrupted the game."
+        }
+    }
 
     /// Player seats a system's libretro core exposes with ordinary content. A 2-player game has 2 seats; extra guests watch.
     static func ports(forSystem id: String, core: String = "") -> Int {

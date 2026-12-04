@@ -12,7 +12,9 @@ use std::time::Instant;
 static CORE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn core(name: &str) -> Option<String> {
-    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx").join(format!("{name}_libretro.dylib"));
+    // PARLOR_CORE_DIR points the same tests at another platform's cores (build/cores/iphonesimulator, run inside the simulator).
+    let dir = std::env::var("PARLOR_CORE_DIR").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx"));
+    let p = dir.join(format!("{name}_libretro.dylib"));
     p.exists().then(|| p.to_string_lossy().into_owned())
 }
 

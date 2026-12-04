@@ -8,6 +8,9 @@ final class AudioOut: @unchecked Sendable {
     private(set) var underruns = 0
     /// Capture tap: the core's own stereo Int16 (before the mixer, so UI sounds and other apps never reach it). Real-time thread.
     var onAudio: ((UnsafePointer<Int16>, Int) -> Void)?
+    /// Posted (userInfo `began`: Bool) when a call, alarm or Siri takes the audio session and when it gives it back.
+    static let interruptionNotification = Notification.Name("parlor.audio.interruption")
+    private var observers: [NSObjectProtocol] = []
 
     func start(sampleRate: Double, runner: CoreRunner) {
         #if os(iOS) || os(tvOS)
@@ -34,7 +37,38 @@ final class AudioOut: @unchecked Sendable {
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: fmt)
         try? engine.start()
+        #if os(iOS) || os(tvOS)
+        watchSession()
+        #endif
     }
 
-    func stop() { engine.stop(); if let n = node { engine.detach(n) }; node = nil }
+    func stop() {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }; observers = []
+        engine.stop(); if let n = node { engine.detach(n) }; node = nil
+    }
+
+    #if os(iOS) || os(tvOS)
+    /// A phone call or alarm stops the engine and the capture tap with it (guests would hear nothing for good), and so does a route change
+    /// such as unplugging headphones. Bring the session and engine back as soon as iOS allows.
+    private func watchSession() {
+        guard observers.isEmpty else { return }
+        let nc = NotificationCenter.default
+        observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            guard let self, let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            if type == .began {
+                NotificationCenter.default.post(name: Self.interruptionNotification, object: nil, userInfo: ["began": true])
+            } else {
+                self.recover()
+                NotificationCenter.default.post(name: Self.interruptionNotification, object: nil, userInfo: ["began": false])
+            }
+        })
+        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in self?.recover() })
+        observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in self?.recover() })
+    }
+
+    private func recover() {
+        try? AVAudioSession.sharedInstance().setActive(true)
+        if node != nil, !engine.isRunning { try? engine.start() }
+    }
+    #endif
 }

@@ -165,6 +165,7 @@
 		4425D5A608064AB40E70BBF7 /* RemoteSeatHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14982C05EB34F98834E0023 /* RemoteSeatHost.swift */; };
 		463F6C3AEC6A9F8102152F6C /* SystemVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104A688849F761B5CCE42B1C /* SystemVoice.swift */; };
 		4655FB91256662BB776BED13 /* RTMPProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413177CD2E7DC50BF0DC5CDE /* RTMPProtocol.swift */; };
+		46A8E326E347A3BE1518B934 /* NetplayPlatformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7960FA543FC279A1CD4DB21F /* NetplayPlatformTests.swift */; };
 		47FE8FD8A13ECE74785AD442 /* PointerSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BDB84D62FB28C9DB0B3C410 /* PointerSurface.swift */; };
 		48E6509DCEB61D016ED10FD9 /* Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155186C86676A74FB8A98BD6 /* Bindings.swift */; };
 		4A0EC241EBBED54182F88AD8 /* CoverImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0FE10E92BB1047AF5BF001 /* CoverImage.swift */; };
@@ -681,6 +682,7 @@
 		74D7DC5D4E75EBC752970C51 /* GIFExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GIFExport.swift; sourceTree = "<group>"; };
 		77B7EC4897896534621CEF8C /* ParlorTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ParlorTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		79230D14CF2D4F6CA2F8C400 /* SkinModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinModel.swift; sourceTree = "<group>"; };
+		7960FA543FC279A1CD4DB21F /* NetplayPlatformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetplayPlatformTests.swift; sourceTree = "<group>"; };
 		7978FE2A92A71AD19518B5ED /* RemoteSeatModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSeatModel.swift; sourceTree = "<group>"; };
 		7A82BF19F65B2302F3DCA6ED /* MirrorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MirrorService.swift; sourceTree = "<group>"; };
 		7B1E9EDC5C38DE17AE17C735 /* StarterPack */ = {isa = PBXFileReference; lastKnownFileType = folder; name = StarterPack; path = Resources/StarterPack; sourceTree = SOURCE_ROOT; };
@@ -947,6 +949,7 @@
 				FE1997765C08F76F410E9339 /* CaptureHostTests.swift */,
 				1D58541909AF6312725562CD /* IdentifyFlowTests.swift */,
 				9B4F8CF4855DFF2DBF43FDE1 /* LibraryIdentifyTests.swift */,
+				7960FA543FC279A1CD4DB21F /* NetplayPlatformTests.swift */,
 				C57031AECDCF6D62332F92B0 /* ParlorTests.swift */,
 				341048CEAF461E7AE7292AF7 /* PictureRenderTests.swift */,
 				0D6B3695BB0C6DB22BC73BEE /* SkinStoreMakerTests.swift */,
@@ -1990,6 +1993,7 @@
 				53F678A67EE98BF991C41D9F /* CaptureHostTests.swift in Sources */,
 				DAC8AB165744D31E10A22908 /* IdentifyFlowTests.swift in Sources */,
 				E4E167B3E6A933499A220301 /* LibraryIdentifyTests.swift in Sources */,
+				46A8E326E347A3BE1518B934 /* NetplayPlatformTests.swift in Sources */,
 				5065AC1B01E901FD91E85306 /* ParlorTests.swift in Sources */,
 				363DA76D6D8E34FD91EE3B00 /* PictureRenderTests.swift in Sources */,
 				6875771AC505390BAB34042D /* SkinStoreMakerTests.swift in Sources */,
@@ -2212,6 +2216,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "AGPL-3.0-or-later";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "When you invite a friend to play in their web browser, Parlor connects straight to their device, which can be on your Wi-Fi. It never scans or lists other devices on your network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Parlor uses the microphone only if you turn on commentary for recordings and streams.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Parlor saves your clean game recordings and screenshots to Photos when you ask it to.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2262,6 +2267,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "AGPL-3.0-or-later";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "When you invite a friend to play in their web browser, Parlor connects straight to their device, which can be on your Wi-Fi. It never scans or lists other devices on your network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Parlor uses the microphone only if you turn on commentary for recordings and streams.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Parlor saves your clean game recordings and screenshots to Photos when you ask it to.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2331,6 +2337,7 @@
 				INFOPLIST_FILE = "Support/Info-iOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "When you invite a friend to play in their web browser, Parlor connects straight to their device, which can be on your Wi-Fi. It never scans or lists other devices on your network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Parlor uses the microphone only if you turn on commentary for recordings and streams.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Parlor saves your clean game recordings and screenshots to Photos when you ask it to.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
@@ -2465,6 +2472,7 @@
 				INFOPLIST_FILE = Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "When you invite a friend to play in their web browser, Parlor connects straight to their device, which can be on your Wi-Fi. It never scans or lists other devices on your network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Parlor uses the microphone only if you turn on commentary for recordings and streams.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Parlor saves your clean game recordings and screenshots to Photos when you ask it to.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -2514,6 +2522,7 @@
 				INFOPLIST_FILE = Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "When you invite a friend to play in their web browser, Parlor connects straight to their device, which can be on your Wi-Fi. It never scans or lists other devices on your network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Parlor uses the microphone only if you turn on commentary for recordings and streams.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Parlor saves your clean game recordings and screenshots to Photos when you ask it to.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -2653,6 +2662,7 @@
 				INFOPLIST_FILE = "Support/Info-iOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Parlor;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "When you invite a friend to play in their web browser, Parlor connects straight to their device, which can be on your Wi-Fi. It never scans or lists other devices on your network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Parlor uses the microphone only if you turn on commentary for recordings and streams.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Parlor saves your clean game recordings and screenshots to Photos when you ask it to.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;

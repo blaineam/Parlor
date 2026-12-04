@@ -182,6 +182,28 @@ pub extern "C" fn pn_check_content(core_id: *const c_char, system_id: *const c_c
     }
 }
 
+/// `pn_check_content` for a table of mixed devices: `platforms_csv` lists every player's platform ("macos-arm64,ios-arm64,ios-arm64").
+/// Same device kind for everyone is the plain check; a mix needs the core's proven cross-platform parity (see `Allowlist::check_peers`).
+#[no_mangle]
+pub extern "C" fn pn_check_peers(core_id: *const c_char, system_id: *const c_char, platforms_csv: *const c_char, buf: *mut c_char, cap: size_t) -> c_int {
+    let get = |p: *const c_char| if p.is_null() { String::new() } else { unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned() };
+    let (id, sys, csv) = (get(core_id), get(system_id), get(platforms_csv));
+    let plats: Vec<&str> = csv.split(',').map(str::trim).collect();
+    match parlor_netplay::Allowlist::embedded().check_peers(&id, &sys, &plats) {
+        Ok(_) => 0,
+        Err(e) => {
+            let m = e.to_string();
+            if !buf.is_null() && cap > m.len() {
+                unsafe {
+                    std::ptr::copy_nonoverlapping(m.as_ptr(), buf as *mut u8, m.len());
+                    *buf.add(m.len()) = 0;
+                }
+            }
+            1
+        }
+    }
+}
+
 /// Seats the core offers for remote play (1..=4); 4 for a core the list does not know.
 #[no_mangle]
 pub extern "C" fn pn_core_max_players(core_id: *const c_char) -> c_int {

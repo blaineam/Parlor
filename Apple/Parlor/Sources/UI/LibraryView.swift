@@ -157,7 +157,18 @@ struct LibraryView: View {
             // A profile whose library is still arriving from iCloud is not "empty": wait for its first load (tvOS profiles).
             #if DEBUG
             // Debug check hook: `--install-starter` installs every bundled starter game (use with PARLOR_DATA_ROOT, a scratch library).
-            if ProcessInfo.processInfo.arguments.contains("--install-starter"), let c = StarterPack.catalog() { StarterPack.install(c.entries, into: context); return }
+            if ProcessInfo.processInfo.arguments.contains("--install-starter"), let c = StarterPack.catalog() {
+                StarterPack.install(c.entries, into: context)
+                #if !os(tvOS)
+                // `--remote-seat-auto "<title>"`: open the browser-seat invite for that bundled game (simulator checks, scratch library only).
+                let a = ProcessInfo.processInfo.arguments
+                if let i = a.firstIndex(of: "--remote-seat-auto"), i + 1 < a.count {
+                    UserDefaults.standard.set(true, forKey: RemoteSeatFlag.key)
+                    for _ in 0..<40 { if let g = games.first(where: { $0.title.localizedCaseInsensitiveContains(a[i + 1]) }) { remoteSeatHost = g; break }; try? await Task.sleep(for: .milliseconds(250)) }
+                }
+                #endif
+                return
+            }
             #endif
             while !ProfileRuntime.model.firstLoadDone { try? await Task.sleep(for: .milliseconds(500)) }
             if games.isEmpty && !starterOffered && !ProcessInfo.processInfo.arguments.contains("--seed-demo") { starterOffered = true; showStarter = true }

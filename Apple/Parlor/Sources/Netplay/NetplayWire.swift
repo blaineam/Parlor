@@ -52,18 +52,33 @@ struct WireMessage: GameMessage { var json: JSONValue
     var kind: String? { json["k"]?.string }
 }
 
+/// Which kind of device this build runs on, in the allow-list's vocabulary (docs/NETPLAY.md, "Cross-platform parity").
+enum NetplayPlatform {
+    static var current: String {
+        #if os(macOS)
+        "macos-arm64"
+        #elseif os(tvOS)
+        "tvos-arm64"
+        #else
+        "ios-arm64"
+        #endif
+    }
+}
+
 /// Lobby control messages (`k = "pl"`). Hosts own the roster; guests send hello/ready/couch.
 enum Control {
     static func hello(token: String, couch: Int, spectate: Bool, core: String, crc: String) -> JSONValue {
-        .object(["k": .string("pl"), "t": .string("hello"), "tok": .string(token), "couch": .int(Int64(couch)), "spec": .bool(spectate), "core": .string(core), "crc": .string(crc)])
+        .object(["k": .string("pl"), "t": .string("hello"), "tok": .string(token), "couch": .int(Int64(couch)), "spec": .bool(spectate), "core": .string(core), "crc": .string(crc), "plat": .string(NetplayPlatform.current)])
     }
+    /// The host will not seat this player (for example a device kind the core is not proven identical on).
+    static func refuse(token: String, why: String) -> JSONValue { .object(["k": .string("pl"), "t": .string("refuse"), "tok": .string(token), "why": .string(why)]) }
     static func ready(token: String, on: Bool) -> JSONValue { .object(["k": .string("pl"), "t": .string("ready"), "tok": .string(token), "on": .bool(on)]) }
     static func couch(token: String, n: Int) -> JSONValue { .object(["k": .string("pl"), "t": .string("couch"), "tok": .string(token), "n": .int(Int64(n))]) }
     static func roster(_ r: Roster) -> JSONValue {
         .object(["k": .string("pl"), "t": .string("roster"),
                  "game": .object(["core": .string(r.core), "title": .string(r.title), "crc": .string(r.crc), "max": .int(Int64(r.maxPlayers))]),
                  "started": .bool(r.started), "delay": .int(Int64(r.delay)), "pred": .int(Int64(r.maxPrediction)),
-                 "members": .array(r.members.map { m in .object(["tok": .string(m.token), "peer": .int(Int64(m.peerID)), "ready": .bool(m.ready), "spec": .bool(m.spectator), "slots": .array(m.slots.map { .int(Int64($0)) })]) })])
+                 "members": .array(r.members.map { m in .object(["tok": .string(m.token), "peer": .int(Int64(m.peerID)), "ready": .bool(m.ready), "spec": .bool(m.spectator), "plat": .string(m.platform), "slots": .array(m.slots.map { .int(Int64($0)) })]) })])
     }
 }
 
@@ -74,6 +89,8 @@ struct Member: Equatable, Identifiable {
     var ready: Bool = false
     var spectator: Bool = false
     var slots: [Int] = []
+    /// `NetplayPlatform.current` of this member's device; "" for an older build that did not say.
+    var platform: String = ""
     var id: String { token }
 }
 
@@ -89,6 +106,8 @@ struct Roster: Equatable {
 
     var usedSlots: Int { members.reduce(0) { $0 + $1.slots.count } }
     var players: [Member] { members.filter { !$0.spectator } }
+    /// Every member's device kind (spectators run the core too, so they count).
+    var platforms: [String] { members.map(\.platform).filter { !$0.isEmpty } }
 
     static func decode(_ j: JSONValue) -> Roster? {
         guard let g = j["game"], let ms = j["members"]?.array else { return nil }
@@ -101,6 +120,7 @@ struct Roster: Equatable {
             var mem = Member(token: tok, peerID: m["peer"]?.intValue ?? -1)
             mem.ready = m["ready"]?.boolValue ?? false
             mem.spectator = m["spec"]?.boolValue ?? false
+            mem.platform = String((m["plat"]?.string ?? "").prefix(24))
             mem.slots = (m["slots"]?.array ?? []).compactMap { $0.intValue }.filter { (0..<4).contains($0) }
             r.members.append(mem)
         }

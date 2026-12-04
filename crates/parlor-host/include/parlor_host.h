@@ -90,6 +90,8 @@ double pn_time_scale(PNSession *); /* frame-period multiplier, >= 1.0 */
 int pn_check_core(const char *core_id, int cross_platform, char *buf, size_t cap);
 /* Same, for one game: also refuses a system the core is not cleared for (system_id = library id such as "gba"; NULL = core only). */
 int pn_check_content(const char *core_id, const char *system_id, int cross_platform, char *buf, size_t cap);
+/* Same, for a table of mixed devices: platforms_csv = "macos-arm64,ios-arm64,..." (one per player). One kind of device is the plain check; a mix needs proven cross-platform parity. */
+int pn_check_peers(const char *core_id, const char *system_id, const char *platforms_csv, char *buf, size_t cap);
 /* Controllers (seats) the core offers for remote play, 1...4. */
 int pn_core_max_players(const char *core_id);
 

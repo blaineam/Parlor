@@ -2,6 +2,9 @@
 import Foundation
 import Observation
 import TetherKit
+#if os(iOS)
+import UIKit
+#endif
 
 /// Everything about one "play with friends" session: relay lobby, host-owned roster, ready/start,
 /// and the Rust netcode driver. No accounts: identity is a random per-session token plus a display name.
@@ -62,7 +65,7 @@ final class NetplayModel {
         isHost = true
         guard await lobby.createLobby() != nil else { phase = .ended(lobby.lastError ?? "Couldn't reach the lobby"); return }
         roster = Roster(core: game.coreID, title: game.title, crc: game.crc32, maxPlayers: Int(pn_core_max_players(game.coreID)))
-        roster.hello(token: token, peerID: lobby.myId ?? 0, couch: couch, spectate: false)
+        roster.hello(token: token, peerID: lobby.myId ?? 0, couch: couch, spectate: false, platform: NetplayPlatform.current)
         begin()
         phase = .lobby
     }
@@ -76,7 +79,15 @@ final class NetplayModel {
         sendHello()
     }
 
+    /// A match needs the screen on: a locked iPhone suspends the app and stalls the other players.
+    private func keepScreenAwake(_ on: Bool) {
+        #if os(iOS)
+        UIApplication.shared.isIdleTimerDisabled = on
+        #endif
+    }
+
     func leave() {
+        keepScreenAwake(false)
         tasks.forEach { $0.cancel() }; tasks = []
         driver = nil
         Task { await lobby.leave() }
@@ -109,8 +120,17 @@ final class NetplayModel {
         switch j["t"]?.string {
         case "hello" where isHost:
             guard let tok = j["tok"]?.string, tok.count <= 64 else { return }
-            roster.hello(token: tok, peerID: from, couch: j["couch"]?.intValue ?? 1, spectate: j["spec"]?.boolValue ?? false)
+            let plat = String((j["plat"]?.string ?? "").prefix(24))
+            // A different kind of device is only seated when the core is proven identical there; otherwise say why instead of desyncing later.
+            if !roster.members.contains(where: { $0.token == tok }), let why = platformProblem(core: roster.core, system: game?.systemID ?? "", adding: plat) {
+                let r = Control.refuse(token: tok, why: why)
+                Task { try? await channel?.send(WireMessage(r), to: from) }
+                return
+            }
+            roster.hello(token: tok, peerID: from, couch: j["couch"]?.intValue ?? 1, spectate: j["spec"]?.boolValue ?? false, platform: plat)
             publish()
+        case "refuse" where !isHost:
+            if j["tok"]?.string == token { phase = .ended(String((j["why"]?.string ?? "The host couldn't seat you.").prefix(300))) }
         case "ready" where isHost:
             if let tok = j["tok"]?.string { roster.setReady(token: tok, j["on"]?.boolValue ?? false); publish() }
         case "couch" where isHost:
@@ -149,6 +169,13 @@ final class NetplayModel {
         else if let ch = channel { let j = Control.ready(token: token, on: on); Task { try? await ch.send(WireMessage(j)) } }
     }
 
+    /// A plain-language reason when the people at this table are on device kinds the core is not proven identical on, else nil.
+    func platformProblem(core: String, system: String, adding platform: String) -> String? {
+        var buf = [CChar](repeating: 0, count: 512)
+        let csv = (roster.platforms + [platform]).joined(separator: ",")
+        return pn_check_peers(core, system, csv, &buf, buf.count) == 0 ? nil : String(cString: buf)
+    }
+
     private func guestResolveGame() {
         guard !isHost else { return }
         if game == nil || game?.coreID != roster.core {
@@ -158,6 +185,7 @@ final class NetplayModel {
             else {
                 var buf = [CChar](repeating: 0, count: 512)
                 if let g = game, pn_check_content(roster.core, g.systemID, 0, &buf, buf.count) != 0 { errorText = String(cString: buf); game = nil }
+                else if let g = game, pn_check_peers(roster.core, g.systemID, (roster.platforms + [NetplayPlatform.current]).joined(separator: ","), &buf, buf.count) != 0 { errorText = String(cString: buf); game = nil }
             }
         }
     }
@@ -225,6 +253,7 @@ final class NetplayModel {
         }
         driver = d
         phase = .playing
+        keepScreenAwake(true)
     }
 
     private func sendEngine(to: Int?, text: String) {

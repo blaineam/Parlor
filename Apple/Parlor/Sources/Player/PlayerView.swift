@@ -72,6 +72,9 @@ struct PlayerView: View {
         let capture = session.capture
         m.onPlan = { capture.remotePlanChanged($0) }
         m.onKeyframe = { capture.requestRemoteKeyframe() }
+        // App in the background or the pause menu open: the game stops (and saves), guests are told, and it resumes with the app.
+        let s = session
+        m.onHostPause = { paused in if paused { s.pause() } else { s.resume() } }
         capture.onDropRate = { [weak m] f in Task { @MainActor in m?.encoderDrop(f) } }
         capture.startRemoteSeat(sink: host, plan: m.plan)
     }
@@ -130,6 +133,9 @@ struct PlayerView: View {
         .onDisappear { finish() }
         #if !os(tvOS)
         .task { await wireRemoteSeat() }
+        #endif
+        #if !os(tvOS)
+        .onChange(of: showMenu) { _, open in remoteSeat?.setMenuOpen(open) }
         #endif
         .onChange(of: session.capture.message) { _, m in if let m { session.message = m; session.capture.message = nil } }
         .onChange(of: RAService.shared.toasts) { old, new in
