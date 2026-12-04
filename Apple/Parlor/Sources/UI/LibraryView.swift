@@ -48,6 +48,16 @@ struct LibraryView: View {
     @State private var showStarter = false
     @AppStorage("starter.offered") private var starterOffered = false
     @Namespace private var chipNS
+    #if !os(tvOS)
+    /// Debug builds: `--hide-sidebar` opens the library detail-only, so store screenshots show the shelf without the system list.
+    @State private var columnVisibility: NavigationSplitViewVisibility = {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("--hide-sidebar") ? .detailOnly : .automatic
+        #else
+        .automatic
+        #endif
+    }()
+    #endif
 
     /// The room the library has. An unfolded iPhone Duo is an iPhone with an iPad-sized inner screen, so the layout follows
     /// the width, not only the size class.
@@ -162,7 +172,12 @@ struct LibraryView: View {
             #if DEBUG
             // Debug check hook: `--install-starter` installs every bundled starter game (use with PARLOR_DATA_ROOT, a scratch library).
             if ProcessInfo.processInfo.arguments.contains("--install-starter"), let c = StarterPack.catalog() {
-                StarterPack.install(c.entries, into: context)
+                // `--starter-only arcade` installs one collection, `--starter-ids a,b,c` named entries (the store-screenshot rig shows no trademarked titles).
+                var picked = c.entries
+                let sa = ProcessInfo.processInfo.arguments
+                if let k = sa.firstIndex(of: "--starter-only"), k + 1 < sa.count { picked = picked.filter { $0.collection == sa[k + 1] } }
+                if let k = sa.firstIndex(of: "--starter-ids"), k + 1 < sa.count { let ids = Set(sa[k + 1].split(separator: ",").map(String.init)); picked = picked.filter { ids.contains($0.id) } }
+                StarterPack.install(picked, into: context)
                 #if !os(tvOS)
                 // `--remote-seat-auto "<title>"`: open the browser-seat invite for that bundled game (simulator checks, scratch library only).
                 let a = ProcessInfo.processInfo.arguments
@@ -238,7 +253,7 @@ struct LibraryView: View {
 
     #if !os(tvOS)
     private var splitShell: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             sidebar
                 #if os(macOS)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)

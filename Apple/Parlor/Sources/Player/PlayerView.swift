@@ -130,6 +130,9 @@ struct PlayerView: View {
         #if DEBUG && os(macOS)
         .task { await DebugAutoplayShot.runIfRequested(session) }
         #endif
+        #if DEBUG
+        .task { await DebugScripted.run(session, openMenu: { openMenu() }) }
+        #endif
         .onDisappear { finish() }
         #if !os(tvOS)
         .task { await wireRemoteSeat() }
@@ -436,27 +439,7 @@ enum DebugAutoplayShot {
         let after = arg("--shot-after").flatMap(Double.init) ?? 30
         let count = max(1, arg("--shot-count").flatMap(Int.init) ?? 1)
         let every = arg("--shot-every").flatMap(Double.init) ?? 1
-        // Scripted input for checks without a person: `--tap fx,fy@seconds` touches that spot of the core's whole frame (0...1)
-        // for a quarter second; `--press bit@seconds` holds a RetroPad button (3 = Start, 8 = A, ...) for a quarter second.
-        for (j, arg) in a.enumerated() where (arg == "--tap" || arg == "--press") && j + 1 < a.count {
-            let parts = a[j + 1].split(separator: "@"), at = parts.count == 2 ? Double(parts[1]) ?? 0 : 0
-            let spec = String(parts[0])
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: UInt64(at * 1e9))
-                if arg == "--tap" {
-                    let xy = spec.split(separator: ",").compactMap { Double($0) }
-                    guard xy.count == 2 else { return }
-                    session.input.pointerDown(x: xy[0], y: xy[1])
-                    try? await Task.sleep(nanoseconds: 250_000_000)
-                    session.input.pointerUp()
-                } else if let bit = Int(spec) {
-                    session.input.setTouch(button: bit, pressed: true)
-                    try? await Task.sleep(nanoseconds: 250_000_000)
-                    session.input.setTouch(button: bit, pressed: false)
-                }
-                FileHandle.standardError.write(Data("SHOT input \(arg) \(spec)@\(at)\n".utf8))
-            }
-        }
+        DebugScripted.input(session)
         try? await Task.sleep(nanoseconds: UInt64(after * 1e9))
         let base = URL(fileURLWithPath: a[i + 1])
         var ok = false
@@ -509,6 +492,45 @@ enum DebugThrowaway {
     static func cleanUp(_ g: Game) {
         try? FileManager.default.removeItem(at: LibraryPaths.stateDir(g.id))
         try? FileManager.default.removeItem(at: LibraryPaths.saves.appendingPathComponent("\(g.id.uuidString).srm"))
+    }
+}
+#endif
+
+#if DEBUG
+/// Debug builds only, every platform: scripted input and the pause menu for the App Store screenshot rigs (`Tools/capture_screenshots.sh`).
+///   `--tap fx,fy@seconds`   `--press bit@seconds`   see `DebugAutoplayShot`;   `--pause-after <seconds>` opens the pause menu.
+enum DebugScripted {
+    @MainActor static func input(_ session: PlayerSession) {
+        let a = ProcessInfo.processInfo.arguments
+        // Scripted input for checks without a person: `--tap fx,fy@seconds` touches that spot of the core's whole frame (0...1)
+        // for a quarter second; `--press bit@seconds` holds a RetroPad button (3 = Start, 8 = A, ...) for a quarter second.
+        for (j, arg) in a.enumerated() where (arg == "--tap" || arg == "--press") && j + 1 < a.count {
+            let parts = a[j + 1].split(separator: "@"), at = parts.count == 2 ? Double(parts[1]) ?? 0 : 0
+            let spec = String(parts[0])
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(at * 1e9))
+                if arg == "--tap" {
+                    let xy = spec.split(separator: ",").compactMap { Double($0) }
+                    guard xy.count == 2 else { return }
+                    session.input.pointerDown(x: xy[0], y: xy[1])
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    session.input.pointerUp()
+                } else if let bit = Int(spec) {
+                    session.input.setTouch(button: bit, pressed: true)
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    session.input.setTouch(button: bit, pressed: false)
+                }
+                FileHandle.standardError.write(Data("SHOT input \(arg) \(spec)@\(at)\n".utf8))
+            }
+        }
+    }
+
+    @MainActor static func run(_ session: PlayerSession, openMenu: @escaping () -> Void) async {
+        let a = ProcessInfo.processInfo.arguments
+        if !a.contains("--shot") { input(session) }   // with --shot the autoplay report script owns the input
+        guard let i = a.firstIndex(of: "--pause-after"), i + 1 < a.count, let t = Double(a[i + 1]) else { return }
+        try? await Task.sleep(nanoseconds: UInt64(t * 1e9))
+        openMenu()
     }
 }
 #endif
