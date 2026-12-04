@@ -37,7 +37,7 @@ private struct DebugHost: View {
     let screen: DebugScreen
     @Environment(\.modelContext) private var context
     @Query private var games: [Game]
-    @State private var name = "Blaine"
+    @State private var name = "Alex"
     @State private var couch = 1
 
     var body: some View {
@@ -100,6 +100,42 @@ enum ScreenshotHooks {
     }
 }
 
+#if DEBUG && os(macOS)
+import MetalKit
+/// Debug builds: the live game views, so `--snapshot` can paint the game picture into its rect (a Metal layer is blank in `cacheDisplay`).
+enum DebugMetalViews {
+    private struct Entry { weak var view: MTKView?; let renderer: GameRenderer }
+    nonisolated(unsafe) private static var entries: [Entry] = []
+    static func register(_ v: MTKView, _ r: GameRenderer) { entries.append(Entry(view: v, renderer: r)) }
+    /// `base` (a `cacheDisplay` of `root`) with each live game view's picture painted into its rect, as the window presents it.
+    @MainActor static func composite(_ base: NSBitmapImageRep, of root: NSView) -> CGImage? {
+        guard let cg = base.cgImage else { return nil }
+        let w = cg.width, h = cg.height
+        let sx = CGFloat(w) / root.bounds.width, sy = CGFloat(h) / root.bounds.height
+        let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: srgb,
+                                  bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue) else { return nil }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var drew = false
+        for e in entries {
+            guard let v = e.view, v.window != nil, v.bounds.width > 40 else { continue }
+            let r = v.convert(v.bounds, to: root)
+            let pw = Int((r.width * sx).rounded()), ph = Int((r.height * sy).rounded())
+            guard pw > 0, ph > 0, var bytes = e.renderer.debugPresentedBGRA(width: pw, height: ph) else { continue }
+            let y = (root.isFlipped ? root.bounds.height - r.maxY : r.minY) * sy
+            let rectPx = CGRect(x: r.minX * sx, y: y, width: CGFloat(pw), height: CGFloat(ph))
+            bytes.withUnsafeMutableBytes { raw in
+                guard let c = CGContext(data: raw.baseAddress, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: pw * 4, space: srgb,
+                                        bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue), let img = c.makeImage() else { return }
+                ctx.draw(img, in: rectPx); drew = true
+            }
+        }
+        guard drew else { return nil }
+        return ctx.makeImage()
+    }
+}
+#endif
+
 #if os(macOS)
 import AppKit
 extension ScreenshotHooks {
@@ -109,20 +145,35 @@ extension ScreenshotHooks {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "--snapshot"), i + 1 < a.count else { return }
         let path = a[i + 1]
+        func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } }
         var attempts = 0
+        var resized = false
         func attempt() {
             attempts += 1
+            #if DEBUG
+            FileHandle.standardError.write(Data("SNAPSHOT attempt \(attempts): \(NSApp.windows.map { "\($0.isVisible ? "v" : "h") \(Int($0.frame.width))x\(Int($0.frame.height))" })\n".utf8))
+            #endif
             let wins = NSApp.windows.filter { $0.isVisible && $0.contentView != nil && $0.frame.width > 200 }.sorted { $0.frame.width * $0.frame.height > $1.frame.width * $1.frame.height }
             let sheet = ProcessInfo.processInfo.environment["PARLOR_SNAPSHOT_MAIN"] != nil ? nil : NSApp.windows.first { $0.isSheet && $0.isVisible }
-            if let w = sheet ?? wins.first, let v = w.contentView?.superview ?? w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+            // `--window-size 1440x900` (points) sizes the main window first, so a Retina Mac renders the 2880x1800 store size.
+            if sheet == nil, !resized, let w = wins.first, let d = arg("--window-size")?.split(separator: "x").compactMap({ Double($0) }), d.count == 2 {
+                resized = true
+                w.setContentSize(CGSize(width: d[0], height: d[1])); w.center()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { attempt() }
+                return
+            }
+            if let w = sheet ?? wins.first, let v = w.contentView?.superview ?? w.contentView, var rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
                 v.cacheDisplay(in: v.bounds, to: rep)
+                #if DEBUG
+                if let out = MainActor.assumeIsolated({ DebugMetalViews.composite(rep, of: v) }) { rep = NSBitmapImageRep(cgImage: out) }   // a Metal layer is blank in cacheDisplay: paint the game picture into its rect
+                #endif
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                 NSApp.terminate(nil)
             } else if attempts < 20 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { attempt() }
             } else { NSApp.terminate(nil) }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { attempt() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (arg("--snapshot-after").flatMap(Double.init) ?? 6)) { attempt() }
     }
 }
 #endif

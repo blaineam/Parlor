@@ -87,6 +87,9 @@ final class PlayerSession: @unchecked Sendable {
 
     func attach(view: MTKView) {
         renderer = GameRenderer(view: view)
+        #if DEBUG && os(macOS)
+        if let r = renderer { DebugMetalViews.register(view, r) }
+        #endif
         renderer?.captureTap = capture.tap
         capture.renderer = renderer
         ExternalOutput.shared.bind(capture.tap)
