@@ -239,7 +239,7 @@ final class OnlinePlayTests: XCTestCase {
     func testDNSQueryAndAnswerParsing() {
         let q = OnlineDNS.query()
         XCTAssertEqual(Array(q.prefix(2)), [0x50, 0x41])
-        XCTAssertEqual(q.count, 12 + 1 + 3 + 1 + 8 + 1 + 3 + 1 + 4)   // header + "nas" "nintendowifi" "net" + root + type/class
+        XCTAssertEqual(q.count, 12 + (1 + 3) + (1 + 12) + (1 + 3) + 1 + 4)   // header + "nas" "nintendowifi" "net" + root + type/class
         // An answer as a real server sends it: header, the question, one A record with a compression pointer to the name.
         var r = Data([0x50, 0x41, 0x81, 0x80, 0, 1, 0, 1, 0, 0, 0, 0])
         r.append(q.dropFirst(12))

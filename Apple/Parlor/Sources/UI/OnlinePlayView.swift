@@ -123,7 +123,7 @@ struct OnlinePlayView: View {
                 TextField(model.system == .nds ? "DNS server address" : "Server address", text: Binding(get: { model.profile.customHost }, set: { model.setCustom($0) }))
                     .font(PFont.body)
                     #if !os(macOS)
-                    .textInputAutocapitalization(.never).keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
                     #endif
                     .autocorrectionDisabled()
                     .accessibilityLabel("Custom server address")
