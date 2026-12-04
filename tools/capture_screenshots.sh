@@ -8,10 +8,11 @@
 #   iphone-6.9 1320x2868 (APP_IPHONE_67)   ipad-13 2064x2752 (APP_IPAD_PRO_3GEN_129)
 #   appletv    3840x2160 (APP_APPLE_TV)    mac     2880x1800 (APP_DESKTOP)
 #
-# Only allowed content is shown (docs/ASC-NOTES.md): the four original Parlor Arcade games that need no files
-# (`--starter-ids bumperbash,sliceshowdown,pizzapuck,toppingpanic`), the app's own screens, and demo room names.
+# Only allowed content is shown (docs/ASC-NOTES.md): the bundled Parlor Arcade games and bundled homebrew (the `IDS` list below), the app's
+# own screens and demo room names ("Alex"). Short system names are fine; no commercial titles, other platforms or personal names (so no List layout).
 # Every run uses a scratch data root (PARLOR_DATA_ROOT), never anybody's real library, and a sandbox-free Debug build.
 # Simulators are shut down afterwards when this script booted them. Builds go through the shared build lock.
+# Game-running and pause scenes exist for the Mac only: the simulator builds have no Parlor Arcade cores ("Can't start this game").
 #
 # Debug hooks used (all DEBUG-only): --install-starter --starter-ids, --layout, --hide-sidebar, --autoplay <title>,
 # --pause-after <s>, --sheet settings, --screen room|controllers|touch, --seed-demo, and on the Mac
@@ -23,8 +24,12 @@ OUT="${OUT:-$ROOT/screenshots}"
 DD="${DD:-/tmp/parlor-shots-dd}"
 PROJ="$ROOT/Apple/Parlor/Parlor.xcodeproj"
 BID=com.blainemiller.parlor
-IDS="bumperbash,sliceshowdown,pizzapuck,toppingpanic"
+# The wide shelf: every bundled Parlor Arcade game plus the bundled homebrew (all openly licensed, THIRD_PARTY_NOTICES.md). Short system names
+# (NES, SNES, Game Boy...) are allowed on cabinets and chips; commercial titles and art never appear because none are installed (scratch data root).
+# Left out on purpose: pong-2600 (a famous commercial title name).
+IDS="bumperbash,sliceshowdown,pizzapuck,toppingpanic,aurora-veil,gem-grotto,meteor-parade,ripple-duel,prism-chase,lantern-drift,moonlap,tidebeat,dimmer,fizzpop,furniture-fight,firebrawl,annalog,thwaite,concentration-room,tobu,tobu-deluxe,dawn-will-come,hat-wizard,robotfindskitten,libbet,geometrix,ucity,grimlight,kleleatoms,cyloid,legendary-spear,berta-butterflies,gothicvania"
 STARTER=(--install-starter --starter-ids "$IDS")
+NATIVE=(--install-starter --starter-ids "bumperbash,sliceshowdown,pizzapuck,toppingpanic")
 WHICH="${1:-all}"
 
 # iPhone 17 Pro Max = 1320x2868; iPad Pro 13-inch (M5) = 2064x2752; Apple TV 4K (3rd generation) = 1920x1080 at 2x = 3840x2160 via sips.
@@ -82,24 +87,58 @@ sim_run() {
 # Scenes shared by iPhone and iPad. (No game-running scene on simulators: cores load too slowly there and the loading cover names the
 # system. The Mac captures the game and the pause menu with the real frame.) "name|seconds to wait|launch arguments"
 SCENES_IOS=(
-  "library|12|${STARTER[*]} --layout wall"
-  "play-with-friends|8|--seed-demo --screen room"
-  "settings|12|${STARTER[*]} --sheet settings"
-  "controllers|8|--seed-demo --screen controllers"
-)
-SCENES_TV=(
-  "library|14|${STARTER[*]} --layout wall"
+  "library|20|${STARTER[*]} --layout wall"
+  "covers|20|${STARTER[*]} --layout grid"
+  # (game and pause scenes are Mac only: on iOS/tvOS simulators the Parlor Arcade cores are not available, "Can't start this game", black frame.)
   "play-with-friends|10|--seed-demo --screen room"
-  # (tvOS settings and controllers screens are not store-ready yet: sheet clipped, plain rows. Add them back when redesigned.)
+  "controllers|10|--seed-demo --screen controllers"
+  # (the Systems and cores screen is left out: it shows full console names and "SOON / No core in this build" rows.)
+  "nes-cabinets|20|${STARTER[*]} --layout wall --filter nes"
+  "gbc-covers|20|${STARTER[*]} --layout grid --filter gbc"
+  # (no list layout: it prints the homebrew authors' personal names.)
+  "settings|15|${STARTER[*]} --layout wall --sheet settings"
+)
+# iPad: no filtered-system scenes (their page titles spell out full console names and the page is mostly empty).
+SCENES_IPAD=()
+for _s in "${SCENES_IOS[@]}"; do case "$_s" in nes-cabinets*|gbc-covers*) ;; *) SCENES_IPAD+=("$_s") ;; esac; done
+SCENES_TV=(
+  "library|20|${STARTER[*]} --layout wall"
+  "covers|20|${STARTER[*]} --layout grid"
+  "nes-cabinets|20|${STARTER[*]} --layout wall --filter nes"
+  "gbc-covers|20|${STARTER[*]} --layout grid --filter gbc"
+  # (tvOS room screen is clipped ("Lea..." button) and settings/controllers are not store-ready yet.)
 )
 
+# iPadOS draws a small grey window-resize grabber in the bottom-right corner of every simulator screenshot. Cover it with the pixels
+# from just above it (the backgrounds and cabinet sides are vertically uniform there).
+fix_ipad_corner() {
+  python3 -I - "$@" <<'PY'
+import sys
+from PIL import Image
+for f in sys.argv[1:]:
+    if "covers" in f:
+        # The grabber sits over a cover's horizontal bands (cover edge at x 2031): repeat each row's pixel from just left of it
+        # (inside the cover) and from just right of it (outside), which suits stripes and flat backgrounds.
+        im = Image.open(f).convert("RGB"); w, h = im.size; px = im.load()
+        for y in range(h - 107, h):
+            for x in range(w - 72, w):
+                px[x, y] = px[1992, y] if x < 2031 else px[w - 3, y]
+        im.save(f); continue
+    im = Image.open(f).convert("RGB"); w, h = im.size
+    box = (w - 72, h - 107, w, h)   # the grabber sits at about x 1999-2048, y 2654-2728 of 2064x2752
+    # Cabinet walls: copy one cabinet row (626 px) up so the stripes and panel line up; plain screens: just 90 px up.
+    dy = 626 if ("library" in f or "settings" in f) else 90
+    im.paste(im.crop((box[0], box[1] - dy, box[2], box[3] - dy)), box[:2]); im.save(f)
+PY
+}
 capture_iphone() {
   build Parlor iphonesimulator 'generic/platform=iOS Simulator'
   sim_run "$(udid_for "$IPHONE_NAME")" iphone-6.9 "$DD/Build/Products/Debug-iphonesimulator/Parlor.app" "${SCENES_IOS[@]}"
 }
 capture_ipad() {
   build Parlor iphonesimulator 'generic/platform=iOS Simulator'
-  sim_run "$(udid_for "$IPAD_NAME")" ipad-13 "$DD/Build/Products/Debug-iphonesimulator/Parlor.app" "${SCENES_IOS[@]}"
+  sim_run "$(udid_for "$IPAD_NAME")" ipad-13 "$DD/Build/Products/Debug-iphonesimulator/Parlor.app" "${SCENES_IPAD[@]}"
+  fix_ipad_corner "$OUT"/ipad-13/*.png
 }
 capture_tv() {
   build ParlorTV appletvsimulator 'generic/platform=tvOS Simulator'

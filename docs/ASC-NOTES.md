@@ -3,7 +3,7 @@
 ASC app id `6842304681`, bundle `com.blainemiller.parlor`, SKU `parlor`, iOS + macOS + tvOS, version 1.0 (Prepare for Submission).
 Listing name in ASC is **Neon Parlor** (the plain name was taken); the app's home-screen display name stays **Parlor**.
 Copy lives in `appstore-metadata.md` (+ 8 translations). Push: `rocket meta Parlor --locale all`.
-Updated 2026-12-03. Nothing here has been submitted for review, and no build, screenshot or in-app purchase has been added.
+Updated 2026-12-04. Nothing here has been submitted for review. iOS and tvOS screenshots are uploaded (see Screenshots); no build or in-app purchase has been added.
 
 ## Decisions
 
@@ -103,19 +103,25 @@ If you prefer "Data Not Collected", RetroAchievements would have to be removed o
 - **China-mainland compliance banners**: the app is excluded from mainland China, so nothing is required for that storefront. Honest assessment for the record: AIGC does not apply (no generative AI); the Security Assessment is for apps with user-generated content or real-time interaction, and netplay is real-time but has no chat or published content. With the app excluded, no declaration should be needed. If ASC still shows a banner, read it and do not tick anything that is not true.
 - DSA trader status: left undeclared (free app, non-trader policy).
 
-## Screenshots and previews: NOT uploaded (UI is being redesigned by `parlor-design`)
+## Screenshots (uploaded 2026-12-04 to iOS and tvOS 1.0.0, all 9 locales; macOS still empty)
 
-Capture plan, to run once the redesign merges (use the owner's pipeline: Monkr frames + `rocket shots Parlor --upload`; set up `.local-screenshots.conf` first, `rocket parity` shows it missing):
+Made by `tools/capture_screenshots.sh [iphone|ipad|tv|mac]` (simulator captures, caption-free so one set serves every locale, scratch data root, Debug build behind the shared build lock). Read back with `node tools/asc_readback.mjs`. Upload per locale and device class with `_shared/screenshots/asc-screenshots.mjs --bundle-id com.blainemiller.parlor --display-type <type> [--platform TV_OS] --images <dir> --locale <loc>`.
 
-| Device set | Size (px) | Notes |
+Content rules (owner, 2026-12-04): short system names (NES, SNES, N64, PSP, Game Boy ...) are fine on cabinet marquees, system chips and cover titles. Never in a frame: other storefronts or platforms (Android, Google Play, Windows), personal names (the demo user is "Alex"; the **List layout is not captured because it prints the homebrew authors' real names**), commercial game art or titles. The shelf is the 33 bundled Parlor Arcade and homebrew games (`IDS` in the script; `pong-2600` is left out because it is a famous commercial title name). Every image was viewed before upload.
+
+| Class | Count | Images |
 |---|---|---|
-| iPhone 6.9" | 1320 x 2868 (6.5" fallback 1284 x 2778 if needed) | Portrait, 3 to 10 shots |
-| iPad 13" | 2064 x 2752 | Portrait or landscape, 3 to 10 shots |
-| Mac | 2880 x 1800 | 3 to 10 shots |
-| Apple TV | 3840 x 2160 | 3 to 10 shots (tvOS requires a 1920 x 1080 or 3840 x 2160) |
+| iPhone 6.9" (1320 x 2868) | 7 | cabinet wall (all 33 games), cover grid, Play with friends (OPEN sign, QR, booth seats), Controllers, NES-only cabinets, Game Boy Color covers, Settings sheet |
+| iPad 13" (2064 x 2752) | 5 | cabinet wall, cover grid, Play with friends, Controllers, Settings sheet over the wall |
+| Apple TV (3840 x 2160) | 4 | cabinet wall with system chips, cover grid, NES-only cabinets, Game Boy Color covers |
 
-Screens, in this order: (1) the neon library shelf with the starter pack, (2) a game playing with touch controls (Mac/TV: controller overlay), (3) the invite link / QR lobby with friends joined, (4) the skin maker, (5) save states with thumbnails, (6) couch play with several controllers (Apple TV, Mac), (7) achievements. Use only the bundled homebrew and Parlor Arcade games on screen. No third-party trademarks, box art of commercial games, or other platforms in frames or captions.
-Languages: capture en-US first; localise captions for the 8 other locales (de-DE, fr-FR, es-ES, it, ja, ko, pt-BR, zh-Hans) with the same pipeline.
+Not captured, on purpose:
+- **Game running and pause menu on iPhone/iPad/Apple TV.** Re-tried with a shut-down simulator fleet and a 45 s wait: the Parlor Arcade cores are not available in the simulator builds ("Can't start this game"), so the frame is a black error card. Never upload that. The Mac script captures the game and the pause menu with the real frame (needs the owner's unlocked desktop).
+- Systems and cores screen: shows full console names and "SOON / No core in this build" rows.
+- tvOS Play with friends: the Leave button truncates to "Lea..." and the layout is clipped. tvOS Settings and Controllers are not store-ready.
+- Achievements: empty state ("No achievements yet").
+- The iPad filtered-system pages (title spells out the full console name, mostly empty page).
+- The iPadOS window-resize grabber that the simulator draws in the bottom-right corner of every iPad capture (it can look like a grey spinner) is painted out by `fix_ipad_corner` in the script.
 
 ## Checklist
 
@@ -128,7 +134,7 @@ STILL NEEDED before submission
 - [ ] App Privacy questionnaire in the ASC web UI (answers above); also App Accessibility if offered
 - [ ] Regenerate the Xcode project (`xcodegen` in `Apple/Parlor`) so the encryption key is in the build
 - [ ] Builds for iOS, macOS and tvOS uploaded (`rocket build Parlor`); the repo MARKETING_VERSION is still 0.1.0 and must become 1.0
-- [ ] Screenshots (and optional previews) after the redesign merges (plan above)
+- [ ] macOS screenshots (run `tools/capture_screenshots.sh mac` on an unlocked desktop, then upload with `asc-screenshots.mjs`); optional previews
 - [ ] Support and marketing URLs: switch from GitHub to https://wemiller.com/apps/parlor/ when the site is live
 - [ ] "New territories" toggle in ASC if you want it on
 - [ ] Re-check the review notes against the final app (starter pack names, where skins and cheats live) and the bundled games' licences in THIRD_PARTY_NOTICES.md
