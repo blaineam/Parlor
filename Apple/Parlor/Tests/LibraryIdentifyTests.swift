@@ -93,6 +93,10 @@ final class LibraryIdentifyTests: XCTestCase {
         XCTAssertTrue(DSScreens.useSideBySide(.sideBySide, viewSize: CGSize(width: 390, height: 844)))
         XCTAssertFalse(DSScreens.useSideBySide(.stacked, viewSize: CGSize(width: 844, height: 390)))
         XCTAssertEqual(DSScreens.bottomScreen(sideBySide: false), CGRect(x: 0, y: 0.5, width: 1, height: 0.5))
+        // Screen arrangement per core: melonDS DS has a list of layouts (Parlor uses one, no gap); melonDS 0.9.3 has one option.
+        XCTAssertEqual(DSScreens.layoutOptions(core: "melonds_ds", sideBySide: false), ["melonds_number_of_screen_layouts": "1", "melonds_screen_layout1": "top-bottom", "melonds_screen_gap": "0"])
+        XCTAssertEqual(DSScreens.layoutOptions(core: "melonds_ds", sideBySide: true)["melonds_screen_layout1"], "left-right")
+        XCTAssertEqual(DSScreens.layoutOptions(core: "melonds", sideBySide: true), ["melonds_screen_layout": "Left/Right"])
     }
 
     func testPointerMapsThroughLetterboxAndTapsRegisterOnce() {

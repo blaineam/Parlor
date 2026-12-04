@@ -41,7 +41,7 @@ Details, hashes and licence files: `Showcase/roms/SOURCE-3d-systems.md`.
 
 ## 3D cores (bundled as separate frameworks)
 
-Mupen64Plus-Next (GPL-2.0-only as built: GLideN64 is "GPL version 2"; mupen64plus-core and the libretro glue are GPL-2.0-or-later; CXD4 RSP is CC0), PPSSPP (GPL-2.0-or-later, FFmpeg LGPL-2.1-or-later, PSPSDK BSD notice), melonDS (GPL-3.0-or-later, FreeBIOS BSD-2-Clause, copyright 2013 Gilead Kutnick). Source for the exact revisions is in `scripts/core-recipes.sh`; see `docs/CORES-LICENSING.md` section 8 for the licensing decision record.
+Mupen64Plus-Next (GPL-2.0-only as built: GLideN64 is "GPL version 2"; mupen64plus-core and the libretro glue are GPL-2.0-or-later; CXD4 RSP is CC0), PPSSPP (GPL-2.0-or-later, FFmpeg LGPL-2.1-or-later, PSPSDK BSD notice), melonDS DS (JesseTG/melonds-ds 1.4.0, GPL-3.0-or-later, copyright Jesse Talavera-Greenberg; built on JesseTG's melonDS fork, copyright the melonDS team, GPL-3.0-or-later, with code from Dolphin, GPL-2.0-or-later, Teakra, MIT, FatFs, its own permissive licence, and tiny-AES-c, Unlicense; FreeBIOS BSD-2-Clause, copyright 2013 Gilead Kutnick; statically linked libslirp BSD-3-Clause, zlib, fmt MIT, GLM MIT, pntr zlib, yamc BSD-3-Clause, span-lite BSL-1.0, date MIT, libretro-common MIT; Open Sans, used for the core's own error screens, Apache-2.0 / OFL; the core generates its full attribution file at build time, `melondsds-LICENSE.txt`), melonDS 0.9.3 (libretro, GPL-3.0-or-later, same FreeBIOS; built but not bundled). Source for the exact revisions is in `scripts/core-recipes.sh`; see `docs/CORES-LICENSING.md` section 8 for the licensing decision record.
 
 ## Remote seat (browser guests), Rust crates in `crates/parlor-remote`
 

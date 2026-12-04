@@ -189,6 +189,12 @@
       "evidence": "2026-12-03 sync-test FAIL on glimmer-dash.PBP at frame 0: load(save()) differs (state 83,886,080 B, first difference at byte 45)."
     },
     {
+      "id": "melonds_ds",
+      "status": "blocked",
+      "reason": "Nintendo DS games are too heavy to replay several frames per frame, and the DS core with Wi-Fi saves a state three times larger than the older one.",
+      "evidence": "2026-12-03 melonDS DS 1.4.0: serialize size 19,219,831 B on glimmer-dash.nds (the older melonDS 0.9.3 failed its sync-test at frame 37 with 6.5 MB). Not re-run: DS stays out of remote play."
+    },
+    {
       "id": "melonds",
       "status": "blocked",
       "reason": "Nintendo DS games are too heavy to replay several frames per frame, and re-running a frame from the same saved state gives a different result.",

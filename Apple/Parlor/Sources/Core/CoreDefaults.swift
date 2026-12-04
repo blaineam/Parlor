@@ -50,8 +50,22 @@ enum CoreDefaults {
                 "ppsspp_enable_upnp": "disabled",
             ]
         case "melonds_ds":
-            // The newer melonDS DS core turns its Wi-Fi emulation ON by default (Indirect mode, Kaeru WFC); Parlor starts it off.
-            return OnlineOptions.off(core: "melonds_ds")
+            // melonDS DS (JesseTG/melonds-ds). Built without JIT and OpenGL, so the software renderer is the only one. Its own
+            // defaults that Parlor changes:
+            //  * Wi-Fi emulation is ON by default (Indirect mode, Kaeru WFC); Parlor starts it off (Online play turns it on).
+            //  * Touch: the host feeds the touch screen through the libretro pointer device; "Pointer" ignores the joystick
+            //    entirely (PlayerSession.pollPointer turns sticks into pointer positions itself).
+            //  * No cursor drawn by the core (Parlor draws its own), one screen layout (Parlor sets it each launch, see DSScreens),
+            //    no gap between the screens, no on-screen status messages about lid, mic, camera, sensors or the layout.
+            //  * Microphone: the host offers none, so say so instead of letting the core look for one.
+            var o = OnlineOptions.off(core: "melonds_ds")
+            o["melonds_touch_mode"] = "touch"
+            o["melonds_show_cursor"] = "disabled"
+            o["melonds_number_of_screen_layouts"] = "1"
+            o["melonds_screen_gap"] = "0"
+            o["melonds_mic_input"] = "silence"
+            for k in ["melonds_show_mic_state", "melonds_show_camera_state", "melonds_show_lid_state", "melonds_show_sensor_reading", "melonds_show_current_layout", "melonds_show_unsupported_features"] { o[k] = "disabled" }
+            return o
         case "melonds":
             // Software rasteriser only: this build has no OpenGL renderer (and so no melonds_opengl_renderer option; upstream's
             // default would be "disabled" anyway), GL is only the other cores' business here.

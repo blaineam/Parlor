@@ -171,9 +171,14 @@ enum CoreOptionPolicy {
         Rule(core: "ppsspp", keys: ["ppsspp_enable_wlan", "ppsspp_change_pro_ad_hoc_server_address"] + OnlineOptions.pspDigitKeys, reason: .onlineOwned),
         Rule(core: "ppsspp", categories: ["network"], reason: .network),
         Rule(core: "ppsspp", keys: ["ppsspp_enable_builtin_pro_ad_hoc_server", "ppsspp_enable_upnp", "ppsspp_upnp_use_original_port", "ppsspp_port_offset"], reason: .network),
-        // melonDS DS (not bundled yet): the Wi-Fi switch and the Nintendo WFC DNS belong to Online play. Direct mode needs libpcap; the MAC mode can lock saves.
+        // melonDS DS: the Wi-Fi switch and the Nintendo WFC DNS belong to Online play. Direct mode is not compiled in (it needs libpcap);
+        // the MAC mode can lock saves. Console mode, boot mode, BIOS/firmware paths and the DSi files are Parlor's BIOS handling;
+        // the screen layout options, touch mode and microphone mode are set by Parlor every launch.
         Rule(core: "melonds_ds", keys: OnlineOptions.ndsKeys, reason: .onlineOwned),
-        Rule(core: "melonds_ds", keys: ["melonds_direct_network_interface", "melonds_mac_address_mode"], reason: .network),
+        Rule(core: "melonds_ds", keys: ["melonds_mac_address_mode"], categories: ["network"], reason: .network),
+        Rule(core: "melonds_ds", keys: ["melonds_console_mode", "melonds_boot_mode", "melonds_sysfile_mode", "melonds_firmware_nds_path", "melonds_firmware_dsi_path", "melonds_dsi_nand_path", "melonds_dsi_sdcard", "melonds_dsi_sdcard_readonly", "melonds_dsi_sdcard_sync_sdcard_to_host"], reason: .bios),
+        Rule(core: "melonds_ds", keys: ["melonds_touch_mode", "melonds_show_cursor", "melonds_screen_gap", "melonds_number_of_screen_layouts", "melonds_screen_layout1", "melonds_screen_layout2", "melonds_screen_layout3", "melonds_screen_layout4", "melonds_screen_layout5", "melonds_screen_layout6", "melonds_screen_layout7", "melonds_screen_layout8", "melonds_mic_input", "melonds_mic_input_active"], reason: .parlorOwned),
+        Rule(core: "melonds_ds", keys: ["melonds_render_mode"], reason: .renderPath),
         Rule(core: "melonds", keys: ["melonds_console_mode", "melonds_dsi_sdcard", "melonds_use_fw_settings"], reason: .bios),
         Rule(core: "melonds", keys: ["melonds_screen_layout", "melonds_touch_mode"], reason: .parlorOwned),
         Rule(core: "pcsx_rearmed", keys: ["pcsx_rearmed_bios"], reason: .bios),

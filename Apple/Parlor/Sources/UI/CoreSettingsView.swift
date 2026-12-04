@@ -10,7 +10,9 @@ enum CoreOptionProbe {
     static func catalog(core: CoreInfo, values: [String: String]) -> CoreOptionCatalog? {
         guard let path = core.path, let r = try? CoreRunner(corePath: path, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path) else { return nil }
         for (k, v) in values { r.setOption(k, v) }
-        guard let d = r.optionsJSON(), let c = CoreOptionCatalog.parse(d) else { return nil }
+        // melonDS DS declares its options only once a game is loaded: a core opened without one has an empty list. That is not
+        // an answer; fall back to the catalog saved by the last game (PlayerSession.start) rather than showing nothing.
+        guard let d = r.optionsJSON(), let c = CoreOptionCatalog.parse(d), !c.options.isEmpty else { return nil }
         CoreOptionCache.save(d, core: core.id, in: cacheDir)
         return c.merging(learned: CoreOptionCache.learned(core: core.id, in: cacheDir))
     }

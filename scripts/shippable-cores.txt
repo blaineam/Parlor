@@ -11,7 +11,7 @@ pcsx_rearmed
 bumperbash
 gearsystem
 clownmdemu
-melonds
+melonds_ds
 sliceshowdown
 pizzapuck
 toppingpanic

@@ -2,7 +2,7 @@
 # Build a libretro core for an Apple SDK without per-core Makefile patches.
 # usage: build-core.sh <core-id> <sdk>   sdk: iphonesimulator|iphoneos|macosx|appletvsimulator|appletvos
 # Makefile-based cores are driven through a compiler shim that retargets clang to the SDK and
-# strips Linux/macOS-only linker flags. mGBA uses CMake (scripts/build-core-mgba.sh).
+# strips Linux/macOS-only linker flags. mGBA and melonDS DS use CMake (scripts/build-core-mgba.sh, build-core-melonds-ds.sh).
 set -euo pipefail
 ID="$1"; SDK="${2:-iphonesimulator}"; export SDK
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,6 +12,7 @@ RECIPES="$ROOT/scripts/core-recipes.sh"
 source "$RECIPES"
 recipe "$ID"   # sets REPO PIN SUBDIR MAKEFILE MAKEARGS LIBNAME
 if [ "$ID" = mgba ]; then exec "$ROOT/scripts/build-core-mgba.sh" "$SDK"; fi
+if [ "$ID" = melonds_ds ]; then exec "$ROOT/scripts/build-core-melonds-ds.sh" "$SDK"; fi
 case "$ID" in bumperbash|sliceshowdown|pizzapuck|toppingpanic|gltest) # our own original no-content cores, built straight from Cores/<id>/<id>.c
 
   case "$SDK" in

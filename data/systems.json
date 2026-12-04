@@ -161,12 +161,26 @@
     {
       "autoResume" : true,
       "bundled" : true,
+      "id" : "melonds_ds",
+      "jit" : "optional",
+      "jitNote" : "Built without the ARM64 JIT and without OpenGL; interpreter and software renderer.",
+      "license" : "GPL-3.0-or-later",
+      "name" : "melonDS DS",
+      "note" : "Default for DS. Wi-Fi in Indirect mode (userspace, no permissions): Online play uses it for the community Wi-Fi Connection servers. Built-in FreeBIOS (drastic-compatible, BSD) and generated firmware; real BIOS optional.",
+      "systems" : [
+        "nds"
+      ],
+      "version" : "1.4.0 (f394adb)"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : false,
       "id" : "melonds",
       "jit" : "optional",
       "jitNote" : "Built without the ARM64 JIT; interpreter and software renderer.",
       "license" : "GPL-3.0-or-later",
-      "name" : "melonDS",
-      "note" : "Built-in FreeBIOS (drastic-compatible, BSD) and generated firmware; real BIOS optional.",
+      "name" : "melonDS 0.9.3",
+      "note" : "Buildable alternate, not bundled: the older libretro melonDS. No Wi-Fi.",
       "systems" : [
         "nds"
       ],
@@ -760,6 +774,7 @@
     {
       "accent" : "#9AA5B8",
       "alternates" : [
+        "melonds",
         "desmume"
       ],
       "aspect" : 0.6666667,
@@ -772,7 +787,7 @@
         "kind" : "optional",
         "note" : "Boots with melonDS's built-in FreeBIOS and generated firmware, no files needed. Real bios7.bin, bios9.bin and firmware.bin are optional (better compatibility); import your own dumps. DSi mode needs real DSi files."
       },
-      "defaultCore" : "melonds",
+      "defaultCore" : "melonds_ds",
       "extensions" : [
         "nds",
         "dsi"
@@ -780,7 +795,7 @@
       "hashDatabase" : "Nintendo - Nintendo DS",
       "id" : "nds",
       "jit" : "optional",
-      "jitNote" : "melonDS has an ARM64 JIT we cannot use on the App Store; this build is interpreter plus software renderer.",
+      "jitNote" : "melonDS has an ARM64 JIT we cannot use on the App Store; this build is interpreter plus software renderer. Wi-Fi is emulated in userspace (Indirect mode).",
       "name" : "Nintendo DS",
       "performance" : {
         "appleTV" : "good",

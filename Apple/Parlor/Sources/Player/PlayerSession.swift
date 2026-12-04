@@ -131,7 +131,7 @@ final class PlayerSession: @unchecked Sendable {
         let side = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
         if side == dsSideBySide && dsLayoutSent { return }
         dsSideBySide = side
-        if let r = runner { r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: side)); dsLayoutSent = true } else { dsLayoutSent = false }
+        if let r = runner { for (k, v) in DSScreens.layoutOptions(core: runningCore?.id ?? "", sideBySide: side) { r.setOption(k, v) }; dsLayoutSent = true } else { dsLayoutSent = false }
     }
     @ObservationIgnored private var dsLayoutSent = false
 
@@ -185,7 +185,7 @@ final class PlayerSession: @unchecked Sendable {
             if netplay != nil { r.enterNetplayMode() }
             if hasTouchScreen {
                 dsSideBySide = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
-                r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: dsSideBySide))
+                for (k, v) in DSScreens.layoutOptions(core: info.id, sideBySide: dsSideBySide) { r.setOption(k, v) }
                 dsLayoutSent = true
             }
             #if DEBUG
@@ -214,6 +214,9 @@ final class PlayerSession: @unchecked Sendable {
         apply()
         if netplay == nil, let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
         runningCore = info
+        // Some cores (melonDS DS) declare their options only after a game is loaded, so Settings > Core settings, which opens the core
+        // without a game, reads this saved copy.
+        if let d = r.optionsJSON(), let c = CoreOptionCatalog.parse(d), !c.options.isEmpty { CoreOptionCache.save(d, core: info.id, in: CoreOptionProbe.cacheDir) }
         // Resume where the player left off, unless the policy forbids it: netplay, Hardcore RetroAchievements (loading states is
         // forbidden), the Settings switch, or a core that cannot restore into a fresh process.
         // A resume that crashed the app last time (the marker is still there) must never be tried again: drop that state.

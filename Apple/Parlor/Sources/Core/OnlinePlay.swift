@@ -26,8 +26,8 @@ enum OnlineSystem: String, CaseIterable, Identifiable, Sendable {
     /// What the player is choosing: a DNS server for the DS, an Ad Hoc server for the PSP.
     var serverNoun: String { self == .nds ? "Wi-Fi Connection server" : "Ad Hoc server" }
 
-    /// Cores that can do it. The DS core Parlor ships today (melonDS 0.9.3, libretro) has no Wi-Fi at all; "melonds_ds" is
-    /// the newer melonDS DS core (see docs/ONLINE.md) and is the only DS core whose options this file knows.
+    /// Cores that can do it. "melonds_ds" is the melonDS DS core (JesseTG/melonds-ds, Wi-Fi in Indirect mode); the older libretro
+    /// melonDS 0.9.3 and DeSmuME have no Wi-Fi at all (see docs/ONLINE.md).
     var coreIDs: [String] { self == .nds ? ["melonds_ds"] : ["ppsspp"] }
     static func system(forCore id: String) -> OnlineSystem? { allCases.first { $0.coreIDs.contains(id) } }
 }
@@ -196,8 +196,6 @@ struct OnlineLaunch: Equatable, Sendable {
     var options: [String: String] = [:]
     /// Passed to the core as its frontend user name (libretro GET_USERNAME) through the PARLOR_NICKNAME environment variable; nil = none.
     var nickname: String?
-    /// DS only: the text of a `wfc.cfg` line for a custom DNS server.
-    var wfcLine: String?
     /// Why the network stayed off even though the switch is on (shown as a notice when the game starts).
     var problem: String?
 }
@@ -246,9 +244,14 @@ enum OnlineOptions {
                 for (k, d) in zip(pspDigitKeys, digits) { l.options[k] = d }
             }
         case .nds:
+            // The core takes the DNS server as an IPv4 number (it parses the option value as an address), never a name.
+            guard OnlineHostInput.ipv4Octets(host) != nil else {
+                l.options = off(core: core); l.nickname = nil
+                l.problem = "A Wi-Fi Connection server is set by its IPv4 number (like 203.0.113.7), not a name, so online play stayed off for this game. Open Online play to fix it."
+                return l
+            }
             l.options["melonds_network_mode"] = "indirect"
             l.options["melonds_firmware_wfc_dns"] = host
-            if custom || server == nil { l.wfcLine = wfcLine(ip: host, name: "Parlor custom server") }
         }
         return l
     }
@@ -267,13 +270,6 @@ enum OnlineOptions {
     static func pspDigits(_ ip: String) -> [String]? {
         guard let o = OnlineHostInput.ipv4Octets(ip) else { return nil }
         return o.flatMap { String(format: "%03d", $0).map(String.init) }
-    }
-
-    /// One line for melonDS DS's `wfc.cfg`: `xxx.xxx.xxx.xxx="name"`.
-    static func wfcLine(ip: String, name: String) -> String? {
-        guard OnlineHostInput.ipv4Octets(ip) != nil else { return nil }
-        let clean = name.filter { $0.isLetter || $0.isNumber || $0 == " " || $0 == "-" }
-        return "\(ip)=\"\(clean)\""
     }
 
     /// Combines the core settings layers with Online play. Online play wins for the keys it owns, and an old stored value for one of them (a denied key) never gets through.
@@ -342,7 +338,7 @@ enum OnlineText {
 
     static func unavailable(_ s: OnlineSystem) -> String {
         switch s {
-        case .nds: return "This build's DS core (melonDS 0.9.3) has no Wi-Fi, so DS online play is not possible yet. The settings below are saved and ready for when a DS core with Wi-Fi ships."
+        case .nds: return "The DS core with Wi-Fi (melonDS DS) is not installed in this build, so DS online play is not available. The settings below are saved."
         case .psp: return "The PSP core is not installed in this build."
         }
     }

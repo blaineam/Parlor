@@ -1,6 +1,6 @@
 # Online play (Nintendo DS and PSP)
 
-Status 2026-12-03. PSP: built and wired to the shipped PPSSPP core, **not yet played end to end against a live game**. DS: UX, settings and tests built, but **the DS core Parlor ships (melonDS 0.9.3, libretro) has no Wi-Fi**, so DS online play cannot work until a Wi-Fi capable core is bundled (owner decision, see "DS: what is needed").
+Status 2026-12-03. PSP: built and wired to the shipped PPSSPP core, **not yet played end to end against a live game**. DS: the shipped DS core is now **melonDS DS 1.4.0** (JesseTG/melonds-ds, Wi-Fi in Indirect mode), built for every Apple SDK and driven by the Online play screen; checked against the real core on this Mac (options, layouts, touch, save states, the Wi-Fi switch), but **no DS game was played online** (no Wi-Fi homebrew exists in the repo, and no game library is used).
 
 What it is: the player points a game at the **community-run servers other emulators already use**, from Parlor's own screen. Parlor does not run, check, log, endorse or host any of them, and is not affiliated with them. It is off by default, per system, behind a one-time privacy notice, and Parlor never contacts a server by itself.
 
@@ -71,16 +71,15 @@ PPSSPP's quickstart and wiki (https://www.ppsspp.org/docs/multiplayer/quickstart
 
 ## DS
 
-### The shipped core has no Wi-Fi
-Parlor's DS core is `libretro/melonDS` 0.9.3 (`scripts/core-recipes.sh`). Its whole option list (checked upstream, `src/libretro/libretro_core_options.h`, and in the built core) has no Wi-Fi, network, DNS or firmware-Wi-Fi option, and the core emulates no network hardware. **Nothing Parlor does in settings can make this core go online.** `OnlineSystem.nds.coreIDs` therefore names `melonds_ds`, the newer core, and the screen says plainly that DS online play is not available in this build.
+### The core: melonDS DS (https://github.com/JesseTG/melonds-ds)
+Bundled as core id `melonds_ds` (replaces libretro/melonDS 0.9.3, which has no Wi-Fi option and emulates no network hardware; 0.9.3 and DeSmuME stay buildable, not bundled). Facts read 2026-12-03: **GPL-3.0** (GitHub licence field; every source header read says "version 3 ... or (at your option) any later version"), latest release **v1.4.0** (2026-09-27, commit `f394adb`), CMake build with its own FetchContent pins and an iOS and tvOS recipe of its own; its documentation: https://docs.libretro.com/library/melonds_ds/ . Wi-Fi is emulated in **Indirect** mode (libslirp, userspace, no permissions beyond outbound networking); **Direct** mode needs libpcap and a wired interface and is compiled out of Parlor's build (patch in `scripts/patches/melonds_ds.sh`: no `HAVE_NETWORKING_DIRECT_MODE`, so the core never opens libpcap or lists network adapters).
 
-### The core that can: melonDS DS (https://github.com/JesseTG/melonds-ds)
-Facts read 2026-12-03: GPL-3.0; latest release v1.4.0 (2026-09-27); platforms Windows, macOS (x86_64 and arm64), Linux, Android and **iOS (arm64)**; tvOS is not listed; CMake build. Wi-Fi is emulated on all platforms in **Indirect** mode (libslirp, userspace, no permissions); **Direct** mode needs libpcap and an Ethernet interface and does not apply to iOS or tvOS. Its own documentation: https://docs.libretro.com/library/melonds_ds/ .
+Build (`scripts/build-core-melonds-ds.sh`, called by `scripts/build-core.sh melonds_ds <sdk>`): `ENABLE_JIT=OFF` (no code generation: no ARMJIT sources are linked, `nm` finds no JIT symbols, no `MAP_JIT`/`PROT_EXEC` use), `ENABLE_OPENGL=OFF` (software renderer only, no host GL bridge needed), threaded software renderer on, pinned to core `f394adb` and the melonDS fork `16f127d` (upstream names a branch; the script passes the commit). Built and loadable on iphoneos, iphonesimulator, macosx, **appletvos and appletvsimulator** (all five, arm64; min OS 17.0 iOS/tvOS, 14.0 macOS). The tvOS builds link and carry the tvOS platform tag; they have not been run on an Apple TV or the tvOS simulator (the ParlorTV Debug build for the tvOS simulator embeds the core and builds). Stripped size as embedded: iphoneos 2,757,776 B, iphonesimulator 2,779,432 B, appletvos 2,758,168 B, appletvsimulator 2,779,816 B, macosx 3,579,088 B; the libretro melonDS 0.9.3 it replaces is 2,667,104 B stripped for iphoneos, so the iOS and tvOS delta is about +90 KB (+3.4%); on macOS the documented 0.9.3 figure was 2,608 KB (about +0.9 MB).
 
-| Option (source `src/libretro/config/constants.hpp`, `definitions/network.hpp`, `definitions/firmware.hpp`) | Values | What Parlor does |
+| Option (checked in the built core, `src/libretro/config/constants.hpp`, `definitions/*.hpp`) | Values | What Parlor does |
 |---|---|---|
-| `melonds_network_mode` | disabled, indirect (default), direct | Parlor default `disabled`; Online play sets `indirect`. |
-| `melonds_firmware_wfc_dns` ("DNS Override") | `178.62.43.212` Kaeru WFC (default), `172.104.88.237` AltWFC, `95.217.77.181` Wiimmfi, `0.0.0.0` force default, `Don't Override` | Set to the chosen server. A custom DNS needs a line in `wfc.cfg` (`ip="name"`, in the system folder or its `melonDS DS` subfolder); Parlor writes one (unverified). |
+| `melonds_network_mode` | `disabled`, `indirect` (the core's default is `indirect`; `direct` is not offered in this build) | Parlor default `disabled`; Online play sets `indirect`. |
+| `melonds_firmware_wfc_dns` ("DNS Override") | `178.62.43.212` Kaeru WFC (core default), `172.104.88.237` AltWFC, `95.217.77.181` Wiimmfi, `0.0.0.0` force default, `Don't Override` | Set to the chosen server. The core parses the value as an IPv4 address, so **any IPv4 number works** (checked: a number outside the list is accepted and reads back); a host name does not, so the custom DS server must be an IPv4 number (`OnlineOptions.launch` says so and keeps online play off otherwise). Parlor does **not** write `wfc.cfg` (v1.4.0 embeds the file but never reads it; the earlier plan to write one was dropped). |
 | `melonds_mac_address_mode` | firmware, from-username | Denied: can lock save files. |
 | nickname | `melonds_firmware_username` and the frontend user name | Parlor passes `GET_USERNAME`; DS games mostly ask for a name in the game. Unverified. |
 
@@ -94,7 +93,7 @@ The core's option text says: the listed servers "are not affiliated with libretr
 | Wiimmfi | 95.217.77.181 | https://wiimmfi.de (site refused automated reading, HTTP 403; address taken from the melonDS DS core's own list) | answered |
 | AltWFC | 172.104.88.237 | https://github.com/JesseTG/melonds-ds (address from the core's own list; altwfc.net did not answer from the build Mac) | answered |
 
-All three answered `nas.nintendowifi.net` with the same address (205.166.76.53) when asked directly (`dig +time=3 @<ip> nas.nintendowifi.net`, 2026-12-03), which is how a revival server works: the console asks its DNS server where Nintendo's game server is, and the revival DNS answers with its own. The community name for the project that began this is Wiimmfi; Kaeru WFC and AltWFC are separate community projects.
+All three answered `nas.nintendowifi.net` when asked directly (`dig +time=3 @<ip> nas.nintendowifi.net`). The first check (2026-12-03, morning) returned Nintendo's old address (205.166.76.53) for all three; **the second (2026-12-03, evening, from the Mac that built the core) returned the same AWS load-balancer name for all three** (`wifinlbasnaswifiasnasprod-...elb.us-west-2.amazonaws.com`, then 54.201.103.197 and 44.245.86.170), which is how a revival server answers: the console asks its DNS server where the Nintendo Wi-Fi Connection game server is, and the revival DNS answers with its own. The same answer from three different servers is expected when they front the same community service, not a fault of the probe. The community name for the project that began this is Wiimmfi; Kaeru WFC and AltWFC are separate community projects. Parlor's "Test connection" (`OnlineProbe`, one DNS question) is the check the app runs.
 
 ### Firmware, FreeBIOS and what needs the player's own files
 From the melonDS DS documentation (above): the built-in BIOS and firmware replacements work for most games; real `bios7.bin`, `bios9.bin` and a firmware dump are optional for DS. The DNS override is applied to the emulated access point ("melonAP"), so **no Wi-Fi setup inside the game and no user firmware are needed for DS online play**. `wfcsettings.bin` is the built-in firmware's stored Wi-Fi settings. **DSi mode** (DSiWare, DSi online) needs the player's own `dsi_bios7.bin`, `dsi_bios9.bin`, `dsi_firmware.bin` and `dsi_nand.bin`; Parlor keeps DSi mode denied (`melonds_console_mode`) and does not offer DSi online.
@@ -104,13 +103,16 @@ From the melonDS DS documentation (above): the built-in BIOS and firmware replac
 - Reusing the Tether relay (docs/NETPLAY.md) does not fit: the relay carries JSON, at most 16 KB per message and 40 messages per second per peer, and Parlor's rollback netplay allow-list has neither melonDS nor PPSSPP (non-deterministic or too heavy to resimulate). Wireless emulation needs per-frame raw packets with tight timing. Not feasible within "free, no infrastructure of ours".
 - Decision: not built. PSP "local" play goes through a PRO Ad Hoc server on the same network (Custom address), which the PSP screen already supports.
 
-### DS: what is needed (owner decision)
-1. Replace or add the `melonds_ds` core: new recipe and patches (JIT off, no OpenGL, iOS build; tvOS is not listed upstream), an audit of its ~80 options against Parlor's own keys (`melonds_screen_layout` and `melonds_touch_mode` are set by Parlor each launch; their names and values in the new core must be checked), the size budget in docs/CORE-QA.md, a Soren suite, and the licence notice (GPL-3.0, compatible).
-2. Re-run the DS touch-screen, layout and autosave checks, since they are tied to the current core's behaviour.
-3. Then a live check with a real DS game against one of the three servers (not possible here: no Wi-Fi core, and no game content may be used).
-Parlor's side is ready: the keys, defaults, deny rules, screen and tests exist, so bundling the core with id `melonds_ds` turns the DS section on.
+### DS: what was done (owner decision "I want DS and PSP online play")
+1. `melonds_ds` recipe (`scripts/build-core-melonds-ds.sh`), pins, patch, all five SDKs, shippable list, licence notes (docs/CORES-LICENSING.md), option deny rules and defaults (docs/CORE-QA.md, `CoreDefaults`, `CoreOptions`), registry (`SystemRegistry`: default core for DS, alternates melonDS 0.9.3 and DeSmuME, neither bundled).
+2. DS touch, layouts, save states and last-frame cover re-checked against the new core (below).
+3. Still open: a **live check with a real DS game** against one of the three servers (not possible here: no game content may be used, and the bundled homebrew has no Wi-Fi code).
 
 ## What was verified and what was not
+
+Verified for DS (2026-12-03, this Mac, melonDS DS 1.4.0 as built by the recipe):
+- `cargo test -p parlor-host --test melonds_ds` opens the built core and boots Glimmer Dash (the bundled homebrew): every key and value Parlor sends exists; the core's own default is Wi-Fi on (Parlor's `disabled` default matters); no direct mode, no JIT, no OpenGL options; the stacked frame is exactly 256x384 and side by side 512x192, switched live; a save state round-trips; a stylus press on the bottom screen through `set_pointer` (the app's path) starts the game; `indirect` and a DNS value outside the core's list reach the running core and read back; `disabled` again afterwards. `fresh_process_resume` (ignored by default, two runs) restores the 19 MB state saved by another process and draws a frame bit-identical to the one the first process drew (hash dd1b81982c41ea77, 70 colours), so Resume works for this core (`autoResume` true).
+- In the Debug Mac app (`--autoplay-rom ... --shot`): the picture is the two screens, `--tap 0.75,0.5` (centre of the bottom screen in side by side) starts the game, the last-frame cover is written, and the autosave state is written under core tag `melonds_ds` (19.2 MB, 2.9x the old core's 6.5 MB).
 
 Verified (2026-12-03, this Mac):
 - The unit tests for option mapping, off-by-default, the notice gate, deny list and the DNS packet parser (`OnlinePlayTests`, `CoreOptionsTests`); the Rust nickname cleaning tests; `cargo test -p parlor-host --test online` opens the built PPSSPP core, confirms every network option and value Parlor sends exists, that the defaults are off, and that after the game runs and the options are changed the core reads them live.
@@ -119,7 +121,8 @@ Verified (2026-12-03, this Mac):
 Not verified, and why:
 - **No Ad Hoc game was played online.** It needs a second player or two instances plus commercial game content, which this work does not use (no library, no real game). The homebrew in `Showcase/` has no online mode. Whether the pinned PPSSPP core's PRO protocol version still matches each server's is therefore unconfirmed; the core's own preset (`socom.cc`) is the best bet.
 - `GET_USERNAME` reaching PPSSPP: the host change is unit-tested (cleaning) but the nickname is not observable from outside the core.
-- All DS behaviour against a live server and melonDS DS (the core is not bundled); the `wfc.cfg` location and the value `indirect`/`disabled` strings come from the core's source, not from a running core.
+- **No DS game was played online.** A real connection needs a game that uses Nintendo Wi-Fi Connection; the only DS homebrew bundled (Glimmer Dash, Quina) has no Wi-Fi code and no game library may be used. So the emulated access point, libslirp and a server's answer were not exercised end to end. What was exercised: the option reaches the running core, the core keeps running in Indirect mode, and the three DNS servers answer from this Mac.
+- The tvOS builds (appletvos, appletvsimulator) link but were not run.
 - Whether a server's terms permit Parlor's use: none publishes terms we could read (Wiimmfi refused automated reading).
 
 ## Risks

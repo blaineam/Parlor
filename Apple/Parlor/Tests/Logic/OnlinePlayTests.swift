@@ -101,10 +101,8 @@ final class OnlinePlayTests: XCTestCase {
         let l = OnlineOptions.launch(core: "melonds_ds", active: true, profile: OnlineProfile(enabled: true, serverID: "kaeru"), nickname: "", resolvedIPv4: nil)
         XCTAssertEqual(l.options["melonds_network_mode"], "indirect")
         XCTAssertEqual(l.options["melonds_firmware_wfc_dns"], "178.62.43.212")
-        XCTAssertNil(l.wfcLine)
         let c = OnlineOptions.launch(core: "melonds_ds", active: true, profile: OnlineProfile(enabled: true, serverID: OnlineServer.customID, customHost: "203.0.113.7"), nickname: "", resolvedIPv4: nil)
         XCTAssertEqual(c.options["melonds_firmware_wfc_dns"], "203.0.113.7")
-        XCTAssertEqual(c.wfcLine, "203.0.113.7=\"Parlor custom server\"")
         let off = OnlineOptions.launch(core: "melonds_ds", active: false, profile: OnlineProfile(enabled: true, serverID: "kaeru"), nickname: "x", resolvedIPv4: nil)
         XCTAssertEqual(off.options, ["melonds_network_mode": "disabled"])
     }
@@ -152,7 +150,7 @@ final class OnlinePlayTests: XCTestCase {
         }
         XCTAssertEqual(CoreOptionPolicy.denial(core: "melonds_ds", key: "melonds_network_mode"), .onlineOwned)
         XCTAssertEqual(CoreOptionPolicy.denial(core: "melonds_ds", key: "melonds_firmware_wfc_dns"), .onlineOwned)
-        XCTAssertEqual(CoreOptionPolicy.denial(core: "melonds_ds", key: "melonds_direct_network_interface"), .network)
+        XCTAssertEqual(CoreOptionPolicy.denial(core: "melonds_ds", key: "melonds_direct_network_interface", category: "network"), .network)
         XCTAssertEqual(CoreOptionPolicy.denial(core: "melonds_ds", key: "melonds_mac_address_mode"), .network)
         // Every key Online play sets is covered by a rule, so the generic Core settings screen can never offer a second way to turn it on.
         for k in OnlineOptions.owned(core: "ppsspp") { XCTAssertNotNil(CoreOptionPolicy.denial(core: "ppsspp", key: k), k) }
@@ -261,8 +259,10 @@ final class OnlinePlayTests: XCTestCase {
         XCTAssertEqual(OnlineResolve.ipv4("127.0.0.1"), "127.0.0.1")
     }
 
-    func testWFCLine() {
-        XCTAssertEqual(OnlineOptions.wfcLine(ip: "1.2.3.4", name: "My \"server\""), "1.2.3.4=\"My server\"")
-        XCTAssertNil(OnlineOptions.wfcLine(ip: "host.example", name: "x"))
+    func testDSCustomServerMustBeAnIPv4Number() {
+        let l = OnlineOptions.launch(core: "melonds_ds", active: true, profile: OnlineProfile(enabled: true, serverID: OnlineServer.customID, customHost: "wfc.example.org"), nickname: "Ada", resolvedIPv4: nil)
+        XCTAssertEqual(l.options, ["melonds_network_mode": "disabled"])
+        XCTAssertNotNil(l.problem)
+        XCTAssertNil(l.nickname)
     }
 }

@@ -11,7 +11,7 @@ enum OnlineLauncher {
     /// True when a core of `system` is installed in this build.
     static func coreInstalled(_ s: OnlineSystem) -> Bool { s.coreIDs.contains { CoreInfo.byID($0)?.isAvailable == true } }
 
-    static func prepare(core: String, store: OnlineStore = .shared, systemDir: URL = LibraryPaths.system) -> OnlineLaunch {
+    static func prepare(core: String, store: OnlineStore = .shared) -> OnlineLaunch {
         unsetenv(nicknameVariable)
         guard let system = OnlineSystem.system(forCore: core) else { return OnlineLaunch() }
         let profile = store.profile(system)
@@ -25,7 +25,6 @@ enum OnlineLauncher {
         }
         let launch = OnlineOptions.launch(core: core, active: active, profile: profile, nickname: store.nickname, resolvedIPv4: ip)
         if let n = launch.nickname { setenv(nicknameVariable, n, 1) }
-        if let line = launch.wfcLine { writeWFC(line, in: systemDir) }
         return launch
     }
 
@@ -34,13 +33,5 @@ enum OnlineLauncher {
         let box = Box(), done = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async { box.value = OnlineResolve.ipv4(host); done.signal() }
         return done.wait(timeout: .now() + seconds) == .success ? box.value : nil
-    }
-
-    /// melonDS DS lists every `ip="name"` line of `<system>/melonDS DS/wfc.cfg` in its DNS Override option (unverified: the core is not bundled yet).
-    static func writeWFC(_ line: String, in systemDir: URL) {
-        let dir = systemDir.appendingPathComponent("melonDS DS", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let text = "# Written by Parlor from Online play. Edit the server there, not here.\n\(line)\n"
-        try? text.write(to: dir.appendingPathComponent("wfc.cfg"), atomically: true, encoding: .utf8)
     }
 }
