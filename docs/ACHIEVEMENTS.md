@@ -36,7 +36,7 @@ Hardcore is an opt-in switch (default off). While a game is running with RetroAc
 |---|---|
 | No loading save states (saving is fine) | `PlayerSession.loadSlot` refuses; Load buttons disabled; automatic resume-from-autosave is skipped (`hardcoreLikely`, decided before the asynchronous game load finishes) |
 | No cheats | `applyCheats` clears and refuses; the cheat manager is disabled with an explanation |
-| No rewind / slow motion | Parlor has neither yet. When they land they **must** check `RAService.shared.hardcoreActive` |
+| No rewind / Back / slow motion | Rewind and Back (docs/REWIND.md) are blocked by `RewindPolicy.blocked` (`hardcoreLikely \|\| hardcoreActive`) and the host is told to stop recording (`ph_rewind_set_blocked`), re-checked every second. Slow motion does not exist yet and **must** check `RAService.shared.hardcoreActive` when it lands |
 | Pause limits | `framesUntilPauseAllowed()` (rcheevos' `rc_client_can_pause`) gates the pause menu |
 | Disallowed emulator settings | `isSettingAllowed(core:key:value:)` wraps rcheevos' per-core disallow list. **Not yet wired to the core-options UI**: do it when per-game core options exist |
 | Disallowed cores/systems | checked at game start with `rc_libretro_is_system_allowed`; the game just plays without achievements |
@@ -69,7 +69,7 @@ Softcore: everything is allowed. Achievement progress (measured values, hit coun
 * Systems the app does not have yet (Genesis, N64, DS, PSP) have console ids mapped but are untested.
 * Encore mode, spectator mode and unofficial achievements are not exposed.
 * No UI to browse a game's achievements before it has been played once online.
-* Rewind/slow motion hardcore guards: see the table above.
+* Rewind/Back/slow motion hardcore guards: see the table above (`RewindPolicyTests`).
 * `RAService` is a singleton because libretro cores are one-per-process; it needs a per-session instance if run-ahead/netplay second instances arrive (netplay: hardcore must be off in sessions).
 
 ## Tests

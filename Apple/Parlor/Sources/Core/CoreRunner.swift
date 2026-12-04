@@ -95,6 +95,31 @@ final class CoreRunner: @unchecked Sendable {
         return d.withUnsafeBytes { ph_unserialize(c, $0.bindMemory(to: UInt8.self).baseAddress, d.count) } == 1
     }
 
+    // MARK: rewind (crates/parlor-host/src/rewind.rs; decisions live in RewindPolicy)
+    /// Turns the host's history on with `plan`, or off with nil. Call after `load`.
+    func configureRewind(_ plan: RewindPolicy.Plan?) {
+        guard let c = core else { return }
+        guard let p = plan else { ph_rewind_configure(c, 0, 0, 0, 0, 0, 0); return }
+        ph_rewind_configure(c, p.fineInterval, p.coarseInterval, p.budgetBytes, p.finePercent, p.fineMaxFrames, p.coarseMaxFrames)
+    }
+    func setRewindBlocked(_ blocked: Bool) { if let c = core { ph_rewind_set_blocked(c, blocked ? 1 : 0) } }
+    func clearRewind() { if let c = core { ph_rewind_clear(c) } }
+    /// Seconds each tier reaches now (jump back, hold to rewind) and the bytes held.
+    func rewindStats() -> (jumpSeconds: Double, holdSeconds: Double, bytes: Int) {
+        guard let c = core else { return (0, 0, 0) }
+        var co = 0.0, fi = 0.0
+        let n = ph_rewind_stats(c, &co, &fi)
+        return (co, fi, Int(n))
+    }
+    var rewindAvailable: Bool { core.map { ph_rewind_available($0) == 1 } ?? false }
+    /// One tick of hold-to-rewind, instead of `run()`. False at the oldest point.
+    func rewindStep(_ steps: UInt32) -> Bool { core.map { ph_rewind_step($0, steps) == 1 } ?? false }
+    /// Button released: play resumes from where the rewind reached.
+    @discardableResult func rewindEnd() -> Bool { core.map { ph_rewind_end($0) == 1 } ?? false }
+    /// Frames actually jumped back (0 = nothing older).
+    func rewindJump(frames: UInt64) -> UInt64 { core.map { ph_rewind_jump($0, frames) } ?? 0 }
+    var serializeSize: Int { core.map { Int(ph_serialize_size($0)) } ?? 0 }
+
     func sram() -> Data? {
         guard let c = core else { return nil }
         let n = ph_sram_size(c)

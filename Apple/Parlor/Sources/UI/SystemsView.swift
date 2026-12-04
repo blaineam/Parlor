@@ -50,10 +50,12 @@ struct SystemsView: View {
 struct SystemPictureView: View {
     let system: GameSystem
     @State private var settings: DisplaySettings
+    @State private var rewind: RewindLevel
 
     init(system: GameSystem) {
         self.system = system
         _settings = State(initialValue: DisplaySettings.load(system: system))
+        _rewind = State(initialValue: RewindPolicy.level(system: system.id))
     }
 
     var body: some View {
@@ -62,6 +64,9 @@ struct SystemPictureView: View {
                 PicturePreview(settings: settings, system: system)
             } footer: { Text("A test card drawn with the same filter the game uses. Changes apply to every \(system.name) game.") }
             ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: $settings) }
+            ParlorSection("Rewind", tint: Palette.mint) {
+                Picker("Rewind history", selection: $rewind) { ForEach(RewindLevel.allCases) { Text($0.title).tag($0) } }
+            } footer: { Text(RewindPolicy.summary(system: system.id, level: rewind) + " Off in Hardcore achievements and remote play. Applies the next time a game starts.") }
             let cores = CoreCatalog.cores(for: system.id).compactMap { CoreInfo.byID($0.id) }.filter(\.isAvailable)
             if !cores.isEmpty {
                 ParlorSection("Core settings", tint: Palette.cyan) {
@@ -88,6 +93,7 @@ struct SystemPictureView: View {
         .parlorScreen(tint: Palette.violet, floor: false)
         .navigationTitle(system.name)
         .onChange(of: settings) { _, new in new.save(system: system) }
+        .onChange(of: rewind) { _, new in RewindPolicy.setLevel(new, system: system.id) }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

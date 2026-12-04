@@ -18,6 +18,7 @@
 		035CA17CA605D358522BEC22 /* CaptureTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F6E5D0CA4BE7A8B7162D8F4 /* CaptureTimeline.swift */; };
 		043FA86E1787F98EDA886DFD /* SkinStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2080591CAD3EFF1437852842 /* SkinStore.swift */; };
 		059480BEE5ADF77B17014AF2 /* Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC94337C4645DE8E6265A916 /* Backdrop.swift */; };
+		06394085630B7EBC6FE3EF13 /* RewindPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BC8F58E67B7E87EFC0EB82 /* RewindPolicy.swift */; };
 		06B9EB38D5633BA2FC929B57 /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
 		077861133425EBF5271536E4 /* TVProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 463715ACE01E423B1AC0E4D5 /* TVProfile.swift */; };
 		07FFCE98C2F3CA0015544F11 /* OnlineLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C1EF994998B1609496D4437 /* OnlineLauncher.swift */; };
@@ -160,6 +161,7 @@
 		40F30D08B1E9D4FAD33ADF6B /* SkinMakerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4712786A3A640269ABED09B6 /* SkinMakerView.swift */; };
 		4134A4123DB8914FCB401725 /* BuiltInSkins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB8B121295B4D9C40397E81 /* BuiltInSkins.swift */; };
 		41D4D46738F337EE98C3F19A /* DatIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC027DEFE6C9A86F72772099 /* DatIndex.swift */; };
+		424E44814E87167D306DC073 /* RewindPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BC8F58E67B7E87EFC0EB82 /* RewindPolicy.swift */; };
 		428DE81F587CABEAE35E2D78 /* Systems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD9535E81744B9FF2161994 /* Systems.swift */; };
 		43038937F82B24862EF117AC /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D780B665924F9413A9412AC /* Feedback.swift */; };
 		4374F392D97794601F8549E6 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69B43AFBA83FF9ADF4977A7 /* Typography.swift */; };
@@ -315,6 +317,7 @@
 		86A411ABF3F641A3CB148E6C /* NetplayModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3C72FF0E3636E99095A4F75 /* NetplayModel.swift */; };
 		86A996A35398F220202E80D2 /* Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC94337C4645DE8E6265A916 /* Backdrop.swift */; };
 		87A37870C956BC7BD4489D37 /* PadCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB9285557DB7431BC46DFC41 /* PadCoverage.swift */; };
+		880043526021E23BF5E69FCE /* RewindPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BC8F58E67B7E87EFC0EB82 /* RewindPolicy.swift */; };
 		88263C52C30D8C6E0FDE7546 /* OnlinePlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F5584190D736BA6A03A0E81 /* OnlinePlay.swift */; };
 		882BBF823DF9608A0A684B65 /* ExternalOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C51C6311A33868E8DD96AA9 /* ExternalOutput.swift */; };
 		88AD0FA2F59F91F4432663AD /* ClipWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36D52D0B1E6DE4B4F1D5388 /* ClipWriter.swift */; };
@@ -328,6 +331,7 @@
 		8C64ADC4D2A91B36E5F9EF40 /* SyncBootstrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A29EE48AC3F2ED175ABD6A63 /* SyncBootstrap.swift */; };
 		8D6DE3806B3B4F917DFFA80B /* CoverImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0FE10E92BB1047AF5BF001 /* CoverImage.swift */; };
 		8D932F24FF72C0785D27231F /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4752FE7A1F2FCAD02BDF20A6 /* Palette.swift */; };
+		8E6BC7198DBE039CE50699CD /* RewindBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA89227D4E6D4A159DAF23ED /* RewindBadge.swift */; };
 		8EC8690904CAF8C73EA45AC9 /* GameIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 422BD1485B082F2E2A958368 /* GameIdentity.swift */; };
 		8FC4F6572793984CBF32CD90 /* SystemComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96309732456F55920B6ACB3F /* SystemComponents.swift */; };
 		8FE8776464908B881B12415C /* MakerCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28591E1ED3B790F446671B8F /* MakerCanvas.swift */; };
@@ -341,6 +345,7 @@
 		936D1DD4B66AFA0B792822C7 /* SkinArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236D7CB6509BB84BFC1FF9A5 /* SkinArchive.swift */; };
 		939E94D422A54B3F75E815F2 /* CueSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FFD552B1AAC8A6D83D7F91 /* CueSheet.swift */; };
 		93F5EBC12AA9B8BF5D27FD7B /* RoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E62D5B431D150F8F8700A79A /* RoomView.swift */; };
+		94B3D1F8245C0C70E09BAD87 /* RewindPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FE639C3350FF5C25DDB892F /* RewindPolicyTests.swift */; };
 		94D46D12368892DFF1857F6B /* MakerSystems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23D83915DA948A28995B551D /* MakerSystems.swift */; };
 		95CAEED700B046B38F2798CB /* SkinArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236D7CB6509BB84BFC1FF9A5 /* SkinArchive.swift */; };
 		95E93041E1A7B63295B60E41 /* Neon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA69F1A503979B73C604F727 /* Neon.swift */; };
@@ -402,6 +407,7 @@
 		AB7097EADAC86FB6EB3B79F8 /* NetplayWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 553E19C5D4F1374E17C2C8F6 /* NetplayWire.swift */; };
 		ABEC25A999EC453C5786EAD3 /* PointerSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BDB84D62FB28C9DB0B3C410 /* PointerSurface.swift */; };
 		ACBF8D45553A982F317EF53A /* EncodedRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DEC02C37DA1CA427B08694 /* EncodedRing.swift */; };
+		AD23C610A760A789B98B67FC /* RewindBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA89227D4E6D4A159DAF23ED /* RewindBadge.swift */; };
 		AE0870D98DFE1FAADEACB510 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D797A7613E847F93982354EC /* SettingsView.swift */; };
 		AE59C874AC00CF3D2B7B6697 /* CaptureController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9535E5AA20621252CFEEEE87 /* CaptureController.swift */; };
 		AE6F4CD99BE306A29E4E0B23 /* SkinStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2080591CAD3EFF1437852842 /* SkinStore.swift */; };
@@ -477,6 +483,7 @@
 		CCB62E2E6744BD070684B7CA /* SystemLooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB962C3907C34EE8CAC89DF /* SystemLooks.swift */; };
 		CCE184435CC67B66E5384473 /* DisplaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25696600FDBA5E512FE34C3B /* DisplaySettings.swift */; };
 		CD13DC6AF6C6780E962E27D7 /* SyncUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BEC9E477E53B4E46FCA556E /* SyncUI.swift */; };
+		CD25A83C3DEB769C45CC9632 /* RewindBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA89227D4E6D4A159DAF23ED /* RewindBadge.swift */; };
 		CD44C035309789501377490B /* SystemRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3CB7008FACF1AF7E87EED8 /* SystemRegistry.swift */; };
 		CD68C7707496944028584852 /* BuiltInLayouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D308AD1C9AD8A4C211ECC9EA /* BuiltInLayouts.swift */; };
 		CD9861181DFD36D4E9C3215E /* CRC32.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F6527B9B9421EFE60E375B /* CRC32.swift */; };
@@ -505,6 +512,7 @@
 		D5C0DD019095BA9A12F545BD /* TitleCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A3B55FE1706EC1B2FA3D07 /* TitleCleaner.swift */; };
 		D6975ED0CDDF10B9B8AD5D51 /* NetplayWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 553E19C5D4F1374E17C2C8F6 /* NetplayWire.swift */; };
 		D699A195F71DD8C233D1E7D5 /* StarterPackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D794D81FFEFD3AA6450B0720 /* StarterPackTests.swift */; };
+		D6BB478BBCEEE4D4EB810DF0 /* RewindPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BC8F58E67B7E87EFC0EB82 /* RewindPolicy.swift */; };
 		D72D948625E944B728ED5976 /* ProfileCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 194565F157BD6200CEBD616C /* ProfileCore.swift */; };
 		D7F7DC7EF5D35CC4E2371EA2 /* TVProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 463715ACE01E423B1AC0E4D5 /* TVProfile.swift */; };
 		D8162F686E199FFF2456D2AA /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
@@ -705,7 +713,9 @@
 		7B1E9EDC5C38DE17AE17C735 /* StarterPack */ = {isa = PBXFileReference; lastKnownFileType = folder; name = StarterPack; path = Resources/StarterPack; sourceTree = SOURCE_ROOT; };
 		7BDB84D62FB28C9DB0B3C410 /* PointerSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointerSurface.swift; sourceTree = "<group>"; };
 		7F5A88AC241A65C7E7E30E55 /* BorderDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BorderDetector.swift; sourceTree = "<group>"; };
+		7FE639C3350FF5C25DDB892F /* RewindPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewindPolicyTests.swift; sourceTree = "<group>"; };
 		814AC6E0C68DFD4B8A65F206 /* ImportFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportFiles.swift; sourceTree = "<group>"; };
+		83BC8F58E67B7E87EFC0EB82 /* RewindPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewindPolicy.swift; sourceTree = "<group>"; };
 		85AAF1E2E74EF54B9C4177E8 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		85F9F128F47214FB556A4260 /* DebugScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugScreens.swift; sourceTree = "<group>"; };
 		866C35D885C1B79FA36A0C06 /* StarterCoverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarterCoverTests.swift; sourceTree = "<group>"; };
@@ -735,6 +745,7 @@
 		A4921106D95ECDF4488E42F8 /* RAService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAService.swift; sourceTree = "<group>"; };
 		A626B2426B0EC9CC931E80E8 /* MicCommentary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicCommentary.swift; sourceTree = "<group>"; };
 		A7EFB35D66D265FD1C11256C /* SystemsGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemsGallery.swift; sourceTree = "<group>"; };
+		AA89227D4E6D4A159DAF23ED /* RewindBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewindBadge.swift; sourceTree = "<group>"; };
 		AD9BDC6814AB086BBC3D7C07 /* CheatManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatManagerView.swift; sourceTree = "<group>"; };
 		ADEB73B49E72F737099140E3 /* PictureGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureGeometry.swift; sourceTree = "<group>"; };
 		AE0FE10E92BB1047AF5BF001 /* CoverImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverImage.swift; sourceTree = "<group>"; };
@@ -861,6 +872,7 @@
 				C08CC9FAF9E00C775350513A /* PlayerView.swift */,
 				7BDB84D62FB28C9DB0B3C410 /* PointerSurface.swift */,
 				95E9C590D1FE6212988B11C1 /* Renderer.swift */,
+				AA89227D4E6D4A159DAF23ED /* RewindBadge.swift */,
 				B098D653EE25AD32AB84273A /* Core */,
 			);
 			path = Player;
@@ -1218,6 +1230,7 @@
 				8C8783C2789BE78F78F1D86C /* OnlinePlayTests.swift */,
 				0813AFEAA1AC4328814E0ED6 /* PictureCropTests.swift */,
 				0A624B7465EE92A4AB640FC7 /* RemoteSeatTests.swift */,
+				7FE639C3350FF5C25DDB892F /* RewindPolicyTests.swift */,
 				54F9C68A7E06E3800257C6EF /* SkinTests.swift */,
 				D794D81FFEFD3AA6450B0720 /* StarterPackTests.swift */,
 				CE2F65524BC958045A96750D /* SystemRegistryTests.swift */,
@@ -1258,6 +1271,7 @@
 				3C1EF994998B1609496D4437 /* OnlineLauncher.swift */,
 				2F5584190D736BA6A03A0E81 /* OnlinePlay.swift */,
 				CECE668828D34520A5BC003D /* OnlineProbe.swift */,
+				83BC8F58E67B7E87EFC0EB82 /* RewindPolicy.swift */,
 				BBB962C3907C34EE8CAC89DF /* SystemLooks.swift */,
 				DA3CB7008FACF1AF7E87EED8 /* SystemRegistry.swift */,
 				2DD9535E81744B9FF2161994 /* Systems.swift */,
@@ -1663,6 +1677,8 @@
 				977FF4D0D28A95C0A88B298C /* RemoteSeatMedia.swift in Sources */,
 				19094AD7B51253FE22C081C1 /* RemoteSeatPolicy.swift in Sources */,
 				0F54FFE43D1A113C5CD4D29E /* RemoteSeatTests.swift in Sources */,
+				D6BB478BBCEEE4D4EB810DF0 /* RewindPolicy.swift in Sources */,
+				94B3D1F8245C0C70E09BAD87 /* RewindPolicyTests.swift in Sources */,
 				82EDA7B64CA6702102340941 /* SkinArchive.swift in Sources */,
 				9181B3E153E234758F07AD89 /* SkinEditing.swift in Sources */,
 				0E67D352203686A809C1F30C /* SkinModel.swift in Sources */,
@@ -1804,6 +1820,8 @@
 				7BE86F77584DB86FC781A668 /* RemoteSeatViews.swift in Sources */,
 				3826236A72F62507752F9518 /* Renderer.swift in Sources */,
 				EF8C313C9CBA3145E040B5D5 /* ResumePoints.swift in Sources */,
+				8E6BC7198DBE039CE50699CD /* RewindBadge.swift in Sources */,
+				880043526021E23BF5E69FCE /* RewindPolicy.swift in Sources */,
 				E98AECC4FB4DACB2E40D1E9A /* RomSync.swift in Sources */,
 				5AF2D898DC4ECD82D219E132 /* RoomView.swift in Sources */,
 				987CAE5C360DEB7074CA11DE /* RosterLogic.swift in Sources */,
@@ -1975,6 +1993,8 @@
 				BC059CE2131FE02F5453E5F4 /* RemoteSeatViews.swift in Sources */,
 				B4A368DB3342246E6BC4FC02 /* Renderer.swift in Sources */,
 				B847CE76500FF5DB6E52A64D /* ResumePoints.swift in Sources */,
+				CD25A83C3DEB769C45CC9632 /* RewindBadge.swift in Sources */,
+				06394085630B7EBC6FE3EF13 /* RewindPolicy.swift in Sources */,
 				5ADBF1CAD37182DC2AA3911E /* RomSync.swift in Sources */,
 				93F5EBC12AA9B8BF5D27FD7B /* RoomView.swift in Sources */,
 				1F94EF813705F7CD8B6C9C9B /* RosterLogic.swift in Sources */,
@@ -2162,6 +2182,8 @@
 				B1F2E94644EE619673E926E1 /* RemoteSeatViews.swift in Sources */,
 				2D2CDD989F4A65D8EC99698A /* Renderer.swift in Sources */,
 				9B6FED70316BCFB776B75076 /* ResumePoints.swift in Sources */,
+				AD23C610A760A789B98B67FC /* RewindBadge.swift in Sources */,
+				424E44814E87167D306DC073 /* RewindPolicy.swift in Sources */,
 				FC2564FEAB9F7BE9D8023D5C /* RomSync.swift in Sources */,
 				CA53AE77C9981808D2482013 /* RoomView.swift in Sources */,
 				0C0F8C9FE141903D1455DC27 /* RosterLogic.swift in Sources */,

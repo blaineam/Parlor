@@ -195,6 +195,7 @@ targets:
       - path: Sources/Core/SystemRegistry.swift
       - path: Sources/Core/AutosavePolicy.swift
       - path: Sources/Core/CoreDefaults.swift
+      - path: Sources/Core/RewindPolicy.swift
       - path: Sources/Core/CoreOptions.swift
       - path: Sources/Core/OnlinePlay.swift
       - path: Sources/Core/SystemLooks.swift

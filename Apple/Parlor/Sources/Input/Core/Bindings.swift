@@ -139,6 +139,6 @@ enum KeyboardDefaults {
     ]
     static let hotkeys: [String: HotkeyAction] = [
         "f5": .saveState, "f7": .loadState, "f6": .nextSlot, "f4": .previousSlot,
-        "tab": .fastForward, "backspace": .rewind, "escape": .menu, "f": .fastForwardToggle,
+        "tab": .fastForward, "backspace": .rewind, "b": .jumpBack, "escape": .menu, "f": .fastForwardToggle,
     ]
 }
