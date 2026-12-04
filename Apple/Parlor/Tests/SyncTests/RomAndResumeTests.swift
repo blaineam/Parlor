@@ -45,10 +45,10 @@ final class RomAndResumeTests: XCTestCase {
         cloud.failAfterOps = 5      // exists+upload x2, then fail
         do { try await p.upload(gameID: g, file: src, fileName: "g", staging: tmp()); XCTFail() } catch {}
         let have = cloud.parts.count; XCTAssertGreaterThan(have, 0); XCTAssertLessThan(have, 4)
-        XCTAssertNil(cloud.items[RomSync.manifestID(g).raw], "manifest only written once every part is in")
+        XCTAssertNotEqual(cloud.items[RomSync.manifestID(g).raw].map { RomRemote.parse($0.entry) }, .ready, "never marked ready until every part is in")
         cloud.online = true; cloud.failAfterOps = nil
         try await p.upload(gameID: g, file: src, fileName: "g", staging: tmp())
-        XCTAssertEqual(cloud.parts.count, 4); XCTAssertNotNil(cloud.items[RomSync.manifestID(g).raw])
+        XCTAssertEqual(cloud.parts.count, 4); XCTAssertEqual(RomRemote.parse(cloud.items[RomSync.manifestID(g).raw]!.entry), .ready)
     }
 
     func testCorruptDownloadRejected() async throws {

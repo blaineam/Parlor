@@ -31,6 +31,8 @@ struct ItemID: Hashable, Codable, Sendable, CustomStringConvertible {
         if let r = raw.range(of: ".slot."), let n = Int(raw[r.upperBound...]) { return .state(slot: n) }
         return .setting
     }
+    /// `<gameUUID>.rom`: the game file's manifest / upload status (handled by RomSync).
+    var isROM: Bool { raw.hasSuffix(".rom") }
     var isAlt: Bool { raw.hasSuffix(".sram.alt") }
     /// Game UUID string for game-scoped items.
     var gameID: String? { raw.hasPrefix("settings.") ? nil : String(raw.prefix { $0 != "." }) }
