@@ -35,6 +35,10 @@ struct PlayerView: View {
     @State private var session: PlayerSession
     @State private var showMenu = false
     @State private var toast: String?
+    #if os(iOS)
+    @State private var barVisible = true
+    @State private var barHideTask: DispatchWorkItem?
+    #endif
     private let hub = ControllerHub.shared
 
     init(game: Game, netplay: NetplayModel? = nil) {
@@ -50,19 +54,13 @@ struct PlayerView: View {
             Color(red: 0.03, green: 0.02, blue: 0.08).ignoresSafeArea()
             #if os(iOS)
             if let skin = activeSkin {
-                SkinStage(skin: skin, settings: touchSettings, input: session.input, suspended: showMenu, attach: { session.attach(view: $0) }, session: session.hasTouchScreen ? session : nil)
+                SkinStage(skin: skin, settings: touchSettings, input: session.input, suspended: showMenu, attach: { session.attach(view: $0) }, session: session.hasTouchScreen ? session : nil, display: session.display)
             } else {
-                GeometryReader { geo in
-                    // No skin (or a controller is in use): bar on top, picture below it. The bar never sits on the picture.
-                    VStack(spacing: 0) {
-                        topBar
-                        GameSurface(session: session)
-                    }
-                }
+                plainPicture
                 .overlay {
                     // A controller is in use: the picture has the screen, and only controls the pad lacks float over it.
                     if let skin = controllerSkin, let pad = controllerPad {
-                        ControllerLeftovers(skin: skin, pad: pad, settings: touchSettings, input: session.input, suspended: showMenu)
+                        ControllerLeftovers(skin: skin, pad: pad, settings: touchSettings, input: session.input, suspended: showMenu, respectSafe: session.display.respectSafeAreas)
                     }
                 }
             }
@@ -115,6 +113,33 @@ struct PlayerView: View {
     }
 
     #if os(iOS)
+    /// No skin on screen (none chosen, or a controller is in use). With a controller the picture takes the whole screen and the
+    /// top bar floats over it, fading out after a few seconds (tap the picture to bring it back); otherwise the bar keeps its row.
+    @ViewBuilder private var plainPicture: some View {
+        if controllerPad != nil, !session.hasTouchScreen {
+            ZStack(alignment: .top) {
+                GameSurface(session: session)
+                    .ignoresSafeArea(edges: session.display.respectSafeAreas ? [] : .all)
+                    .contentShape(Rectangle()).onTapGesture { revealBar() }
+                if barVisible { topBar.transition(.opacity) }
+            }
+            .onAppear { revealBar() }
+        } else {
+            VStack(spacing: 0) {
+                topBar
+                GameSurface(session: session).ignoresSafeArea(edges: session.display.respectSafeAreas ? [] : [.bottom, .horizontal])
+            }
+        }
+    }
+
+    private func revealBar() {
+        withAnimation { barVisible = true }
+        barHideTask?.cancel()
+        let t = DispatchWorkItem { withAnimation { barVisible = false } }
+        barHideTask = t
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: t)
+    }
+
     private var touchSettings: TouchSettings { TouchPrefs().resolve(system: session.system?.id, game: game.id.uuidString).settings }
     /// The skin to show, or nil to use the plain full-screen layout (no skin for this system, or a controller is in use).
     private var activeSkin: Skin? { controllerPad == nil ? chosenSkin : nil }
@@ -303,7 +328,17 @@ struct DisplayOptions: View {
     var showsScreens = false
     var body: some View {
         if showsScreens { Picker("Screens", selection: $settings.dsLayout) { ForEach(DisplaySettings.DSLayout.allCases) { Text($0.rawValue).tag($0) } } }
-        Picker("Scaling", selection: $settings.scaling) { ForEach(DisplaySettings.Scaling.allCases) { Text($0.rawValue).tag($0) } }
+        Picker("Scaling", selection: $settings.scaling) { ForEach(DisplaySettings.Scaling.allCases) { Text($0.label).tag($0) } }
+        Text(settings.scaling.note).font(PFont.caption).foregroundStyle(settings.scaling == .fillScreen || settings.scaling == .stretch ? Palette.pink : Palette.textMuted)
+        if !showsScreens {
+            Picker("Crop borders", selection: $settings.crop) { ForEach(CropMode.allCases) { Text($0.rawValue).tag($0) } }
+            Text(settings.crop.note).font(PFont.caption).foregroundStyle(Palette.textMuted)
+        }
+        #if os(iOS)
+        Toggle("Respect safe areas", isOn: $settings.respectSafeAreas)
+        Text(settings.respectSafeAreas ? "Keeps the picture clear of the notch and the home bar." : "The picture can reach the screen edges, under the notch.").font(PFont.caption).foregroundStyle(Palette.textMuted)
+        Picker("Touch controls", selection: $settings.controls) { ForEach(ControlsPlacement.allCases) { Text($0.rawValue).tag($0) } }
+        #endif
         Picker("Filter", selection: $settings.filter) { ForEach(DisplaySettings.Filter.allCases) { Text($0.rawValue).tag($0) } }
         Picker("Look", selection: $settings.look) { ForEach(DisplaySettings.Look.allCases) { Text($0.rawValue).tag($0) } }
         if settings.look == .crt {
@@ -337,6 +372,7 @@ struct StrengthControl: View {
 /// `--shot <png> [--shot-after <seconds>]` writes the renderer's clean last frame to the PNG after the delay (no screen-recording
 /// permission needed), reports whether it is blank, and quits. Extras:
 ///   `--shot-count <n> --shot-every <s>`  more frames: `<png>` then `<name>-1.png` ...
+///   `--shot-crop` / `--shot-scaling`     picture settings for this run only, never saved (off|auto|overscan, fit|fillwidth|fillscreen|integer|stretch)
 ///   `--shot-present <W>x<H>`             also `<name>.present.png`: the picture as the window presents it at that size
 ///                                        (Metal "Sharp pixels" pass included), which the clean frame does not show
 /// `--keep-saves` keeps a throwaway game's states for a second run, which then reports `resumed=true` when the restore worked.
@@ -347,6 +383,13 @@ enum DebugAutoplayShot {
         guard let i = a.firstIndex(of: "--shot"), i + 1 < a.count else { return }
         func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } }
         FileHandle.standardError.write(Data("SHOT armed\n".utf8))
+        // `--shot-crop off|auto|overscan`, `--shot-scaling fit|fillwidth|fillscreen|integer|stretch`: picture settings for this run only (never saved).
+        if arg("--shot-crop") != nil || arg("--shot-scaling") != nil {
+            var d = session.display
+            if let c = arg("--shot-crop") { d.crop = CropMode.allCases.first { $0.rawValue.lowercased() == c } ?? d.crop }
+            if let c = arg("--shot-scaling") { d.scaling = PictureScaling.allCases.first { $0.label.lowercased().replacingOccurrences(of: " ", with: "") == c } ?? d.scaling }
+            session.debugDisplay = d; session.debugApplyDisplay()
+        }
         let after = arg("--shot-after").flatMap(Double.init) ?? 30
         let count = max(1, arg("--shot-count").flatMap(Int.init) ?? 1)
         let every = arg("--shot-every").flatMap(Double.init) ?? 1

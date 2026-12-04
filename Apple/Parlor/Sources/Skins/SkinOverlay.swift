@@ -145,6 +145,8 @@ struct SkinStage: View {
     /// Set for systems with a touch screen (Nintendo DS): the skin's screens together are the picture's box, and a finger
     /// on it (outside the controls) drives the touch screen through the renderer's own mapping.
     var session: PlayerSession?
+    /// Picture settings that shape the stage: safe areas and where the controls sit relative to the picture.
+    var display = DisplaySettings()
 
     @State private var art: UIImage?
     @State private var artKey = ""
@@ -152,10 +154,12 @@ struct SkinStage: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            if let (layout, g) = Self.metrics(skin: skin, size: size) {
+            if let (layout, g, safe) = Self.stageMetrics(skin: skin, size: size, respectSafe: display.respectSafeAreas) {
                 let controls = layout.resolve(in: g, controlScale: settings.scale)
                 let rects = layout.screenRects(in: g).map(\.rect)
-                let screen = session != nil ? rects.dropFirst().reduce(rects.first ?? CGRect(origin: .zero, size: size)) { $0.union($1) } : (rects.first ?? CGRect(origin: .zero, size: size))
+                let skinScreen = session != nil ? rects.dropFirst().reduce(rects.first ?? CGRect(origin: .zero, size: size)) { $0.union($1) } : (rects.first ?? CGRect(origin: .zero, size: size))
+                // The picture takes all the room the controls leave (or the whole screen under translucent controls).
+                let screen = SkinPictureRegion.rect(layout: layout, geometry: g, container: size, safe: safe, controls: controls, skinScreen: skinScreen, placement: display.controls)
                 ZStack(alignment: .topLeading) {
                     SkinBackdrop(background: layout.background)
                     if let art {
@@ -181,12 +185,18 @@ struct SkinStage: View {
     }
 
     /// The layout for this container and the geometry that fits it. Shared with the controller-mode overlay so both place controls identically.
-    static func metrics(skin: Skin, size: CGSize) -> (SkinLayout, SkinGeometry)? {
+    static func metrics(skin: Skin, size: CGSize, respectSafe: Bool = true) -> (SkinLayout, SkinGeometry)? {
+        stageMetrics(skin: skin, size: size, respectSafe: respectSafe).map { ($0.0, $0.1) }
+    }
+
+    /// Like `metrics`, plus the safe-area insets in force (zero when the player lets the picture reach the screen edges).
+    static func stageMetrics(skin: Skin, size: CGSize, respectSafe: Bool) -> (SkinLayout, SkinGeometry, SkinInsets)? {
         let orientation: SkinOrientation = size.width > size.height ? .landscape : .portrait
         // Foldables (iPhone Duo unfolded) are iPhones with an iPad-sized canvas: pick the layout by the room we have, not the idiom.
         let device: SkinDevice = (UIDevice.current.userInterfaceIdiom == .pad || min(size.width, size.height) >= 600) ? .pad : .phone
         guard let layout = skin.layout(device: device, orientation: orientation) else { return nil }
-        return (layout, SkinGeometry(layout: layout, container: size, safeInsets: windowSafeInsets(size)))
+        let safe = respectSafe ? windowSafeInsets(size) : .zero
+        return (layout, SkinGeometry(layout: layout, container: size, safeInsets: safe), safe)
     }
 
     /// The window's safe area. Read from UIKit because the stage ignores the SwiftUI safe area to paint edge to edge.
@@ -212,10 +222,11 @@ struct ControllerLeftovers: View {
     let settings: TouchSettings
     let input: InputManager
     var suspended = false
+    var respectSafe = true
 
     var body: some View {
         GeometryReader { geo in
-            if let (layout, g) = SkinStage.metrics(skin: skin, size: geo.size) {
+            if let (layout, g) = SkinStage.metrics(skin: skin, size: geo.size, respectSafe: respectSafe) {
                 let rest = pad.remaining(layout.resolve(in: g, controlScale: settings.scale))
                 if !rest.isEmpty { SkinOverlay(controls: rest, settings: settings, input: input, suspended: suspended, passThrough: true) }
             }

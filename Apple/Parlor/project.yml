@@ -190,6 +190,7 @@ targets:
     sources:
       - path: Tests/Logic
       - path: Sources/Skins/Core
+      - path: Sources/Player/Core
       - path: Sources/Core/SystemRegistry.swift
       - path: Sources/Core/AutosavePolicy.swift
       - path: Sources/Core/CoreDefaults.swift

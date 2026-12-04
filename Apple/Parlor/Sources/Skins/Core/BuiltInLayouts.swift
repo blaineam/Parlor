@@ -189,7 +189,7 @@ extension BuiltInSkins {
         c.append(contentsOf: faces(s, p, cx: faceCX, cy: faceCY, u: u, anchor: trail))
         if let sel = s.select { c.append(pill("select", .pad(.select), x: 20 * u, y: H - 46 * u, w: 88 * u, h: 32 * u, label: sel, p: p, anchor: lead)) }
         if let st = s.start { c.append(pill("start", .pad(.start), x: W - 108 * u, y: H - 46 * u, w: 88 * u, h: 32 * u, label: st, p: p, anchor: trail)) }
-        return SkinLayout(device: device, orientation: .landscape, mappingSize: SkinSize(w: W, h: H), fit: .safeArea, background: background(p), screens: [screen], controls: c)
+        return SkinLayout(device: device, orientation: .landscape, mappingSize: SkinSize(w: W, h: H), fit: .safeArea, background: background(p), screens: [screen], controls: c, overlayControls: true)
     }
 
     static func background(_ p: Palette) -> SkinBackground { SkinBackground(color: p.background, asset: nil) }
