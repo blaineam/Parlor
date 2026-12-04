@@ -52,6 +52,17 @@ int ph_option_reset(PHCore *, const char *key);             /* drop the app's va
 size_t ph_serialize_size(PHCore *);
 size_t ph_serialize(PHCore *, uint8_t *buf, size_t cap);
 int ph_unserialize(PHCore *, const uint8_t *buf, size_t len);
+/* Rewind (src/rewind.rs). Two tiers: a fine one (a state every fine_interval frames, hold-to-rewind) and a coarse one (a keyframe every
+ * coarse_interval frames, jump back N seconds), both XOR-delta + zero-run compressed inside one byte budget. 0 interval = tier off;
+ * 0 budget = rewind off. ph_run captures; load/reset/disc change drop the history. Call configure after ph_load. */
+void ph_rewind_configure(PHCore *, uint32_t fine_interval, uint32_t coarse_interval, size_t budget_bytes, uint32_t fine_percent, uint64_t fine_max_frames, uint64_t coarse_max_frames);
+void ph_rewind_set_blocked(PHCore *, int blocked); /* hardcore / remote play: no capture, no steps; blocking drops the history */
+void ph_rewind_clear(PHCore *);                    /* memory pressure */
+size_t ph_rewind_stats(PHCore *, double *coarse_seconds, double *fine_seconds); /* returns bytes in use; either pointer may be NULL */
+int ph_rewind_available(PHCore *);                 /* 1: hold-to-rewind has history */
+int ph_rewind_step(PHCore *, uint32_t steps);      /* call INSTEAD of ph_run while held; 1 = picture moved, 0 = at the oldest point */
+int ph_rewind_end(PHCore *);                       /* released: resume from the reached point; 1 if a rewind was running */
+uint64_t ph_rewind_jump(PHCore *, uint64_t frames); /* frames actually jumped; 0 = nothing older */
 size_t ph_sram_size(PHCore *);
 size_t ph_sram_read(PHCore *, uint8_t *buf, size_t cap);
 void ph_sram_write(PHCore *, const uint8_t *buf, size_t len);

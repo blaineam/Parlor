@@ -14,6 +14,7 @@ pub mod ffi_cheevos;
 mod host;
 pub mod options;
 pub mod hostmem;
+pub mod rewind;
 mod netplay_ffi;
 /// The mirror C ABI (pm_*) rides in this static library so Apple targets link one Rust archive.
 pub use parlor_mirror::ffi as mirror_ffi;
