@@ -173,10 +173,13 @@ final class PlayerSession: @unchecked Sendable {
         guard let info = CoreInfo.resolve(preferred: game.coreID, system: game.systemID), let corePath = info.path else {
             state = .failed("The \(CoreInfo.byID(game.coreID)?.name ?? game.coreID) core is not available on this device yet."); return
         }
+        // Online play (DS, PSP): off unless the player turned it on and accepted the notice. Must run before the core opens (the nickname is read there).
+        let online = OnlineLauncher.prepare(core: info.id)
         do {
             let r = try CoreRunner(corePath: corePath, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path)
-            // Parlor's defaults, then the player's own core settings, then this game's (see CoreOptionStore).
-            for (k, v) in CoreOptionStore.shared.resolved(core: info.id, tier: CoreDefaults.currentTier, game: game.id.uuidString) { r.setOption(k, v) }
+            // Parlor's defaults, then the player's own core settings, then this game's (see CoreOptionStore), then Online play for the keys it owns.
+            let layered = CoreOptionStore.shared.resolved(core: info.id, tier: CoreDefaults.currentTier, game: game.id.uuidString)
+            for (k, v) in OnlineOptions.merge(settings: layered, online: online, core: info.id) { r.setOption(k, v) }
             // Remote play: switch the core to its deterministic configuration (fixed clock, no turbo, fixed power-on
             // seed) BEFORE the game loads; some cores read these once at load.
             if netplay != nil { r.enterNetplayMode() }
@@ -205,6 +208,7 @@ final class PlayerSession: @unchecked Sendable {
                 try r.load(path: "", data: nil)
             }
             runner = r
+            if let problem = online.problem { message = problem }
         } catch { state = .failed("\(error)"); return }
         guard let r = runner else { return }
         apply()
