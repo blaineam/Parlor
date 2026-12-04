@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
+
+/// Pure rules for the remote seat: quality presets, how many guests a device may carry, and what to give up first when the
+/// host is overloaded. No I/O, so every number here has a unit test (see RemoteSeatTests).
+enum RemoteQuality: String, CaseIterable, Identifiable, Sendable, Codable {
+    case auto, smooth, balanced, sharp
+    var id: String { rawValue }
+    var title: String {
+        switch self { case .auto: "Automatic"; case .smooth: "Smooth, low data"; case .balanced: "Balanced"; case .sharp: "Sharp" }
+    }
+    var detail: String {
+        switch self {
+        case .auto: "Adapts to the slowest connection at the table"
+        case .smooth: "30 frames per second, about 1 Mbps per guest"
+        case .balanced: "60 frames per second, about 2.5 Mbps per guest"
+        case .sharp: "60 frames per second, about 5 Mbps per guest"
+        }
+    }
+    /// Starting point (fps, kbps) before the live adaptation.
+    var start: (fps: Int, kbps: Int) {
+        switch self { case .auto, .balanced: (60, 2500); case .smooth: (30, 1000); case .sharp: (60, 5000) }
+    }
+    var minKbps: Int { switch self { case .smooth: 600; default: 800 } }
+    var maxKbps: Int { switch self { case .smooth: 1500; case .sharp: 6000; default: 4000 } }
+}
+
+enum RemoteDevice: String, Sendable {
+    case iPhone, iPad, mac, tv
+    /// Guests a device may carry at once. Mac figure is measured (docs/REMOTE-SEAT.md "Capacity"); iPhone and iPad are
+    /// the same per-guest cost times a thermal and uplink safety margin and are enforced by the runtime governor too.
+    var maxGuests: Int { switch self { case .iPhone: 4; case .iPad: 6; case .mac: 7; case .tv: 0 } }
+}
+
+struct RemotePlan: Equatable, Sendable {
+    var fps: Int
+    var kbps: Int
+    /// Guests at or beyond this index (join order) are watchers only (no input seat, video only). nil = no limit.
+    var watchersFrom: Int?
+    var refuseNew: Bool
+    var note: String?
+}
+
+enum RemoteSeatPolicy {
+    /// - Parameters:
+    ///   - guests: connected guests (video flowing)
+    ///   - minBweKbps: lowest bandwidth estimate among them, nil until measured
+    ///   - encoderBusy: fraction of capture frames the encoder had to drop in the last window (0...1)
+    ///   - thermal: ProcessInfo.ThermalState raw (0 nominal ... 3 critical)
+    static func plan(quality: RemoteQuality, guests: Int, minBweKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice) -> RemotePlan {
+        var (fps, kbps) = quality.start
+        var note: String?
+        var watchersFrom: Int?
+        var refuse = guests >= device.maxGuests
+
+        // 1. The slowest guest sets the single shared encode: nobody can get more than their link carries.
+        if let bwe = minBweKbps, quality == .auto || bwe < kbps {
+            let usable = Int(Double(bwe) * 0.8)
+            kbps = min(quality.maxKbps, max(quality.minKbps, usable))
+            if usable < quality.minKbps { note = "A slow connection at the table lowered the picture quality" }
+        }
+        // 2. Heat, battery and an encoder that cannot keep up: halve the frame rate first (cheapest for the player), then drop bitrate.
+        if lowPower || thermal >= 2 || encoderDrop > 0.15 {
+            fps = 30; kbps = min(kbps, 1500)
+            note = lowPower ? "Low Power Mode: 30 fps" : (thermal >= 2 ? "Device is warm: 30 fps" : "Device is busy: 30 fps")
+        }
+        // 3. Still struggling, or hot: extra guests become watchers so the table keeps its real players smooth.
+        if thermal >= 3 || encoderDrop > 0.4 { watchersFrom = 1; refuse = true; note = "Device is very hot: only the first guest can play" }
+        else if guests > 4 && (thermal >= 2 || lowPower) { watchersFrom = 4; note = "Large table on a warm device: guests after the fourth watch only" }
+        return RemotePlan(fps: fps, kbps: kbps, watchersFrom: watchersFrom, refuseNew: refuse, note: note)
+    }
+
+    /// One shared upload budget (kbps) the single encode is divided against: a bigger table gets a lower shared bitrate
+    /// instead of saturating a home or cellular uplink. 12 Mbps leaves room for the household on a typical 20+ Mbps uplink.
+    static let uplinkBudgetKbps = 12_000
+
+    /// Player seats a system's libretro core exposes with ordinary content. A 2-player game has 2 seats; extra guests watch.
+    static func ports(forSystem id: String, core: String = "") -> Int {
+        switch id {
+        case "gb", "gbc", "gba", "lynx", "gg", "atari7800", "nds", "psp", "ppsspp": return 1
+        case "nes", "snes", "genesis", "sms", "atari2600", "psx", "pcsx_rearmed": return 2
+        case "n64": return 4
+        case "pce": return 5
+        case "bumperbash", "pizzapuck", "sliceshowdown", "toppingpanic", "parlor": return 4
+        default: return 2
+        }
+    }
+
+    /// Bits per second of upload one guest costs, with headroom for retransmits and audio.
+    static func uplinkKbps(guests: Int, videoKbps: Int, audioKbps: Int = 96) -> Int { guests * Int(Double(videoKbps + audioKbps) * 1.12) }
+
+    /// Next free seat for a new guest among the ports the host does not use. Seats are player indexes (0 = first player).
+    static func nextSeat(taken: Set<Int>, hostPlayers: Int, corePorts: Int) -> Int? {
+        (hostPlayers..<max(hostPlayers, corePorts)).first { !taken.contains($0) }
+    }
+
+    /// Layout name sent to the browser so its touch pad shows only the buttons this system has.
+    static func layout(forCore core: String) -> String {
+        let c = core.lowercased()
+        if c.contains("fceumm") || c.contains("nes") && !c.contains("snes") || c.contains("nestopia") { return "nes" }
+        if c.contains("snes") { return "snes" }
+        if c.contains("gambatte") || c.contains("sameboy") || c == "gb" || c.contains("mgba") && c.contains("gb") && !c.contains("gba") { return "gb" }
+        if c.contains("mgba") || c.contains("gba") || c.contains("vba") { return "gba" }
+        if c.contains("genesis") || c.contains("picodrive") { return "genesis" }
+        if c.contains("smsplus") || c.contains("sms") { return "sms" }
+        if c.contains("pce") || c.contains("mednafen_pce") { return "pce" }
+        if c.contains("fbneo") || c.contains("mame") || c.contains("bumperbash") || c.contains("arcade") { return "arcade" }
+        return "generic"
+    }
+
+    /// Constant-time compare for the invite secret.
+    static func secretMatches(_ a: String, _ b: String) -> Bool {
+        let x = Array(a.utf8), y = Array(b.utf8)
+        var d = x.count ^ y.count
+        for i in 0..<min(x.count, y.count) { d |= Int(x[i] ^ y[i]) }
+        return d == 0
+    }
+
+    /// 16 random base32 characters: 80 bits. It lives in the invite link's `#fragment`, which browsers never send to a server.
+    static func makeSecret() -> String {
+        let alphabet = Array("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
+        var g = SystemRandomNumberGenerator()
+        return String((0..<16).map { _ in alphabet[Int(g.next() % UInt64(alphabet.count))] })
+    }
+}

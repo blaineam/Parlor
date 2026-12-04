@@ -42,3 +42,7 @@ Details, hashes and licence files: `Showcase/roms/SOURCE-3d-systems.md`.
 ## 3D cores (bundled as separate frameworks)
 
 Mupen64Plus-Next (GPL-2.0-only as built: GLideN64 is "GPL version 2"; mupen64plus-core and the libretro glue are GPL-2.0-or-later; CXD4 RSP is CC0), PPSSPP (GPL-2.0-or-later, FFmpeg LGPL-2.1-or-later, PSPSDK BSD notice), melonDS (GPL-3.0-or-later, FreeBIOS BSD-2-Clause, copyright 2013 Gilead Kutnick). Source for the exact revisions is in `scripts/core-recipes.sh`; see `docs/CORES-LICENSING.md` section 8 for the licensing decision record.
+
+## Remote seat (browser guests), Rust crates in `crates/parlor-remote`
+
+str0m (WebRTC, sans-IO), str0m-proto, str0m-apple-crypto, str0m-rust-crypto, dimpl (DTLS), sctp-proto and `is` (ICE): each MIT OR Apache-2.0, used under the MIT terms. No OpenSSL or BoringSSL is linked on Apple platforms (str0m's `apple-crypto` backend uses the system Security framework). The browser page (`crates/parlor-remote/web/index.html`) is original Parlor work (AGPL-3.0-or-later) and loads no third-party scripts. See `docs/REMOTE-SEAT.md`.

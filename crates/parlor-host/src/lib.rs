@@ -17,6 +17,8 @@ pub mod hostmem;
 mod netplay_ffi;
 /// The mirror C ABI (pm_*) rides in this static library so Apple targets link one Rust archive.
 pub use parlor_mirror::ffi as mirror_ffi;
+/// The remote-seat C ABI (pr_*): WebRTC host for browser guests. Same single-archive reason.
+pub use parlor_remote::ffi as remote_ffi;
 pub mod netplay;
 pub mod netplay_cores;
 

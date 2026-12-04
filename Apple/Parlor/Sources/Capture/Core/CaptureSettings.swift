@@ -66,6 +66,13 @@ struct CaptureGeometry: Equatable, Sendable {
         return fit(canvasWidth: even(Double(h) * 16.0 / 9.0), canvasHeight: h, texHeight: th, aspect: aspect, integerScale: integerScale)
     }
 
+    /// A canvas that is exactly the picture, integer-scaled up to `targetHeight` (remote seat: no letterbox bars to spend bits on).
+    static func contentOnly(texHeight th: Int, aspect: Double, targetHeight: Int) -> CaptureGeometry {
+        let h0 = even(Double(th)), w0 = even(Double(th) * aspect)
+        let f = max(1, targetHeight / max(1, h0))
+        return CaptureGeometry(canvasWidth: w0 * f, canvasHeight: h0 * f, contentWidth: w0 * f, contentHeight: h0 * f)
+    }
+
     /// Where the picture sits inside a fixed canvas for the core's current framebuffer (cores can change size mid-game).
     static func fit(canvasWidth cw: Int, canvasHeight ch: Int, texHeight th: Int, aspect: Double, integerScale: Bool) -> CaptureGeometry {
         let w0 = even(Double(th) * aspect), h0 = even(Double(th))

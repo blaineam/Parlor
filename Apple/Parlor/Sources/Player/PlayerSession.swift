@@ -30,6 +30,8 @@ final class PlayerSession: @unchecked Sendable {
     private(set) var resumedFromAutosave = false
     /// Set for remote play: the Rust netcode drives the core, saves/pause are off.
     var netplay: NetplayDriver?
+    /// Browser guests (experimental remote seat): their controller masks drive the player seats they were given.
+    var remoteSeat: RemoteSeatHost?
 
     // MARK: touch-screen systems (Nintendo DS)
     /// True for systems with a touch screen the player must be able to use (the bottom DS screen).
@@ -278,6 +280,7 @@ final class PlayerSession: @unchecked Sendable {
         }
         for port in 0..<InputManager.maxPorts {
             let s = input.state(port: port)
+            if let rs = remoteSeat, rs.isSeated(port) { r.setInput(port: port, mask: rs.mask(forSeat: port)); continue }
             r.setInput(port: port, mask: s.mask, lx: s.analog.lx, ly: s.analog.ly, rx: s.analog.rx, ry: s.analog.ry)
             if port == 0 && hasTouchScreen { pollPointer(r, pad: s) }
         }

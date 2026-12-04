@@ -46,6 +46,7 @@ final class CapturePipeline: @unchecked Sendable {
         var audioKbps: Int
         var coreSampleRate: Double
         var lowLatency = false
+        var baseline = false
         var replaySeconds = 0
     }
 
@@ -70,6 +71,12 @@ final class CapturePipeline: @unchecked Sendable {
 
     var audioFormat: CMFormatDescription? { audio.formatDescription }
     var micEnabled = false
+    /// Remote seat (browser guests): receives the same encoded video and the 48 kHz PCM for its Opus encoder.
+    private let remoteLock = NSLock()
+    private var remoteSink: RemoteMediaSink?
+    func setRemoteSink(_ s: RemoteMediaSink?) { remoteLock.lock(); remoteSink = s; remoteLock.unlock(); video.requestKeyframe() }
+    private var remote: RemoteMediaSink? { remoteLock.lock(); defer { remoteLock.unlock() }; return remoteSink }
+    func requestKeyframe() { video.requestKeyframe() }
 
     init?(config: Config) {
         self.config = config
@@ -77,7 +84,7 @@ final class CapturePipeline: @unchecked Sendable {
         ring = SampleRing<Int16>(capacity: Int(config.coreSampleRate) * 2 * 2)
         var sink: ((CaptureSample) -> Void)?
         guard let v = VideoEncoder(config: .init(width: config.geometry.canvasWidth, height: config.geometry.canvasHeight, codec: config.codec,
-                                                 fps: config.fps, kbps: config.videoKbps, lowLatency: config.lowLatency), onSample: { sink?($0) }),
+                                                 fps: config.fps, kbps: config.videoKbps, keyframeSeconds: config.baseline ? 3 : 2, lowLatency: config.lowLatency, baseline: config.baseline), onSample: { sink?($0) }),
               let a = AudioEncoder(kbps: config.audioKbps, onSample: { sink?($0) }) else { return nil }
         video = v; audio = a
         sink = { [weak self] in self?.fanOut($0) }
@@ -124,7 +131,7 @@ final class CapturePipeline: @unchecked Sendable {
         }
         let host = r.host - Double(r.remaining / 2) / config.coreSampleRate
         timelineLock.lock(); let pts = timeline.audioPTS(host: host, frames: f.count / 2, rate: AudioEncoder.sampleRate); timelineLock.unlock()
-        f.withUnsafeBufferPointer { audio.append($0, pts: pts) }
+        f.withUnsafeBufferPointer { audio.append($0, pts: pts); remote?.remotePCM($0, pts: pts) }
     }
 
     // MARK: sinks
@@ -133,6 +140,7 @@ final class CapturePipeline: @unchecked Sendable {
         if config.replaySeconds > 0 { replay.append(s) }
         sinkLock.lock(); let rec = recorder; let pub = publisher; sinkLock.unlock()
         rec?.append(s)
+        if s.isVideo { remote?.remoteVideo(s) }
         if let pub, pub.isLive {
             let ms = UInt32(max(0, s.pts) * 1000)
             if s.isVideo { pub.sendVideo(s, ms: ms) } else { pub.sendAudio(s, ms: ms) }
@@ -159,6 +167,7 @@ final class CapturePipeline: @unchecked Sendable {
     var recordingSeconds: Double { sinkLock.lock(); defer { sinkLock.unlock() }; return recorder?.duration ?? 0 }
     var isRecording: Bool { sinkLock.lock(); defer { sinkLock.unlock() }; return recorder != nil }
 
+    var videoKbps: Int { config.videoKbps }
     func setBitrateScale(_ f: Double) { video.setBitrate(kbps: Int(Double(config.videoKbps) * f)) }
 
     func attach(publisher p: RTMPPublisher) {

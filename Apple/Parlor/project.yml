@@ -199,6 +199,8 @@ targets:
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core
       - path: Sources/Capture/Core
+      - path: Sources/RemoteSeat/RemoteSeatMedia.swift
+      - path: Sources/RemoteSeat/RemoteSeatPolicy.swift
       - path: Sources/Library/StarterCatalog.swift
       - path: Sources/Library/Import
       - path: Sources/Library/Identify

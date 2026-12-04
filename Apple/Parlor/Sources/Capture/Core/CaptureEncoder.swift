@@ -41,6 +41,8 @@ final class VideoEncoder: @unchecked Sendable {
         var kbps: Int
         var keyframeSeconds: Double = 2
         var lowLatency = false
+        /// Constrained Baseline: the profile every browser's WebRTC decoder accepts (remote seat).
+        var baseline = false
     }
 
     let config: Config
@@ -73,7 +75,7 @@ final class VideoEncoder: @unchecked Sendable {
         func set(_ k: CFString, _ v: CFTypeRef) { VTSessionSetProperty(s, key: k, value: v) }
         set(kVTCompressionPropertyKey_RealTime, kCFBooleanTrue)
         set(kVTCompressionPropertyKey_AllowFrameReordering, kCFBooleanFalse)
-        set(kVTCompressionPropertyKey_ProfileLevel, config.codec == .hevc ? kVTProfileLevel_HEVC_Main_AutoLevel : kVTProfileLevel_H264_High_AutoLevel)
+        set(kVTCompressionPropertyKey_ProfileLevel, config.codec == .hevc ? kVTProfileLevel_HEVC_Main_AutoLevel : (config.baseline ? kVTProfileLevel_H264_ConstrainedBaseline_AutoLevel : kVTProfileLevel_H264_High_AutoLevel))
         set(kVTCompressionPropertyKey_AverageBitRate, config.kbps * 1000 as CFNumber)
         // One second may burst to 1.5x: keeps live streams inside what ingest servers accept.
         set(kVTCompressionPropertyKey_DataRateLimits, [Double(config.kbps) * 1000 / 8 * 1.5, 1.0] as CFArray)

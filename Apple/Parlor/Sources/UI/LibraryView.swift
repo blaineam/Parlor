@@ -39,6 +39,9 @@ struct LibraryView: View {
     @State private var banner: String?
     @State private var netplayHost: Game?
     @State private var netplayUnavailable: String?
+    #if !os(tvOS)
+    @State private var remoteSeatHost: Game?
+    #endif
     @State private var showJoin = false
     @State private var importRun: ImportRun?
     @State private var sync = SyncService.shared
@@ -166,6 +169,9 @@ struct LibraryView: View {
         .alert("Remote play isn't available for this game", isPresented: Binding(get: { netplayUnavailable != nil }, set: { if !$0 { netplayUnavailable = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(netplayUnavailable ?? "") }
+        #if !os(tvOS)
+        .modifier(RemoteSeatPresenter(game: $remoteSeatHost))
+        #endif
         .onOpenURL { url in if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true } }
         .onChange(of: sync.pendingLaunch) { _, id in
             guard let id else { return }
@@ -477,11 +483,27 @@ struct LibraryView: View {
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
         Button { play(g) } label: { Label("Play", systemImage: "play.fill") }
+        #if os(tvOS)
         if let why = NetplayAvailability.unavailableReason(g) {
             Button { netplayUnavailable = why } label: { Label("Play with friends: not available", systemImage: "person.2.slash") }
         } else if !sync.isOffline {
             Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
         }
+        #else
+        if !sync.isOffline {
+            if let why = NetplayAvailability.unavailableReason(g) {
+                Button { netplayUnavailable = why } label: { Label("Play with friends: not available", systemImage: "person.2.slash") }
+                if RemoteSeatFlag.isEnabled { Button { remoteSeatHost = g } label: { Label("Play with a friend in a browser… (experimental)", systemImage: "safari") } }
+            } else if RemoteSeatFlag.isEnabled {
+                Menu { Button { netplayHost = g } label: { Label("Friends with Parlor", systemImage: "person.2.wave.2") }
+                       Button { remoteSeatHost = g } label: { Label("A friend in a web browser (experimental)", systemImage: "safari") } } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
+            } else {
+                Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
+            }
+        } else if let why = NetplayAvailability.unavailableReason(g) {
+            Button { netplayUnavailable = why } label: { Label("Play with friends: not available", systemImage: "person.2.slash") }
+        }
+        #endif
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         if sync.isEnabled, !g.fileName.isEmpty, !g.isNative { KeepToggleButton(game: g) }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }

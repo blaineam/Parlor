@@ -113,6 +113,24 @@ int pm_compact(PMHandle *);
 int pm_gc(PMHandle *, int64_t grace_ms);
 char *pm_verify(PMHandle *);
 
+/* ---- remote seat (parlor-remote; WebRTC host for browser guests, docs/REMOTE-SEAT.md) -------
+ * One engine, N guests (<= 7). The app encodes once and pushes the same H.264 (Annex-B access unit) and Opus packets
+ * for everyone; signalling (SDP) rides the Tether relay and is done by the app. Events are JSON lines:
+ * {"e":"state","g":1,"s":"connected"} {"e":"key","g":1} {"e":"data","g":1,"ch":"in","d":"..."} {"e":"channel",...}
+ * {"e":"stats","g":1,"rtt_ms":12,"loss":0.0,"bwe_kbps":4000,"tx_kbps":900} {"e":"bwe","g":1,"kbps":4000} {"e":"gone","g":1}
+ * Strings returned (pr_accept, pr_info) are freed with pr_string_free. */
+typedef struct PRRemote PRRemote;
+PRRemote *pr_new(const char *config_json); /* {"port":0,"loopback":false,"start_kbps":2000,"stun":["host:port"]} */
+void pr_free(PRRemote *);
+char *pr_accept(PRRemote *, uint32_t guest, const char *offer_sdp, char *error_out, size_t cap); /* answer SDP or NULL */
+void pr_remove(PRRemote *, uint32_t guest);
+void pr_push_video(PRRemote *, const uint8_t *annexb, size_t len, uint64_t pts_us);
+void pr_push_audio(PRRemote *, const uint8_t *opus, size_t len, uint64_t pts_us);
+void pr_send_text(PRRemote *, uint32_t guest /* UINT32_MAX = all */, const char *chan /* "ctl" | "in" */, const char *text);
+size_t pr_poll_event(PRRemote *, char *buf, size_t cap);
+char *pr_info(PRRemote *);
+void pr_string_free(char *);
+
 #ifdef __cplusplus
 }
 #endif

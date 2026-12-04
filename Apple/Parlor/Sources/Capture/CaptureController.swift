@@ -77,6 +77,7 @@ final class CaptureController: @unchecked Sendable {
     func pushAudio(_ p: UnsafePointer<Int16>, frames: Int) { box.push(p, frames) }
 
     func sessionEnded() {
+        stopRemoteSeat()
         if isRecording { stopRecording() }
         if streamState != .off { stopStream() }
         tearDownIfIdle(force: true)
@@ -88,6 +89,12 @@ final class CaptureController: @unchecked Sendable {
         guard let src = source else { return nil }
         let adapt = AdaptivePolicy.evaluate(thermal: ProcessInfo.processInfo.thermalState, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
         var s = AdaptivePolicy.apply(adapt, to: settings)
+        // Browser guests share this one encode: small, low-latency, Constrained Baseline H.264 that every browser decodes.
+        if let rp = remotePlan, !stream {
+            let g = CaptureGeometry.contentOnly(texHeight: src.height, aspect: src.aspect, targetHeight: 720)
+            return CapturePipeline.Config(geometry: g, codec: .h264, fps: min(src.fps, Double(rp.fps)), videoKbps: remoteBaseKbps, audioKbps: s.audioKbps, coreSampleRate: src.sampleRate,
+                                          lowLatency: true, baseline: true, replaySeconds: settings.replayEnabled ? settings.replaySeconds : 0)
+        }
         let preset = StreamPreset.byID(target.presetID)
         if stream { s.resolution = preset.resolution; s.codec = .h264 }
         let g = CaptureGeometry.make(resolution: s.resolution, integerScale: s.integerScale, texWidth: src.width, texHeight: src.height, aspect: src.aspect)
@@ -105,6 +112,7 @@ final class CaptureController: @unchecked Sendable {
         shutdownPipeline()
         guard let p = CapturePipeline(config: cfg) else { message = "This device can't encode video right now"; return false }
         pipeline = p; pipelineIsStream = stream
+        if let h = remoteSink { p.setRemoteSink(h) }
         box.set(p)
         var s = settings
         if !stream { s = AdaptivePolicy.apply(AdaptivePolicy.evaluate(thermal: ProcessInfo.processInfo.thermalState, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled), to: settings) }
@@ -122,7 +130,7 @@ final class CaptureController: @unchecked Sendable {
     }
 
     private func tearDownIfIdle(force: Bool = false) {
-        if force || (!isRecording && streamState == .off && !(settings.replayEnabled && settings.replaySeconds > 0)) {
+        if force || (!isRecording && streamState == .off && remoteSink == nil && !(settings.replayEnabled && settings.replaySeconds > 0)) {
             shutdownPipeline(); monitor?.cancel(); monitor = nil
         }
     }
@@ -130,6 +138,39 @@ final class CaptureController: @unchecked Sendable {
     /// Replay on/off or length changed in settings.
     func replaySettingChanged() {
         if settings.replayEnabled && settings.replaySeconds > 0 { if !isRecording && streamState == .off { ensurePipeline(stream: false) } } else { tearDownIfIdle() }
+    }
+
+    // MARK: remote seat (browser guests)
+
+    @ObservationIgnored private var remoteSink: RemoteMediaSink?
+    @ObservationIgnored private var remotePlan: RemotePlan?
+    @ObservationIgnored private var remoteBaseKbps = 2500
+    /// Fraction of capture frames the encoder dropped over the last second (feeds the host's overload governor).
+    @ObservationIgnored var onDropRate: ((Double) -> Void)?
+    @ObservationIgnored private var lastDrops = (offered: 0, dropped: 0)
+
+    func startRemoteSeat(sink: RemoteMediaSink, plan: RemotePlan) {
+        remoteSink = sink; remotePlan = plan; remoteBaseKbps = plan.kbps
+        guard ensurePipeline(stream: false) else { remoteSink = nil; remotePlan = nil; return }
+        pipeline?.setRemoteSink(sink)
+        startMonitor()
+    }
+
+    /// Frame-rate changes rebuild the encoder (a keyframe and a blink); bitrate changes are live.
+    func remotePlanChanged(_ plan: RemotePlan) {
+        guard let sink = remoteSink else { return }
+        let old = remotePlan; remotePlan = plan
+        if old?.fps != plan.fps { remoteBaseKbps = plan.kbps; if ensurePipeline(stream: false) { pipeline?.setRemoteSink(sink) } }
+        else if let p = pipeline { p.setBitrateScale(Double(plan.kbps) / Double(max(1, p.videoKbps))) }
+    }
+
+    func requestRemoteKeyframe() { pipeline?.requestKeyframe() }
+
+    func stopRemoteSeat() {
+        guard remoteSink != nil else { return }
+        pipeline?.setRemoteSink(nil)
+        remoteSink = nil; remotePlan = nil
+        tearDownIfIdle()
     }
 
     // MARK: record
@@ -249,6 +290,9 @@ final class CaptureController: @unchecked Sendable {
                     var st = p.stats
                     if let pub = self.publisher { st.framesDropped += pub.droppedVideo }
                     self.stats = st
+                    let o = st.framesOffered - self.lastDrops.offered, d = st.framesDropped - self.lastDrops.dropped
+                    self.lastDrops = (st.framesOffered, st.framesDropped)
+                    if self.remoteSink != nil, o > 0 { self.onDropRate?(Double(d) / Double(o)) }
                     self.recordingSeconds = p.recordingSeconds
                     self.replayBuffered = p.replay.bufferedSeconds
                 }

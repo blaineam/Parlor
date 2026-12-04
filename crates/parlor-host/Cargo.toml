@@ -12,6 +12,7 @@ crate-type = ["staticlib", "rlib"]
 libc = "0.2"
 parlor-netplay = { path = "../parlor-netplay" }
 parlor-mirror = { path = "../parlor-mirror" }
+parlor-remote = { path = "../parlor-remote" }
 serde_json = "1"
 
 [build-dependencies]
