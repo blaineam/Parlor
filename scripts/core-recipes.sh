@@ -16,6 +16,8 @@ recipe() {
     clownmdemu) REPO=https://github.com/Clownacy/clownmdemu-libretro.git; MAKEFILE=Makefile ;;
     # Launch-list cores. Built by build-core.sh but only embedded once listed in shippable-cores.txt.
     melonds)  REPO=https://github.com/libretro/melonDS.git; MAKEFILE=Makefile; MAKEARGS="JIT_ARCH= HAVE_OPENGL=0" ;;
+    # DS with Wi-Fi: JesseTG/melonds-ds (GPL-3.0), CMake build with its own pins, driven by scripts/build-core-melonds-ds.sh.
+    melonds_ds) REPO=https://github.com/JesseTG/melonds-ds.git ;;
     # DS alternative: DeSmuME (GPL-2.0-or-later), software rasteriser, no JIT.
     desmume)  REPO=https://github.com/libretro/desmume.git; SUBDIR=desmume/src/frontend/libretro; MAKEFILE=Makefile.libretro; MAKEARGS="DESMUME_JIT=0 DESMUME_JIT_ARM=0 DESMUME_OPENGL=0"
       case "${SDK:-}" in macosx) PLATFORM=osx ;; iphone*) PLATFORM=ios-arm64 ;; appletv*) PLATFORM=tvos-arm64 ;; esac ;;

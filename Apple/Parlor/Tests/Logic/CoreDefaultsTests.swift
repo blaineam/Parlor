@@ -15,6 +15,16 @@ final class CoreDefaultsTests: XCTestCase {
         }
     }
 
+    func testMelonDSDSStartsOfflineWithPointerTouchAndOneLayout() {
+        let o = CoreDefaults.options(core: "melonds_ds", tier: .baseline)
+        XCTAssertEqual(o["melonds_network_mode"], "disabled", "the core's own default is Wi-Fi on")
+        XCTAssertEqual(o["melonds_touch_mode"], "touch")
+        XCTAssertEqual(o["melonds_number_of_screen_layouts"], "1")
+        XCTAssertEqual(o["melonds_screen_gap"], "0", "a gap would shift the touch screen inside the frame")
+        XCTAssertEqual(o["melonds_show_cursor"], "disabled")
+        XCTAssertEqual(SystemRegistry.system("nds")?.defaultCore, "melonds_ds")
+    }
+
     func testN64StillRendersAtTwiceNativeSize() {
         // The seams only exist because the picture is upscaled; if this ever changes, revisit the option above.
         let o = CoreDefaults.options(core: "mupen64plus_next", tier: .high)
@@ -25,7 +35,7 @@ final class CoreDefaultsTests: XCTestCase {
     /// Every key and value we set must exist as a string in the built core (skipped when the core is not built here).
     func testOptionNamesExistInTheBuiltCores() throws {
         var checked = 0
-        for core in ["mupen64plus_next", "ppsspp", "melonds"] {
+        for core in ["mupen64plus_next", "ppsspp", "melonds", "melonds_ds"] {
             let url = root.appendingPathComponent("build/cores/macosx/\(core)_libretro.dylib")
             guard let bin = try? Data(contentsOf: url, options: .mappedIfSafe) else { continue }
             for tier in [CoreDefaults.Tier.baseline, .high] {

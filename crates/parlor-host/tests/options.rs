@@ -26,7 +26,7 @@ fn opt<'a>(c: &'a Value, key: &str) -> &'a Value {
 fn every_built_core_declares_a_well_formed_catalog() {
     let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
     let names = [
-        "mgba", "mupen64plus_next", "ppsspp", "melonds", "pcsx_rearmed", "bsnes", "clownmdemu", "fceumm", "gearsystem", "handy", "pce_fast", "prosystem", "stella",
+        "mgba", "mupen64plus_next", "ppsspp", "melonds", "melonds_ds", "pcsx_rearmed", "bsnes", "clownmdemu", "fceumm", "gearsystem", "handy", "pce_fast", "prosystem", "stella",
     ];
     let mut seen = 0;
     for n in names {

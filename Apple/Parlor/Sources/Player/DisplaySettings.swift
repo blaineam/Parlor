@@ -66,8 +66,20 @@ struct DisplaySettings: Codable, Equatable, Sendable {
 
 /// Where the two DS screens sit in the core's video frame (melonDS "Screen Layout"), and which arrangement fits a view.
 enum DSScreens {
-    /// Core option value for the arrangement.
+    /// Core option value for the arrangement (melonDS 0.9.3, option `melonds_screen_layout`).
     static func optionValue(sideBySide: Bool) -> String { sideBySide ? "Left/Right" : "Top/Bottom" }
+
+    /// The options that arrange the screens, per core. melonDS DS has a list of up to eight layouts it cycles with a button;
+    /// Parlor uses exactly one ("# of Screen Layouts" = 1) and sets it, with no gap between the screens, so the frame is
+    /// 256x384 (stacked) or 512x192 (side by side) and `bottomScreen` below stays exact.
+    static func layoutOptions(core: String, sideBySide: Bool) -> [String: String] {
+        switch core {
+        case "melonds_ds":
+            return ["melonds_number_of_screen_layouts": "1", "melonds_screen_layout1": sideBySide ? "left-right" : "top-bottom", "melonds_screen_gap": "0"]
+        default:
+            return ["melonds_screen_layout": optionValue(sideBySide: sideBySide)]
+        }
+    }
 
     /// Frame size of each arrangement: stacked 256x384, side by side 512x192.
     static func useSideBySide(_ choice: DisplaySettings.DSLayout, viewSize: CGSize) -> Bool {

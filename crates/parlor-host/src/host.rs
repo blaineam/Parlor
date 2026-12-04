@@ -34,6 +34,7 @@ const ENV_SET_SYSTEM_AV_INFO: u32 = 32;
 const ENV_SET_CONTROLLER_INFO: u32 = 35;
 const ENV_SET_MEMORY_MAPS: u32 = 36;
 const ENV_SET_GEOMETRY: u32 = 37;
+const ENV_GET_USERNAME: u32 = 38;
 const ENV_GET_LANGUAGE: u32 = 39;
 const ENV_GET_CORE_OPTIONS_VERSION: u32 = 52;
 const ENV_SET_CORE_OPTIONS: u32 = 53;
@@ -231,6 +232,8 @@ struct Shared {
     system_dir: CString,
     save_dir: CString,
     core_path: CString,
+    /// Frontend user name for cores that ask (PPSSPP's Ad Hoc nickname). Only set when the app opted in to online play: see `nickname_from_env`.
+    username: Option<CString>,
     support_no_game: bool,
     shutdown_requested: bool,
     audio_muted: bool,
@@ -342,6 +345,40 @@ fn cstr(p: *const c_char) -> String {
     }
 }
 
+/// The nickname the app passes through the `PARLOR_NICKNAME` environment variable: ASCII letters, digits, space, dash and
+/// underscore, trimmed, at most 10 characters. Anything else is dropped, so a stray value can never reach a server verbatim.
+pub fn sanitize_nickname(raw: &str) -> Option<String> {
+    let cleaned: String = raw.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_')).collect();
+    let t: String = cleaned.trim().chars().take(10).collect();
+    let t = t.trim().to_string();
+    (!t.is_empty()).then_some(t)
+}
+
+fn nickname_from_env() -> Option<String> {
+    std::env::var("PARLOR_NICKNAME").ok().and_then(|v| sanitize_nickname(&v))
+}
+
+#[cfg(test)]
+mod nickname_tests {
+    use super::sanitize_nickname;
+
+    #[test]
+    fn keeps_a_plain_name_and_drops_everything_else() {
+        assert_eq!(sanitize_nickname("Ada_01"), Some("Ada_01".into()));
+        assert_eq!(sanitize_nickname("  two words  "), Some("two words".into()));
+        assert_eq!(sanitize_nickname("a<script>b"), Some("ascriptb".into()));
+        assert_eq!(sanitize_nickname("caf\u{e9}\u{1F600}x"), Some("cafx".into()));
+    }
+
+    #[test]
+    fn is_limited_to_ten_characters_and_never_empty() {
+        assert_eq!(sanitize_nickname("abcdefghijklmnop"), Some("abcdefghij".into()));
+        assert_eq!(sanitize_nickname("   "), None);
+        assert_eq!(sanitize_nickname("\u{1F600}"), None);
+        assert_eq!(sanitize_nickname(""), None);
+    }
+}
+
 // ---- callbacks ----
 extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
     let id = cmd & 0xFFFF;
@@ -387,6 +424,17 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             .unwrap_or(false);
             unsafe { *(data as *mut bool) = dirty };
             true
+        }
+        ENV_GET_USERNAME => {
+            // None unless the app set PARLOR_NICKNAME before opening the core (it does that only when the player turned online play on).
+            with(|s| match &s.username {
+                Some(u) => {
+                    unsafe { *(data as *mut *const c_char) = u.as_ptr() };
+                    true
+                }
+                None => false,
+            })
+            .unwrap_or(false)
         }
         ENV_GET_LANGUAGE => {
             unsafe { *(data as *mut c_uint) = 0 };
@@ -714,6 +762,7 @@ impl Host {
                 system_dir: CString::new(system_dir).unwrap_or_default(),
                 save_dir: CString::new(save_dir).unwrap_or_default(),
                 core_path: CString::new(core_path).unwrap_or_default(),
+                username: nickname_from_env().and_then(|n| CString::new(n).ok()),
                 support_no_game: false,
                 shutdown_requested: false,
                 audio_muted: false,

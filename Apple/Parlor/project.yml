@@ -56,7 +56,7 @@ targetTemplates:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Parlor
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "When you invite a friend to play in their web browser, Parlor connects straight to their device, which can be on your Wi-Fi. It never scans or lists other devices on your network."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Parlor connects straight to a friend's device on your own network: a friend's browser when you invite them to play, or a PSP Ad Hoc server whose address you type in Online play. It never scans or lists other devices on your network."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Parlor uses the microphone only if you turn on commentary for recordings and streams."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Parlor saves your clean game recordings and screenshots to Photos when you ask it to."
         LD_RUNPATH_SEARCH_PATHS: ["@executable_path/Frameworks", "@loader_path/Frameworks"]
@@ -196,6 +196,7 @@ targets:
       - path: Sources/Core/AutosavePolicy.swift
       - path: Sources/Core/CoreDefaults.swift
       - path: Sources/Core/CoreOptions.swift
+      - path: Sources/Core/OnlinePlay.swift
       - path: Sources/Core/SystemLooks.swift
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core

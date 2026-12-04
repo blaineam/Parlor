@@ -166,7 +166,7 @@ fn gltest_renders_through_the_gl_bridge() {
 fn ds_and_psp_boot_homebrew() {
     let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Showcase/roms");
-    let cases: [(&str, &str, usize, u32); 2] = [("melonds", "nds/quina.nds", 10, 600), ("ppsspp", "psp/mazethingie.PBP", 3, 600)];
+    let cases: [(&str, &str, usize, u32); 3] = [("melonds", "nds/quina.nds", 10, 600), ("melonds_ds", "nds/quina.nds", 10, 600), ("ppsspp", "psp/mazethingie.PBP", 3, 600)];
     let mut ran = 0;
     for (core_name, rom_rel, min_colours, frames) in cases {
         let (Some(path), rom) = (core(core_name), root.join(rom_rel)) else { eprintln!("skip {core_name}"); continue };

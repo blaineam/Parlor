@@ -131,7 +131,7 @@ final class PlayerSession: @unchecked Sendable {
         let side = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
         if side == dsSideBySide && dsLayoutSent { return }
         dsSideBySide = side
-        if let r = runner { r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: side)); dsLayoutSent = true } else { dsLayoutSent = false }
+        if let r = runner { for (k, v) in DSScreens.layoutOptions(core: runningCore?.id ?? "", sideBySide: side) { r.setOption(k, v) }; dsLayoutSent = true } else { dsLayoutSent = false }
     }
     @ObservationIgnored private var dsLayoutSent = false
 
@@ -173,16 +173,19 @@ final class PlayerSession: @unchecked Sendable {
         guard let info = CoreInfo.resolve(preferred: game.coreID, system: game.systemID), let corePath = info.path else {
             state = .failed("The \(CoreInfo.byID(game.coreID)?.name ?? game.coreID) core is not available on this device yet."); return
         }
+        // Online play (DS, PSP): off unless the player turned it on and accepted the notice. Must run before the core opens (the nickname is read there).
+        let online = OnlineLauncher.prepare(core: info.id)
         do {
             let r = try CoreRunner(corePath: corePath, systemDir: LibraryPaths.system.path, saveDir: LibraryPaths.saves.path)
-            // Parlor's defaults, then the player's own core settings, then this game's (see CoreOptionStore).
-            for (k, v) in CoreOptionStore.shared.resolved(core: info.id, tier: CoreDefaults.currentTier, game: game.id.uuidString) { r.setOption(k, v) }
+            // Parlor's defaults, then the player's own core settings, then this game's (see CoreOptionStore), then Online play for the keys it owns.
+            let layered = CoreOptionStore.shared.resolved(core: info.id, tier: CoreDefaults.currentTier, game: game.id.uuidString)
+            for (k, v) in OnlineOptions.merge(settings: layered, online: online, core: info.id) { r.setOption(k, v) }
             // Remote play: switch the core to its deterministic configuration (fixed clock, no turbo, fixed power-on
             // seed) BEFORE the game loads; some cores read these once at load.
             if netplay != nil { r.enterNetplayMode() }
             if hasTouchScreen {
                 dsSideBySide = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
-                r.setOption("melonds_screen_layout", DSScreens.optionValue(sideBySide: dsSideBySide))
+                for (k, v) in DSScreens.layoutOptions(core: info.id, sideBySide: dsSideBySide) { r.setOption(k, v) }
                 dsLayoutSent = true
             }
             #if DEBUG
@@ -205,11 +208,15 @@ final class PlayerSession: @unchecked Sendable {
                 try r.load(path: "", data: nil)
             }
             runner = r
+            if let problem = online.problem { message = problem }
         } catch { state = .failed("\(error)"); return }
         guard let r = runner else { return }
         apply()
         if netplay == nil, let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
         runningCore = info
+        // Some cores (melonDS DS) declare their options only after a game is loaded, so Settings > Core settings, which opens the core
+        // without a game, reads this saved copy.
+        if let d = r.optionsJSON(), let c = CoreOptionCatalog.parse(d), !c.options.isEmpty { CoreOptionCache.save(d, core: info.id, in: CoreOptionProbe.cacheDir) }
         // Resume where the player left off, unless the policy forbids it: netplay, Hardcore RetroAchievements (loading states is
         // forbidden), the Settings switch, or a core that cannot restore into a fresh process.
         // A resume that crashed the app last time (the marker is still there) must never be tried again: drop that state.

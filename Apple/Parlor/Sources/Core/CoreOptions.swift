@@ -150,6 +150,8 @@ enum CoreOptionPolicy {
         case parlorOwned = "Parlor sets this itself, from its own Picture or input settings, every time a game starts."
         /// Would make the emulated game talk to servers outside Parlor's own netplay.
         case network = "Opens network connections to outside servers from inside the emulator. Parlor's remote play is the supported way."
+        /// Needed for Online play, but only through Parlor's Online play screen (off by default, behind a one-time privacy notice).
+        case onlineOwned = "Part of Online play. It is set only from the Online play screen, which is off until you turn it on and read the privacy notice."
     }
     struct Rule: Equatable, Sendable {
         let core: String
@@ -165,7 +167,18 @@ enum CoreOptionPolicy {
         Rule(core: "mupen64plus_next", keys: ["mupen64plus-rsp-plugin"], reason: .parlorOwned),
         Rule(core: "ppsspp", keys: ["ppsspp_backend", "ppsspp_software_rendering", "ppsspp_vr_mode"], reason: .renderPath),
         Rule(core: "ppsspp", keys: ["ppsspp_cpu_core", "ppsspp_fast_memory"], reason: .jit),
+        // Online play (Sources/Core/OnlinePlay.swift) owns these; the rest of the network category stays denied.
+        Rule(core: "ppsspp", keys: ["ppsspp_enable_wlan", "ppsspp_change_pro_ad_hoc_server_address"] + OnlineOptions.pspDigitKeys, reason: .onlineOwned),
         Rule(core: "ppsspp", categories: ["network"], reason: .network),
+        Rule(core: "ppsspp", keys: ["ppsspp_enable_builtin_pro_ad_hoc_server", "ppsspp_enable_upnp", "ppsspp_upnp_use_original_port", "ppsspp_port_offset"], reason: .network),
+        // melonDS DS: the Wi-Fi switch and the Nintendo WFC DNS belong to Online play. Direct mode is not compiled in (it needs libpcap);
+        // the MAC mode can lock saves. Console mode, boot mode, BIOS/firmware paths and the DSi files are Parlor's BIOS handling;
+        // the screen layout options, touch mode and microphone mode are set by Parlor every launch.
+        Rule(core: "melonds_ds", keys: OnlineOptions.ndsKeys, reason: .onlineOwned),
+        Rule(core: "melonds_ds", keys: ["melonds_mac_address_mode"], categories: ["network"], reason: .network),
+        Rule(core: "melonds_ds", keys: ["melonds_console_mode", "melonds_boot_mode", "melonds_sysfile_mode", "melonds_firmware_nds_path", "melonds_firmware_dsi_path", "melonds_dsi_nand_path", "melonds_dsi_sdcard", "melonds_dsi_sdcard_readonly", "melonds_dsi_sdcard_sync_sdcard_to_host"], reason: .bios),
+        Rule(core: "melonds_ds", keys: ["melonds_touch_mode", "melonds_show_cursor", "melonds_screen_gap", "melonds_number_of_screen_layouts", "melonds_screen_layout1", "melonds_screen_layout2", "melonds_screen_layout3", "melonds_screen_layout4", "melonds_screen_layout5", "melonds_screen_layout6", "melonds_screen_layout7", "melonds_screen_layout8", "melonds_mic_input", "melonds_mic_input_active"], reason: .parlorOwned),
+        Rule(core: "melonds_ds", keys: ["melonds_render_mode"], reason: .renderPath),
         Rule(core: "melonds", keys: ["melonds_console_mode", "melonds_dsi_sdcard", "melonds_use_fw_settings"], reason: .bios),
         Rule(core: "melonds", keys: ["melonds_screen_layout", "melonds_touch_mode"], reason: .parlorOwned),
         Rule(core: "pcsx_rearmed", keys: ["pcsx_rearmed_bios"], reason: .bios),
