@@ -7,8 +7,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; SDK="${1:-macosx}"; C="$ROOT/build/
 H="$ROOT/Homebrew"; S="$ROOT/Showcase/roms"; T="$(mktemp -d)"
 declare -a ROWS=(
  "mgba|$S/gb/tobu.gb|" "mgba|$S/gba/the-purple-night.gba|" "fceumm|$(ls "$S"/nes/*.nes 2>/dev/null | head -1)|"
- "bsnes|$H/snes/nebula-orbs.sfc|" "stella|$H/atari2600/ripple.bin|" "prosystem|$H/atari7800/prism.a78|"
- "handy|$H/lynx/lantern.lnx|" "pce_fast|$H/pce/comet-orbs.pce|" "gearsystem|$H/sms/prism-orbs.sms|"
+ "bsnes|$H/snes/aurora-veil.sfc|" "stella|$H/atari2600/ripple.bin|" "prosystem|$H/atari7800/prism.a78|"
+ "handy|$H/lynx/lantern.lnx|" "pce_fast|$H/pce/meteor-parade.pce|" "gearsystem|$H/sms/gem-grotto.sms|"
  "clownmdemu|$S/genesis/FIREBRAWL.bin|--press-start" "pcsx_rearmed||" "melonds||"
 )
 printf "%-14s %-26s %-9s %-6s %8s %10s %9s\n" core rom smoke qa sizeKB ms/frame rssMB

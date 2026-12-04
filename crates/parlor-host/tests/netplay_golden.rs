@@ -22,7 +22,7 @@ const CASES: &[(&str, &str, &str)] = &[
     ("mgba", "gb/tobu.gb", "mgba-tobu"),
     ("mgba", "gbc/geometrix.gbc", "mgba-geometrix"),
     ("prosystem", "sp:prism-chase.a78", "prosystem-prism-chase"),
-    ("pce_fast", "sp:comet-orbs.pce", "pce_fast-comet-orbs"),
+    ("pce_fast", "sp:meteor-parade.pce", "pce_fast-meteor-parade"),
 ];
 
 #[test]

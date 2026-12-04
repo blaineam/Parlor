@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! melonDS DS (JesseTG/melonds-ds, the DS core with Wi-Fi) against the built macOS core under build/cores/macosx (skipped if absent).
-//! Uses only the freely licensed homebrew in Showcase/roms/nds (Glimmer Dash, Quina). Covers what Parlor depends on:
+//! Uses only the freely licensed homebrew in Showcase/roms/nds (Fizzpop, Quina). Covers what Parlor depends on:
 //! the option keys and values it sends exist, the frame is exactly the two stacked (256x384) or side by side (512x192) screens,
 //! save states round-trip, the touch screen answers the host's pointer, and the Wi-Fi switch reaches the running core.
 use parlor_host::Host;
@@ -46,7 +46,7 @@ const DEFAULTS: &[(&str, &str)] = &[
 #[test]
 fn melonds_ds_options_frame_layouts_state_touch_and_wifi_switch() {
     let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
-    let rom = root().join("Showcase/roms/nds/glimmer-dash.nds");
+    let rom = root().join("Showcase/roms/nds/fizzpop.nds");
     let Some(path) = core() else { eprintln!("skip: melonds_ds not built"); return };
     if !rom.exists() { eprintln!("skip: homebrew missing"); return }
     let sys = std::env::temp_dir().join("parlor-melonds-ds-test");
@@ -115,6 +115,24 @@ fn melonds_ds_options_frame_layouts_state_touch_and_wifi_switch() {
     for _ in 0..20 { h.run_frame(); }
     assert_ne!(before.bgra, touched.bgra, "a tap on the bottom screen changed the picture");
 
+    // 5b. Fizzpop is a stylus game: a long drag across the touch screen pops bubbles, and the score on the TOP screen (rows 20..60,
+    // x 8..120 of the stacked frame) changes from its "0". Nothing is dragged in the control run, so only the stylus can cause it.
+    let score_region = |f: &parlor_host::Frame| -> Vec<u8> {
+        let w = f.width as usize;
+        (20..60).flat_map(|y| f.bgra[(y * w + 8) * 4..(y * w + 120) * 4].to_vec()).collect()
+    };
+    let idle = { for _ in 0..600 { h.run_frame(); } score_region(&h.take_frame(0).unwrap()) };
+    for i in 0..900i32 {
+        let x = -30000 + ((i * 520) % 60000);
+        let y = 1000 + ((i * 331) % 30000);
+        h.set_pointer(x as i16, y as i16, true);
+        h.run_frame();
+    }
+    h.set_pointer(0, 16000, false);
+    h.run_frame();
+    let dragged = score_region(&h.take_frame(0).unwrap());
+    assert_ne!(idle, dragged, "dragging the stylus popped bubbles and changed the score on the top screen");
+
     // 6. The Wi-Fi switch reaches the running core and the game keeps running (Indirect mode starts libslirp; nothing connects until a
     // game asks). A custom DNS server that is not in the core's list is accepted as a value too.
     h.set_option("melonds_network_mode", "indirect");
@@ -137,7 +155,7 @@ fn melonds_ds_options_frame_layouts_state_touch_and_wifi_switch() {
 fn fresh_process_resume() {
     let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
     let phase = std::env::var("PARLOR_DS_PHASE").unwrap_or_default();
-    let rom = root().join("Showcase/roms/nds/glimmer-dash.nds");
+    let rom = root().join("Showcase/roms/nds/fizzpop.nds");
     let Some(path) = core() else { eprintln!("skip: melonds_ds not built"); return };
     let sys = std::env::temp_dir().join("parlor-melonds-ds-resume");
     std::fs::create_dir_all(&sys).unwrap();

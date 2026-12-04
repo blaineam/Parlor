@@ -26,11 +26,11 @@ Smoke = `scripts/android-smoke/ph_smoke.c` linked to `libparlor_host.a` (the sam
 | fceumm | NES | GPL-2.0-or-later | 4.31 | Showcase `rhde.nes` | 256x240 | 60.10 | 2553 | 42.5 | 21,958 | PASS |
 | stella | Atari 2600 | GPL-2.0-or-later + BSD-3 | 5.79 | Showcase `2048.bin` | 320x228 | 60.00 | 1041 | 17.4 | 1,216 | PASS |
 | prosystem | Atari 7800 | GPL-2.0-or-later, **Pokey.c LGPL-2.0-only** | 0.19 | Homebrew `prism.a78` | 320x223 | 60.00 | 2103 | 35.0 | 49,221 | PASS (owner decision, below) |
-| gearsystem | SMS, Game Gear | GPL-3.0-or-later | 1.14 | `prism-orbs.sms`; `waternet.gg` | 256x192; 160x144 | 59.92 | 5820; 5669 | 97; 95 | 169,134; 201,970 | PASS |
+| gearsystem | SMS, Game Gear | GPL-3.0-or-later | 1.14 | `gem-grotto.sms`; `waternet.gg` | 256x192; 160x144 | 59.92 | 5820; 5669 | 97; 95 | 169,134; 201,970 | PASS |
 | clownmdemu | Genesis (registry default) | AGPL-3.0-or-later | 0.74 | Showcase `FIREBRAWL.bin` | 320x224 | 59.94 | 505 | 8.4 | 1,132,752 | PASS |
 | handy | Lynx | zlib + LGPL-2.1+ | 1.09 | Homebrew `lantern.lnx` | 160x102 | 75.00 | 10123 | 135 | 134,422 | PASS |
-| pce_fast | PC Engine | GPL-2.0-or-later | 4.11 | Homebrew `comet-orbs.pce` | 256x243 | 59.82 | 6910 | 115 | 80,586 | PASS |
-| bsnes | SNES | GPL-3.0-only | 2.36 | Homebrew `nebula-orbs.sfc` | 512x448 | 60.10 | 595 | **9.9** | 282,229 | PASS (lowest margin; see below) |
+| pce_fast | PC Engine | GPL-2.0-or-later | 4.11 | Homebrew `meteor-parade.pce` | 256x243 | 59.82 | 6910 | 115 | 80,586 | PASS |
+| bsnes | SNES | GPL-3.0-only | 2.36 | Homebrew `aurora-veil.sfc` | 512x448 | 60.10 | 595 | **9.9** | 282,229 | PASS (lowest margin; see below) |
 | pcsx_rearmed | PS1 | GPL-2.0-or-later | 1.49 | none free exists in the repo | n/a | n/a | n/a | n/a | n/a | LOAD ONLY: dlopen + `retro_init` + core info (`PCSX-ReARMed`, `bin cue img mdf pbp toc cbn m3u chd iso exe`, need_fullpath). **No game run**; first PS1 title needs an owner-supplied disc |
 | mgba | GB, GBC, GBA | MPL-2.0 | 2.36 | `the-hat-chooses-the-wizard.gba`; `tobu.gb` | 240x160; 160x144 | 59.73 | 2651; 3142 | 44; 53 | 528,448; 202,816 | PASS |
 | bumperbash | Parlor Arcade | AGPL-3.0-or-later (own) | 0.07 | none (no-game core) | 320x240 | 60.00 | 627 | 10.5 | 4,748 | PASS |

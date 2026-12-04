@@ -137,14 +137,23 @@ Full evidence (what Provenance and Manic EMU ship, Makefile flags, option keys, 
 
 ## 9. Bundled homebrew for the 3D systems (2026-12-03)
 
-Every launch system has at least one bundled, legal title (App Review can test each core; marketing never shows protected IP). N64, PlayStation, PSP and DS had none, so the Parlor project wrote one original game, **Glimmer Dash** (a five-lane neon runner), and ships it once per system. AGPL-3.0-or-later, original code, art drawn and audio synthesised in code. The shared game is `Homebrew/glimmer/` (portable integer C: software renderer, 5x7 font, 4-voice synth); each system adds a thin platform layer and `build.sh`:
+Every launch system has at least one bundled, legal title (App Review can test each core; marketing never shows protected IP). N64, PlayStation, PSP and DS had none, so the Parlor project wrote one original game for each, and no two share a title, concept or look (a library never shows the same game under two system labels; `StarterPackTests` fails on a duplicate title). AGPL-3.0-or-later, original code, art drawn and audio synthesised in code. The games are portable integer C in `Homebrew/games/` (`moonlap.c`, `tidebeat.c`, `dimmer.c`, `fizzpop.c` on a small shared kit: `pg.h` interface, `kit.h` drawing helpers, `synth.c` four-voice synth driven by each game's own `PgScore`); each system adds a thin platform layer and `build.sh`. Host preview: `cc -O2 -o /tmp/pg Homebrew/games/host_test.c Homebrew/games/<game>.c Homebrew/games/synth.c && /tmp/pg <w> <h> <out-prefix>`.
+
+| System | Game | Concept |
+|---|---|---|
+| N64 | **Moonlap** | Orbit game: lap a shaded moon on three tilted rings, swap rings, reverse the spin, scoop stardust, dodge retrograde meteors. |
+| PlayStation | **Tidebeat** | Four-lane rhythm game on a reef highway with dithered gradients; shapes as well as colours mark the lanes. |
+| PSP | **Dimmer** | 5x5 lamp puzzle; boards are scrambled by real moves, so every one is solvable. |
+| DS | **Fizzpop** | Stylus game: drag through bubbles to pop chains, avoid urchins; playfield on the touch screen, score and clock on the top screen. |
+
+The earlier shared game (Glimmer Dash) is retired. The Super NES, Master System and PC Engine cartridges are likewise themed individually now (Aurora Veil, Gem Grotto, Meteor Parade).
 
 | System | Core | Toolchain (licence of what is linked in) | Output | Notes |
 |---|---|---|---|---|
 | N64 | Mupen64Plus-Next | libdragon "classic" (Unlicense) via the `anacierdem/libdragon` image | `.z64`, 1 MiB | CPU draws to the VI framebuffer, audio through the AI registers. No RSP or RDP, so it also runs on HLE-RSP builds. |
 | PlayStation | PCSX-ReARMed | PSn00bSDK v0.24 (libraries MPL-2.0, GCC runtime exception) | `.iso`, 120 KiB | Boots on the HLE BIOS (no BIOS file). Music and effects are SPU ADPCM made by `Homebrew/ps1/gen_audio.py` from the shared synth. |
-| PSP | PPSSPP | PSPDEV / PSPSDK (BSD-style) | `EBOOT.PBP`, 175 KiB | Software framebuffer plus an audio thread, no GU. |
-| DS | melonDS | BlocksDS v1.25 (libnds zlib licence) | `.nds`, 108 KiB | Runs on FreeBIOS. Touch controls on the bottom screen. |
+| PSP | PPSSPP | PSPDEV / PSPSDK (BSD-style) | `EBOOT.PBP`, 175 KiB | Software framebuffer plus an audio thread, no GU. Built with the `pspdev/pspdev` image when no local PSPDEV exists. |
+| DS | melonDS | BlocksDS v1.25 (libnds zlib licence) | `.nds`, 101 KiB | Runs on FreeBIOS. Stylus play on the bottom screen, dual-screen output. |
 
 No Sony or Nintendo SDK code or BIOS is used. Verified headlessly with `tools/capture/import-qa.py` (and the `parlor-host` `boot` example for the GL cores): 900 frames each, picture and audio present. The starter-pack manifest (`Showcase/starter-pack.json`) carries one entry per system with licence, credit and source URL; `StarterPackTests` fails if a launch system has no bundled title.
 

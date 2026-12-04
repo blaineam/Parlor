@@ -28,16 +28,16 @@ fn sync_test_wide_matrix() {
         ("clownmdemu", "genesis/FIREBRAWL.bin"), ("clownmdemu", "genesis/kleleatoms.md"), ("clownmdemu", "genesis/royal-game-of-ur.md"),
         ("genesis_plus_gx", "genesis/FIREBRAWL.bin"), ("genesis_plus_gx", "genesis/kleleatoms.md"), ("genesis_plus_gx", "genesis/royal-game-of-ur.md"),
         ("blastem", "genesis/FIREBRAWL.bin"),
-        ("bsnes", "snes/gothicvania.sfc"), ("bsnes", "sp:nebula-orbs.sfc"), ("mesens", "snes/gothicvania.sfc"),
+        ("bsnes", "snes/gothicvania.sfc"), ("bsnes", "sp:aurora-veil.sfc"), ("mesens", "snes/gothicvania.sfc"),
         ("stella", "atari2600/2048.bin"), ("stella", "atari2600/cyloid.a26"), ("stella", "atari2600/pong.a26"),
         ("stella2023", "atari2600/2048.bin"), ("stella2023", "atari2600/cyloid.a26"),
         ("prosystem", "sp:prism-chase.a78"),
         ("gearsystem", "sms/balloon-master.sms"), ("gearsystem", "sms/waternet.sms"), ("gearsystem", "gg/waternet.gg"),
         ("smsplus", "sms/balloon-master.sms"),
-        ("pce_fast", "sp:comet-orbs.pce"), ("mednafen_pce_fast", "sp:comet-orbs.pce"),
+        ("pce_fast", "sp:meteor-parade.pce"), ("mednafen_pce_fast", "sp:meteor-parade.pce"),
         ("handy", "sp:lantern-drift.lnx"), ("mednafen_lynx", "sp:lantern-drift.lnx"),
-        ("mupen64plus_next", "n64/glimmer-dash.z64"), ("ppsspp", "psp/glimmer-dash.PBP"), ("melonds", "nds/glimmer-dash.nds"),
-        ("pcsx_rearmed", "psx/glimmer-dash.iso"),
+        ("mupen64plus_next", "n64/moonlap.z64"), ("ppsspp", "psp/dimmer.PBP"), ("melonds", "nds/fizzpop.nds"),
+        ("pcsx_rearmed", "psx/tidebeat.iso"),
     ];
     for (name, rom) in cases {
         if !only.is_empty() && !only.iter().any(|o| o == name) { continue; }

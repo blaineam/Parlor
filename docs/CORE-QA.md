@@ -4,15 +4,15 @@ Run 2026-12-02 on one machine: Apple M4 Pro (14 cores), macOS 27.2.1, Apple clan
 
 ## Test ROMs (no free ROM existed, so we made them)
 
-Original, tiny, deterministic two-player pad demos written for this project (source, generated art, build script and built ROM in `Homebrew/`; assembled with WLA-DX 10.8; AGPL-3.0-or-later, original art, no yellow/gold/amber). Each clears all RAM at boot, runs at the console's native frame rate, moves one orb per player, recolours it on button 1/I/B, plays a tone/blip on button 2/II/A, over a scrolling starfield and a fixed title banner (raster-split scroll on SMS and PCE, separate BG layers on SNES).
+Original, tiny, deterministic two-player pad toys written for this project (each with its own theme: Aurora Veil ringed planets, Gem Grotto faceted gems, Meteor Parade comets) (source, generated art, build script and built ROM in `Homebrew/`; assembled with WLA-DX 10.8; AGPL-3.0-or-later, original art, no yellow/gold/amber). Each clears all RAM at boot, runs at the console's native frame rate, moves one sprite per player (ringed planet, gem or comet), recolours it on button 1/I/B, plays a tone/blip on button 2/II/A, over a scrolling starfield and a fixed title banner (raster-split scroll on SMS and PCE, separate BG layers on SNES).
 
 | ROM | System / mapper | Size | SHA-1 (first 12) | Notes |
 |---|---|---|---|---|
-| `Homebrew/snes/nebula-orbs.sfc` | SNES, LoROM, slow, internal header + checksum | 128 KB | 65e478785118 | SPC700 sound program uploaded through the IPL protocol (looping BRR square voice) |
-| `Homebrew/sms/prism-orbs.sms` | Master System, `TMR SEGA` header + checksum, region 4 | 32 KB | b983d685043a | SN76489 tones. No `.gg` variant: the 160x144 window would crop the banner |
-| `Homebrew/pce/comet-orbs.pce` | PC Engine HuCard, 16 x 8 KB banks, vectors at `$FFF6` | 128 KB | f05f216ab87a | HuC6280 PSG tones; reads two pads through the multitap protocol |
+| `Homebrew/snes/aurora-veil.sfc` | SNES, LoROM, slow, internal header + checksum | 128 KB | 12e9e9aef8e3 | SPC700 sound program uploaded through the IPL protocol (looping BRR square voice) |
+| `Homebrew/sms/gem-grotto.sms` | Master System, `TMR SEGA` header + checksum, region 4 | 32 KB | 8e2a3333a8c6 | SN76489 tones. No `.gg` variant: the 160x144 window would crop the banner |
+| `Homebrew/pce/meteor-parade.pce` | PC Engine HuCard, 16 x 8 KB banks, vectors at `$FFF6` | 128 KB | 8c8640802e6c | HuC6280 PSG tones; reads two pads through the multitap protocol |
 
-Genesis rows use the existing showcase ROM `Showcase/roms/genesis/FIREBRAWL.bin` (Apache-2.0 code; see Showcase/CATALOG.md) because no Mega Drive test ROM was part of this task. Screenshots: `docs/assets/shots/{nebula-orbs,prism-orbs,comet-orbs}-{1,2}.png`.
+Genesis rows use the existing showcase ROM `Showcase/roms/genesis/FIREBRAWL.bin` (Apache-2.0 code; see Showcase/CATALOG.md) because no Mega Drive test ROM was part of this task. Screenshots: `docs/assets/shots/{aurora-veil,gem-grotto,meteor-parade}-{1,2}.png`.
 
 ## Method
 
@@ -27,7 +27,7 @@ For each core and ROM, `qacore` forks cold child processes (fresh `dlopen`, noth
 
 Harness findings worth keeping: a frontend must call `retro_set_controller_port_device(port, RETRO_DEVICE_JOYPAD)` itself (Beetle PCE accurate ignores all input otherwise, which is also why `tools/capture/capture.c` shots of that core would show idle pads), and must call `retro_init` before `retro_set_video_refresh` (Mesen-S dereferences a null renderer otherwise and segfaults).
 
-## SNES (ROM: Nebula Orbs)
+## SNES (ROM: Aurora Veil)
 
 | | bsnes (libretro/bsnes @63ee22f7af, accuracy profile) | Mesen-S (libretro/Mesen-S @9e4fdeb9b3, v0.4.0) |
 |---|---|---|
@@ -43,7 +43,7 @@ Harness findings worth keeping: a frontend must call `retro_set_controller_port_
 
 ## Sega: Master System, Game Gear, Mega Drive / Genesis, Sega CD
 
-ROMs: Prism Orbs (SMS) and FIREBRAWL (Mega Drive; `--press-start` taps Start every 150 frames so the run leaves the title). Genesis Plus GX and PicoDrive are non-commercial and were not tested (see CORES-LICENSING.md). SMS Plus GX was built for comparison only.
+ROMs: Gem Grotto (SMS) and FIREBRAWL (Mega Drive; `--press-start` taps Start every 150 frames so the run leaves the title). Genesis Plus GX and PicoDrive are non-commercial and were not tested (see CORES-LICENSING.md). SMS Plus GX was built for comparison only.
 
 | | Gearsystem (drhelius/Gearsystem @ffe0b1c1de) | BlastEm (libretro/blastem @1935a96634) | ClownMDEmu (Clownacy/clownmdemu-libretro @bd9ae56b77, core submodule @8353fdbfd6) | SMS Plus GX (libretro/smsplus-gx @ebb3fe1988), comparison |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ The gap is closed for cartridge systems. We can legally ship, in an AGPL-3.0-or-
 - **Sega CD:** license-wise both ClownMDEmu and BlastEm are fine, and both source trees contain Mega CD code (ClownMDEmu `cdc`/`cdda`/sub-68000, BlastEm `cd_graphics`/`cdd_mcu`), but **nothing CD-related was run**: it needs a user-supplied BIOS and a disc image. Treat CD (and BlastEm's 32X code) as untested.
 - **Not usable:** Genesis Plus GX and PicoDrive (non-commercial), SMS Plus GX as built (unlicensed Maxim PSG file or GPL-2.0-only alternative).
 
-## PC Engine / TurboGrafx-16 (ROM: Comet Orbs)
+## PC Engine / TurboGrafx-16 (ROM: Meteor Parade)
 
 | | Beetle PCE Fast (libretro/beetle-pce-fast-libretro @2e08e70fdb, v1.31) | Beetle PCE (libretro/beetle-pce-libretro @974fe085a9, v1.29) |
 |---|---|---|
@@ -98,7 +98,7 @@ tools/capture/shots-homebrew.sh       # regenerates the six screenshots
 Homebrew/<snes|sms|pce>/build.sh      # rebuilds a ROM (brew install wla-dx; python3)
 ```
 
-One core by hand: `build/qacore --core build/cores/qa/mesens_libretro.dylib --rom Homebrew/snes/nebula-orbs.sfc --option "mesen-s_ramstate=All 0s"`. Add `--dump-state-diff 5` to see where two cold runs' blobs differ, and `--press-start` for games that wait at a title screen.
+One core by hand: `build/qacore --core build/cores/qa/mesens_libretro.dylib --rom Homebrew/snes/aurora-veil.sfc --option "mesen-s_ramstate=All 0s"`. Add `--dump-state-diff 5` to see where two cold runs' blobs differ, and `--press-start` for games that wait at a title screen.
 
 ## Launch-list bring-up and size budget (2026-12-02, `parlor-systems`)
 
@@ -108,17 +108,17 @@ Machine: Apple M4 Pro, macOS 27.2.1, shared and heavily loaded (CPU-time numbers
 |---|---|---|---|---|---|---|---|
 | mGBA | GB, GBC, GBA | tobu.gb / the-purple-night.gba | PASS / PASS | pass / diff (audio after restore) | 2,778 | 0.07 / 0.18 | 15 / 34 |
 | FCEUmm | NES | annalog.nes | PASS | pass | 4,012 | 0.09 | 8 |
-| bsnes | SNES | nebula-orbs.sfc | PASS | diff (state blob entropy) | 2,217 | 1.35 | 145 |
+| bsnes | SNES | aurora-veil.sfc | PASS | diff (state blob entropy) | 2,217 | 1.35 | 145 |
 | Stella | 2600 | ripple.bin | PASS | diff (audio/state bytes) | 2,964 | 0.35 | 8 |
 | ProSystem | 7800 | prism.a78 | PASS | pass | 219 | 0.10 | 3 |
 | Handy | Lynx | lantern.lnx | PASS | diff (1 frame after restore) | 741 | 0.06 | 4 |
-| Beetle PCE Fast | PCE | comet-orbs.pce | PASS | pass | 3,763 | 0.12 | 7 |
-| Gearsystem | SMS, GG | prism-orbs.sms | PASS | pass | 738 | 0.15 | 6 |
+| Beetle PCE Fast | PCE | meteor-parade.pce | PASS | pass | 3,763 | 0.12 | 7 |
+| Gearsystem | SMS, GG | gem-grotto.sms | PASS | pass | 738 | 0.15 | 6 |
 | ClownMDEmu | Genesis | FIREBRAWL.bin | PASS | pass | 763 | 0.47 | 10 |
 | BlastEm (not bundled) | Genesis, SMS | FIREBRAWL.bin | PASS | pass | **23,521** | 0.80 | 23 |
 | PCSX-ReARMed | PS1 | **none**: no redistributable PS1 homebrew in the repo | UNTESTED | - | 1,586 | - | - |
 | melonDS 0.9.3 | NDS | quina.nds (see 3D section below) | PASS (2026-12-03) | - | 2,608 | ~2.8 | - |
-| melonDS DS 1.4.0 (replaces 0.9.3 as the DS core) | NDS | glimmer-dash.nds, quina.nds | PASS (2026-12-03, `crates/parlor-host/tests/melonds_ds.rs`) | state round-trips, restores bit-identical in a fresh process | 3,495 macOS / 2,693 iphoneos | - | - |
+| melonDS DS 1.4.0 (replaces 0.9.3 as the DS core) | NDS | fizzpop.nds, quina.nds | PASS (2026-12-03, `crates/parlor-host/tests/melonds_ds.rs`) | state round-trips, restores bit-identical in a fresh process | 3,495 macOS / 2,693 iphoneos | - | - |
 | PPSSPP | PSP | mazethingie.PBP | PASS (2026-12-03) | - | 18,847 | 0.3 | - |
 | Mupen64Plus-Next | N64 | joypadtest.z64, rdpfill.z64 | PASS (2026-12-03) | - | 3,330 | 3.3 (GL readback) | - |
 

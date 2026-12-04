@@ -210,49 +210,109 @@
       "lantern-drift-2.png"
     ]
   },
-  "nebula-orbs": {
-    "title": "Nebula Orbs",
+  "aurora-veil": {
+    "title": "Aurora Veil",
     "system": "Super Nintendo",
     "players": "2 (local, free movement)",
     "author": "the Parlor project",
     "license_code": "AGPL-3.0-or-later",
     "license_art": "AGPL-3.0-or-later, original art",
     "source_url": "Homebrew/snes/",
-    "attribution": "Original test cartridge by the Parlor project (source in the Parlor repository, Homebrew/snes/), AGPL-3.0-or-later, original art.",
+    "attribution": "Original homebrew cartridge by the Parlor project (source in the Parlor repository, Homebrew/snes/), AGPL-3.0-or-later, original art.",
     "images": [
-      "nebula-orbs-1.png",
-      "nebula-orbs-2.png"
+      "aurora-veil-1.png",
+      "aurora-veil-2.png"
     ],
     "class": "16-bit"
   },
-  "prism-orbs": {
-    "title": "Prism Orbs",
+  "gem-grotto": {
+    "title": "Gem Grotto",
     "system": "Sega Master System",
     "players": "2 (local, free movement)",
     "author": "the Parlor project",
     "license_code": "AGPL-3.0-or-later",
     "license_art": "AGPL-3.0-or-later, original art",
     "source_url": "Homebrew/sms/",
-    "attribution": "Original test cartridge by the Parlor project (source in the Parlor repository, Homebrew/sms/), AGPL-3.0-or-later, original art.",
+    "attribution": "Original homebrew cartridge by the Parlor project (source in the Parlor repository, Homebrew/sms/), AGPL-3.0-or-later, original art.",
     "images": [
-      "prism-orbs-1.png",
-      "prism-orbs-2.png"
+      "gem-grotto-1.png",
+      "gem-grotto-2.png"
     ],
     "class": "8-bit"
   },
-  "comet-orbs": {
-    "title": "Comet Orbs",
+  "meteor-parade": {
+    "title": "Meteor Parade",
     "system": "PC Engine / TurboGrafx-16",
     "players": "2 (local, free movement)",
     "author": "the Parlor project",
     "license_code": "AGPL-3.0-or-later",
     "license_art": "AGPL-3.0-or-later, original art",
     "source_url": "Homebrew/pce/",
-    "attribution": "Original test cartridge by the Parlor project (source in the Parlor repository, Homebrew/pce/), AGPL-3.0-or-later, original art.",
+    "attribution": "Original homebrew cartridge by the Parlor project (source in the Parlor repository, Homebrew/pce/), AGPL-3.0-or-later, original art.",
     "images": [
-      "comet-orbs-1.png",
-      "comet-orbs-2.png"
+      "meteor-parade-1.png",
+      "meteor-parade-2.png"
     ],
     "class": "16-bit"
+  },
+  "moonlap": {
+    "title": "Moonlap",
+    "system": "Nintendo 64",
+    "players": "1",
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "source_url": "Homebrew/games/",
+    "attribution": "Original game by the Parlor project (source in the Parlor repository, Homebrew/games/ and Homebrew/n64/), AGPL-3.0-or-later, original art and audio.",
+    "images": [
+      "moonlap-1.png",
+      "moonlap-2.png"
+    ],
+    "class": "3D"
+  },
+  "tidebeat": {
+    "title": "Tidebeat",
+    "system": "PlayStation",
+    "players": "1",
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "source_url": "Homebrew/games/",
+    "attribution": "Original game by the Parlor project (source in the Parlor repository, Homebrew/games/ and Homebrew/ps1/), AGPL-3.0-or-later, original art and audio.",
+    "images": [
+      "tidebeat-1.png",
+      "tidebeat-2.png"
+    ],
+    "class": "3D"
+  },
+  "dimmer": {
+    "title": "Dimmer",
+    "system": "PSP",
+    "players": "1",
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "source_url": "Homebrew/games/",
+    "attribution": "Original game by the Parlor project (source in the Parlor repository, Homebrew/games/ and Homebrew/psp/), AGPL-3.0-or-later, original art and audio.",
+    "images": [
+      "dimmer-1.png",
+      "dimmer-2.png"
+    ],
+    "class": "handheld"
+  },
+  "fizzpop": {
+    "title": "Fizzpop",
+    "system": "Nintendo DS",
+    "players": "1 (stylus)",
+    "author": "the Parlor project",
+    "license_code": "AGPL-3.0-or-later",
+    "license_art": "AGPL-3.0-or-later, original art",
+    "source_url": "Homebrew/games/",
+    "attribution": "Original game by the Parlor project (source in the Parlor repository, Homebrew/games/ and Homebrew/nds/), AGPL-3.0-or-later, original art and audio.",
+    "images": [
+      "fizzpop-1.png",
+      "fizzpop-2.png"
+    ],
+    "class": "handheld"
   }
 }
