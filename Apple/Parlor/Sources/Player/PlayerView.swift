@@ -11,19 +11,6 @@ extension EnvironmentValues { var playerClose: (() -> Void)? { get { self[Player
 /// What the player shows while the core loads (big cores take a few seconds): the last frame if there is one, else the title.
 struct LoadingCover: View {
     let game: Game
-    #if !os(tvOS)
-    /// Once the core is up (the capture source exists), point the shared encoder at the browser guests.
-    private func wireRemoteSeat() async {
-        guard let m = remoteSeat, let host = m.host else { return }
-        while session.capture.source == nil { try? await Task.sleep(nanoseconds: 200_000_000); if Task.isCancelled { return } }
-        let capture = session.capture
-        m.onPlan = { capture.remotePlanChanged($0) }
-        m.onKeyframe = { capture.requestRemoteKeyframe() }
-        capture.onDropRate = { [weak m] f in Task { @MainActor in m?.encoderDrop(f) } }
-        capture.startRemoteSeat(sink: host, plan: m.plan)
-    }
-    #endif
-
     var body: some View {
         ZStack {
             Color(red: 0.03, green: 0.02, blue: 0.08)
@@ -70,6 +57,19 @@ struct PlayerView: View {
         s.netplay = netplay?.driver
         s.remoteSeat = remoteSeat?.host
         _session = State(initialValue: s)
+    }
+    #endif
+
+    #if !os(tvOS)
+    /// Once the core is up (the capture source exists), point the shared encoder at the browser guests.
+    private func wireRemoteSeat() async {
+        guard let m = remoteSeat, let host = m.host else { return }
+        while session.capture.source == nil { try? await Task.sleep(nanoseconds: 200_000_000); if Task.isCancelled { return } }
+        let capture = session.capture
+        m.onPlan = { capture.remotePlanChanged($0) }
+        m.onKeyframe = { capture.requestRemoteKeyframe() }
+        capture.onDropRate = { [weak m] f in Task { @MainActor in m?.encoderDrop(f) } }
+        capture.startRemoteSeat(sink: host, plan: m.plan)
     }
     #endif
 

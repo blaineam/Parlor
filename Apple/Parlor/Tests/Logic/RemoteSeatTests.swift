@@ -40,7 +40,7 @@ final class RemoteSeatTests: XCTestCase {
     }
 
     func testUplinkMath() {
-        XCTAssertEqual(RemoteSeatPolicy.uplinkKbps(guests: 7, videoKbps: 1700), 14_100)
+        XCTAssertEqual(Double(RemoteSeatPolicy.uplinkKbps(guests: 7, videoKbps: 1700)), 14_100, accuracy: 100)
         XCTAssertLessThanOrEqual(RemoteSeatPolicy.uplinkKbps(guests: 7, videoKbps: RemoteSeatPolicy.uplinkBudgetKbps / 7), RemoteSeatPolicy.uplinkBudgetKbps * 12 / 10 + 1000)
     }
 

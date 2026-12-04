@@ -479,19 +479,17 @@ struct LibraryView: View {
 
     @ViewBuilder private func menu(_ g: Game) -> some View {
         Button { play(g) } label: { Label("Play", systemImage: "play.fill") }
-<<<<<<< HEAD
         #if os(tvOS)
-        if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
-        #else
-        if NetplayAvailability.isAvailable(g) && RemoteSeatFlag.isEnabled {
-            Menu { Button { netplayHost = g } label: { Label("Friends with Parlor", systemImage: "person.2.wave.2") }
-                   Button { remoteSeatHost = g } label: { Label("A friend in a web browser (experimental)", systemImage: "safari") } } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
-        } else if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
-        else if RemoteSeatFlag.isEnabled { Button { remoteSeatHost = g } label: { Label("Play with a friend in a browser… (experimental)", systemImage: "safari") } }
-        #endif
-=======
         if NetplayAvailability.isAvailable(g) && !sync.isOffline { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
->>>>>>> origin/main
+        #else
+        if !sync.isOffline {
+            if NetplayAvailability.isAvailable(g) && RemoteSeatFlag.isEnabled {
+                Menu { Button { netplayHost = g } label: { Label("Friends with Parlor", systemImage: "person.2.wave.2") }
+                       Button { remoteSeatHost = g } label: { Label("A friend in a web browser (experimental)", systemImage: "safari") } } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
+            } else if NetplayAvailability.isAvailable(g) { Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") } }
+            else if RemoteSeatFlag.isEnabled { Button { remoteSeatHost = g } label: { Label("Play with a friend in a browser… (experimental)", systemImage: "safari") } }
+        }
+        #endif
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         if sync.isEnabled, !g.fileName.isEmpty, !g.isNative { KeepToggleButton(game: g) }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }

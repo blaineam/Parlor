@@ -78,7 +78,7 @@ final class OpusEncoder: @unchecked Sendable {
     private func encode(_ f: [Float]) {
         guard let inBuf = AVAudioPCMBuffer(pcmFormat: Self.inFormat, frameCapacity: AVAudioFrameCount(Self.frame)) else { return }
         inBuf.frameLength = AVAudioFrameCount(Self.frame)
-        f.withUnsafeBufferPointer { memcpy(inBuf.audioBufferList.pointee.mBuffers.mData!, $0.baseAddress!, f.count * 4) }
+        _ = f.withUnsafeBufferPointer { memcpy(inBuf.audioBufferList.pointee.mBuffers.mData!, $0.baseAddress!, f.count * 4) }
         let out = AVAudioCompressedBuffer(format: outFormat, packetCapacity: 4, maximumPacketSize: converter.maximumOutputPacketSize)
         var given = false
         let st = converter.convert(to: out, error: nil) { _, s in
