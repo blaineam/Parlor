@@ -1,5 +1,6 @@
 # Code scanning. Results land in Security > Code scanning. Swift (the Apple apps) is not scanned here: CodeQL needs a full macOS
-# build of the app for that, and the Rust host, the Android shell, the web pages and the workflows are covered below.
+# build of the app for that, and the Rust host, the web pages and the workflows are covered below. The Android shell (Kotlin) is not:
+# CodeQL's no-build mode finds no source in its Gradle layout, and a full Gradle build per scan is not worth it for a thin shell.
 name: codeql
 
 on:
@@ -25,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, javascript-typescript, java-kotlin, rust]
+        language: [actions, javascript-typescript, rust]
     steps:
       - uses: actions/checkout@v4
       - uses: github/codeql-action/init@v3
