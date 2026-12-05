@@ -37,6 +37,9 @@ enum CloudAccount {
     private static let lock = NSLock()
 
     static func userRecordData(containerID: String, timeout: TimeInterval = 4) -> Data? {
+        // Scratch runs (PARLOR_DATA_ROOT: check and capture rigs) are unsigned simulator builds with no iCloud entitlement, where
+        // CKContainer(identifier:) traps. They never talk to CloudKit.
+        if ProcessInfo.processInfo.environment["PARLOR_DATA_ROOT"] != nil { return nil }
         lock.lock(); defer { lock.unlock() }
         if let c = cached { return c }
         let sem = DispatchSemaphore(value: 0)
