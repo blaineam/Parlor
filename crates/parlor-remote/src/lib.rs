@@ -385,6 +385,7 @@ fn parse_xor_mapped(p: &[u8], txn: &[u8; 12]) -> Option<SocketAddr> {
 }
 
 /// Up, non-link-local IPv4 interface addresses (loopback only when asked).
+#[cfg(unix)]
 pub fn local_ipv4(loopback: bool) -> Vec<Ipv4Addr> {
     let mut out = Vec::new();
     unsafe {
@@ -403,5 +404,22 @@ pub fn local_ipv4(loopback: bool) -> Vec<Ipv4Addr> {
         }
         libc::freeifaddrs(ifap);
     }
+    out
+}
+
+/// Windows has no `getifaddrs`: ask the routing table which address would leave for a public one (a UDP "connect" sends nothing),
+/// and add loopback when asked. One address, the one that reaches the network, is what the host needs.
+#[cfg(not(unix))]
+pub fn local_ipv4(loopback: bool) -> Vec<Ipv4Addr> {
+    let mut out = Vec::new();
+    if let Ok(sock) = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) {
+        if sock.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).is_ok() {
+            if let Ok(SocketAddr::V4(a)) = sock.local_addr() {
+                let ip = *a.ip();
+                if !ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified() { out.push(ip); }
+            }
+        }
+    }
+    if loopback { out.push(Ipv4Addr::LOCALHOST); }
     out
 }
