@@ -1,0 +1,138 @@
+{
+ "iphone-6.9": {
+  "library": [
+   "Deine ganze",
+   "Sammlung im Regal"
+  ],
+  "game": [
+   "Controller schnappen,",
+   "Start drücken"
+  ],
+  "pause": [
+   "Speichern, zurückspulen,",
+   "überall weiterspielen"
+  ],
+  "covers": [
+   "Echt wirkende Module,",
+   "aus deinen Covern gedruckt"
+  ],
+  "friends": [
+   "Freunde per",
+   "Link einladen"
+  ],
+  "controllers": [
+   "Bis zu acht Spieler,",
+   "ein Sofa"
+  ],
+  "rewind": [
+   "Fehler zurückspulen,",
+   "30 Sekunden zurück"
+  ],
+  "settings": [
+   "Kostenlos, Open Source,",
+   "keine Werbung, keine Konten"
+  ]
+ },
+ "ipad-13": {
+  "library": [
+   "Deine ganze",
+   "Sammlung im Regal"
+  ],
+  "game": [
+   "Controller schnappen,",
+   "Start drücken"
+  ],
+  "pause": [
+   "Speichern, zurückspulen,",
+   "überall weiterspielen"
+  ],
+  "covers": [
+   "Echt wirkende Module,",
+   "aus deinen Covern gedruckt"
+  ],
+  "friends": [
+   "Freunde per",
+   "Link einladen"
+  ],
+  "controllers": [
+   "Bis zu acht Spieler,",
+   "ein Sofa"
+  ],
+  "rewind": [
+   "Fehler zurückspulen,",
+   "30 Sekunden zurück"
+  ],
+  "settings": [
+   "Kostenlos, Open Source,",
+   "keine Werbung, keine Konten"
+  ]
+ },
+ "appletv": {
+  "library": [
+   "Deine ganze",
+   "Sammlung im Regal"
+  ],
+  "game": [
+   "Controller schnappen,",
+   "Start drücken"
+  ],
+  "pause": [
+   "Speichern, zurückspulen,",
+   "überall weiterspielen"
+  ],
+  "covers": [
+   "Echt wirkende Module,",
+   "aus deinen Covern gedruckt"
+  ],
+  "friends": [
+   "Freunde per",
+   "Link einladen"
+  ],
+  "controllers": [
+   "Bis zu acht Spieler,",
+   "ein Sofa"
+  ],
+  "rewind": [
+   "Fehler zurückspulen,",
+   "30 Sekunden zurück"
+  ],
+  "settings": [
+   "Kostenlos, Open Source,",
+   "keine Werbung, keine Konten"
+  ]
+ },
+ "mac": {
+  "library": [
+   "Deine ganze",
+   "Sammlung im Regal"
+  ],
+  "game": [
+   "Controller schnappen,",
+   "Start drücken"
+  ],
+  "pause": [
+   "Speichern, zurückspulen,",
+   "überall weiterspielen"
+  ],
+  "covers": [
+   "Echt wirkende Module,",
+   "aus deinen Covern gedruckt"
+  ],
+  "friends": [
+   "Freunde per",
+   "Link einladen"
+  ],
+  "controllers": [
+   "Bis zu acht Spieler,",
+   "ein Sofa"
+  ],
+  "rewind": [
+   "Fehler zurückspulen,",
+   "30 Sekunden zurück"
+  ],
+  "settings": [
+   "Kostenlos, Open Source,",
+   "keine Werbung, keine Konten"
+  ]
+ }
+}

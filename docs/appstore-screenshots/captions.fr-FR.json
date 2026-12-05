@@ -1,0 +1,138 @@
+{
+ "iphone-6.9": {
+  "library": [
+   "Toute ta collection,",
+   "sur une étagère"
+  ],
+  "game": [
+   "Prends une manette,",
+   "appuie sur start"
+  ],
+  "pause": [
+   "Sauvegarde, rembobine,",
+   "reprends partout"
+  ],
+  "covers": [
+   "Des cartouches réalistes,",
+   "imprimées d'après tes jaquettes"
+  ],
+  "friends": [
+   "Invite tes amis",
+   "avec un lien"
+  ],
+  "controllers": [
+   "Jusqu'à huit joueurs,",
+   "un seul canapé"
+  ],
+  "rewind": [
+   "Rembobine une erreur,",
+   "reviens 30 secondes en arrière"
+  ],
+  "settings": [
+   "Gratuit, open source,",
+   "sans pub, sans compte"
+  ]
+ },
+ "ipad-13": {
+  "library": [
+   "Toute ta collection,",
+   "sur une étagère"
+  ],
+  "game": [
+   "Prends une manette,",
+   "appuie sur start"
+  ],
+  "pause": [
+   "Sauvegarde, rembobine,",
+   "reprends partout"
+  ],
+  "covers": [
+   "Des cartouches réalistes,",
+   "imprimées d'après tes jaquettes"
+  ],
+  "friends": [
+   "Invite tes amis",
+   "avec un lien"
+  ],
+  "controllers": [
+   "Jusqu'à huit joueurs,",
+   "un seul canapé"
+  ],
+  "rewind": [
+   "Rembobine une erreur,",
+   "reviens 30 secondes en arrière"
+  ],
+  "settings": [
+   "Gratuit, open source,",
+   "sans pub, sans compte"
+  ]
+ },
+ "appletv": {
+  "library": [
+   "Toute ta collection,",
+   "sur une étagère"
+  ],
+  "game": [
+   "Prends une manette,",
+   "appuie sur start"
+  ],
+  "pause": [
+   "Sauvegarde, rembobine,",
+   "reprends partout"
+  ],
+  "covers": [
+   "Des cartouches réalistes,",
+   "imprimées d'après tes jaquettes"
+  ],
+  "friends": [
+   "Invite tes amis",
+   "avec un lien"
+  ],
+  "controllers": [
+   "Jusqu'à huit joueurs,",
+   "un seul canapé"
+  ],
+  "rewind": [
+   "Rembobine une erreur,",
+   "reviens 30 secondes en arrière"
+  ],
+  "settings": [
+   "Gratuit, open source,",
+   "sans pub, sans compte"
+  ]
+ },
+ "mac": {
+  "library": [
+   "Toute ta collection,",
+   "sur une étagère"
+  ],
+  "game": [
+   "Prends une manette,",
+   "appuie sur start"
+  ],
+  "pause": [
+   "Sauvegarde, rembobine,",
+   "reprends partout"
+  ],
+  "covers": [
+   "Des cartouches réalistes,",
+   "imprimées d'après tes jaquettes"
+  ],
+  "friends": [
+   "Invite tes amis",
+   "avec un lien"
+  ],
+  "controllers": [
+   "Jusqu'à huit joueurs,",
+   "un seul canapé"
+  ],
+  "rewind": [
+   "Rembobine une erreur,",
+   "reviens 30 secondes en arrière"
+  ],
+  "settings": [
+   "Gratuit, open source,",
+   "sans pub, sans compte"
+  ]
+ }
+}

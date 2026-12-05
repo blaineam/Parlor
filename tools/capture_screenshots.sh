@@ -88,25 +88,23 @@ sim_run() {
 # system. The Mac captures the game and the pause menu with the real frame.) "name|seconds to wait|launch arguments"
 SCENES_IOS=(
   "library|20|${STARTER[*]} --layout wall"
-  "covers|20|${STARTER[*]} --layout grid"
-  # (game and pause scenes are Mac only: on iOS/tvOS simulators the Parlor Arcade cores are not available, "Can't start this game", black frame.)
-  "play-with-friends|10|--seed-demo --screen room"
+  "game|35|${STARTER[*]} --autoplay Bumper --press 3@12"
+  "pause|30|${STARTER[*]} --autoplay Bumper --press 3@12 --pause-after 24"
+  "covers|20|${STARTER[*]} --layout shelf"
+  "friends|10|--seed-demo --screen room"
   "controllers|10|--seed-demo --screen controllers"
-  # (the Systems and cores screen is left out: it shows full console names and "SOON / No core in this build" rows.)
-  "nes-cabinets|20|${STARTER[*]} --layout wall --filter nes"
-  "gbc-covers|20|${STARTER[*]} --layout grid --filter gbc"
-  # (no list layout: it prints the homebrew authors' personal names.)
+  "rewind|30|${STARTER[*]} --autoplay Bumper --press 3@12 --rewind-hold 4@20"
   "settings|15|${STARTER[*]} --layout wall --sheet settings"
 )
-# iPad: no filtered-system scenes (their page titles spell out full console names and the page is mostly empty).
-SCENES_IPAD=()
-for _s in "${SCENES_IOS[@]}"; do case "$_s" in nes-cabinets*|gbc-covers*) ;; *) SCENES_IPAD+=("$_s") ;; esac; done
+# iPad: same scenes.
+SCENES_IPAD=("${SCENES_IOS[@]}")
 SCENES_TV=(
   "library|20|${STARTER[*]} --layout wall"
-  "covers|20|${STARTER[*]} --layout grid"
-  "nes-cabinets|20|${STARTER[*]} --layout wall --filter nes"
-  "gbc-covers|20|${STARTER[*]} --layout grid --filter gbc"
-  # (tvOS room screen is clipped ("Lea..." button) and settings/controllers are not store-ready yet.)
+  "game|35|${STARTER[*]} --autoplay Bumper --press 3@12"
+  "pause|30|${STARTER[*]} --autoplay Bumper --press 3@12 --pause-after 24"
+  "covers|20|${STARTER[*]} --layout shelf"
+  "rewind|30|${STARTER[*]} --autoplay Bumper --press 3@12 --rewind-hold 4@20"
+  "settings|15|${STARTER[*]} --layout wall --sheet settings"
 )
 
 # iPadOS draws a small grey window-resize grabber in the bottom-right corner of every simulator screenshot. Cover it with the pixels

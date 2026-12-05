@@ -1,0 +1,109 @@
+{
+ "version": 3,
+ "background": {
+  "type": "gradient",
+  "solidColor": "#231046",
+  "gradientCss": "radial-gradient(ellipse 80% 40% at 50% 0%, rgba(255,92,200,0.35) 0%, rgba(255,92,200,0) 70%), linear-gradient(165deg, #0b0620 0%, #231046 45%, #4a1670 100%)",
+  "gradientName": "Neon Parlor",
+  "imageUrl": null
+ },
+ "canvasSize": {
+  "width": 1320,
+  "height": 2868,
+  "presetName": "iPhone 6.9\""
+ },
+ "padding": 60,
+ "exportConfig": {
+  "scale": 1,
+  "format": "png"
+ },
+ "textOverlay": {},
+ "textBlocks": [
+  {
+   "id": "caption-1",
+   "text": "",
+   "fontSize": 104,
+   "color": "#FFFFFF",
+   "position": "custom",
+   "fontWeight": 800,
+   "fontFamily": "Avenir Next",
+   "textAlign": "center",
+   "letterSpacing": -0.5,
+   "lineHeight": 1.12,
+   "x": 50,
+   "y": 6.4,
+   "tiltX": 0,
+   "tiltY": 0,
+   "rotation": 0,
+   "shadow": {
+    "enabled": true,
+    "color": "rgba(10,4,30,0.6)",
+    "blur": 22,
+    "offsetX": 0,
+    "offsetY": 5
+   },
+   "arcDegrees": 0,
+   "pathType": "arc",
+   "maxWidth": 0
+  },
+  {
+   "id": "caption-2",
+   "text": "",
+   "fontSize": 104,
+   "color": "#FFFFFF",
+   "position": "custom",
+   "fontWeight": 800,
+   "fontFamily": "Avenir Next",
+   "textAlign": "center",
+   "letterSpacing": -0.5,
+   "lineHeight": 1.12,
+   "x": 50,
+   "y": 10.4,
+   "tiltX": 0,
+   "tiltY": 0,
+   "rotation": 0,
+   "shadow": {
+    "enabled": true,
+    "color": "rgba(10,4,30,0.6)",
+    "blur": 22,
+    "offsetX": 0,
+    "offsetY": 5
+   },
+   "arcDegrees": 0,
+   "pathType": "arc",
+   "maxWidth": 0
+  }
+ ],
+ "sceneObjects": [
+  {
+   "id": "obj-1",
+   "deviceId": "iphone-18-pro-max",
+   "deviceColorId": "black",
+   "screenshotUrl": null,
+   "screenshotFile": null,
+   "extraScreenshots": [],
+   "x": 50,
+   "y": 60.5,
+   "scale": 1.78,
+   "rotation": 0,
+   "tiltX": 0,
+   "tiltY": 0,
+   "shadow": {
+    "enabled": true,
+    "color": "rgba(0,0,0,0.5)",
+    "blur": 70,
+    "spread": 0,
+    "offsetX": 0,
+    "offsetY": 20
+   },
+   "frameStyle": "default",
+   "borderRadius": 0,
+   "glow": {
+    "enabled": false,
+    "color": "rgba(255,255,255,0.6)",
+    "blur": 20,
+    "spread": 2
+   }
+  }
+ ]
+}

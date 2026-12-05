@@ -1,0 +1,138 @@
+{
+ "iphone-6.9": {
+  "library": [
+   "Toda tu colección,",
+   "en una estantería"
+  ],
+  "game": [
+   "Coge un mando,",
+   "pulsa start"
+  ],
+  "pause": [
+   "Guarda, rebobina",
+   "y sigue donde quieras"
+  ],
+  "covers": [
+   "Cartuchos de aspecto real,",
+   "impresos con tus portadas"
+  ],
+  "friends": [
+   "Invita a tus amigos",
+   "con un enlace"
+  ],
+  "controllers": [
+   "Hasta ocho jugadores,",
+   "un solo sofá"
+  ],
+  "rewind": [
+   "Rebobina un error,",
+   "salta 30 segundos atrás"
+  ],
+  "settings": [
+   "Gratis, de código abierto,",
+   "sin anuncios ni cuentas"
+  ]
+ },
+ "ipad-13": {
+  "library": [
+   "Toda tu colección,",
+   "en una estantería"
+  ],
+  "game": [
+   "Coge un mando,",
+   "pulsa start"
+  ],
+  "pause": [
+   "Guarda, rebobina",
+   "y sigue donde quieras"
+  ],
+  "covers": [
+   "Cartuchos de aspecto real,",
+   "impresos con tus portadas"
+  ],
+  "friends": [
+   "Invita a tus amigos",
+   "con un enlace"
+  ],
+  "controllers": [
+   "Hasta ocho jugadores,",
+   "un solo sofá"
+  ],
+  "rewind": [
+   "Rebobina un error,",
+   "salta 30 segundos atrás"
+  ],
+  "settings": [
+   "Gratis, de código abierto,",
+   "sin anuncios ni cuentas"
+  ]
+ },
+ "appletv": {
+  "library": [
+   "Toda tu colección,",
+   "en una estantería"
+  ],
+  "game": [
+   "Coge un mando,",
+   "pulsa start"
+  ],
+  "pause": [
+   "Guarda, rebobina",
+   "y sigue donde quieras"
+  ],
+  "covers": [
+   "Cartuchos de aspecto real,",
+   "impresos con tus portadas"
+  ],
+  "friends": [
+   "Invita a tus amigos",
+   "con un enlace"
+  ],
+  "controllers": [
+   "Hasta ocho jugadores,",
+   "un solo sofá"
+  ],
+  "rewind": [
+   "Rebobina un error,",
+   "salta 30 segundos atrás"
+  ],
+  "settings": [
+   "Gratis, de código abierto,",
+   "sin anuncios ni cuentas"
+  ]
+ },
+ "mac": {
+  "library": [
+   "Toda tu colección,",
+   "en una estantería"
+  ],
+  "game": [
+   "Coge un mando,",
+   "pulsa start"
+  ],
+  "pause": [
+   "Guarda, rebobina",
+   "y sigue donde quieras"
+  ],
+  "covers": [
+   "Cartuchos de aspecto real,",
+   "impresos con tus portadas"
+  ],
+  "friends": [
+   "Invita a tus amigos",
+   "con un enlace"
+  ],
+  "controllers": [
+   "Hasta ocho jugadores,",
+   "un solo sofá"
+  ],
+  "rewind": [
+   "Rebobina un error,",
+   "salta 30 segundos atrás"
+  ],
+  "settings": [
+   "Gratis, de código abierto,",
+   "sin anuncios ni cuentas"
+  ]
+ }
+}
