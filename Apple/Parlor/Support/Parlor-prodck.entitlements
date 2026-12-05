@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<!-- iCloud: CloudKit private database for library metadata, saves and game files (user's own account only). -->
+<key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array>
+<!-- iCloud key-value storage: app preferences that follow you across your own devices (see Sources/Sync/App/SettingsSync.swift). -->
+<key>com.apple.developer.ubiquity-kvstore-identifier</key><string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string></array>
+<!-- Silent pushes so CloudKit can wake the app when another device saves. Use "production" for TestFlight/App Store. -->
+<key>aps-environment</key><string>development</string>
+<key>com.apple.developer.icloud-container-environment</key><string>Production</string>
+</dict></plist>
