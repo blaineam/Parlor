@@ -33,6 +33,10 @@ targetTemplates:
       - path: Resources/Glyphs.xcassets
       - path: Resources/Fonts
         buildPhase: resources
+      # Optional, gitignored: Resources/Local/ScreenScraper.json holds the owner's ScreenScraper developer credentials (docs/MEDIA-SCANS.md).
+      - path: Resources/Local
+        type: folder
+        buildPhase: resources
     preBuildScripts:
       - name: Build Rust host
         basedOnDependencyAnalysis: false

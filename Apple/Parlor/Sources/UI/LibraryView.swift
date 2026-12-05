@@ -25,6 +25,7 @@ struct LibraryView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
     @Query private var games: [Game]
+    @AppStorage(ScreenScraperConfig.enabledKey) private var scansOn = false
     @AppStorage("library.layout") private var layout: LibraryLayout = .shelf
     @AppStorage("library.sort") private var sort: LibrarySort = .title
     @State private var search = ""
@@ -177,6 +178,14 @@ struct LibraryView: View {
                 _ = await ArtworkService.backfill(games)
                 guard games.contains(where: { ArtworkService.needsBackfill($0) }) else { break }
                 try? await Task.sleep(for: .seconds(120))
+            }
+        }
+        // Opt-in real cartridge/disc scans (Settings > Cartridge and disc art): slow, rate-limited, never blocks anything.
+        .task(id: (scansOn ? "on" : "off") + games.filter { MediaScanService.needsScan($0) }.map { $0.id.uuidString }.joined()) {
+            while !Task.isCancelled, ScreenScraperConfig.isActive {
+                _ = await MediaScanService.backfill(games)
+                guard games.contains(where: { MediaScanService.needsScan($0) }) else { break }
+                try? await Task.sleep(for: .seconds(300))
             }
         }
         .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }

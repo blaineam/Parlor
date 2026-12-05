@@ -68,6 +68,10 @@ Guideline notes: 4.7 (no downloaded executable code, satisfied), 5.1.1 (consent 
 ### Copyright
 `2026 Blaine Miller` set on all three versions (the API only; `rocket meta` does not push it).
 
+### Cartridge and disc art (optional, screenscraper.fr)
+
+Only when the player turns on Settings > Cartridge and disc art (off by default; hidden in builds without ScreenScraper credentials), Parlor sends a game's database title or file name, CRC-32 or SHA-1, byte size and system to screenscraper.fr to find a picture of the real cartridge or disc. No name, account, library list, device identifier or saves. Parlor itself still collects nothing: with the owner's "Data Not Collected" answer, describe this like online play and RetroAchievements, as data the user sends to a third-party service they choose to use, in the review notes and the privacy page. ScreenScraper's own terms apply to the credentials the owner registers.
+
 ## App Privacy questionnaire: NOT DONE (needs the owner)
 
 The built-in browser was not signed in to App Store Connect (redirected to the login page), so this form was not filled out. The API cannot do it. Open https://appstoreconnect.apple.com/apps/6842304681/distribution/privacy and enter the answers below.

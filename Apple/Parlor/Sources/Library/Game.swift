@@ -30,6 +30,11 @@ final class Game {
     var coverIsCustom: Bool = false
     /// The chosen cover's bytes (a small JPEG/PNG), so the choice syncs with the library row and any device can write the file again.
     @Attribute(.externalStorage) var customCoverData: Data?
+    /// A scan of the real cartridge or disc (a small PNG, at most 512 px), fetched only when the player turns on "Real cartridge and disc art".
+    /// Syncs with the library row like a chosen cover; empty = draw the generated label.
+    @Attribute(.externalStorage) var mediaScanData: Data?
+    /// When a lookup found no scan for this game; other devices skip it for a month (the lookup is rate-limited).
+    var mediaScanMissAt: Date?
     /// The player picked the details by hand (an Identify choice, or "Not in the list"): automatic identification leaves them alone.
     var identityPinned: Bool = false
     /// Preferred core id, empty = system default. Always set for native (no-content) Parlor games.

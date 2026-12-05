@@ -67,6 +67,7 @@ struct SettingsView: View {
                     Picker("Cover shows", selection: $coverMode) { ForEach(LastFrame.Mode.allCases) { Text($0.rawValue).tag($0.rawValue) } }
                     Button(role: .destructive) { LastFrame.clearAll(games); cleared = true } label: { ParlorRow(title: cleared ? "Last frames cleared" : "Clear saved last frames", symbol: "trash", tint: Palette.red) }
                 } footer: { Text("Last frame needs Resume where I left off. The frame stays on this device, is never synced, and falls back to artwork when a game has no saved state.") }
+                if ScreenScraperConfig.current != nil { MediaScanSettingsSection(games: games) }
                 ParlorSection("About", tint: Palette.violet) {
                     Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.callout).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
                     Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Wordmark lettering: Yellowtail (Apache-2.0).").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
@@ -99,5 +100,22 @@ struct LibraryProblemsView: View {
         }
         .parlorList()
         .navigationTitle("Skipped games")
+    }
+}
+
+
+/// Settings > Real cartridge and disc art (only in builds that carry ScreenScraper credentials).
+struct MediaScanSettingsSection: View {
+    let games: [Game]
+    @Environment(\.modelContext) private var context
+    @AppStorage(ScreenScraperConfig.enabledKey) private var on = false
+
+    var body: some View {
+        ParlorSection("Cartridge and disc art", tint: Palette.cyan) {
+            Toggle("Real cartridge and disc art", isOn: Binding(get: { on }, set: { on = $0; if !$0 { MediaScanService.clearAll(games); try? context.save() } }))
+        } footer: {
+            Text(on ? "Parlor looks up a picture of each game's real cartridge or disc on screenscraper.fr and keeps one small copy on your devices. Turning this off removes the copies."
+                    : "Off: cartridges and discs wear a label printed from the game's cover. On: Parlor sends each game's title, checksum and size to screenscraper.fr, a community database, to find a picture of the real cartridge or disc. Nothing else is sent, and Parlor collects nothing.")
+        }
     }
 }

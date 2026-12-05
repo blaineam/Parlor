@@ -78,6 +78,12 @@ The first pass was a costume. Removed, and why:
 3. Wall as the default library layout.
 4. Last-frame covers: capture, "Resume where I left off" wiring and streamer-mode handling are still to do (needs `parlor-capture`'s frame tap and a streamer-mode setting that does not exist yet).
 
+## Printed labels and real scans (cartridge and disc art)
+
+Media objects no longer carry a bare cover. `PrintedLabel` (cartridges and cards) and `PrintedDiscLabel` (discs, UMD) print the cover into a label in the system's own style: an accent band along the top (tall and near-square labels) or left edge (wide labels), a stripe pattern chosen by the system's lettering voice (stepped pixels, slants, a thick bar, hairlines), the cover in a framed window, and on tall labels the title in that voice. The accent is the cover's dominant hue (`LabelColors`, 24 px sample, cached per cover file), clamped to a label-safe brightness and never yellow or gold. Everything is original vector drawing: no logos, no maker marks. Without a cover the old generated label is unchanged.
+
+With Settings > Cartridge and disc art on, a scan of the real cartridge or disc replaces the whole drawn object on shelves (`MediaObject(scan:)`, scaled to fit, same shadow); games without a scan keep the printed label. See docs/MEDIA-SCANS.md.
+
 ## Big picture: scaling, borders, safe areas
 
 The game picture takes all the room there is. Settings live in Picture options (`DisplayOptions`, per system, saved in `DisplaySettings`; all new fields are optional so older saves decode).

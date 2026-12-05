@@ -5,3 +5,6 @@ target/
 *.xcodeproj/xcuserdata/
 **/-Xcc/
 .build/
+# ScreenScraper developer credentials (never committed): see docs/MEDIA-SCANS.md
+Apple/Parlor/Resources/Local/*
+!Apple/Parlor/Resources/Local/README.txt

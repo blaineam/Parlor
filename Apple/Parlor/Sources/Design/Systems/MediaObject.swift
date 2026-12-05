@@ -84,13 +84,22 @@ struct MediaObject: View {
     let look: SystemLook
     var art: AnyView?
     var title = ""
+    /// Accent for the printed label, taken from the cover (nil = the neutral one).
+    var accent: LabelColors.Accent?
+    /// A scan of the real cartridge or disc (opt-in, `MediaScanService`): drawn instead of the generated object.
+    var scan: Image?
 
     var body: some View {
         Group {
-            switch look.media.kind {
-            case .disc: DiscMedia(look: look, art: art, title: title)
-            case .caddy: CaddyMedia(look: look, art: art, title: title)
-            case .cart, .card: CartMedia(look: look, art: art, title: title)
+            if let scan {
+                scan.resizable().scaledToFit()
+                    .shadow(color: .black.opacity(0.4), radius: 5, y: 3)
+            } else {
+                switch look.media.kind {
+                case .disc: DiscMedia(look: look, art: art, title: title, accent: accent)
+                case .caddy: CaddyMedia(look: look, art: art, title: title, accent: accent)
+                case .cart, .card: CartMedia(look: look, art: art, title: title, accent: accent)
+                }
             }
         }
         .aspectRatio(look.media.aspect, contentMode: .fit)
@@ -102,6 +111,7 @@ private struct CartMedia: View {
     let look: SystemLook
     let art: AnyView?
     let title: String
+    var accent: LabelColors.Accent?
 
     var body: some View {
         GeometryReader { g in
@@ -160,7 +170,7 @@ private struct CartMedia: View {
         let rad = w * (spec.outline.map(MediaGeometry.labelRadius) ?? 0.02)
         return ZStack {
             Rectangle().fill(look.plate)
-            if let art { art.frame(width: rw, height: rh).clipped() } else { GeneratedLabel(title: title, look: look) }
+            if let art { PrintedLabel(art: art, title: title, look: look, accent: accent ?? LabelColors.fallback) } else { GeneratedLabel(title: title, look: look) }
         }
         .frame(width: rw, height: rh)
         .clipShape(RoundedRectangle(cornerRadius: rad, style: .continuous))
@@ -180,6 +190,7 @@ private struct DiscMedia: View {
     let look: SystemLook
     let art: AnyView?
     let title: String
+    var accent: LabelColors.Accent?
     var inset: CGFloat = 0
 
     var body: some View {
@@ -197,7 +208,7 @@ private struct DiscMedia: View {
                 Circle().strokeBorder(look.plate.opacity(0.22), lineWidth: d * 0.04).frame(width: d * 0.96, height: d * 0.96)
                 ZStack {
                     Circle().fill(look.plate)
-                    if let art { art.frame(width: ld, height: ld).clipped() } else { GeneratedLabel(title: title, look: look, round: true) }
+                    if let art { PrintedDiscLabel(art: art, look: look, accent: accent ?? LabelColors.fallback).frame(width: ld, height: ld) } else { GeneratedLabel(title: title, look: look, round: true) }
                 }
                 .frame(width: ld, height: ld).clipShape(Circle())
                 .mask(DiscShape(hole: 0.0625 / l[2]).fill(style: FillStyle(eoFill: true)).frame(width: ld, height: ld))
@@ -217,6 +228,7 @@ private struct CaddyMedia: View {
     let look: SystemLook
     let art: AnyView?
     let title: String
+    var accent: LabelColors.Accent?
 
     var body: some View {
         GeometryReader { g in
@@ -227,7 +239,7 @@ private struct CaddyMedia: View {
                 LinearGradient(colors: [.white.opacity(0.22), .clear, .white.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing).clipShape(body)
                 // UMD (traced from photos): a dome-topped case with a flat foot; a clear round window shows the mini disc.
                 Circle().fill(.black.opacity(0.55)).frame(width: w * 0.86, height: w * 0.86).position(x: w * 0.5, y: h * 0.5)
-                DiscMedia(look: discLook, art: art, title: title, inset: 0.0)
+                DiscMedia(look: discLook, art: art, title: title, accent: accent, inset: 0.0)
                     .frame(width: w * 0.80, height: w * 0.80).position(x: w * 0.5, y: h * 0.5)
                 Circle().strokeBorder(.white.opacity(0.30), lineWidth: max(1, w * 0.012)).frame(width: w * 0.86, height: w * 0.86).position(x: w * 0.5, y: h * 0.5)
                 body.stroke(look.shade, lineWidth: max(1, w * 0.01))

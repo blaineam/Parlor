@@ -194,7 +194,8 @@ struct GameTile: View {
 
     private var mediaTile: some View {
         VStack(spacing: 8) {
-            MediaObject(look: look, art: art, title: game.title)
+            MediaObject(look: look, art: art, title: game.title, accent: art == nil ? nil : LabelColors.accent(for: game),
+                        scan: ScreenScraperConfig.userEnabled ? MediaScanService.image(for: game) : nil)
                 .frame(width: objectWidth, height: objectHeight)
                 .frame(height: stand, alignment: .bottom)
             Text(game.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center)

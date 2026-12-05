@@ -51,6 +51,10 @@ Every disc game (PS1, PSP, Saturn, PC Engine CD, Sega CD ... anything the import
 
 Chosen covers (`customCoverData`, a SwiftData external-storage attribute that CloudKit mirrors as an asset on the Game record) already travel with the row and are written back by `restoreCustomCovers`. Fetched covers only synced as a *file name* (`coverFileName`), so a second device had a name and no picture. `ArtworkService.backfill` now fetches the same libretro art for any synced, identified game whose cover file is missing, once per launch, in the background and also on Apple TV, storing it under the **row's own file name** (the row is not rewritten, so devices cannot keep renaming each other's covers). `ArtworkRevision` redraws tiles when the file appears. Bundled starter covers are repaired from the app bundle as before; the last-frame cover is seeded from the auto state's thumbnail.
 
+## Cartridge and disc scans
+
+`Game.mediaScanData` (a PNG of at most 512 px, `.externalStorage`, so CloudKit carries it as an asset like a chosen cover) and `Game.mediaScanMissAt` ride on the library row, so a scan fetched on the iPhone appears on the Apple TV with no request from the TV, and a miss found on one device is remembered by all for 30 days. Turning the setting off clears both. The setting itself (`art.mediaScans`) is per device and does not sync: it is a privacy consent. Schema: both fields are new, so after running a build against the Development environment the owner must Deploy Schema Changes to Production in the CloudKit Console before shipping.
+
 ## Merge model (per item)
 
 Each device keeps a **ledger** (`Sync/ledger.json`): server change token, the **base hash** both sides last agreed on per item, cached remote metadata, and the pending queue. A pass fetches remote changes, then for every known item compares `local`, `remote`, `base` (`MergePlanner`):
