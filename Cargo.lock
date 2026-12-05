@@ -2720,7 +2720,7 @@ name = "parlor-netplay"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
- "miniz_oxide 0.8.9",
+ "miniz_oxide 0.9.1",
  "serde_json",
 ]
 
