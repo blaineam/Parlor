@@ -1,9 +1,10 @@
 # Merges Dependabot's minor and patch updates (and security updates) once every check on the pull request has passed.
-# A major update, and anything for the Swift packages (the Apple build is not exercised by a hosted runner), waits for a person.
-# pull_request_target gives the token write access on Dependabot pull requests; nothing from the pull request is checked out or run here.
+# A major update, the Swift packages (the Apple build is not exercised by a hosted runner) and the Gradle files (the Android build is path-filtered,
+# so no always-on check covers it) wait for a person. What merges is gated by the checks the `protect main` ruleset requires.
+# Nothing from the pull request is checked out or run here; the token only reads checks and merges.
 name: dependabot automerge
 
-on: pull_request_target
+on: pull_request
 
 permissions:
   contents: write
@@ -26,7 +27,7 @@ jobs:
           UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
           GROUP: ${{ steps.meta.outputs.dependency-group }}
         run: |
-          if [ "$ECOSYSTEM" = "swift" ] || [ "$UPDATE_TYPE" = "version-update:semver-major" ]; then
+          if [ "$ECOSYSTEM" = "swift" ] || [ "$ECOSYSTEM" = "gradle" ] || [ "$UPDATE_TYPE" = "version-update:semver-major" ]; then
             echo "merge=no" >> "$GITHUB_OUTPUT"; echo "Left for a person: $ECOSYSTEM $UPDATE_TYPE"
           else
             echo "merge=yes" >> "$GITHUB_OUTPUT"
@@ -37,6 +38,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.html_url }}
         run: |
-          sleep 90   # let the other workflows register their checks
-          gh pr checks "$PR" --watch --interval 30
-          gh pr merge "$PR" --squash --delete-branch
+          # Waits for the checks the ruleset requires, then merges.
+          gh pr merge "$PR" --auto --squash --delete-branch
