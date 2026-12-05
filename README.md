@@ -1,31 +1,39 @@
+<p align="center">
+  <img src="docs/assets/poster.png" alt="Parlor: retro games, together. Plug in a controller, send a link, and play." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://apps.apple.com/us/app/neon-parlor/id6842304681"><b>Get it on the App Store</b></a> ·
+  <a href="https://wemiller.com/apps/parlor/">Website</a> ·
+  <a href="#building-it-yourself">Build it</a> ·
+  <a href="CHANGELOG.md">What's new</a>
+</p>
+
 # Parlor
 
-**Retro games, together.** A free, open-source retro game player for iPhone, iPad, Mac and Apple TV, built for the couch: pick up a controller (or two, or eight), invite friends with a link, and play. On the App Store it is called **Neon Parlor**; on your home screen it is Parlor. An Android beta shares the same engine.
+Somebody hands you a controller and says *"you're player two."* That's the whole idea.
 
-No ads. No tracking. No accounts. Works fully offline once your games are on the device.
+Parlor is a retro game player for iPhone, iPad, Mac and Apple TV, made for the couch instead of the commute. Plug in a controller, or four, or eight, and everyone just joins. Friends who aren't in the room tap a link and sit down in the next seat. No accounts, no lobby screens, no ads, nothing watching you play.
 
-> Parlor ships **no commercial games and no BIOS or firmware**, and never will. You bring games you own or that are freely distributable. See [ANTI_PIRACY.md](ANTI_PIRACY.md).
+On the App Store it's called **Neon Parlor** (the name Parlor was taken), and on your home screen it's Parlor. It's free, it's open source, and an Android beta runs on the same engine.
 
-## What it does
+> Parlor ships **no commercial games and no BIOS or firmware**, and never will. You bring games you own or that are freely distributable, and there's a starter pack of free ones so the shelf isn't empty on day one. More in [ANTI_PIRACY.md](ANTI_PIRACY.md).
 
-**Your library**
-- Import from Files, iCloud Drive, drag and drop, whole folders and zips. Disc games (cue/bin, m3u multi-disc sets, CHD, PSP images) become one game.
-- Cover art on request from the libretro community thumbnails; cartridges, cards and discs on the shelves wear a printed label made from each game's cover. Edit any detail or choose your own art.
-- Optional iCloud sync: library, covers, saves, save states, settings and game files follow you between iPhone, iPad, Mac and Apple TV ([docs/SYNC.md](docs/SYNC.md)). Each Apple TV profile gets its own library ([docs/TVOS-USERS.md](docs/TVOS-USERS.md)).
-- A starter pack of freely licensed homebrew and the original Parlor Arcade games, so there is something to play on first launch. Licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## What it feels like
 
-**Playing**
-- Up to eight controllers at once; a new controller takes the next seat and each player's mapping is remembered per controller. The Siri Remote works as a basic controller on Apple TV.
-- Touch controls with haptics, and a skin maker to design your own layout and look ([docs/SKINS.md](docs/SKINS.md)).
-- Save states with thumbnails, auto-save and auto-resume, **rewind** (hold to scrub back) and a **jump back 10/30/60 seconds** ([docs/REWIND.md](docs/REWIND.md)). Resume a game on another device from where you left off.
-- Cheat codes ([docs/CHEATS.md](docs/CHEATS.md)), RetroAchievements ([docs/ACHIEVEMENTS.md](docs/ACHIEVEMENTS.md)), CRT and LCD looks, sharp pixels, scaling modes.
-- Screenshots, recording and streaming ([docs/CAPTURE.md](docs/CAPTURE.md)).
+**Your shelf looks like a shelf.** Drop in a folder, a zip, a pile of disc images, whatever you've got. Parlor sorts it out, finds the covers, and puts every game in its own little arcade cabinet, sorted by era. Cartridges and discs get a printed label made from the cover, so they look like the real thing. Fix any title or swap any picture; it's your library.
 
-**Together**
-- Start a game, share a link or QR code, and friends join from their own device or just a browser. No accounts, no chat. Netplay uses rollback where the core allows it ([docs/NETPLAY.md](docs/NETPLAY.md)); remote seats stream a player into your game ([docs/REMOTE-SEAT.md](docs/REMOTE-SEAT.md)). The relay forwards small game messages and logs nothing.
-- Community online servers for DS and PSP multiplayer ([docs/ONLINE.md](docs/ONLINE.md)).
+**Everyone gets a seat.** Press a button on a new controller and it takes the next free player slot. Parlor remembers each controller's layout, so nobody fiddles with a menu when a friend shows up. On Apple TV the Siri Remote works as a controller too, so you can start a round with nothing else in the house.
 
-## Systems
+**Friends can be anywhere.** Start a game, share the link or the QR code, and they join from their own device, or just a browser. Where the game allows it, Parlor uses rollback netplay, the trick fighting-game people swear by, so it feels like one room. The little relay in the middle forwards tiny game messages and logs nothing. DS and PSP games can use the community online servers for their own multiplayer.
+
+**Pick up where you left off.** Games save themselves when you leave and come back where you were. Hold a button to rewind a mistake, or jump back 10, 30 or 60 seconds. With iCloud on, your library, saves and settings follow you from the phone on the train to the TV at home. It's optional, and everything works offline once your games are on the device.
+
+**Make it yours.** Cheat codes, RetroAchievements, CRT and LCD looks, sharp pixels, touch controls with haptics, and a skin maker if you want to draw your own layout. Take screenshots, record a clip, stream the game.
+
+The long version of all of it lives in [docs/](docs/): [sync](docs/SYNC.md), [rewind](docs/REWIND.md), [netplay](docs/NETPLAY.md), [remote seats](docs/REMOTE-SEAT.md), [skins](docs/SKINS.md), [cheats](docs/CHEATS.md), [achievements](docs/ACHIEVEMENTS.md), [capture](docs/CAPTURE.md), and [one library per Apple TV profile](docs/TVOS-USERS.md).
+
+## What it plays
 
 | Family | Systems | Core |
 |---|---|---|
@@ -35,21 +43,27 @@ No ads. No tracking. No accounts. Works fully offline once your games are on the
 | Atari | 2600, 7800, Lynx | Stella, ProSystem, Handy |
 | NEC | PC Engine / TurboGrafx-16 | PCE-Fast |
 
-Cores are separate open-source emulators, each with its own license, and they ship inside the app bundle (no downloaded code). Only GPLv3-compatible cores are allowed: [docs/CORES-LICENSING.md](docs/CORES-LICENSING.md). Per-core test notes: [docs/CORE-QA.md](docs/CORE-QA.md).
+Each core is its own open-source emulator with its own license, and they all ship inside the app (nothing is downloaded and run later). Only GPLv3-compatible cores make the cut, which is why a system sometimes waits for a clean option: [docs/CORES-LICENSING.md](docs/CORES-LICENSING.md). How each one was tested: [docs/CORE-QA.md](docs/CORE-QA.md).
 
-## Platforms
+## Something to play right away
 
-| Platform | State |
+There's a starter pack of freely licensed homebrew, plus the **Parlor Arcade**: little original games we made for this, like Bumper Bash (four round bots, one shrinking ice platform, last one standing wins). Every license and credit is in the app and in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Where it runs
+
+| Platform | |
 |---|---|
-| iOS / iPadOS | 1.0, as Neon Parlor on the App Store (in review) |
-| macOS (Apple silicon) | 1.0, as Neon Parlor on the App Store (in review) |
-| tvOS | 1.0, as Neon Parlor on the App Store (in review) |
-| Android | Beta ([Android/README.md](Android/README.md), [docs/ANDROID.md](docs/ANDROID.md)) |
-| Windows / Linux, Quest | Planned ([docs/DESKTOP.md](docs/DESKTOP.md), [docs/QUEST.md](docs/QUEST.md)) |
+| iPhone and iPad | [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
+| Mac (Apple silicon) | [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
+| Apple TV | [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
+| Android | Beta: [Android/README.md](Android/README.md), [docs/ANDROID.md](docs/ANDROID.md) |
+| Windows, Linux, Quest | Planned: [docs/DESKTOP.md](docs/DESKTOP.md), [docs/QUEST.md](docs/QUEST.md) |
 
-## Building
+Apple doesn't let App Store apps use JIT, so the very heaviest systems (Nintendo 64, PSP) can run below full speed on older devices. The app tells you rather than pretending.
 
-You need a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and a Rust toolchain.
+## Building it yourself
+
+You'll need a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and a Rust toolchain.
 
 ```bash
 cd Apple/Parlor
@@ -57,40 +71,40 @@ xcodegen generate            # writes Parlor.xcodeproj from project.yml
 open Parlor.xcodeproj        # schemes: Parlor (iOS), ParlorMac, ParlorTV
 ```
 
-The build runs two scripts for you: **Build Rust host** (`scripts/build-host.sh`) and **Embed libretro cores** (`scripts/embed-cores.sh`). Cores are built from upstream source by `scripts/build-core.sh` / `scripts/build-all-cores.sh` (recipes in `scripts/core-recipes.sh`, patches in `scripts/patches/`); only the cores listed in `scripts/shippable-cores.txt` may be embedded.
+Two scripts run as part of the build: **Build Rust host** (`scripts/build-host.sh`) and **Embed libretro cores** (`scripts/embed-cores.sh`). Cores are built from upstream source by `scripts/build-core.sh` and `scripts/build-all-cores.sh` (recipes in `scripts/core-recipes.sh`, patches in `scripts/patches/`), and only the ones in `scripts/shippable-cores.txt` are allowed into the app.
 
-Command-line check:
+Run the tests from the command line:
 
 ```bash
 xcodebuild -project Apple/Parlor/Parlor.xcodeproj -scheme Parlor \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 ```
 
-To run on your own device, set your team and an iCloud container in `Apple/Parlor/project.yml`; sync needs CloudKit and an iCloud container you own.
+To run on your own device, set your team and an iCloud container in `Apple/Parlor/project.yml`. Sync needs CloudKit and a container you own.
 
-## Layout
+## Finding your way around
 
-| Path | What |
+| Path | What's there |
 |---|---|
-| `Apple/Parlor/` | SwiftUI app for iOS, iPadOS, macOS and tvOS, plus tests |
-| `crates/parlor-host/` | Rust libretro host with a C ABI (`include/parlor_host.h`), shared by every platform |
+| `Apple/Parlor/` | The SwiftUI app for iOS, iPadOS, macOS and tvOS, and its tests |
+| `crates/parlor-host/` | The Rust libretro host with a C ABI (`include/parlor_host.h`), shared by every platform |
 | `crates/parlor-netplay*`, `parlor-remote` | Rollback netplay and browser remote seats |
-| `crates/parlor-desktop`, `parlor-mirror` | Desktop shell and library mirror |
-| `Android/` | Kotlin + Compose shell on the same host |
-| `Cores/`, `Homebrew/`, `Showcase/` | Original arcade cores and the freely licensed starter games |
+| `crates/parlor-desktop`, `parlor-mirror` | The desktop shell and the library mirror |
+| `Android/` | Kotlin and Compose on the same host |
+| `Cores/`, `Homebrew/`, `Showcase/` | Our original arcade cores and the freely licensed starter games |
 | `data/` | Shared system definitions |
-| `docs/` | Design, UX and feature docs, and the project website |
+| `docs/` | Design notes, the UX language, feature docs, and the website |
 
-Start with [docs/DESIGN.md](docs/DESIGN.md) for the architecture, [docs/UX.md](docs/UX.md) for the design language, and [CHANGELOG.md](CHANGELOG.md) for what changed.
+Start with [docs/DESIGN.md](docs/DESIGN.md) for how it fits together and [docs/UX.md](docs/UX.md) for how it should feel.
 
-## Privacy
+## Privacy, plainly
 
-Parlor collects no data. The optional online features (cover art and game lookup, cheat database, RetroAchievements, play with friends, iCloud sync, and opt-in cartridge scans in [docs/MEDIA-SCANS.md](docs/MEDIA-SCANS.md)) only run when you use them. Privacy policy: https://wemiller.com/privacy/
+Parlor collects nothing. The things that do touch the internet (cover art lookup, the cheat database, RetroAchievements, playing with friends, iCloud sync, and the opt-in cartridge scans in [docs/MEDIA-SCANS.md](docs/MEDIA-SCANS.md)) only run when you use them. Privacy policy: https://wemiller.com/privacy/
 
-## Contributing
+## Come help
 
-Contributions are welcome under AGPL-3.0-or-later with a Developer Certificate of Origin sign-off (`git commit -s`); read [CONTRIBUTING.md](CONTRIBUTING.md) first. Never add ROMs, BIOS files, piracy tooling or code from incompatible licenses.
+Fixes, ports, new homebrew, better docs: all welcome. Contributions are AGPL-3.0-or-later with a Developer Certificate of Origin sign-off (`git commit -s`), and [CONTRIBUTING.md](CONTRIBUTING.md) has the rest. The one hard rule: no ROMs, no BIOS files, no piracy tooling, and no code from incompatible licenses. Found a security problem? [SECURITY.md](SECURITY.md).
 
 ## License
 
-AGPL-3.0-or-later ([LICENSE](LICENSE)). Third-party code, cores and games, with their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+AGPL-3.0-or-later ([LICENSE](LICENSE)). Third-party code, cores and games, with their licenses, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
