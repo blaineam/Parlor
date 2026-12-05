@@ -1,9 +1,9 @@
 # Merges Dependabot's minor and patch updates (and security updates) once every check on the pull request has passed.
 # A major update, and anything for the Swift packages (the Apple build is not exercised by a hosted runner), waits for a person.
-# pull_request_target gives the token write access on Dependabot pull requests; nothing from the pull request is checked out or run here.
+# Nothing from the pull request is checked out or run here; the token only reads checks and merges.
 name: dependabot automerge
 
-on: pull_request_target
+on: pull_request
 
 permissions:
   contents: write
