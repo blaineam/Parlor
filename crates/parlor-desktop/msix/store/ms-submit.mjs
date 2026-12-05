@@ -18,7 +18,8 @@ const APP = process.env.STORE_APP_ID || '9NRDGWL77KZH';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const [bundle] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const dryRun = process.argv.includes('--dry-run');
-if (!bundle || !statSync(bundle).isFile()) throw new Error('use: ms-submit.mjs <bundle.msixbundle> [--dry-run]');
+const textOnly = process.argv.includes('--text-only');
+if (!textOnly && (!bundle || !statSync(bundle).isFile())) throw new Error('use: ms-submit.mjs <bundle.msixbundle> [--dry-run] | ms-submit.mjs --text-only [--dry-run]');
 
 // Listing language → the Store API's language code.
 const API = { 'en-us': 'en-us', 'de-de': 'de', 'es-es': 'es', 'fr-fr': 'fr', 'it-it': 'it', 'ja-jp': 'ja', 'ko-kr': 'ko', 'pt-br': 'pt-br', 'zh-hans': 'zh-cn' };
@@ -37,6 +38,23 @@ const ms = (args) => {
   return r.stdout;
 };
 const draft = () => { const t = ms(['submission', 'get', APP]); return JSON.parse(t.slice(t.indexOf('{'))); };
+
+// A draft made in Partner Center has no upload address, so the listing text can still be set here (titles, descriptions, features,
+// search terms, release notes, certification notes) while the screenshots and the package are added in Partner Center.
+if (textOnly) {
+  const sub = draft();
+  for (const [language, code] of Object.entries(API)) {
+    const text = JSON.parse(readFileSync(join(here, 'listings', `${language}.json`), 'utf8'));
+    if (text.title.length > 100 || text.short.length > 1000 || text.description.length > 10000 || text.release.length > 1500 || text.features.length > 20 || text.terms.length > 7) throw new Error(`${language}: a listing field is over the Store's limit`);
+    const slot = sub.Listings?.[language] ? language : code;
+    const base = (sub.Listings[slot] ??= { BaseListing: {} }).BaseListing ??= {};
+    Object.assign(base, { Title: text.title, ShortDescription: text.short, Description: text.description, Keywords: text.terms, Features: text.features, ReleaseNotes: text.release });
+  }
+  sub.NotesForCertification = NOTES;
+  console.log(`text for ${Object.keys(API).length} languages${dryRun ? ' (dry run)' : ''}`);
+  if (!dryRun) { ms(['submission', 'update', APP, JSON.stringify(sub)]); console.log('draft updated; screenshots and package untouched'); }
+  process.exit(0);
+}
 
 // Everything local first: the PNGs the Store wants (JPEG in the repository) and the zip to upload.
 const work = mkdtempSync(join(tmpdir(), 'parlor-ms-'));
