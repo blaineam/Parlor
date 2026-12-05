@@ -9,7 +9,7 @@ final class RAKeychainTests: XCTestCase {
     override func tearDown() { RAKeychain.delete(user: user) }
 
     func testTokenIsSavedAsAnICloudKeychainItem() throws {
-        RAKeychain.save(token: "tok-123", user: user)
+        try XCTSkipUnless(RAKeychain.save(token: "tok-123", user: user), "this run has no keychain access (unsigned test host)")
         XCTAssertEqual(RAKeychain.token(user: user), "tok-123")
         // The simulator's keychain may refuse the synced class; the helper reports what was stored.
         if RAKeychain.isSynchronizable(user: user) == false { throw XCTSkip("this keychain has no iCloud Keychain class (unsigned run)") }
@@ -23,6 +23,11 @@ final class RAKeychainTests: XCTestCase {
     }
 
     func testAnEarlierLocalOnlyItemIsMigratedAndRemoved() throws {
+        // Migration moves the item into the synced class; a keychain without that class (an unsigned run) cannot do it.
+        let probe = user + "-probe"
+        defer { RAKeychain.delete(user: probe) }
+        try XCTSkipUnless(RAKeychain.save(token: "probe", user: probe), "this run has no keychain access (unsigned test host)")
+        if RAKeychain.isSynchronizable(user: probe) == false { throw XCTSkip("this keychain has no iCloud Keychain class (unsigned run)") }
         let legacy: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: RAKeychain.service + ProfileRuntime.keychainSuffix,
                                      kSecAttrAccount as String: user, kSecValueData as String: Data("old-token".utf8),
                                      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]

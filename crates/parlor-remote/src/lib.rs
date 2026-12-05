@@ -156,7 +156,7 @@ impl Engine {
         }
         for s in e.cfg.stun.clone() { if let Ok(mut it) = s.to_socket_addrs() { if let Some(a) = it.find(|a| a.is_ipv4()) { e.stun_addrs.push(a); } } }
         let t = Instant::now().elapsed().as_nanos() as u64 ^ (port as u64) << 32 ^ std::process::id() as u64;
-        for (i, b) in e.stun_txn.iter_mut().enumerate() { *b = (t >> ((i % 8) * 8)) as u8 ^ (i as u8 * 37); }
+        for (i, b) in e.stun_txn.iter_mut().enumerate() { *b = (t >> ((i % 8) * 8)) as u8 ^ (i as u8).wrapping_mul(37); }
         e.log_candidates();
         e
     }
