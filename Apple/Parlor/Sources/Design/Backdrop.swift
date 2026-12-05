@@ -59,7 +59,8 @@ extension View {
     /// Dark sheet.
     func parlorSheetStyle() -> some View {
         #if os(tvOS)
-        return presentationBackground(Palette.navy)
+        // tvOS draws sheets translucent over the screen behind (cover art made the text unreadable): paint an opaque floor as well.
+        return background(Palette.navy.ignoresSafeArea()).presentationBackground(Palette.navy)
         #else
         return presentationBackground(Palette.navy).presentationCornerRadius(Metrics.rSheet)
         #endif

@@ -126,9 +126,9 @@ struct ProfileOverlay: View {
             Text(message).font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center).frame(maxWidth: 700)
         }
         .padding(40)
-        .background(RoundedRectangle(cornerRadius: 24).fill(Palette.violet.opacity(0.18)))
+        .background(RoundedRectangle(cornerRadius: 24).fill(Palette.navy).overlay(RoundedRectangle(cornerRadius: 24).fill(Palette.violet.opacity(0.18))))   // opaque: it sits over cover art
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(model.phase == .ready ? Color.clear : Color.black.opacity(0.85))
+        .background(model.phase == .ready ? Color.black.opacity(0.55) : Color.black.opacity(0.85))
     }
 }
 

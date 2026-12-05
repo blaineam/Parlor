@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import SwiftData
 import SwiftUI
 
 /// Systems and cores: what Parlor can play, which core runs it, and whether that core is built into this app.
 /// Data comes from `SystemRegistry` (systems, status, summaries) and `CoreCatalog` (cores, licences, defaults).
 struct SystemsView: View {
+    #if os(tvOS)
+    @Query private var games: [Game]   // Apple TV lists only the systems that have a game here
+    private func shown(_ id: String) -> Bool { games.contains { $0.systemID == id } }
+    #else
+    private func shown(_ id: String) -> Bool { true }
+    #endif
     var body: some View {
         List {
             ParlorSection("Systems", tint: Palette.cyan) {
-                ForEach(SystemRegistry.systems) { s in
+                ForEach(SystemRegistry.systems.filter { shown($0.id) }) { s in
                     let core = CoreInfo.resolve(preferred: s.defaultCore, system: s.id)
                     if let gs = GameSystem.byID(s.id) {
                         NavigationLink { SystemPictureView(system: gs) } label: { row(s, core) }
