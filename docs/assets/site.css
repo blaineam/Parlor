@@ -161,3 +161,5 @@ footer .links a { margin-right: 16px; }
 a.more { font: 11px var(--px); color: var(--p2); text-decoration: none; }
 a.more:hover { color: #fff; }
 @media (max-width: 860px) { .lineup { grid-template-columns: 1fr; } .heroart .floatphone { width: 40%; } .nav .pill { display: none; } }
+
+.brand img { width: 34px; height: 34px; border-radius: 22.4%; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 4px 16px rgba(154,107,255,.45); }
