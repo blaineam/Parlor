@@ -47,6 +47,7 @@ struct GameEditor: View {
                 if !game.fileName.isEmpty, !game.isNative {
                     ParlorSection("On this device", tint: Palette.sky) {
                         ParlorRow(title: GameAvailability.of(game).label, symbol: GameAvailability.of(game).playableOffline ? "checkmark.circle" : "icloud", tint: Palette.sky, value: GameAvailability.of(game).playableOffline ? "Plays offline" : nil)
+                        if SyncService.shared.isEnabled { GameFileSyncRow(game: game) }
                         if SyncService.shared.isEnabled { KeepToggleButton(game: game) }
                     } footer: { Text("Kept games stay downloaded for offline play, along with their newest save and resume point. Parlor's own clean-up never removes them.") }
                 }

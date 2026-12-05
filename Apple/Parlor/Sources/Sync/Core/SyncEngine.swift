@@ -66,6 +66,7 @@ actor SyncEngine {
         ids.formUnion(ledger.remote.keys); ids.formUnion(ledger.pending)
         for raw in ids.sorted() {
             let id = ItemID(raw: raw)
+            if id.isROM { continue }   // game-file manifests are RomSync's, not merged like saves
             if local.isActive(id) { report.deferred.append(id); continue }
             var attempts = 0
             while true {

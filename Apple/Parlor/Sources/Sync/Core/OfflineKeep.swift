@@ -109,13 +109,20 @@ enum GameAvailability: Equatable, Sendable {
     case downloaded
     case inICloud
     case downloading(Double)
+    case waitingForUpload(Double)   // another device is still uploading the file (0...1)
+    case uploadFailed               // the other device's upload failed; it must retry
     case unavailable          // neither on this device nor in iCloud
 
-    static func resolve(hasContent: Bool, local: Bool, inCloud: Bool, progress: Double? = nil) -> GameAvailability {
+    static func resolve(hasContent: Bool, local: Bool, inCloud: Bool, progress: Double? = nil, remote: RomRemote? = nil) -> GameAvailability {
         guard hasContent else { return .notApplicable }
         if local { return .downloaded }
         if let progress { return .downloading(progress) }
-        return inCloud ? .inICloud : .unavailable
+        if inCloud { return .inICloud }
+        switch remote {
+        case .uploading(let p)?: return .waitingForUpload(p)
+        case .failed?: return .uploadFailed
+        default: return .unavailable
+        }
     }
     /// Playable with no network at all.
     var playableOffline: Bool { self == .downloaded || self == .notApplicable }
@@ -126,7 +133,9 @@ enum GameAvailability: Equatable, Sendable {
         case .downloaded: "Downloaded"
         case .inICloud: "In iCloud"
         case .downloading(let p): "Downloading \(Int((p * 100).rounded()))%"
-        case .unavailable: "Not on this device"
+        case .waitingForUpload(let p): "Waiting for the other device to upload\(p > 0 ? " (\(Int((p * 100).rounded()))%)" : "")"
+        case .uploadFailed: "Upload failed on the other device"
+        case .unavailable: "Not in iCloud: open Parlor on the device that has this game"
         }
     }
 }

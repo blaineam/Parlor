@@ -10,6 +10,7 @@ struct CoverView: View {
 
     var body: some View {
         let c = game.system?.neon ?? Palette.violet
+        let _ = ArtworkRevision.shared.value   // redraw when a synced game's cover arrives
         ZStack {
             if allowLastFrame, LastFrame.shows(game, mode: coverMode), let img = LastFrame.image(for: game) {
                 img.resizable().scaledToFill()

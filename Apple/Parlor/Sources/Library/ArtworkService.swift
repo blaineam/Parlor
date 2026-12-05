@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
 
+import Observation
+
+/// Bumped when a cover file appears under a name the row already carried (synced games), so tiles redraw.
+@MainActor @Observable final class ArtworkRevision { static let shared = ArtworkRevision(); var value = 0 }
+
 /// Fetches box art on demand (user-initiated) from the community libretro-thumbnails project and caches it on device.
 /// Nothing is bundled or re-hosted; art belongs to its publishers. No accounts, no API keys.
 enum ArtworkService {
@@ -72,7 +77,9 @@ enum ArtworkService {
     /// Downloads and stores the cover under a fresh file name (so the tile redraws), box art first, then title, then snap.
     /// `system` overrides the game's system for the lookup (an Identify choice from another system's list).
     /// Never touches a cover the player chose.
-    static func fetchOutcome(for game: Game, using override: GameSystem? = nil) async -> Outcome {
+    /// `fileName` stores the picture under a name the library row already carries (a synced row names a file another device
+    /// wrote); without it a fresh name is used so the tile redraws.
+    static func fetchOutcome(for game: Game, using override: GameSystem? = nil, fileName: String? = nil) async -> Outcome {
         if game.coverIsCustom { return .keptCustom }
         if game.hasBundledCover && game.coverFileExists { return .keptBundled }
         guard let system = override ?? game.system, !game.databaseTitle.isEmpty else { return .notIdentified }
@@ -80,7 +87,7 @@ enum ArtworkService {
         names += await GameDatabase.shared.siblings(of: game.databaseTitle, system: system).prefix(4)
         let r = await fetch(system: system, names: names)
         guard let data = r.data else { return r.outcome }
-        let name = "\(game.id.uuidString)-\(UUID().uuidString.prefix(6).lowercased()).png"
+        let name = fileName ?? "\(game.id.uuidString)-\(UUID().uuidString.prefix(6).lowercased()).png"
         do {
             try FileManager.default.createDirectory(at: coversDirectory(), withIntermediateDirectories: true)
             try data.write(to: coversDirectory().appendingPathComponent(name), options: .atomic)
@@ -110,6 +117,42 @@ enum ArtworkService {
     static func removeOwned(_ file: String, for game: Game, except keep: String) {
         guard !file.isEmpty, file != keep, file.hasPrefix(game.id.uuidString) else { return }
         try? FileManager.default.removeItem(at: coversDirectory().appendingPathComponent(file))
+    }
+
+    // MARK: Covers for games that arrived from another device
+
+    /// Games whose row names a fetched cover this device doesn't have (synced from the iPhone/Mac, or a cleared cache), that can be
+    /// looked up automatically: identified, not a chosen cover (those travel as bytes), not a bundled starter cover.
+    @MainActor
+    static func needsBackfill(_ g: Game) -> Bool {
+        guard !g.fileName.isEmpty, !g.isNative, !g.coverIsCustom, !g.hasBundledCover, !g.databaseTitle.isEmpty, g.system != nil else { return false }
+        return !g.coverFileExists
+    }
+
+    @MainActor private static var backfillRunning = false
+    @MainActor private static var backfillTried: Set<UUID> = []
+
+    /// Fetches the same libretro art for synced games that show no picture, once per game per launch, with no tap on "Fetch missing
+    /// artwork". The picture is stored under the name the row already carries, so the row does not change and nothing ping-pongs
+    /// between devices. Stops quietly when the network is unreachable (the next library change retries). Never blocks game files.
+    @MainActor @discardableResult
+    static func backfill(_ games: [Game], limit: Int = 60) async -> Int {
+        guard !backfillRunning else { return 0 }
+        backfillRunning = true; defer { backfillRunning = false }
+        var added = 0, tried = 0
+        for g in games where needsBackfill(g) && !backfillTried.contains(g.id) {
+            if tried >= limit { break }
+            tried += 1
+            backfillTried.insert(g.id)
+            if g.coverFileName.isEmpty {
+                let r = await refresh(g)
+                if case .fetched = r { added += 1; ArtworkRevision.shared.value += 1 } else if case .offline = r { backfillTried.remove(g.id); break }
+            } else {
+                let r = await fetchOutcome(for: g, fileName: g.coverFileName)
+                if case .fetched = r { added += 1; ArtworkRevision.shared.value += 1 } else if case .offline = r { backfillTried.remove(g.id); break }
+            }
+        }
+        return added
     }
 
     // MARK: The player's own cover

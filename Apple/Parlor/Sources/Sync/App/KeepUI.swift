@@ -9,7 +9,7 @@ extension GameAvailability {
         let local = g.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true
         var p: Double?
         if case .downloading(let x)? = sync.romStates[g.id.uuidString] { p = x }
-        return resolve(hasContent: hasContent, local: local, inCloud: sync.cloudROMs.contains(g.id.uuidString), progress: p)
+        return resolve(hasContent: hasContent, local: local, inCloud: sync.cloudROMs.contains(g.id.uuidString), progress: p, remote: sync.cloudPending[g.id.uuidString]?.state)
     }
 }
 

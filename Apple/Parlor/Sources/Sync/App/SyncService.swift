@@ -22,9 +22,23 @@ struct GameInfo: Sendable, Equatable {
     var coverFileName = ""
     var lastPlayedAt: Date?
     var hasContent: Bool { !fileName.isEmpty && systemID != "parlor" }
+    /// Disc games live in their own folder under ROMs/ (`<folder>/<main file>`); the whole folder is what syncs.
+    var folderName: String? {
+        if !romFolder.isEmpty { return romFolder }
+        return fileName.contains("/") ? fileName.split(separator: "/").first.map(String.init) : nil
+    }
+    /// What gets uploaded and downloaded: the disc folder, or the single file.
+    var romPayloadURL: URL { folderName.map { LibraryPaths.roms.appendingPathComponent($0, isDirectory: true) } ?? LibraryPaths.roms.appendingPathComponent(fileName) }
 }
 
-enum RomState: Equatable { case local, cloudOnly, downloading(Double), uploading(Double), failed(String) }
+/// What this device knows about a game's file. `uploading`/`uploadFailed` are this device sending it; `waitingForUpload`/
+/// `remoteUploadFailed` are another device sending it (read from the cloud entry); `failed` is a download error.
+enum RomState: Equatable {
+    case local, cloudOnly, downloading(Double), uploading(Double), failed(String)
+    case uploadFailed(String)
+    case waitingForUpload(Double, device: String)
+    case remoteUploadFailed(String, device: String)
+}
 
 /// Owns the sync engine, schedules passes (launch, foreground, after saves, connectivity regained, every 5 min),
 /// transfers ROMs on demand, and publishes status for the UI. All sync is opt-in and best-effort; play never waits on it.
@@ -40,8 +54,12 @@ final class SyncService {
     private(set) var conflicts: [ConflictRecord] = []
     private(set) var resumePoints: [ResumePoint] = []
     private(set) var romStates: [String: RomState] = [:]
-    private(set) var cloudROMs: Set<String> = []
+    private(set) var cloudROMs: Set<String> = []   // the game file is fully in iCloud
+    /// Game files another device is still uploading, or failed to upload (not downloadable yet).
+    private(set) var cloudPending: [String: (state: RomRemote, device: String)] = [:]
     /// Size in bytes of each game file the cloud holds (from the ROM manifest entry), for download size accounting.
+    /// Save states each game has in iCloud (every slot, not only the newest), for the pause menu.
+    private(set) var cloudSlots: [String: [CloudSlot]] = [:]
     private(set) var cloudROMSizes: [String: Int64] = [:]
     /// Set by Handoff / the Continue shelf; the library presents the game then clears it.
     var pendingLaunch: UUID?
@@ -141,8 +159,13 @@ final class SyncService {
         pending = await engine.pendingCount()
         conflicts = await engine.conflicts()
         let remote = await engine.remoteEntries()
-        cloudROMs = Set(remote.filter { $0.id.raw.hasSuffix(".rom") }.compactMap { $0.id.gameID })
-        cloudROMSizes = Dictionary(remote.filter { $0.id.raw.hasSuffix(".rom") }.compactMap { e in e.id.gameID.map { ($0, Int64(e.size)) } }, uniquingKeysWith: { a, _ in a })
+        let roms = remote.filter { $0.id.isROM }
+        cloudROMs = Set(roms.filter { RomRemote.parse($0) == .ready }.compactMap { $0.id.gameID })
+        cloudPending = Dictionary(roms.compactMap { e in RomRemote.parse(e) == .ready ? nil : e.id.gameID.map { ($0, (RomRemote.parse(e), e.deviceName)) } }, uniquingKeysWith: { a, _ in a })
+        cloudROMSizes = Dictionary(roms.filter { RomRemote.parse($0) == .ready }.compactMap { e in e.id.gameID.map { ($0, Int64(e.size)) } }, uniquingKeysWith: { a, _ in a })
+        var slots: [String: [CloudSlot]] = [:]
+        for e in remote { if let g = e.id.gameID, !e.id.isROM, !e.id.isAlt, case .state(let n) = e.id.kind, !e.id.raw.hasSuffix(".auto"), n >= 0 { slots[g, default: []].append(CloudSlot(slot: n, deviceName: e.deviceName, modifiedAt: e.modifiedAt, size: e.size, coreTag: e.coreTag)) } }
+        cloudSlots = slots.mapValues { $0.sorted { $0.slot < $1.slot } }
         refreshDerived(remote: remote)
     }
 
@@ -156,7 +179,19 @@ final class SyncService {
             let inLibrary = Set(games.map(\.id))
             resumePoints = ResumeResolver.points(local: locals.filter { inLibrary.contains($0.gameID) }, remote: r.filter { inLibrary.contains($0.id.gameID ?? "") },
                                                  thisDevice: SyncConfig.deviceID, coreTag: { tags[$0] })
-            for g in games where g.hasContent { if romStates[g.id] == nil || !(romStates[g.id].map(Self.isBusy) ?? false) { romStates[g.id] = g.romPresent ? .local : (cloudROMs.contains(g.id) ? .cloudOnly : .failed("File not on this device")) } }
+            for g in games where g.hasContent {
+                if let s = romStates[g.id], Self.isBusy(s) { continue }
+                if case .uploadFailed? = romStates[g.id], g.romPresent { continue }   // stays until a retry succeeds
+                if g.romPresent { romStates[g.id] = .local }
+                else if cloudROMs.contains(g.id) { romStates[g.id] = .cloudOnly }
+                else if let p = cloudPending[g.id] {
+                    switch p.state {
+                    case .uploading(let f): romStates[g.id] = .waitingForUpload(f, device: p.device)
+                    case .failed(let m): romStates[g.id] = .remoteUploadFailed(m, device: p.device)
+                    case .ready: romStates[g.id] = .cloudOnly
+                    }
+                } else { romStates[g.id] = .failed("Not in iCloud") }
+            }
         }
     }
     private static func isBusy(_ s: RomState) -> Bool { switch s { case .downloading, .uploading: true; default: false } }
@@ -165,35 +200,85 @@ final class SyncService {
     private var romSync: RomSync? { cloud.map { RomSync(cloud: $0, deviceID: SyncConfig.deviceID, deviceName: SyncConfig.deviceName) } }
     private func staging(_ id: String) -> URL { LibraryPaths.dir("SyncStaging").appendingPathComponent(id, isDirectory: true) }
 
-    /// Uploads user-imported ROMs the cloud doesn't have yet (one at a time; skipped on cellular/Low Data unless allowed).
-    private func transferROMs() async {
-        guard SyncConfig.syncROMs, let rs = romSync, online, !expensive || SyncConfig.allowCellular else { return }
-        for g in library?() ?? [] where g.hasContent && !g.fileName.contains("/") && g.romPresent && !cloudROMs.contains(g.id) {   // "/" = extracted disc folder: never uploaded
-            guard let url = LibraryPaths.roms.appendingPathComponent(g.fileName) as URL? else { continue }
-            romStates[g.id] = .uploading(0)
+    private var uploading = false
+    private var uploadRetryAfter: [String: Date] = [:]
+    nonisolated static func freeBytes(at url: URL) -> Int64? {
+        var u = url
+        while !FileManager.default.fileExists(atPath: u.path), u.pathComponents.count > 1 { u = u.deletingLastPathComponent() }
+        #if os(tvOS)
+        let v = try? u.resourceValues(forKeys: [.volumeAvailableCapacityKey])   // the "important usage" key does not exist on tvOS
+        return v?.volumeAvailableCapacity.map(Int64.init)
+        #else
+        let v = try? u.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        if let n = v?.volumeAvailableCapacityForImportantUsage, n > 0 { return n }
+        return v?.volumeAvailableCapacity.map(Int64.init)
+        #endif
+    }
+    private func makeRomSync() -> RomSync? {
+        guard var rs = romSync else { return nil }
+        rs.freeBytes = { Self.freeBytes(at: $0) }
+        return rs
+    }
+
+    /// Uploads game files the cloud doesn't have yet: single files and whole disc folders (cue + bins, m3u sets, PSP/PS1
+    /// images in their folder), one at a time; skipped on cellular/Low Data unless allowed. A failure is recorded per game
+    /// (shown on the tile and detail page with Retry, and published to the other devices); it never stops the other games.
+    private func transferROMs(force: Set<String> = []) async {
+        guard SyncConfig.syncROMs, let rs = makeRomSync(), online, !expensive || SyncConfig.allowCellular, !uploading else { return }
+        uploading = true; defer { uploading = false }
+        for g in library?() ?? [] where g.hasContent && g.romPresent && !cloudROMs.contains(g.id) {
+            if !force.contains(g.id), let t = uploadRetryAfter[g.id], t > Date() { continue }
+            let id = g.id, url = g.romPayloadURL
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            romStates[id] = .uploading(0)
             do {
-                try await rs.upload(gameID: g.id, file: url, fileName: g.fileName, staging: staging(g.id), progress: { p in Task { @MainActor in self.romStates[g.id] = .uploading(p) } })
-                cloudROMs.insert(g.id); romStates[g.id] = .local
-            } catch { romStates[g.id] = .local; if let e = error as? SyncError, e == .offline { return } }
+                try await rs.upload(gameID: id, file: url, fileName: g.fileName, staging: staging(id), progress: { p in Task { @MainActor in if case .uploading = self.romStates[id] { self.romStates[id] = .uploading(p) } } })
+                cloudROMs.insert(id); cloudPending[id] = nil; romStates[id] = .local; uploadRetryAfter[id] = nil
+            } catch is CancellationError { romStates[id] = .local; return }
+            catch {
+                if let e = error as? SyncError, e == .offline { romStates[id] = .local; return }
+                romStates[id] = .uploadFailed(RomSync.describe(error))
+                // Quota does not fix itself: wait longer. Others retry on a later pass.
+                uploadRetryAfter[id] = Date().addingTimeInterval((error as? SyncError) == .quotaExceeded ? 3600 : 600)
+                if (error as? SyncError) == .quotaExceeded { return }
+            }
         }
     }
 
-    /// Make sure the ROM is on this device (download on demand). Safe to call when it is already there, and when the same
-    /// game is already downloading (the opener and "keep games downloaded" share one transfer).
+    /// "Retry" on a game whose upload failed.
+    func retryUpload(_ id: String) {
+        uploadRetryAfter[id] = nil
+        Task { if case .uploadFailed? = romStates[id] { romStates[id] = .local }; await transferROMs(force: [id]); refreshDerived() }
+    }
+
+    /// Make sure the game file (single file or whole disc folder) is on this device, downloading it on demand. Safe to call
+    /// when it is already there, and when the same game is already downloading (the opener and "keep games downloaded" share one transfer).
+    /// Throws a readable error: not uploaded yet / upload failed on the other device / not in iCloud / no free space.
     func ensureROM(_ g: GameInfo) async throws {
-        guard g.hasContent, !g.fileName.contains("/"), !g.romPresent else { return }
+        guard g.hasContent, !g.romPresent else { return }
         if let t = romTasks[g.id] { try await t.value; return }
-        guard let rs = romSync else { throw SyncError.notSignedIn }
+        guard let rs = makeRomSync() else { throw SyncError.notSignedIn }
         romStates[g.id] = .downloading(0)
-        let id = g.id, dest = LibraryPaths.roms.appendingPathComponent(g.fileName), stage = staging(g.id)
+        let id = g.id, dest = g.romPayloadURL, stage = staging(g.id)
         let t = Task { @MainActor in
             try await rs.download(gameID: id, destination: dest, staging: stage,
                                   progress: { p in Task { @MainActor in if case .downloading = self.romStates[id] { self.romStates[id] = .downloading(p) } } })
         }
         romTasks[id] = t
         defer { romTasks[id] = nil }
-        do { try await t.value; romStates[id] = .local }
-        catch { romStates[id] = .cloudOnly; throw error }
+        do { try await t.value; romStates[id] = .local; cloudROMs.insert(id) }
+        catch {
+            romStates[id] = .cloudOnly
+            if case RomSyncError.missingManifest = error { romStates[id] = .failed("Not in iCloud"); throw error }
+            if case RomSyncError.notUploaded = error {
+                let who = cloudPending[id]?.device ?? ""
+                let dev = who.isEmpty ? "the other device" : who
+                if case .failed(let m)? = cloudPending[id]?.state { romStates[id] = .remoteUploadFailed(m, device: who); throw RomSyncError.notUploaded("The upload failed on \(dev): \(m). Open Parlor there and tap Retry.") }
+                romStates[id] = .waitingForUpload(0, device: who)
+                throw RomSyncError.notUploaded("Waiting for \(dev) to finish uploading this game.")
+            }
+            throw error
+        }
     }
     private var romTasks: [String: Task<Void, Error>] = [:]
     /// Stop a game-file download (pause). Downloaded parts stay staged, so the next attempt continues where it stopped.
@@ -215,6 +300,33 @@ final class SyncService {
             if !FileManager.default.fileExists(atPath: url.path) { try? t.write(to: url, options: .atomic) }
         }
         refreshDerived()
+    }
+
+    /// Bring a game's cloud saves (battery save + auto-resume state) onto this device and WAIT for them before the core starts,
+    /// then leave a one-line notice for the player when a cloud save exists but cannot be applied. Bounded: a poor connection
+    /// delays play by a few seconds at most. Slots are not fetched here; they download when picked in the pause menu.
+    func prepareSaves(_ g: GameInfo) async {
+        guard let engine, online, g.hasContent else { SyncHooks.setLaunchNotice(nil, for: g.id); return }
+        _ = await Race<Bool>().first(of: { _ = await engine.fetchAll([]); return true }, timeout: 6)   // learn what the cloud holds (a fresh device's ledger is empty)
+        let remote = await engine.remoteEntries().filter { $0.id.gameID == g.id }
+        let r = await SavePrep.run(gameID: g.id, remote: remote, coreTag: g.coreTag, timeout: 12) { await engine.fetchAll($0) }
+        SyncHooks.setLaunchNotice(r.notice, for: g.id)
+        if let u = UUID(uuidString: g.id), let e = remote.first(where: { $0.id == .auto(g.id) }), let t = e.thumbnail {
+            let url = LibraryPaths.stateDir(u).appendingPathComponent("lastframe.jpg")
+            if !FileManager.default.fileExists(atPath: url.path) { try? t.write(to: url, options: .atomic) }
+        }
+        await refreshAfterPass()
+    }
+
+    /// Download one save-state slot on demand (pause menu). Returns nil on success, else why it could not be fetched.
+    func fetchSlot(gameID: String, slot: Int, coreTag: String) async -> String? {
+        guard let engine else { return "Sync is off." }
+        guard online else { return "You're offline. Connect to download this slot." }
+        let id = ItemID.slot(gameID, slot)
+        _ = await engine.fetchNow(id)
+        guard (try? local.read(id)) != nil else { return "Couldn't download slot \(slot) from iCloud. Try again." }
+        if let e = await engine.remoteEntry(id), let why = SavePrep.incompatibility(stored: e.coreTag, current: coreTag, device: e.deviceName) { return why }
+        return nil
     }
 
     // MARK: continuity
