@@ -1,0 +1,24 @@
+{
+  "title": "Neon Parlor",
+  "short": "Giochi retro, insieme. Aprilo e gioca a Bumper Bash, un arcade originale per due o quattro giocatori, con la tastiera o fino a otto controller. Gratis e open source, senza pubblicità né account.",
+  "description": "Neon Parlor è un lettore di giochi retro pensato per giocare insieme. Aprilo e ti ritrovi subito in Bumper Bash, un gioco originale di Parlor Arcade, pronto per te e fino a tre amici su un solo PC.\n\nGIOCA SUBITO\n• Bumper Bash: un gioco da arena da divano per due o quattro giocatori. Spingi il tuo bumper-bot su una piattaforma che si restringe sempre di più, raccogli i potenziamenti di scudo, velocità e onda d'urto e resta l'ultimo in piedi. Chi vince tre round si aggiudica la partita\n• Un PC, qualche amico: la tastiera occupa un posto (frecce per muoverti, Z e X per lo scatto, Invio per iniziare) e i controller occupano gli altri. Funzionano fino a otto controller insieme\n• Pixel nitidi: l'immagine cresce a passi interi e resta nitida con qualsiasi dimensione della finestra\n• Schermo intero con F11, pausa con P, ricomincia con F1\n\nIN ARRIVO SU WINDOWS\nNeon Parlor cresce su Windows, e qui è dove comincia. In arrivo: la tua libreria per i giochi classici di console e portatili, salvataggi con ripresa automatica, codici trucco, comandi personalizzabili e inviti agli amici per giocare via internet. Tutto arriverà man mano che la versione Windows cresce. In questa versione non c'è ancora nulla di tutto ciò.\n\nPRIVATO E GRATUITO\n• Nessun account, nessuna pubblicità, nessun tracciamento\n• Funziona completamente offline. Questa versione non effettua connessioni a internet\n• Gratis e open source con licenza AGPL\n• Sono inclusi solo giochi originali. Non includiamo, ospitiamo né colleghiamo giochi commerciali o file BIOS, e non lo faremo mai\n• Disponibile in nove lingue, per PC x64 e ARM64",
+  "features": [
+    "Si apre direttamente in Bumper Bash, un arcade originale per due o quattro giocatori",
+    "Gioca con la tastiera o con fino a otto controller",
+    "Arene che si restringono, potenziamenti di scudo, velocità e onda d'urto e un vincitore a ogni round",
+    "Pixel nitidi con qualsiasi dimensione della finestra, schermo intero con F11",
+    "Pausa con P, ricomincia con F1",
+    "Nessun account, nessuna pubblicità, nessun tracciamento e nessun bisogno di internet",
+    "Gratis e open source, in nove lingue, per PC x64 e ARM64"
+  ],
+  "terms": [
+    "giochi retro",
+    "coop da divano",
+    "multigiocatore locale",
+    "arcade",
+    "controller",
+    "gioco in compagnia",
+    "open source"
+  ],
+  "release": "Benvenuto in Neon Parlor per Windows. Si apre direttamente in Bumper Bash, un gioco originale di Parlor Arcade per due o quattro giocatori. Gioca con la tastiera o con fino a otto controller, passa allo schermo intero con F11 e aspettati novità a ogni aggiornamento."
+}

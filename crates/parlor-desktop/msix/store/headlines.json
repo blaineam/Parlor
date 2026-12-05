@@ -1,0 +1,11 @@
+{
+  "en-us": {"01-open": "Open it and you're already playing", "02-arena": "Shove your friends off a shrinking platform", "03-together": "Two to four players, one PC", "04-winner": "A winner every round", "05-controllers": "Keyboard, or up to eight controllers"},
+  "de-de": {"01-open": "Öffnen und schon spielst du", "02-arena": "Schubs deine Freunde von der schrumpfenden Plattform", "03-together": "Zwei bis vier Spieler, ein PC", "04-winner": "In jeder Runde ein Sieger", "05-controllers": "Tastatur oder bis zu acht Controller"},
+  "es-es": {"01-open": "Ábrelo y ya estás jugando", "02-arena": "Empuja a tus amigos fuera de una plataforma que se encoge", "03-together": "De dos a cuatro jugadores, un PC", "04-winner": "Un ganador en cada ronda", "05-controllers": "Teclado o hasta ocho mandos"},
+  "fr-fr": {"01-open": "Ouvrez, et vous jouez déjà", "02-arena": "Poussez vos amis hors d’une plateforme qui rétrécit", "03-together": "De deux à quatre joueurs, un seul PC", "04-winner": "Un vainqueur à chaque manche", "05-controllers": "Clavier, ou jusqu’à huit manettes"},
+  "it-it": {"01-open": "Aprilo e stai già giocando", "02-arena": "Spingi gli amici fuori da una piattaforma che si restringe", "03-together": "Da due a quattro giocatori, un solo PC", "04-winner": "Un vincitore a ogni round", "05-controllers": "Tastiera o fino a otto controller"},
+  "ja-jp": {"01-open": "開いたら、もう遊べる", "02-arena": "小さくなる足場から友だちを押し出そう", "03-together": "2〜4人で、1台のPCで", "04-winner": "ラウンドごとに勝者が決まる", "05-controllers": "キーボードでも、最大8台のコントローラーでも"},
+  "ko-kr": {"01-open": "열자마자 바로 플레이", "02-arena": "줄어드는 발판에서 친구를 밀어내세요", "03-together": "2~4명, PC 한 대", "04-winner": "매 라운드의 승자", "05-controllers": "키보드 또는 최대 8개의 컨트롤러"},
+  "pt-br": {"01-open": "Abriu, já está jogando", "02-arena": "Empurre os amigos para fora de uma plataforma que encolhe", "03-together": "De dois a quatro jogadores, um PC", "04-winner": "Um vencedor a cada rodada", "05-controllers": "Teclado ou até oito controles"},
+  "zh-hans": {"01-open": "打开即玩", "02-arena": "把好友推下不断缩小的平台", "03-together": "2 至 4 人，一台电脑", "04-winner": "每回合决出胜者", "05-controllers": "键盘，或最多八个手柄"}
+}

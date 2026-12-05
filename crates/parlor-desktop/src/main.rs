@@ -2,13 +2,16 @@
 //! Parlor for Windows and Linux (spike). See docs/DESKTOP.md.
 //!   parlor --core <core.so|dll> [--rom <file>]            play in a window
 //!   parlor --core C --rom R --shot out.png [--shot-after N]   play, save a PNG of the window after N frames, exit
+//!   parlor ... --lang <tag>                               force the language (else PARLOR_LANG, else the system's)
 //!   parlor --smoke --core C --rom R [--png out.png]       headless boot check (CI)
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod app;
 mod audio;
 mod emu;
+mod fonts;
 mod pad;
 mod smoke;
+mod strings;
 
 fn arg(a: &[String], name: &str) -> Option<String> {
     a.iter()
@@ -50,7 +53,7 @@ fn main() {
             .with_min_inner_size([320.0, 240.0]),
         ..Default::default()
     };
-    let opts = app::Options { core, rom, shot };
+    let opts = app::Options { lang: strings::detect(arg(&a, "--lang")), core, rom, shot };
     if let Err(e) = eframe::run_native(
         "Parlor",
         native,

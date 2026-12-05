@@ -18,26 +18,53 @@ pub struct Session {
     pub seq: u64,
 }
 
+/// Why a game did not start. The window shows it in the player's language; `Display` is the English text for logs and the smoke test.
+#[derive(Clone, Debug)]
+pub enum Failure {
+    /// The emulation core could not be loaded.
+    Core(String),
+    /// The game file could not be read: (path, reason).
+    File(String, String),
+    /// The core refused the game.
+    Load(String),
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Failure::Core(d) => write!(f, "core: {d}"),
+            Failure::File(p, d) => write!(f, "{p}: {d}"),
+            Failure::Load(d) => write!(f, "load: {d}"),
+        }
+    }
+}
+
+impl From<Failure> for String {
+    fn from(f: Failure) -> String {
+        f.to_string()
+    }
+}
+
 impl Session {
     pub fn open(
         core: &str,
         rom: &str,
         system_dir: &str,
         save_dir: &str,
-    ) -> Result<Session, String> {
+    ) -> Result<Session, Failure> {
         let mut host =
-            Host::open(core, system_dir, save_dir).map_err(|e| format!("core: {e:?}"))?;
+            Host::open(core, system_dir, save_dir).map_err(|e| Failure::Core(format!("{e:?}")))?;
         let data = if rom.is_empty() {
             Vec::new()
         } else {
-            std::fs::read(rom).map_err(|e| format!("{rom}: {e}"))?
+            std::fs::read(rom).map_err(|e| Failure::File(rom.to_string(), e.to_string()))?
         };
         let r = if host.need_fullpath {
             host.load(rom, &[])
         } else {
             host.load(rom, &data)
         };
-        r.map_err(|e| format!("load: {e:?}"))?;
+        r.map_err(|e| Failure::Load(format!("{e:?}")))?;
         let av = host.av_info();
         let aspect = if av.geometry.aspect_ratio > 0.0 {
             av.geometry.aspect_ratio
@@ -93,7 +120,7 @@ pub struct Shared {
     pub fresh: bool,
     pub frames_run: u64,
     pub aspect: f32,
-    pub error: Option<String>,
+    pub error: Option<Failure>,
     pub audio_status: String,
 }
 

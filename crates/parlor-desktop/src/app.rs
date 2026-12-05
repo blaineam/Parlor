@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The window: the game picture, centred and letterboxed, over a near-black field. No chrome while playing.
-use crate::emu::{Cmd, Handle};
+use crate::emu::{Cmd, Failure, Handle};
+use crate::strings::{self, Lang};
 use crate::pad::{self, Pads, PORTS};
 use eframe::egui::{self, Color32, Key, Rect, TextureHandle, TextureOptions, Vec2};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 pub struct Options {
+    pub lang: Lang,
     pub core: String,
     pub rom: String,
     /// Save a PNG of the rendered window after this many emulated frames, then exit.
@@ -22,10 +24,15 @@ pub struct App {
     shot_requested: bool,
     shot_done: Arc<AtomicBool>,
     full: bool,
+    lang: Lang,
 }
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, opts: Options) -> App {
+        let lang = opts.lang;
+        if let Some(font) = crate::fonts::install(&cc.egui_ctx, lang) {
+            eprintln!("parlor: {} text uses {}", lang.tag(), font.display());
+        }
         let mut v = egui::Visuals::dark();
         v.panel_fill = Color32::from_rgb(8, 9, 12);
         cc.egui_ctx.set_visuals(v);
@@ -38,6 +45,7 @@ impl App {
             shot_requested: false,
             shot_done: Arc::new(AtomicBool::new(false)),
             full: false,
+            lang,
         };
         if !a.opts.core.is_empty() {
             a.start(cc.egui_ctx.clone());
@@ -52,6 +60,14 @@ impl App {
             self.opts.rom.clone(),
             move || ctx.request_repaint(),
         ));
+    }
+}
+
+fn failure_text(t: &strings::Strings, f: &Failure) -> String {
+    match f {
+        Failure::Core(d) => strings::fill(t.err_core, &[("detail", d)]),
+        Failure::File(p, d) => strings::fill(t.err_file, &[("path", p), ("detail", d)]),
+        Failure::Load(d) => strings::fill(t.err_load, &[("detail", d)]),
     }
 }
 
@@ -102,7 +118,7 @@ impl eframe::App for App {
             }
         }
         if ui.input(|i| i.modifiers.command && i.key_pressed(Key::O)) {
-            if let Some(p) = rfd::FileDialog::new().set_title("Open a game").pick_file() {
+            if let Some(p) = rfd::FileDialog::new().set_title(self.lang.strings().open_title).pick_file() {
                 self.opts.rom = p.to_string_lossy().into_owned();
                 self.start(ctx.clone());
             }
@@ -169,18 +185,21 @@ impl eframe::App for App {
                     Color32::WHITE,
                 );
             } else {
+                let t = self.lang.strings();
                 let msg = match (&error, &self.emu) {
-                    (Some(e), _) => e.clone(),
-                    (None, Some(_)) => "Starting…".to_string(),
-                    _ => "Drop a game here, or press Ctrl+O".to_string(),
+                    (Some(e), _) => failure_text(t, e),
+                    (None, Some(_)) => t.starting.to_string(),
+                    _ => t.drop_hint.to_string(),
                 };
-                ui.painter().text(
-                    avail.center(),
-                    egui::Align2::CENTER_CENTER,
+                // Wrapped, so a long reason from the system stays inside the window.
+                let galley = ui.painter().layout(
                     msg,
                     egui::FontId::proportional(18.0),
                     Color32::from_gray(150),
+                    (avail.width() - 48.0).max(100.0),
                 );
+                let pos = avail.center() - galley.size() / 2.0;
+                ui.painter().galley(pos, galley, Color32::from_gray(150));
             }
         });
 
