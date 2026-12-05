@@ -1,0 +1,42 @@
+# Merges Dependabot's minor and patch updates (and security updates) once every check on the pull request has passed.
+# A major update, and anything for the Swift packages (the Apple build is not exercised by a hosted runner), waits for a person.
+# pull_request_target gives the token write access on Dependabot pull requests; nothing from the pull request is checked out or run here.
+name: dependabot automerge
+
+on: pull_request_target
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Decide
+        id: decide
+        env:
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+          GROUP: ${{ steps.meta.outputs.dependency-group }}
+        run: |
+          if [ "$ECOSYSTEM" = "swift" ] || [ "$UPDATE_TYPE" = "version-update:semver-major" ]; then
+            echo "merge=no" >> "$GITHUB_OUTPUT"; echo "Left for a person: $ECOSYSTEM $UPDATE_TYPE"
+          else
+            echo "merge=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Wait for the checks, then merge
+        if: steps.decide.outputs.merge == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          sleep 90   # let the other workflows register their checks
+          gh pr checks "$PR" --watch --interval 30
+          gh pr merge "$PR" --squash --delete-branch

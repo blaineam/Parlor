@@ -1,0 +1,31 @@
+# The one check that always runs on a pull request, so the main-branch ruleset can require it (path-filtered workflows such as
+# android.yml and desktop.yml only run when their files change and cannot be required).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # The desktop shell needs windowing libraries and is built by desktop.yml; everything else is plain Rust.
+      - run: cargo check --workspace --locked --exclude parlor-desktop
+      - run: cargo test --workspace --locked --exclude parlor-desktop
