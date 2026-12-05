@@ -28,4 +28,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # The desktop shell needs windowing libraries and is built by desktop.yml; everything else is plain Rust.
       - run: cargo check --workspace --locked --exclude parlor-desktop
-      - run: cargo test --workspace --locked --exclude parlor-desktop
+      # parlor-host's integration tests (tests/cores.rs) load built libretro cores, which a hosted runner does not have; its unit tests run.
+      - run: cargo test --workspace --locked --exclude parlor-desktop --exclude parlor-host
+      - run: cargo test -p parlor-host --locked --lib
