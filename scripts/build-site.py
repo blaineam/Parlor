@@ -164,7 +164,7 @@ FEAT = [
    ("iPHONE, iPAD, MAC, APPLE TV", "Built natively for each, with a couch-first library on Apple TV. Each Apple TV profile gets its own library."),
    ("ICLOUD SYNC (OPTIONAL)", "Library, covers, saves, save states, settings and game files follow you between devices through your own iCloud."),
    ("WORKS OFFLINE", "On a plane, in the car, in a cabin. Everything works once your games are on the device."),
-   ("ANDROID BETA", "An Android beta shares the same engine."),
+   ("ANDROID BETA", "An Android beta shares the same engine. <a href=\"{UP}android/\">Join it</a> and help it reach Google Play."),
    ("AIRPLAY", "Send the game to the TV from iPhone, iPad or Mac while your device stays free.")]),
 ]
 fb = "".join(cat(*c) for c in FEAT)
@@ -211,13 +211,27 @@ games = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">GAM
 <section><div class="wrap"><p class="kicker c2 px">COMMUNITY HOMEBREW</p><h2 class="px">Made by people who love these systems.</h2><p class="sub">Freely licensed games from the homebrew scene. Games appear under their real console.</p>{SHELF}</div></section>{CLOSING}"""
 page("games/index.html", f"Free games · {NAME}", f"The free games that come with {NAME}'s optional starter pack, with credits and licenses.", games, "games", 1)
 
+
+# ---------------------------------------------------------------- android beta
+GROUP_URL = "https://groups.google.com/g/appsbyblaine-testers"
+OPTIN_URL = "https://play.google.com/apps/testing/com.blainemiller.parlor"
+C1 = card("1. JOIN THE TESTERS GROUP", "Join with the Google account that is signed in on your Android phone. Anyone can join. <a href='" + GROUP_URL + "'>Open the group</a>.", "c1")
+C2 = card("2. BECOME A TESTER", "Open the opt-in link on your phone and tap Become a tester. <a href='" + OPTIN_URL + "'>Neon Parlor opt-in</a>.", "c2")
+C3 = card("3. INSTALL AND KEEP IT", "Install from Google Play, keep it installed and stay opted in for 14 days. You can leave whenever you like.", "c3")
+android = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">ANDROID BETA</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">Help us bring <em>Parlor</em> to Android.</h1>
+<p class="lede">Neon Parlor for Android is in a closed beta on Google Play, and you can be in it. Google asks every new app for at least 12 testers who stay opted in for 14 days before it can go public, so joining really does help. You get the app early, it is free, and there are no ads.</p></div>
+<section><div class="wrap"><p class="kicker c2 px">THREE STEPS</p><div class="grid">{C1}{C2}{C3}</div>
+<p class="sub" style="margin-top:28px">Bring friends: the more people who join, the sooner Parlor reaches everyone. If something breaks, tell us on <a href="{REPO}/issues">GitHub</a>. Parlor needs an Android phone running Android 8 or newer.</p></div></section>
+{CLOSING}"""
+page("android/index.html", f"Android beta · {NAME}", "Join the Neon Parlor Android closed beta on Google Play: free, no ads, and you help it reach everyone.", android, "android", 1)
+
 # ---------------------------------------------------------------- faq
 Q = [
  ("DOES IT COME WITH GAMES?", "<p>No. {NAME} includes no commercial games, BIOS or firmware, and it never will. You add games you own, or tap once to add the optional starter pack: free, freely licensed homebrew plus our own Parlor Arcade games, each with its credit and license shown.</p>", None),
  ("IS IT REALLY FREE?", "<p>Yes. No ads, no subscription, no tracking, no accounts. The code is open source under AGPL-3.0-or-later, so you can read what it does.</p>", None),
  ("IS IT ON THE APP STORE?", ("<p>Yes: " + f"<a href=\"{STORE_URL}\">{STORE_NAME} on the App Store</a>. The app is called {STORE_NAME} there and {NAME} on your home screen.</p>") if STORE_URL else f"<p>{STORE_NAME} 1.0 is in App Store review for iPhone, iPad, Mac and Apple TV. It is called {STORE_NAME} on the App Store and {NAME} on your home screen. This page will link to it the day it is live. The source is on <a href=\"{REPO}\">GitHub</a> in the meantime.</p>", "app-store"),
  ("WHAT SYSTEMS DOES IT PLAY?", "<p>NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS, PlayStation, PSP, Master System, Game Gear, Mega Drive / Genesis, Atari 2600, 7800 and Lynx, and PC Engine. See <a href=\"{UP}systems/\">Systems</a> for the core behind each. Console names belong to their owners. Parlor is not affiliated with any of them.</p>", None),
- ("WHICH DEVICES?", "<p>iPhone, iPad, Mac (Apple silicon) and Apple TV. An Android beta shares the same engine. Windows, Linux and Quest are planned.</p>", None),
+ ("WHICH DEVICES?", "<p>iPhone, iPad, Mac (Apple silicon) and Apple TV. An Android beta shares the same engine and is open to testers: <a href=\"{UP}android/\">join the Android beta</a>. Windows, Linux and Quest are planned.</p>", None),
  ("DO MY FRIENDS NEED THE APP?", "<p>No. Share a link or QR code and they can join from their own device or just a browser, with no account.</p>", None),
  ("HOW DOES PLAYING WITH FRIENDS WORK, AND WHAT DOES IT COST?", "<p>Nothing. Start a game and share the invite. Where the core allows it, games run in sync on each device and hide lag by rewinding a few frames (rollback netplay). Otherwise one device runs the game and streams a remote seat. The relay only forwards small game messages, keeps no logs and needs no accounts.</p>", None),
  ("CAN I USE MY OWN TOUCH SKINS?", "<p>Parlor has a skin maker to design your own layout and look, and the bundled skins are ones we made ourselves.</p>", None),

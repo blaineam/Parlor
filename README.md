@@ -56,7 +56,7 @@ There's a starter pack of freely licensed homebrew, plus the **Parlor Arcade**: 
 | iPhone and iPad | [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
 | Mac (Apple silicon) | [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
 | Apple TV | [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
-| Android | Beta: [Android/README.md](Android/README.md), [docs/ANDROID.md](docs/ANDROID.md) |
+| Android | Closed beta on Google Play: [join the testers](https://wemiller.com/apps/parlor/android/). Code: [Android/README.md](Android/README.md), [docs/ANDROID.md](docs/ANDROID.md) |
 | Windows, Linux, Quest | Planned: [docs/DESKTOP.md](docs/DESKTOP.md), [docs/QUEST.md](docs/QUEST.md) |
 
 Apple doesn't let App Store apps use JIT, so the very heaviest systems (Nintendo 64, PSP) can run below full speed on older devices. The app tells you rather than pretending.
