@@ -7,7 +7,7 @@ import os, json, html as _h
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 NAME = "Parlor"
 STORE_NAME = "Neon Parlor"          # the App Store name; the home-screen name is Parlor
-STORE_URL = None                    # set to the https://apps.apple.com/... URL once the listing is live
+STORE_URL = "https://apps.apple.com/us/app/neon-parlor/id6842304681"   # the App Store listing
 REPO = "https://github.com/blaineam/Parlor"
 
 NAV = [("", "Overview", "home"), ("features/", "Features", "features"), ("systems/", "Systems", "systems"),

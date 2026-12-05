@@ -41,9 +41,9 @@ Cores are separate open-source emulators, each with its own license, and they sh
 
 | Platform | State |
 |---|---|
-| iOS / iPadOS | 1.0, as Neon Parlor on the App Store (in review) |
-| macOS (Apple silicon) | 1.0, as Neon Parlor on the App Store (in review) |
-| tvOS | 1.0, as Neon Parlor on the App Store (in review) |
+| iOS / iPadOS | 1.0, as Neon Parlor on the [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
+| macOS (Apple silicon) | 1.0, as Neon Parlor on the [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
+| tvOS | 1.0, as Neon Parlor on the [App Store](https://apps.apple.com/us/app/neon-parlor/id6842304681) |
 | Android | Beta ([Android/README.md](Android/README.md), [docs/ANDROID.md](docs/ANDROID.md)) |
 | Windows / Linux, Quest | Planned ([docs/DESKTOP.md](docs/DESKTOP.md), [docs/QUEST.md](docs/QUEST.md)) |
 
