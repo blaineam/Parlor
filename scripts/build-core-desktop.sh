@@ -15,7 +15,7 @@ case "$OS" in linux) EXT=so ;; windows) EXT=dll ;; *) echo "os: linux|windows" >
 case "$ID" in
   bumperbash|sliceshowdown|pizzapuck|toppingpanic)
     if [ "$OS" = windows ]; then
-      gcc -std=c99 -O2 -Wall -Wextra -shared -static-libgcc -DRETRO_API='__declspec(dllexport)' "$ROOT/Cores/$ID/$ID.c" -o "$OUT/${ID}_libretro.$EXT" -lm
+      ${CC:-gcc} -std=c99 -O2 -Wall -Wextra -shared -static-libgcc -DRETRO_API='__declspec(dllexport)' "$ROOT/Cores/$ID/$ID.c" -o "$OUT/${ID}_libretro.$EXT" -lm
     else
       gcc -std=c99 -O2 -Wall -Wextra -Werror -fPIC -shared -fvisibility=hidden -fno-strict-aliasing "$ROOT/Cores/$ID/$ID.c" -o "$OUT/${ID}_libretro.$EXT" -lm
     fi ;;

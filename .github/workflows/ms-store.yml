@@ -47,7 +47,7 @@ jobs:
           STORE_APP_ID: ${{ vars.STORE_APP_ID }}
         run: |
           set -euo pipefail
-          MSIX=$(find out -name '*.msix' | head -1); [ -n "$MSIX" ] || { echo '::error::no .msix in the artifact'; exit 1; }
+          MSIX=$(find out -name '*.msixbundle' | head -1); [ -n "$MSIX" ] || MSIX=$(find out -name '*.msix' | head -1); [ -n "$MSIX" ] || { echo '::error::no .msixbundle or .msix in the artifact'; exit 1; }
           [ -n "$STORE_TENANT_ID" ] && [ -n "$STORE_CLIENT_ID" ] && [ -n "$STORE_CLIENT_SECRET" ] && [ -n "$STORE_SELLER_ID" ] && [ -n "$STORE_APP_ID" ] \
             || { echo '::error::set STORE_TENANT_ID, STORE_CLIENT_ID, STORE_CLIENT_SECRET, STORE_SELLER_ID (secrets) and STORE_APP_ID (variable)'; exit 1; }
           case "$IN_MODE" in draft) FLAGS="--noCommit" ;; submit) FLAGS="" ;; *) echo "::error::mode must be draft or submit"; exit 1 ;; esac

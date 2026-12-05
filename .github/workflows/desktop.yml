@@ -86,7 +86,14 @@ jobs:
           retention-days: 14
 
   windows:
-    runs-on: windows-latest
+    name: windows (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -99,43 +106,90 @@ jobs:
       - name: Build the app
         run: cargo build --locked --release -p parlor-desktop
 
-      - name: Core (Bumper Bash as a DLL, MinGW gcc from the runner)
+      # x64 builds the original cores with the MinGW gcc on the runner; arm64 has none, so it uses clang from MSYS2's CLANGARM64.
+      - name: MSYS2 clang for the arm64 cores
+        if: matrix.arch == 'arm64'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          update: false
+          install: mingw-w64-clang-aarch64-clang make
+      - name: Cores (our own original games as DLLs; real emulator cores follow with the library)
+        if: matrix.arch == 'x64'
         shell: bash
-        run: ./scripts/build-core-desktop.sh bumperbash windows
+        run: |
+          for id in bumperbash sliceshowdown pizzapuck toppingpanic; do ./scripts/build-core-desktop.sh "$id" windows; done
+      - name: Cores (arm64, clang)
+        if: matrix.arch == 'arm64'
+        shell: msys2 {0}
+        env:
+          CC: clang
+        run: |
+          for id in bumperbash sliceshowdown pizzapuck toppingpanic; do ./scripts/build-core-desktop.sh "$id" windows; done
 
       - name: Smoke - original core, no ROM (picture, audio path, input)
         shell: bash
-        run: ./target/release/parlor.exe --smoke --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --png smoke-bumperbash.png
+        run: ./target/release/parlor.exe --smoke --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --png smoke-bumperbash-${{ matrix.arch }}.png
 
       - name: Window launch (a runner may have no GPU, so a renderer failure is reported and tolerated)
         shell: bash
         continue-on-error: true
-        run: timeout 60 ./target/release/parlor.exe --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --shot window-windows.png --shot-after 90
+        run: timeout 60 ./target/release/parlor.exe --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --shot window-windows-${{ matrix.arch }}.png --shot-after 90
 
-      - name: Cores for the Store package (our own original games; real emulator cores follow with the library)
+      - name: Stage the program and cores for packaging
         shell: bash
         run: |
-          for id in sliceshowdown pizzapuck toppingpanic; do ./scripts/build-core-desktop.sh "$id" windows; done
+          mkdir -p stage/bin stage/cores
+          cp target/release/parlor.exe stage/bin/
+          cp build/cores/windows/*_libretro.dll stage/cores/
 
-      - name: Pack the Microsoft Store package (unsigned; the Store signs what it publishes)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parlor-windows-${{ matrix.arch }}
+          path: stage
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parlor-desktop-windows-${{ matrix.arch }}
+          path: |
+            smoke-*.png
+            window-windows-*.png
+          retention-days: 14
+
+  # One Store package per architecture, bundled: the Store hands each PC the build that fits it (x64 or Arm).
+  # Unsigned: the Store signs what it publishes. makeappx comes with the Windows SDK on this runner.
+  package:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: parlor-windows-*
+          path: in
+      - name: Pack both packages and bundle them
         shell: pwsh
         env:
           PARLOR_MSIX_NAME: ${{ vars.PARLOR_MSIX_NAME }}
           PARLOR_MSIX_PUBLISHER: ${{ vars.PARLOR_MSIX_PUBLISHER }}
           PARLOR_MSIX_PUBLISHER_DISPLAY: ${{ vars.PARLOR_MSIX_PUBLISHER_DISPLAY }}
-        run: crates/parlor-desktop/msix/pack.ps1 -Arch x64 -BinDir target/release -CoresDir build/cores/windows -OutDir msix-out
-
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($arch in 'x64', 'arm64') {
+            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/parlor-windows-$arch/bin" -CoresDir "in/parlor-windows-$arch/cores" -OutDir msix-out
+          }
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $makeappx = Get-ChildItem "$kits\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+          $first = (Get-ChildItem msix-out/*.msix)[0].BaseName
+          $version = [regex]::Match($first, '\d+\.\d+\.\d+').Value
+          New-Item -ItemType Directory -Force packages, bundle | Out-Null
+          Copy-Item msix-out/*.msix packages/
+          & $makeappx.FullName bundle /o /bv "$version.0" /d packages /p "bundle/Parlor-$version.msixbundle"
+          if ($LASTEXITCODE -ne 0) { throw "makeappx bundle failed ($LASTEXITCODE)" }
       - uses: actions/upload-artifact@v7
         with:
           name: parlor-msix-windows
-          path: msix-out/*.msix
+          path: bundle/*.msixbundle
           retention-days: 30
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: parlor-desktop-windows
-          path: |
-            smoke-*.png
-            window-windows.png
-            target/release/parlor.exe
-          retention-days: 14
