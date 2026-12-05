@@ -7,7 +7,7 @@ import os, json, html as _h
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 NAME = "Parlor"
 STORE_NAME = "Neon Parlor"          # the App Store name; the home-screen name is Parlor
-STORE_URL = None                    # set to the https://apps.apple.com/... URL once the listing is live
+STORE_URL = "https://apps.apple.com/us/app/neon-parlor/id6842304681"   # the App Store listing
 REPO = "https://github.com/blaineam/Parlor"
 
 NAV = [("", "Overview", "home"), ("features/", "Features", "features"), ("systems/", "Systems", "systems"),
@@ -30,11 +30,11 @@ def page(path, title, desc, body, current, depth, og="assets/social-card.png"):
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_h.escape(title)}</title><meta name="description" content="{_h.escape(desc)}">
-<meta name="theme-color" content="#0b0720"><link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="{up}assets/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="{up}assets/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0720"><link rel="icon" href="{up}assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="{up}assets/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="{up}assets/apple-touch-icon.png">
 <meta property="og:title" content="{_h.escape(title)}"><meta property="og:description" content="{_h.escape(desc)}"><meta property="og:image" content="{up}{og}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="{up}assets/site.css">
 </head><body>
-<header class="nav"><div class="wrap"><a class="brand" href="{up}"><i></i>{NAME.upper()}</a>
+<header class="nav"><div class="wrap"><a class="brand" href="{up}"><img src="{up}assets/icon-app.png" alt="" width="34" height="34">{NAME.upper()}</a>
 <nav aria-label="Main">{nav}</nav>{cta}</div></header>
 <main>{body.replace("{UP}", up).replace("{NAME}", NAME)}</main>
 <footer><div class="wrap"><div class="cols"><div>
