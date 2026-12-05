@@ -26,8 +26,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      # The desktop shell needs windowing libraries and is built by desktop.yml; everything else is plain Rust.
-      - run: cargo check --workspace --locked --exclude parlor-desktop
+      # ALSA and udev headers for the desktop shell's audio and gamepads: with them the whole workspace, desktop shell included, is
+      # checked here, so a dependency bump that breaks it (cpal 0.18 did) is caught before it can merge.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libudev-dev
+      - run: cargo check --workspace --locked
       # parlor-host's integration tests (tests/cores.rs) load built libretro cores, which a hosted runner does not have; its unit tests run.
-      - run: cargo test --workspace --locked --exclude parlor-desktop --exclude parlor-host
+      - run: cargo test --workspace --locked --exclude parlor-host
       - run: cargo test -p parlor-host --locked --lib

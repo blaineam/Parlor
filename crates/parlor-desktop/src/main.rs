@@ -17,9 +17,20 @@ fn arg(a: &[String], name: &str) -> Option<String> {
         .cloned()
 }
 
+/// Opened from the Start menu there are no arguments: play the original game that ships beside the program (`cores/`), when it is there.
+fn default_core() -> String {
+    let ext = if cfg!(windows) { "dll" } else { "so" };
+    std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|d| d.join("cores").join(format!("bumperbash_libretro.{ext}"))))
+        .filter(|p| p.exists())
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let core = arg(&a, "--core").unwrap_or_default();
+    let core = arg(&a, "--core").unwrap_or_else(default_core);
     let rom = arg(&a, "--rom").unwrap_or_default();
     if a.iter().any(|x| x == "--smoke") {
         std::process::exit(smoke::run(&core, &rom, arg(&a, "--png").as_deref()));

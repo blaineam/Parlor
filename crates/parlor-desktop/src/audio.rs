@@ -86,18 +86,18 @@ impl Output {
             Ok(c) => c,
             Err(e) => return none(format!("audio config: {e}"), ring),
         };
-        let (rate, channels) = (cfg.sample_rate().0 as f64, cfg.channels() as usize);
+        let (rate, channels) = (cfg.sample_rate() as f64, cfg.channels() as usize);
         let r2 = ring.clone();
         let err = |e| eprintln!("audio stream error: {e}");
         let stream = match cfg.sample_format() {
             cpal::SampleFormat::F32 => dev.build_output_stream(
-                &cfg.into(),
+                cfg.into(),
                 move |d: &mut [f32], _| fill(&r2, d, |v| v),
                 err,
                 None,
             ),
             cpal::SampleFormat::I16 => dev.build_output_stream(
-                &cfg.into(),
+                cfg.into(),
                 move |d: &mut [i16], _| fill(&r2, d, |v| (v.clamp(-1.0, 1.0) * 32767.0) as i16),
                 err,
                 None,
@@ -117,7 +117,7 @@ impl Output {
                     "{} Hz, {} ch, {}",
                     rate,
                     channels,
-                    dev.name().unwrap_or_default()
+                    dev.description().map(|d| d.name().to_string()).unwrap_or_default()
                 ),
             },
             Err(e) => none(format!("audio stream: {e}"), ring),

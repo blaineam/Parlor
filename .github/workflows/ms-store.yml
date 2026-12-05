@@ -1,0 +1,62 @@
+# Microsoft Store submit (msstore CLI), standalone: takes the MSIX that desktop.yml already built (artifact parlor-msix-windows) and
+# sends it to the Store, so Store iteration never rebuilds the desktop matrix. Needs the repo secrets STORE_TENANT_ID, STORE_CLIENT_ID,
+# STORE_CLIENT_SECRET, STORE_SELLER_ID (the Partner Center account's, the same values Haven uses) and the repo variable STORE_APP_ID.
+name: ms-store
+on:
+  workflow_dispatch:
+    inputs:
+      msix_run_id:
+        description: "Run id of a desktop run whose parlor-msix-windows artifact holds the MSIX"
+        required: true
+      mode:
+        description: "draft (leave a draft submission; you press Submit in Partner Center) | submit (commit for certification)"
+        required: false
+        default: "draft"
+
+permissions:
+  contents: read
+  actions: read   # cross-run artifact download
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: parlor-msix-windows
+          path: out
+          run-id: ${{ inputs.msix_run_id }}
+          github-token: ${{ github.token }}
+      - name: Install the msstore CLI
+        run: |
+          set -euo pipefail
+          V=v0.4.3
+          sudo apt-get update -qq && sudo apt-get install -y -qq libsecret-1-0 gnome-keyring dbus-user-session >/dev/null
+          curl -fsSL -o "$RUNNER_TEMP/msstore.tgz" "https://github.com/microsoft/msstore-cli/releases/download/$V/MSStoreCLI-linux-x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/msstore.sha" "https://github.com/microsoft/msstore-cli/releases/download/$V/MSStoreCLI-linux-x64.tar.gz.sha256.txt"
+          WANT="$(tr -d '\000\r\n ' < "$RUNNER_TEMP/msstore.sha" | grep -oE '[0-9a-fA-F]{64}' | head -1)"
+          echo "$WANT  $RUNNER_TEMP/msstore.tgz" | sha256sum -c -
+          mkdir -p "$HOME/msstore-bin" && tar -xzf "$RUNNER_TEMP/msstore.tgz" -C "$HOME/msstore-bin" && chmod +x "$HOME/msstore-bin/msstore"
+      - name: Send the package to the Store
+        env:
+          IN_MODE: ${{ inputs.mode }}
+          STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+          STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+          STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+          STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
+          STORE_APP_ID: ${{ vars.STORE_APP_ID }}
+        run: |
+          set -euo pipefail
+          MSIX=$(find out -name '*.msix' | head -1); [ -n "$MSIX" ] || { echo '::error::no .msix in the artifact'; exit 1; }
+          [ -n "$STORE_TENANT_ID" ] && [ -n "$STORE_CLIENT_ID" ] && [ -n "$STORE_CLIENT_SECRET" ] && [ -n "$STORE_SELLER_ID" ] && [ -n "$STORE_APP_ID" ] \
+            || { echo '::error::set STORE_TENANT_ID, STORE_CLIENT_ID, STORE_CLIENT_SECRET, STORE_SELLER_ID (secrets) and STORE_APP_ID (variable)'; exit 1; }
+          case "$IN_MODE" in draft) FLAGS="--noCommit" ;; submit) FLAGS="" ;; *) echo "::error::mode must be draft or submit"; exit 1 ;; esac
+          cat > "$RUNNER_TEMP/ms-run.sh" <<'SH'
+          set -euo pipefail
+          export PATH="$HOME/msstore-bin:$PATH"
+          echo "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+          msstore reconfigure --tenantId "$STORE_TENANT_ID" --clientId "$STORE_CLIENT_ID" --clientSecret "$STORE_CLIENT_SECRET" --sellerId "$STORE_SELLER_ID" 2>&1 | tail -3
+          msstore publish "$MSIX" --id "$STORE_APP_ID" $FLAGS
+          SH
+          export MSIX FLAGS
+          dbus-run-session -- bash "$RUNNER_TEMP/ms-run.sh"

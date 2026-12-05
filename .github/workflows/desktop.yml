@@ -112,6 +112,25 @@ jobs:
         continue-on-error: true
         run: timeout 60 ./target/release/parlor.exe --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --shot window-windows.png --shot-after 90
 
+      - name: Cores for the Store package (our own original games; real emulator cores follow with the library)
+        shell: bash
+        run: |
+          for id in sliceshowdown pizzapuck toppingpanic; do ./scripts/build-core-desktop.sh "$id" windows; done
+
+      - name: Pack the Microsoft Store package (unsigned; the Store signs what it publishes)
+        shell: pwsh
+        env:
+          PARLOR_MSIX_NAME: ${{ vars.PARLOR_MSIX_NAME }}
+          PARLOR_MSIX_PUBLISHER: ${{ vars.PARLOR_MSIX_PUBLISHER }}
+          PARLOR_MSIX_PUBLISHER_DISPLAY: ${{ vars.PARLOR_MSIX_PUBLISHER_DISPLAY }}
+        run: crates/parlor-desktop/msix/pack.ps1 -Arch x64 -BinDir target/release -CoresDir build/cores/windows -OutDir msix-out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parlor-msix-windows
+          path: msix-out/*.msix
+          retention-days: 30
+
       - uses: actions/upload-artifact@v7
         with:
           name: parlor-desktop-windows
