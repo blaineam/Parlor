@@ -280,7 +280,8 @@ struct PauseMenu: View {
                     Button { (NSApp.keyWindow ?? NSApp.windows.first)?.toggleFullScreen(nil) } label: { ParlorRow(title: "Full screen", symbol: "arrow.up.left.and.arrow.down.right") }
                     #endif
                     Button { session.reset(); dismiss() } label: { ParlorRow(title: "Reset game", symbol: "arrow.counterclockwise", tint: Palette.pink) }
-                }
+                    Button(role: .destructive) { onQuit() } label: { ParlorRow(title: "Quit game", symbol: "xmark.circle", tint: Palette.red) }
+                } footer: { Text("Your progress is saved automatically.") }
                 if session.netplay == nil {
                     ParlorSection("Time", tint: Palette.cyan) {
                         Button { jumpResult = session.jumpBack() } label: {
@@ -335,9 +336,6 @@ struct PauseMenu: View {
                 ParlorSection("Picture", tint: Palette.violet) {
                     NavigationLink { pictureScreen } label: { ParlorRow(title: "Picture", subtitle: "Scaling, filter, CRT and LCD looks", symbol: "tv", tint: Palette.violetText, value: session.display.look.rawValue) }
                 }
-                ParlorSection("Leave", tint: Palette.red) {
-                    Button(role: .destructive) { onQuit() } label: { ParlorRow(title: "Quit game", symbol: "xmark.circle", tint: Palette.red) }
-                } footer: { Text("Your progress is saved automatically.") }
             }
             .parlorList().parlorRows()
             .navigationTitle("Paused")

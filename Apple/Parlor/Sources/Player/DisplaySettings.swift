@@ -45,6 +45,9 @@ struct DisplaySettings: Codable, Equatable, Sendable {
         #if os(iOS)
         // iPhone and iPad: as large as possible. Edge to edge, pinned to the top; "Sharp pixels" keeps the scaling crisp at any size.
         d.scaling = .fillWidth
+        #elseif os(tvOS)
+        // Apple TV: as large as fits. Whole-number sizes left wide borders on handhelds (GBA at 6x is 960 of 1080 lines); the sharp filter keeps it crisp.
+        d.scaling = .aspectFit
         #else
         if let s = system, ["gb", "gbc", "gba", "lynx"].contains(s.id) { d.scaling = .integer }
         #endif

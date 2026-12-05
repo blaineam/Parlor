@@ -114,7 +114,7 @@ struct NeonChip: View {
         var body: some View {
             HStack(spacing: 6) {
                 if dot { Circle().fill(color).frame(width: 7, height: 7) }
-                Text(title).font(PFont.callout).lineLimit(1)
+                Text(title).font(PFont.callout).lineLimit(1).fixedSize(horizontal: true, vertical: false)
             }
             .foregroundStyle(focused ? ParlorFocus.lit.text : (selected ? Palette.text : Palette.textMuted))
             .padding(.horizontal, 14 * ten).padding(.vertical, 8 * ten)

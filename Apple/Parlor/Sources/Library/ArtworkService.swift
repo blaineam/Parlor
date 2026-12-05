@@ -130,7 +130,8 @@ enum ArtworkService {
     }
 
     @MainActor private static var backfillRunning = false
-    @MainActor private static var backfillTried: Set<UUID> = []
+    @MainActor private static var backfillTried: [UUID: Date] = [:]   // last attempt; a miss is retried after `backfillRetry`
+    private static let backfillRetry: TimeInterval = 300
 
     /// Fetches the same libretro art for synced games that show no picture, once per game per launch, with no tap on "Fetch missing
     /// artwork". The picture is stored under the name the row already carries, so the row does not change and nothing ping-pongs
@@ -140,17 +141,15 @@ enum ArtworkService {
         guard !backfillRunning else { return 0 }
         backfillRunning = true; defer { backfillRunning = false }
         var added = 0, tried = 0
-        for g in games where needsBackfill(g) && !backfillTried.contains(g.id) {
-            if tried >= limit { break }
+        for g in games where needsBackfill(g) && (backfillTried[g.id].map { Date().timeIntervalSince($0) > backfillRetry } ?? true) {
+            if tried >= limit || Task.isCancelled { break }
             tried += 1
-            backfillTried.insert(g.id)
-            if g.coverFileName.isEmpty {
-                let r = await refresh(g)
-                if case .fetched = r { added += 1; ArtworkRevision.shared.value += 1 } else if case .offline = r { backfillTried.remove(g.id); break }
-            } else {
-                let r = await fetchOutcome(for: g, fileName: g.coverFileName)
-                if case .fetched = r { added += 1; ArtworkRevision.shared.value += 1 } else if case .offline = r { backfillTried.remove(g.id); break }
-            }
+            backfillTried[g.id] = Date()
+            let r: Outcome
+            if g.coverFileName.isEmpty { r = await refresh(g) } else { r = await fetchOutcome(for: g, fileName: g.coverFileName) }
+            if Task.isCancelled { backfillTried[g.id] = nil; break }   // the list changed under us: not a verdict on this game
+            if case .fetched = r { added += 1; ArtworkRevision.shared.value += 1; backfillTried[g.id] = nil }
+            else if case .offline = r { backfillTried[g.id] = nil; break }
         }
         return added
     }

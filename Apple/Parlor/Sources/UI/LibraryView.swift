@@ -172,7 +172,12 @@ struct LibraryView: View {
         }
         // Games that synced in from another device show their art without tapping "Fetch missing artwork" (Apple TV included).
         .task(id: games.filter { ArtworkService.needsBackfill($0) }.map(\.id)) {
-            _ = await ArtworkService.backfill(games)
+            // Keep going until every synced game has art: a miss (slow server, brief outage) is retried every few minutes.
+            while !Task.isCancelled {
+                _ = await ArtworkService.backfill(games)
+                guard games.contains(where: { ArtworkService.needsBackfill($0) }) else { break }
+                try? await Task.sleep(for: .seconds(120))
+            }
         }
         .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
         .task {

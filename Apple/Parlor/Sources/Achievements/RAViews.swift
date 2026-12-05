@@ -253,7 +253,12 @@ struct RASettingsSection: View {
             if ra.hasSavedAccount {
                 Button(role: .destructive) { ra.signOut() } label: { ParlorRow(title: "Sign out", symbol: "rectangle.portrait.and.arrow.right", tint: Palette.red) }
             } else {
+                #if os(tvOS)
+                // A sheet over Settings is dismissed by the tvOS keyboard taking focus; push the form instead.
+                NavigationLink { RALoginView(embedded: true) } label: { ParlorRow(title: "Sign in to RetroAchievements", glyph: "glyph-achievements", tint: Palette.mint) }
+                #else
                 Button { showLogin = true } label: { ParlorRow(title: "Sign in to RetroAchievements", glyph: "glyph-achievements", tint: Palette.mint) }
+                #endif
             }
             Toggle("Track achievements", isOn: $ra.enabled)
             Toggle("Hardcore mode", isOn: $ra.hardcoreWanted)
@@ -262,18 +267,30 @@ struct RASettingsSection: View {
         } footer: {
             Text("Hardcore turns off loading save states, cheats, rewind and slow motion while a game with achievements is running; in return your unlocks count for hardcore. Your password is sent to RetroAchievements once and never stored; only a token is kept in the Keychain. Works offline for games you have played before.")
         }
+        #if !os(tvOS)
         .sheet(isPresented: $showLogin) { RALoginView() }
+        #endif
     }
 }
 
 struct RALoginView: View {
+    /// Pushed inside an existing navigation stack (Apple TV) instead of presented as its own sheet.
+    var embedded = false
     @Environment(\.dismiss) private var dismiss
     @State private var ra = RAService.shared
     @State private var user = ""
     @State private var password = ""
 
     var body: some View {
-        NavigationStack {
+        if embedded { form } else { NavigationStack { form }.parlorScreen(tint: Palette.mint, floor: false).parlorSheetStyle()
+            #if os(macOS)
+            .frame(minWidth: 380, minHeight: 300)
+            #endif
+        }
+    }
+
+    private var form: some View {
+        Group {
             List {
                 ParlorSection(title: "Account", tint: Palette.mint) {
                     TextField("Username", text: $user).font(PFont.body)
@@ -302,9 +319,5 @@ struct RALoginView: View {
             }
             .onChange(of: ra.login) { _, s in if case .signedIn = s { dismiss() } }
         }
-        .parlorScreen(tint: Palette.mint, floor: false).parlorSheetStyle()
-        #if os(macOS)
-        .frame(minWidth: 380, minHeight: 300)
-        #endif
     }
 }
