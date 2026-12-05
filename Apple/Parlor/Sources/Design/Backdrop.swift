@@ -30,9 +30,11 @@ extension View {
     /// larger margins on Apple TV.
     func parlorList() -> some View {
         #if os(tvOS)
+        // Apple TV: every row, switch and link draws focus the shared way (no system white card behind cream text).
         return padding(.horizontal, 40)
             .frame(maxWidth: Metrics.readable).frame(maxWidth: .infinity)
             .background(ParlorBackdrop(floor: false))
+            .toggleStyle(.parlor).parlorRows()
         #elseif os(macOS)
         return scrollContentBackground(.hidden)
             .frame(maxWidth: Metrics.readable).frame(maxWidth: .infinity)

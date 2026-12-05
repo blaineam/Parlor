@@ -114,3 +114,7 @@ blobs (`partExists/downloadPart/uploadPart`). Implementations: `CKCloudStore` (C
 resume points and conflict policy are backend-agnostic. Item keys (`ItemID.raw`: `<uuid>.sram`, `.sram.alt`,
 `.slot.N`, `.auto`, `settings.<key>`) and `SyncEntry` fields are the cross-platform file layout contract.
 A second backend (e.g. an Enter Space folder mirror for Android/Windows/Linux) only has to implement `SyncBackend`.
+
+## tvOS account detection and settings sync
+
+`ubiquityIdentityToken` belongs to iCloud Drive, which tvOS lacks, so on Apple TV the account is read from CloudKit (`CloudAccount`) and drives `SyncConfig.cloudKitAvailable`. App preferences travel through iCloud key-value storage (`SettingsSync`, allowlist in `SettingsSyncPolicy`), and the RetroAchievements token through iCloud Keychain, on all platforms. All of it stays in the owner's own iCloud account.

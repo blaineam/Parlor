@@ -46,6 +46,11 @@ struct LibraryView: View {
     @State private var importRun: ImportRun?
     @State private var sync = SyncService.shared
     @State private var showStarter = false
+    #if os(tvOS)
+    /// Apple TV focus: the tile that had focus last, so moving down from the top buttons or the filter chips lands back on it.
+    @FocusState private var focusedTile: UUID?
+    @State private var lastTile: UUID?
+    #endif
     @AppStorage("starter.offered") private var starterOffered = false
     @Namespace private var chipNS
     #if !os(tvOS)
@@ -242,8 +247,18 @@ struct LibraryView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 header
+                #if os(tvOS)
                 libraryBody
+                    .parlorFocusSection()
+                    .defaultFocus($focusedTile, lastTile)
+                #else
+                libraryBody
+                #endif
             }
+            #if os(tvOS)
+            .environment(\.tileFocus, $focusedTile)
+            .onChange(of: focusedTile) { _, new in if let new { lastTile = new } }
+            #endif
             .background(ParlorBackdrop())
             #if os(iOS)
             .toolbar(.hidden, for: .navigationBar)
@@ -341,13 +356,30 @@ struct LibraryView: View {
                 Spacer(minLength: 8)
                 headerButtons
             }
+            // Apple TV: the whole row is one focus section, so moving up from anywhere on the shelves reaches the top buttons.
+            .parlorFocusSection()
+            #if os(tvOS)
+            .onMoveCommand { if $0 == .down, !showsFilterBar { returnToLastTile() } }
+            #endif
             #if !os(tvOS)
             searchField
             #endif
-            if systemsInLibrary.count > 1 || hasArcade || games.contains(where: \.isFavorite) || showsOfflineFilter { filterBar }
+            if showsFilterBar {
+                filterBar.parlorFocusSection()
+                    #if os(tvOS)
+                    .onMoveCommand { if $0 == .down { returnToLastTile() } }
+                    #endif
+            }
         }
         .padding(.horizontal, 16 * ten).padding(.top, 6 * ten).padding(.bottom, 6)
     }
+
+    private var showsFilterBar: Bool { systemsInLibrary.count > 1 || hasArcade || games.contains(where: \.isFavorite) || showsOfflineFilter }
+
+    #if os(tvOS)
+    /// Moving down out of the top buttons or the chip row goes back to the tile that had focus, not to whichever tile is nearest.
+    private func returnToLastTile() { if let t = lastTile { focusedTile = t } }
+    #endif
 
     @ViewBuilder private var headerButtons: some View {
         HStack(spacing: 10) {
@@ -355,9 +387,9 @@ struct LibraryView: View {
             #if !os(tvOS)
             Button { importing = true } label: { Image(systemName: "plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Add games")
             #endif
-            Button { showStarter = true } label: { Image(systemName: "gift") }.buttonStyle(.parlorIcon()).accessibilityLabel("Starter pack")
-            Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Join a friend's game")
-            Button { showSettings = true } label: { Image(systemName: "gearshape") }.buttonStyle(.parlorIcon()).accessibilityLabel("Settings")
+            Button { showStarter = true } label: { Image(systemName: "gift") }.buttonStyle(.parlorIcon()).accessibilityLabel("Starter games").accessibilityIdentifier("header.starter")
+            Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Join a friend's game").accessibilityIdentifier("header.join")
+            Button { showSettings = true } label: { Image(systemName: "gearshape") }.buttonStyle(.parlorIcon()).accessibilityLabel("Settings").accessibilityIdentifier("header.settings")
         }
     }
 
@@ -366,7 +398,7 @@ struct LibraryView: View {
             Picker("Layout", selection: $layout) { ForEach(LibraryLayout.allCases) { Label($0.rawValue, systemImage: $0.icon).tag($0) } }
             Picker("Sort", selection: $sort) { ForEach(LibrarySort.allCases) { Text($0.rawValue).tag($0) } }
         } label: { Image(systemName: layout.icon) }
-        .buttonStyle(.parlorIcon()).accessibilityLabel("Layout and sort")
+        .buttonStyle(.parlorIcon()).accessibilityLabel("Layout and sort").accessibilityIdentifier("header.layout")
     }
 
     #if !os(tvOS)
@@ -434,7 +466,7 @@ struct LibraryView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12 * ten) {
                     ForEach(continuePlaying) { g in
-                        Button { play(g) } label: { ContinueCard(game: g) }.buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
+                        Button { play(g) } label: { ContinueCard(game: g) }.buttonStyle(FocusLiftStyle()).tileFocus(g.id).contextMenu { menu(g) }
                     }
                 }.padding(.horizontal, 16 * ten).padding(.vertical, 6)
             }
@@ -456,6 +488,7 @@ struct LibraryView: View {
             ForEach(visible) { g in
                 Button { play(g) } label: { WallCell(game: g).syncBadge(g) }
                     .buttonStyle(FocusLiftStyle(lift: 1.1))
+                    .tileFocus(g.id)
                     .contextMenu { menu(g) }
             }
         }.padding(.horizontal, 16 * ten)
@@ -466,6 +499,7 @@ struct LibraryView: View {
             ForEach(visible) { g in
                 Button { play(g) } label: { CoverCard(game: g).syncBadge(g) }
                     .buttonStyle(FocusLiftStyle())
+                    .tileFocus(g.id)
                     .contextMenu { menu(g) }
             }
         }.padding(.horizontal, 16 * ten)
@@ -476,6 +510,7 @@ struct LibraryView: View {
             ForEach(visible) { g in
                 Button { play(g) } label: { GameRow(game: g).syncBadge(g) }
                     .buttonStyle(FocusLiftStyle(lift: 1.03))
+                    .tileFocus(g.id)
                     .contextMenu { menu(g) }
             }
         }.padding(.horizontal, 16 * ten)
@@ -502,7 +537,7 @@ struct LibraryView: View {
                                     CoverView(game: g, radius: 12).frame(width: 124 * ten, height: 124 * ten)
                                     Text(g.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).frame(width: 124 * ten, alignment: .leading)
                                 }
-                            }.buttonStyle(FocusLiftStyle()).contextMenu { menu(g) }
+                            }.buttonStyle(FocusLiftStyle()).tileFocus(g.id).contextMenu { menu(g) }
                         }
                     }
                     .padding(.horizontal, 16 * ten).padding(.vertical, 6)
@@ -651,18 +686,33 @@ private struct GameRow: View {
 struct EmptyLibrary: View {
     let onImport: () -> Void
     var onStarters: (() -> Void)?
+    @State private var sync = SyncService.shared
     var body: some View {
         VStack(spacing: 18) {
             #if os(tvOS)
-            EmptyState(glyph: "glyph-empty-library", title: "The wall is empty", message: "Add games on your iPhone, iPad or Mac. iCloud sync for Apple TV is coming.", tint: Palette.pink)
+            // Apple TV has no file picker: the library arrives from iCloud (made on an iPhone, iPad or Mac) or from the starter games.
+            EmptyState(glyph: "glyph-empty-library", title: "The wall is empty", message: Self.tvMessage(sync.status), tint: Palette.pink,
+                       actionTitle: Self.tvCanSync(sync.status) ? "Check iCloud now" : nil, action: { Task { await sync.syncNow() } })
             #else
             EmptyState(glyph: "glyph-empty-library", title: "The wall is empty", message: "Add games you own, or free homebrew. Drop files here or tap Add.", tint: Palette.pink, actionTitle: "Add games", action: onImport)
             #endif
             if let onStarters {
-                Button("Get the free starter pack", action: onStarters).buttonStyle(.parlor(.secondary))
+                Button("Add the starter games", action: onStarters).buttonStyle(.parlor(.secondary)).accessibilityIdentifier("empty.starter")
             }
         }
     }
+
+    /// What the Apple TV empty library says, by what iCloud is doing.
+    static func tvMessage(_ s: SyncService.Status) -> String {
+        switch s {
+        case .notSignedIn, .off: "Sign in to iCloud in Settings > Users and Accounts to bring your games here. Games you add on your iPhone, iPad or Mac show up on this Apple TV through iCloud."
+        case .syncing: "Looking for your games in iCloud…"
+        case .offline: "This Apple TV is offline. Your games will appear when it is back online."
+        case .problem: "iCloud hit a problem. Your games are safe; Parlor will try again."
+        case .idle: "Games you add on your iPhone, iPad or Mac show up here through iCloud. Open Parlor there with Sync with iCloud on, then check again."
+        }
+    }
+    static func tvCanSync(_ s: SyncService.Status) -> Bool { switch s { case .idle, .problem: true; default: false } }
 }
 
 /// Full-screen on iOS/tvOS, a sheet on macOS.

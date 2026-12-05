@@ -27,6 +27,7 @@ enum SyncBootstrap {
             }
         }
         MirrorService.shared.configure(library: games)
+        SettingsSync.shared.start()
         SyncService.shared.start()
         MirrorService.shared.start()
     }

@@ -174,7 +174,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests
-        excludes: [Logic, SyncTests]
+        excludes: [Logic, SyncTests, TVUI]
     dependencies:
       - target: Parlor
     settings:
@@ -185,6 +185,18 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Parlor.app/Parlor"
+  ParlorTVUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources:
+      - path: Tests/TVUI
+    dependencies:
+      - target: ParlorTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.tvuitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ParlorTV
   ParlorLogicTests:
     type: bundle.unit-test
     platform: iOS
@@ -212,6 +224,15 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
 schemes:
+  ParlorTV:
+    build:
+      targets:
+        ParlorTV: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [ParlorTVUITests]
   Parlor:
     build:
       targets:
