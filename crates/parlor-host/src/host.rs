@@ -1060,6 +1060,20 @@ impl Host {
             n
         }
     }
+    /// Like `serialize` but into a reused buffer (no allocation once it has grown). False if the core cannot serialize.
+    pub fn serialize_into(&self, v: &mut Vec<u8>) -> bool {
+        let n = self.serialize_size();
+        if n == 0 {
+            return false;
+        }
+        v.resize(n, 0);
+        unsafe {
+            gl::parlor_gl_make_current();
+            let ok = (self.fns.serialize)(v.as_mut_ptr() as *mut c_void, n);
+            gl::parlor_gl_release();
+            ok
+        }
+    }
     pub fn serialize(&self) -> Option<Vec<u8>> {
         let n = self.serialize_size();
         if n == 0 {

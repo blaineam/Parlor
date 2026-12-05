@@ -8,6 +8,10 @@ pub struct PHCore {
     pub(crate) host: Host,
     scratch: Frame,
     pub(crate) cheats: crate::cheats::Engine,
+    rewind: crate::rewind::Rewind,
+    /// The app says rewind must not run (hardcore achievements, remote play): no capture, no steps.
+    rewind_blocked: bool,
+    rewind_audio_was_muted: bool,
 }
 
 #[repr(C)]
@@ -42,7 +46,7 @@ fn s(p: *const c_char) -> String {
 #[no_mangle]
 pub extern "C" fn ph_open(core_path: *const c_char, system_dir: *const c_char, save_dir: *const c_char) -> *mut PHCore {
     match Host::open(&s(core_path), &s(system_dir), &s(save_dir)) {
-        Ok(host) => Box::into_raw(Box::new(PHCore { host, scratch: Frame::default(), cheats: Default::default() })),
+        Ok(host) => Box::into_raw(Box::new(PHCore { host, scratch: Frame::default(), cheats: Default::default(), rewind: Default::default(), rewind_blocked: false, rewind_audio_was_muted: false })),
         Err(e) => {
             set_err(format!("{e}"));
             std::ptr::null_mut()
@@ -112,12 +116,17 @@ pub extern "C" fn ph_run(core: *mut PHCore) {
         if !c.cheats.is_empty() {
             c.cheats.apply(&c.host);
         }
+        if !c.rewind_blocked {
+            let host = &c.host;
+            c.rewind.after_frame(|buf| host.serialize_into(buf));
+        }
     }
 }
 #[no_mangle]
 pub extern "C" fn ph_reset(core: *mut PHCore) {
     if let Some(c) = unsafe { core.as_mut() } {
         c.host.reset();
+        c.rewind.clear();
     }
 }
 
@@ -180,6 +189,8 @@ pub extern "C" fn ph_set_option(core: *mut PHCore, key: *const c_char, value: *c
 pub extern "C" fn ph_enter_netplay_mode(core: *mut PHCore) {
     if let Some(c) = unsafe { core.as_mut() } {
         c.host.enter_netplay_mode();
+        c.rewind_blocked = true;
+        c.rewind.clear();
     }
 }
 
@@ -207,6 +218,7 @@ pub extern "C" fn ph_unserialize(core: *mut PHCore, buf: *const u8, len: size_t)
     if buf.is_null() {
         return 0;
     }
+    c.rewind.clear(); // a loaded state is a new timeline
     c.host.unserialize(unsafe { std::slice::from_raw_parts(buf, len) }) as c_int
 }
 
@@ -274,7 +286,10 @@ pub extern "C" fn ph_disc_index(core: *mut PHCore) -> u32 {
 /// Swap to disc `index` (eject, select, insert). Returns 1 on success.
 #[no_mangle]
 pub extern "C" fn ph_disc_set(core: *mut PHCore, index: u32) -> c_int {
-    unsafe { core.as_mut() }.map_or(0, |c| c.host.set_disc(index) as c_int)
+    unsafe { core.as_mut() }.map_or(0, |c| {
+        c.rewind.clear();
+        c.host.set_disc(index) as c_int
+    })
 }
 
 // ---- core options (src/options.rs) ----
@@ -306,4 +321,109 @@ pub extern "C" fn ph_option_get(core: *mut PHCore, key: *const c_char) -> *mut c
 #[no_mangle]
 pub extern "C" fn ph_option_reset(core: *mut PHCore, key: *const c_char) -> c_int {
     unsafe { core.as_ref() }.map(|c| c.host.reset_option(&s(key)) as c_int).unwrap_or(0)
+}
+
+// ---- rewind (src/rewind.rs) ----
+
+/// Turns the rewind history on (or off with a zero budget) and clears it. `fine_interval`: a state every N frames for hold-to-rewind (0 = none);
+/// `coarse_interval`: a keyframe every N frames for jump-back (0 = none); `budget_bytes`: ceiling for both tiers together;
+/// `fine_percent`: the fine tier's share of the budget (0 = default 35); `*_max_frames`: longest history per tier (0 = budget only). Call after `ph_load`.
+#[no_mangle]
+pub extern "C" fn ph_rewind_configure(core: *mut PHCore, fine_interval: u32, coarse_interval: u32, budget_bytes: size_t, fine_percent: u32, fine_max_frames: u64, coarse_max_frames: u64) {
+    if let Some(c) = unsafe { core.as_mut() } {
+        let pct = if fine_percent == 0 { 35 } else { fine_percent };
+        c.rewind.configure(crate::rewind::RewindConfig { fine_interval, coarse_interval, budget_bytes, fine_percent: pct, fine_max_frames, coarse_max_frames });
+    }
+}
+
+/// Block (1) or allow (0) rewind: hardcore achievements and remote play block it. Blocking drops the history.
+#[no_mangle]
+pub extern "C" fn ph_rewind_set_blocked(core: *mut PHCore, blocked: c_int) {
+    if let Some(c) = unsafe { core.as_mut() } {
+        c.rewind_blocked = blocked != 0;
+        if c.rewind_blocked {
+            c.rewind.clear();
+        }
+    }
+}
+
+/// Drops the history (memory pressure, state load). The configuration stays.
+#[no_mangle]
+pub extern "C" fn ph_rewind_clear(core: *mut PHCore) {
+    if let Some(c) = unsafe { core.as_mut() } {
+        c.rewind.clear();
+    }
+}
+
+/// Seconds of history the jump-back tier (`*coarse_s`) and the hold-rewind tier (`*fine_s`) reach now; both may be NULL.
+/// Returns the bytes in use.
+#[no_mangle]
+pub extern "C" fn ph_rewind_stats(core: *mut PHCore, coarse_s: *mut f64, fine_s: *mut f64) -> size_t {
+    let Some(c) = (unsafe { core.as_ref() }) else { return 0 };
+    let (co, fi) = c.rewind.reach_seconds(c.host.av_info().timing.fps);
+    if let Some(p) = unsafe { coarse_s.as_mut() } {
+        *p = co;
+    }
+    if let Some(p) = unsafe { fine_s.as_mut() } {
+        *p = fi;
+    }
+    c.rewind.stats().bytes
+}
+
+/// 1 when hold-to-rewind has history to step through.
+#[no_mangle]
+pub extern "C" fn ph_rewind_available(core: *mut PHCore) -> c_int {
+    unsafe { core.as_ref() }.map_or(0, |c| (!c.rewind_blocked && (c.rewind.can_rewind() || c.rewind.is_rewinding())) as c_int)
+}
+
+/// Hold-to-rewind, one tick: step `steps` captured states back (1 = real time at interval 1), load it and run one frame so the picture
+/// updates (audio muted). Call instead of `ph_run` while the button is held. Returns 1 if the picture moved, 0 at the oldest point / nothing held.
+#[no_mangle]
+pub extern "C" fn ph_rewind_step(core: *mut PHCore, steps: u32) -> c_int {
+    let Some(c) = (unsafe { core.as_mut() }) else { return 0 };
+    if c.rewind_blocked {
+        return 0;
+    }
+    let Some(state) = c.rewind.rewind_back(steps.max(1) as usize) else { return 0 };
+    if !c.host.unserialize(state) {
+        c.rewind.clear();
+        return 0;
+    }
+    c.host.set_audio_muted(true);
+    c.host.run_frame();
+    c.host.set_audio_muted(c.rewind_audio_was_muted);
+    1
+}
+
+/// Hold-to-rewind, let go: play resumes from where the rewind reached. Returns 1 if a rewind was in progress.
+#[no_mangle]
+pub extern "C" fn ph_rewind_end(core: *mut PHCore) -> c_int {
+    let Some(c) = (unsafe { core.as_mut() }) else { return 0 };
+    match c.rewind.rewind_commit() {
+        Some(state) => {
+            c.host.unserialize(&state);
+            1
+        }
+        None => 0,
+    }
+}
+
+/// Jump back about `frames` frames (the app converts seconds with the core's fps). Loads the nearest earlier stored state, or the oldest one
+/// held when there is less history. Returns the frames actually jumped; 0 = nothing older, nothing changed. Runs one frame to refresh the picture.
+#[no_mangle]
+pub extern "C" fn ph_rewind_jump(core: *mut PHCore, frames: u64) -> u64 {
+    let Some(c) = (unsafe { core.as_mut() }) else { return 0 };
+    if c.rewind_blocked {
+        return 0;
+    }
+    let Some((state, jumped)) = c.rewind.jump_back(frames) else { return 0 };
+    if !c.host.unserialize(&state) {
+        c.rewind.clear();
+        return 0;
+    }
+    c.host.set_audio_muted(true);
+    c.host.run_frame();
+    c.host.set_audio_muted(c.rewind_audio_was_muted);
+    c.host.unserialize(&state); // the refresh frame advanced the core; land exactly on the stored state
+    jumped
 }

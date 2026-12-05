@@ -123,6 +123,9 @@ struct PlayerView: View {
             if let remoteSeat { RemoteSeatHUD(model: remoteSeat) }
             #endif
             if session.isLoading { LoadingCover(game: game).transition(.opacity).zIndex(10) }
+            if session.rewinding {
+                RewindBadge(seconds: session.rewoundSeconds).frame(maxHeight: .infinity, alignment: .top).padding(.top, 4).transition(.opacity)
+            }
             if let toast {
                 ParlorToast(text: toast).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70)
                     .transition(.opacity)
@@ -257,6 +260,7 @@ struct PauseMenu: View {
     let session: PlayerSession
     let onQuit: () -> Void
     @State private var showStream = false
+    @State private var jumpResult: String?
     @Environment(\.dismiss) private var dismiss
     #if os(iOS)
     @State private var detent: PresentationDetent = .medium
@@ -276,6 +280,13 @@ struct PauseMenu: View {
                     Button { (NSApp.keyWindow ?? NSApp.windows.first)?.toggleFullScreen(nil) } label: { ParlorRow(title: "Full screen", symbol: "arrow.up.left.and.arrow.down.right") }
                     #endif
                     Button { session.reset(); dismiss() } label: { ParlorRow(title: "Reset game", symbol: "arrow.counterclockwise", tint: Palette.pink) }
+                }
+                if session.netplay == nil {
+                    ParlorSection("Time", tint: Palette.cyan) {
+                        Button { jumpResult = session.jumpBack() } label: {
+                            ParlorRow(title: RewindPolicy.jumpTitle(seconds: RewindPolicy.jumpSeconds), subtitle: jumpResult ?? rewindSubtitle, symbol: "gobackward", tint: Palette.cyan)
+                        }.disabled(!session.rewindJumpAvailable)
+                    } footer: { Text(rewindFooter) }
                 }
                 if session.discCount > 1 {
                     ParlorSection("Change disc", tint: Palette.cyan) {
@@ -342,6 +353,21 @@ struct PauseMenu: View {
         .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.42)))
         #else
         .presentationDetents([.medium, .large])
+        #endif
+    }
+
+    /// What the Back row says about history: how far it reaches, or why it is unavailable.
+    private var rewindSubtitle: String {
+        if let why = session.rewindBlock { return why.message }
+        if session.rewindPlan == nil { return "Off for this game (Settings > Systems and cores)" }
+        let s = session.rewindReach().jump
+        return s < 1 ? "Nothing recorded yet" : "Up to \(s >= 120 ? "\(Int(s / 60)) min" : "\(Int(s)) s") of history"
+    }
+    private var rewindFooter: String {
+        #if os(tvOS)
+        "Press again to keep going back. A controller can also hold Select and press the D-pad down, or hold Select and L1 to rewind while held."
+        #else
+        "Press again to keep going back. Hold Select and L1 (or Backspace on a keyboard) to rewind while held; Select and D-pad down (or B) jumps back. The step is in Settings > Saving."
         #endif
     }
 
@@ -519,11 +545,30 @@ enum DebugThrowaway {
 #if DEBUG
 /// Debug builds only, every platform: scripted input and the pause menu for the App Store screenshot rigs (`Tools/capture_screenshots.sh`).
 ///   `--tap fx,fy@seconds`   `--press bit@seconds`   see `DebugAutoplayShot`;   `--pause-after <seconds>` opens the pause menu.
+///   `--rewind-hold <seconds>@<at>` holds the rewind button (a touch-skin action) for that long; `--jump <seconds>@<at>` presses Back.
 enum DebugScripted {
     @MainActor static func input(_ session: PlayerSession) {
         let a = ProcessInfo.processInfo.arguments
         // Scripted input for checks without a person: `--tap fx,fy@seconds` touches that spot of the core's whole frame (0...1)
         // for a quarter second; `--press bit@seconds` holds a RetroPad button (3 = Start, 8 = A, ...) for a quarter second.
+        for (j, arg) in a.enumerated() where (arg == "--rewind-hold" || arg == "--jump") && j + 1 < a.count {
+            let parts = a[j + 1].split(separator: "@"), at = parts.count == 2 ? Double(parts[1]) ?? 0 : 0
+            let secs = Double(parts[0]) ?? 1
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(at * 1e9))
+                if arg == "--jump" {
+                    let m = session.jumpBack(seconds: Int(secs))
+                    FileHandle.standardError.write(Data("SHOT jump \(Int(secs)) s -> \(m)\n".utf8))
+                } else {
+                    session.input.applyTouch(TouchOutput(actions: [.rewind]))
+                    try? await Task.sleep(nanoseconds: UInt64(min(secs, 0.5) * 1e9))
+                    FileHandle.standardError.write(Data("SHOT rewind held rewinding=\(session.rewinding) plan=\(String(describing: session.rewindPlan))\n".utf8))
+                    try? await Task.sleep(nanoseconds: UInt64(max(0, secs - 0.5) * 1e9))
+                    FileHandle.standardError.write(Data("SHOT rewind badge=\(session.rewinding) back=\(String(format: "%.1f", session.rewoundSeconds)) s\n".utf8))
+                    session.input.applyTouch(TouchOutput())
+                }
+            }
+        }
         for (j, arg) in a.enumerated() where (arg == "--tap" || arg == "--press") && j + 1 < a.count {
             let parts = a[j + 1].split(separator: "@"), at = parts.count == 2 ? Double(parts[1]) ?? 0 : 0
             let spec = String(parts[0])

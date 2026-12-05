@@ -13,11 +13,16 @@ struct HotkeyConfig: Codable, Equatable, Sendable {
         PhysicalButton.dpadLeft.rawValue: .previousSlot,
         PhysicalButton.start.rawValue: .menu,
         PhysicalButton.north.rawValue: .fastForwardToggle,
+        PhysicalButton.dpadDown.rawValue: .jumpBack,
     ]
     /// Pressing this alone (no modifier) also fires `.menu`.
     var menuButton: PhysicalButton? = .home
 
     static let standard = HotkeyConfig()
+    /// A saved layout predates actions added later: give each one its default chord when that button is still free.
+    mutating func addNewDefaultChords() {
+        for (button, action) in HotkeyConfig.standard.chords where !chords.values.contains(action) && chords[button] == nil { chords[button] = action }
+    }
     func action(for b: PhysicalButton) -> HotkeyAction? { chords[b.rawValue] }
 }
 

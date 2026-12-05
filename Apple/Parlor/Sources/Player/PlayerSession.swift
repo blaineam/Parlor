@@ -4,6 +4,9 @@ import ImageIO
 import MetalKit
 import Observation
 import UniformTypeIdentifiers
+#if os(iOS) || os(tvOS)
+import UIKit
+#endif
 
 /// Runs one game: owns the core, emulation thread, audio, input and renderer, and keeps saves.
 @Observable
@@ -32,6 +35,20 @@ final class PlayerSession: @unchecked Sendable {
     var netplay: NetplayDriver?
     /// Browser guests (experimental remote seat): their controller masks drive the player seats they were given.
     var remoteSeat: RemoteSeatHost?
+
+    // MARK: rewind (Sources/Core/RewindPolicy.swift, crates/parlor-host/src/rewind.rs)
+    /// True while hold-to-rewind is stepping backward; the player view shows a small "Rewinding" badge.
+    private(set) var rewinding = false
+    /// How far back the current rewind has gone, in seconds (for the badge).
+    private(set) var rewoundSeconds: Double = 0
+    /// What the host is keeping for this game (nil = rewind is off here). Set once the game has loaded.
+    @ObservationIgnored private(set) var rewindPlan: RewindPolicy.Plan?
+    @ObservationIgnored private var rewindBlockApplied = false
+    @ObservationIgnored private var rewindWasActive = false
+    @ObservationIgnored private var rewoundFrames = 0.0
+    @ObservationIgnored private var rewoundPublished = 0.0
+    @ObservationIgnored private var stateLoading = false
+    @ObservationIgnored private var memoryObserver: NSObjectProtocol?
 
     // MARK: touch-screen systems (Nintendo DS)
     /// True for systems with a touch screen the player must be able to use (the bottom DS screen).
@@ -247,6 +264,7 @@ final class PlayerSession: @unchecked Sendable {
         RAService.shared.onResetRequested = { [weak self] in self?.reset() }
         RAService.shared.begin(game: game, coreName: r.coreName, runner: r, data: romData, path: game.romURL?.path ?? "")
         applyCheats()
+        setUpRewind(r)
         audio.onAudio = { [capture] p, n in capture.pushAudio(p, frames: n) }
         audio.start(sampleRate: r.av.sampleRate, runner: r)
         capture.configure(CaptureSource(width: r.av.width, height: r.av.height, aspect: Double(r.av.aspect), fps: r.av.fps, sampleRate: r.av.sampleRate, title: gameTitle))
@@ -265,6 +283,13 @@ final class PlayerSession: @unchecked Sendable {
             var windowStart = next
             while let self, !self.stopFlag {
                 if self.pauseFlag { self.coreLock.lock(); RAService.shared.idle(); self.coreLock.unlock(); Thread.sleep(forTimeInterval: 0.02); next = DispatchTime.now().uptimeNanoseconds; windowStart = next; frames = 0; continue }
+                if self.stepRewindIfHeld(r) {
+                    frames += 1
+                    next += frameNs
+                    let now = DispatchTime.now().uptimeNanoseconds
+                    if next > now { Thread.sleep(forTimeInterval: Double(next - now) / 1e9) } else if now - next > frameNs * 5 { next = now }
+                    continue
+                }
                 self.stepOnce(r)
                 frames += 1; totalFrames += 1
                 if totalFrames == 180 { try? FileManager.default.removeItem(at: self.autoStateURL.appendingPathExtension("loading")) }
@@ -276,6 +301,7 @@ final class PlayerSession: @unchecked Sendable {
                     frames = 0; windowStart = now
                     DispatchQueue.main.async { self.fps = f }
                     if autotest { print("PARLOR \(self.gameTitle) fps=\(String(format: "%.1f", f)) presented=\(self.renderer?.presentedFrames ?? 0) underruns=\(self.audio.underruns)") }
+                    self.syncRewindBlock(r)
                     if AutosavePolicy.stateDue(lastSave: self.lastAutosave, lastSaveSeconds: self.lastStateSaveSeconds) { self.lastAutosave = Date(); self.writeAutosave(cover: false) }
                     if AutosavePolicy.sramDue(lastSave: self.lastSRAMSave) { self.lastSRAMSave = Date(); self.writeSRAM() }
                 }
@@ -319,6 +345,104 @@ final class PlayerSession: @unchecked Sendable {
         }
         coreLock.unlock()
     }
+
+    // MARK: rewind
+
+    /// What the policy needs to know right now.
+    func rewindContext() -> RewindPolicy.Context {
+        RewindPolicy.Context(netplay: netplay != nil,
+                             remoteSeatHost: remoteSeat != nil,
+                             hardcore: RAService.shared.hardcoreLikely || RAService.shared.hardcoreActive,
+                             loadingState: stateLoading,
+                             level: rewindPlan == nil ? .off : .short)
+    }
+    /// nil = rewind and jump back are allowed right now.
+    var rewindBlock: RewindPolicy.Blocked? { RewindPolicy.blocked(rewindContext()) }
+
+    /// Called once the game has loaded: asks the policy for a plan and hands it to the host. Remote play and hardcore never record.
+    private func setUpRewind(_ r: CoreRunner) {
+        let level = RewindPolicy.level(system: system?.id)
+        let fps = r.av.fps
+        rewindPlan = RewindPolicy.plan(system: system?.id, level: level, fps: fps, stateBytes: r.serializeSize, tier: CoreDefaults.currentTier)
+        r.configureRewind(rewindPlan)
+        syncRewindBlock(r)
+        #if os(iOS) || os(tvOS)
+        // Memory pressure: drop the history (it starts over from now). The game itself keeps running.
+        memoryObserver = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [weak self] _ in
+            guard let self else { return }
+            self.coreLock.lock(); self.runner?.clearRewind(); self.coreLock.unlock()
+        }
+        #endif
+    }
+
+    /// Keeps the host's own block in step with the app's rules (hardcore can turn on after the game opened). Cheap; runs about once a second.
+    private func syncRewindBlock(_ r: CoreRunner) {
+        guard rewindPlan != nil else { return }
+        let blocked = RewindPolicy.blocked(rewindContext()) != nil
+        if blocked == rewindBlockApplied { return }
+        rewindBlockApplied = blocked
+        coreLock.lock(); r.setRewindBlocked(blocked); coreLock.unlock()   // blocking drops the history; unblocking starts recording again
+    }
+
+    /// Emulation thread: if a rewind hotkey is held, step the game backward instead of forward. Returns true when this tick was a rewind tick.
+    private func stepRewindIfHeld(_ r: CoreRunner) -> Bool {
+        guard let plan = rewindPlan, netplay == nil else { return false }
+        let wantRewind = input.rewindHeld && rewindBlock == nil
+        if !wantRewind {
+            if rewindWasActive {
+                rewindWasActive = false
+                rewoundFrames = 0; rewoundPublished = 0
+                coreLock.lock(); r.rewindEnd(); coreLock.unlock()
+                DispatchQueue.main.async { [weak self] in self?.rewinding = false; self?.rewoundSeconds = 0 }
+            }
+            return false
+        }
+        let steps = RewindPolicy.stepsPerTick(fineEvery: plan.fineInterval)
+        coreLock.lock()
+        let moved = r.rewindStep(steps)
+        if moved {
+            let renderer = self.renderer
+            _ = r.withFrame(after: lastSeq) { px, f in lastSeq = f.seq; renderer?.submit(px, width: f.width, height: f.height) }
+        }
+        coreLock.unlock()
+        if moved { rewoundFrames += Double(steps) * Double(max(1, plan.fineInterval)) }
+        let secs = rewoundFrames / max(1, r.av.fps)
+        if !rewindWasActive || secs - rewoundPublished >= 0.1 {
+            rewindWasActive = true
+            rewoundPublished = secs
+            DispatchQueue.main.async { [weak self] in self?.rewinding = true; self?.rewoundSeconds = secs }
+        }
+        return true
+    }
+
+    /// Hotkey, touch button or pause-menu row: jump back by the step set in Settings. The game keeps running (or stays paused when the pause menu is open).
+    @discardableResult
+    func jumpBack(seconds: Int? = nil) -> String {
+        let secs = seconds ?? RewindPolicy.jumpSeconds
+        if let why = rewindBlock { message = why.message; return why.message }
+        guard let r = runner, let plan = rewindPlan, plan.jumpAvailable else {
+            let m = "Rewind isn't on for this game"; message = m; return m
+        }
+        let fps = r.av.fps
+        coreLock.lock()
+        let jumped = r.rewindJump(frames: RewindPolicy.jumpFrames(seconds: secs, fps: fps))
+        if jumped > 0 {
+            let renderer = self.renderer
+            _ = r.withFrame(after: lastSeq) { px, f in lastSeq = f.seq; renderer?.submit(px, width: f.width, height: f.height) }
+        }
+        coreLock.unlock()
+        let m = RewindPolicy.jumpedMessage(requestedSeconds: secs, jumpedFrames: jumped, fps: fps)
+        message = m
+        return m
+    }
+
+    /// For the pause menu: how far back each tier reaches right now.
+    func rewindReach() -> (jump: Double, hold: Double) {
+        coreLock.lock(); defer { coreLock.unlock() }
+        let s = runner?.rewindStats()
+        return (s?.jumpSeconds ?? 0, s?.holdSeconds ?? 0)
+    }
+    var rewindJumpAvailable: Bool { rewindPlan?.jumpAvailable == true && rewindBlock == nil }
 
     // MARK: core settings (Sources/UI/CoreSettingsView.swift)
 
@@ -380,9 +504,11 @@ final class PlayerSession: @unchecked Sendable {
         guard !RAService.shared.hardcoreActive else { message = "Hardcore mode: loading save states is off"; return }
         guard let d = try? Data(contentsOf: slotURL(n)) else { message = "Slot \(n) is empty"; return }
         guard SyncHooks.stateLoadable(.slot(syncMeta.gameID, n), core: game.coreID) else { message = "Slot \(n) was saved with a different core version"; return }
-        coreLock.lock(); let ok = runner?.unserialize(d) ?? false
+        stateLoading = true
+        coreLock.lock(); let ok = runner?.unserialize(d) ?? false   // the host drops the rewind history: a loaded state is a new timeline
         if ok { RAService.shared.restoreProgress(try? Data(contentsOf: raSidecar(slotURL(n)))) }
         coreLock.unlock()
+        stateLoading = false
         message = ok ? "Loaded slot \(n)" : "Couldn't load slot \(n)"
     }
 
@@ -460,6 +586,8 @@ final class PlayerSession: @unchecked Sendable {
         writeAutosave(); writeSRAM()
         capture.sessionEnded(); ExternalOutput.shared.bind(nil)
         audio.onAudio = nil
+        if let o = memoryObserver { NotificationCenter.default.removeObserver(o); memoryObserver = nil }
+        rewinding = false
         audio.stop()
         coreLock.lock(); RAService.shared.end(); runner = nil; coreLock.unlock()   // deinit closes the core
         SyncHooks.sessionEnded(syncMeta)

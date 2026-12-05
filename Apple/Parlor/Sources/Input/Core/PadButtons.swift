@@ -19,7 +19,7 @@ enum PadID: Int, Codable, CaseIterable, Sendable {
 
 /// Things a touch control or hotkey can trigger besides a pad button.
 enum HotkeyAction: String, Codable, CaseIterable, Sendable {
-    case menu, saveState, loadState, nextSlot, previousSlot, fastForward, fastForwardToggle, rewind
+    case menu, saveState, loadState, nextSlot, previousSlot, fastForward, fastForwardToggle, rewind, jumpBack
     case toggleRecording, saveReplay, screenshot
 
     var title: String {
@@ -32,6 +32,7 @@ enum HotkeyAction: String, Codable, CaseIterable, Sendable {
         case .fastForward: "Fast-forward (hold)"
         case .fastForwardToggle: "Fast-forward (toggle)"
         case .rewind: "Rewind (hold)"
+        case .jumpBack: "Back 10 / 30 / 60 s (Settings)"
         case .toggleRecording: "Start / stop recording"
         case .saveReplay: "Save instant replay"
         case .screenshot: "Clean screenshot"

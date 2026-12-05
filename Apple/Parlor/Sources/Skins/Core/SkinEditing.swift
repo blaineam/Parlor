@@ -41,7 +41,7 @@ struct ControlPreset: Identifiable, Equatable {
         hk(.menu, "Menu"),
         .init(id: "lstick", title: "Left stick", group: .sticks, kind: .stick, inputs: [], shape: .circle, size: SkinSize(w: 96, h: 96), label: nil),
         .init(id: "rstick", title: "Right stick", group: .sticks, kind: .stick, inputs: [], shape: .circle, size: SkinSize(w: 96, h: 96), label: nil),
-        hk(.saveState, "Save"), hk(.loadState, "Load"), hk(.fastForwardToggle, "Fast"), hk(.fastForward, "Hold fast"), hk(.rewind, "Rewind"),
+        hk(.saveState, "Save"), hk(.loadState, "Load"), hk(.fastForwardToggle, "Fast"), hk(.fastForward, "Hold fast"), hk(.rewind, "Rewind"), hk(.jumpBack, "Back"),
         hk(.nextSlot, "Slot +"), hk(.previousSlot, "Slot -"),
     ]
 }

@@ -42,7 +42,10 @@ final class ControllerHub: @unchecked Sendable {
             assigner = PortAssigner()
             for (k, v) in a.preferredPairs { assigner.setPreferred(k, v) }
         }
-        if let d = UserDefaults.standard.data(forKey: Self.hotkeyKey), let h = try? JSONDecoder().decode(HotkeyConfig.self, from: d) { hotkeyConfig = h }
+        if let d = UserDefaults.standard.data(forKey: Self.hotkeyKey), var h = try? JSONDecoder().decode(HotkeyConfig.self, from: d) {
+            h.addNewDefaultChords()
+            hotkeyConfig = h
+        }
         let c = NotificationCenter.default
         let onChange: @Sendable (Notification) -> Void = { [weak self] _ in self?.refresh() }
         observers.append(c.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main, using: onChange))
@@ -174,7 +177,7 @@ final class ControllerHub: @unchecked Sendable {
 
     private static let keyCodes: [String: GCKeyCode] = [
         "up": .upArrow, "down": .downArrow, "left": .leftArrow, "right": .rightArrow,
-        "x": .keyX, "z": .keyZ, "s": .keyS, "a": .keyA, "q": .keyQ, "w": .keyW, "e": .keyE, "r": .keyR, "f": .keyF,
+        "x": .keyX, "z": .keyZ, "s": .keyS, "a": .keyA, "q": .keyQ, "w": .keyW, "e": .keyE, "r": .keyR, "f": .keyF, "b": .keyB,
         "return": .returnOrEnter, "rightShift": .rightShift, "leftShift": .leftShift,
         "f4": .F4, "f5": .F5, "f6": .F6, "f7": .F7, "tab": .tab, "backspace": .deleteOrBackspace, "escape": .escape,
     ]

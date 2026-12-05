@@ -25,8 +25,10 @@ final class InputManager: @unchecked Sendable {
     private var held: [Int: Set<HotkeyAction>] = [:]
 
     /// True while a fast-forward hotkey is held (touch toggle lives in PlayerSession.fastForward).
-    var fastForwardHeld: Bool { lock.lock(); defer { lock.unlock() }; return held.values.contains { $0.contains(.fastForward) } }
-    var rewindHeld: Bool { lock.lock(); defer { lock.unlock() }; return held.values.contains { $0.contains(.rewind) } }
+    var fastForwardHeld: Bool { isHeld(.fastForward) }
+    /// True while a rewind hotkey is held: a controller chord, the keyboard key or a touch-skin button.
+    var rewindHeld: Bool { isHeld(.rewind) }
+    private func isHeld(_ a: HotkeyAction) -> Bool { lock.lock(); defer { lock.unlock() }; return touchActions.contains(a) || held.values.contains { $0.contains(a) } }
 
     // MARK: pointer (touch-screen systems: a finger on iPhone/iPad, the mouse on Mac)
 
