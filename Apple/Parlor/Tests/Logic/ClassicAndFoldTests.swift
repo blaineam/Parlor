@@ -198,6 +198,34 @@ final class ClassicAndFoldTests: XCTestCase {
         }
     }
 
+    func testBookPutsThePictureOnOnePageAndNeverAcrossTheCrease() throws {
+        let h = CGRect(x: openWide.width / 2 - 20, y: 0, width: 40, height: openWide.height)
+        for skin in BuiltInSkins.all {
+            let ds = skin.systems == ["nds"]
+            let needed = pads(skin.layout(device: .phone, orientation: .portrait)!)
+            let l = try XCTUnwrap(SkinArranger.arrange(skin: skin, canvas: openWide, safe: safe, hinge: h, dualScreen: ds), skin.id)
+            XCTAssertTrue(pads(l).isSuperset(of: needed), skin.id)
+            assertClean(l, skin.id)
+            XCTAssertEqual(l.screens.count, ds ? 2 : 1, skin.id)
+            for s in l.screens {
+                XCTAssertFalse(s.frame.cg.intersects(h), "\(skin.id) screen \(s.index) across the crease")
+                for c in l.controls where c.id != "menu" && c.id != "ff" { XCTAssertFalse(s.frame.cg.intersects(c.frame.cg), "\(skin.id) \(c.id) over the picture") }
+            }
+            if ds { XCTAssertLessThan(l.screens[0].frame.cg.maxX, h.minX); XCTAssertGreaterThan(l.screens[1].frame.cg.minX, h.maxX) }
+            let g = SkinGeometry(layout: l, container: openWide, safeInsets: safe)
+            let picture = SkinPictureRegion.rect(layout: l, geometry: g, container: openWide, safe: safe, controls: l.resolve(in: g), skinScreen: l.screenRects(in: g)[0].rect)
+            XCTAssertFalse(picture.intersects(h), "\(skin.id) picture across the crease")
+        }
+    }
+
+    func testUnfoldedUprightDSStacksItsScreensInTheRoom() throws {
+        let skin = classic("nds")
+        let l = try XCTUnwrap(SkinArranger.arrange(skin: skin, canvas: openTall, safe: safe, hinge: nil, dualScreen: true))
+        assertClean(l, "nds tall")
+        let box = try XCTUnwrap(l.screens.first).frame
+        XCTAssertGreaterThan(box.h, box.w, "a tall box, so the two screens stack"); XCTAssertEqual(l.pinnedPicture, true)
+    }
+
     // MARK: split DS picture
 
     func testSplitScreensMapTouchesToTheLowerScreenOnly() throws {

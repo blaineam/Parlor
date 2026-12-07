@@ -30,7 +30,9 @@ enum SkinArranger {
     static func arrange(skin: Skin, canvas: CGSize, safe: SkinInsets, hinge: CGRect?, dualScreen: Bool) -> SkinLayout? {
         guard canvas.width > 0, canvas.height > 0 else { return nil }
         if let h = horizontalHinge(hinge, canvas: canvas) { return tabletop(skin: skin, canvas: canvas, safe: safe, hinge: h, dualScreen: dualScreen) }
-        var out = skin.origin == .builtIn && isCompactSquare(canvas) ? compact(skin: skin, canvas: canvas, safe: safe) : nil
+        if let h = verticalHinge(hinge, canvas: canvas), skin.origin == .builtIn,
+           let book = book(skin: skin, canvas: canvas, safe: safe, hinge: h, dualScreen: dualScreen) { return book }
+        var out = skin.origin == .builtIn && isCompactSquare(canvas) ? compact(skin: skin, canvas: canvas, safe: safe, dualScreen: dualScreen) : nil
         if let h = verticalHinge(hinge, canvas: canvas) {
             out = out ?? flattened(skin: skin, canvas: canvas, safe: safe)
             if let l = out { out?.controls = l.controls.map { keepClear($0, of: h) } }
@@ -41,7 +43,7 @@ enum SkinArranger {
     // MARK: folded and unfolded
 
     /// A built-in skin generated at the canvas's own size.
-    private static func compact(skin: Skin, canvas: CGSize, safe: SkinInsets) -> SkinLayout? {
+    private static func compact(skin: Skin, canvas: CGSize, safe: SkinInsets, dualScreen: Bool) -> SkinLayout? {
         let w = canvas.width - safe.left - safe.right, h = canvas.height - safe.top - safe.bottom
         let upright = canvas.width <= canvas.height
         // A short, folded screen takes slightly smaller controls so the picture keeps its size.
@@ -49,6 +51,61 @@ enum SkinArranger {
         // Unfolded and held sideways, the thumbs rest below the middle.
         guard var l = BuiltInSkins.layout(skinID: skin.id, width: w, height: h, unit: u, orientation: upright ? .portrait : .landscape, thumbLine: 0.6) else { return nil }
         l = placed(l, at: CGPoint(x: safe.left, y: safe.top), in: canvas)
+        // The DS's tall screen box stays as drawn: left to the picture rules, a wide strip above the pad would hold its two
+        // screens side by side and leave dark bars at the edges.
+        if dualScreen, upright, w >= 600 { l.pinnedPicture = true }
+        return l
+    }
+
+    // MARK: held like a book, the crease runs up the middle
+
+    /// The picture on one page and the controls on the other; nothing is drawn across the crease. A wide picture (3:2 and wider)
+    /// would be small on a page of its own beside a whole pad, so the pad splits instead: D-pad side under the picture on the
+    /// left page, button side on the right page. The DS puts one screen on each page.
+    private static func book(skin: Skin, canvas: CGSize, safe: SkinInsets, hinge h: CGRect, dualScreen: Bool) -> SkinLayout? {
+        let leftW = h.minX - safe.left, rightW = canvas.width - safe.right - h.maxX
+        let height = canvas.height - safe.top - safe.bottom
+        guard leftW > 250, rightW > 250, height > 300 else { return nil }
+        let pageW = min(leftW, rightW), gap = 8.0
+        let u = min(1, pageW / 390)
+        func generate(_ width: Double) -> SkinLayout? {
+            BuiltInSkins.layout(skinID: skin.id, width: width, height: height, unit: u, orientation: .portrait)
+        }
+        guard let probe = generate(pageW), let shape = probe.screens.first?.frame else { return nil }
+        let wide = shape.w / max(1, shape.h) >= 1.45
+        let strip: Set<String> = ["menu", "ff"]
+        var l: SkinLayout
+        if !wide && !dualScreen {
+            guard let g = generate(rightW) else { return nil }
+            l = placed(g, at: CGPoint(x: h.maxX, y: safe.top), in: canvas)
+            // The picture sits in the middle of its page, at its own shape.
+            let pw = leftW - gap, ph = min(height, pw * shape.h / shape.w)
+            l.screens = [SkinScreen(index: 0, frame: SkinRect(x: safe.left, y: safe.top + (height - ph) / 2, w: pw, h: ph), source: nil, anchor: pin)]
+        } else {
+            guard let g = generate(2 * pageW) else { return nil }
+            l = placed(g, at: CGPoint(x: safe.left, y: safe.top), in: canvas)
+            let shift = canvas.width - safe.right - 2 * pageW - safe.left
+            let centre = safe.left + pageW
+            for i in l.controls.indices where l.controls[i].frame.cg.midX >= centre { l.controls[i].frame.x += shift }
+            // The room above the left side's controls is the picture's.
+            let rest = l.controls.filter { !strip.contains($0.id) && $0.frame.cg.midX < h.minX }
+            let clusterTop = rest.map(\.frame.y).min() ?? canvas.height - safe.bottom
+            let rectTop = safe.top + 56 * u, boxH = clusterTop - 10 - rectTop
+            guard boxH > 120 else { return nil }
+            let leftBox = SkinRect(x: safe.left, y: rectTop, w: leftW - gap, h: boxH)
+            if dualScreen {
+                l.screens = [SkinScreen(index: 0, frame: leftBox, source: SkinRect(x: 0, y: 0, w: 1, h: 0.5), anchor: pin),
+                             SkinScreen(index: 1, frame: SkinRect(x: h.maxX + gap, y: rectTop, w: rightW - gap, h: boxH), source: SkinRect(x: 0, y: 0.5, w: 1, h: 0.5), anchor: pin)]
+            } else {
+                l.screens = [SkinScreen(index: 0, frame: leftBox, source: nil, anchor: pin)]
+            }
+            l.decor = nil   // shell shapes drawn for one wide pad would run across the crease
+            for i in l.controls.indices { l.controls[i] = keepClear(l.controls[i], of: h) }
+        }
+        l.orientation = .landscape
+        l.overlayControls = nil
+        l.pictureLimit = nil
+        l.pinnedPicture = true
         return l
     }
 
