@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Browser seat page: the picture fills the screen (full height on a phone on its side, edge to edge upright) with see-through controls, small streamed pictures are scaled up instead of drawn tiny, and a CRT button adds a scanline look in the browser.
 
 ## 1.0.1 (build 14)
 - A resumed game could come back reset: pausing or quitting within a few seconds of resuming made the next launch delete the save, and a save that could not be restored was written over by the next autosave. Saves are now kept in both cases, with "Bring back my earlier spot" in the pause menu.
