@@ -73,6 +73,7 @@ fi
 # ---- Makefile cores: copy out of tree, compile through a shim that cleans host-specific flags ----
 BUILD="$ROOT/build/android/core-build/$ABI/$ID"
 rm -rf "$BUILD"; mkdir -p "$BUILD"; cp -R "$SRC/." "$BUILD/"
+[ -x "$ROOT/scripts/patches/$ID.sh" ] && "$ROOT/scripts/patches/$ID.sh" "$BUILD"   # the same source patches the Apple builds carry (save-state and host-command fixes)
 SHIM="$ROOT/build/android/shims/$ABI"; mkdir -p "$SHIM"
 for tool in cc cxx; do
   real="$CCBIN"; EXTRA="-fPIC -Wno-implicit-function-declaration -Wno-int-conversion -Wno-error $CDEFS"

@@ -21,9 +21,10 @@ Neon Parlor は、友だちと一緒に遊ぶためのレトロゲームプレ�
 
 Nintendo：ファミリーコンピュータ / NES、スーパーファミコン / Super Nintendo、NINTENDO 64、ゲームボーイ、ゲームボーイカラー、ゲームボーイアドバンス、ニンテンドーDS
 Sony：PlayStation、PSP
-Sega：セガ・マスターシステム、メガドライブ / Genesis、ゲームギア
-Atari：Atari 2600、Atari 7800、Atari Lynx
+Sega：セガ・マスターシステム、メガドライブ / Genesis、ゲームギア、SG-1000
+Atari：Atari 2600、Atari 5200、Atari 7800、Atari 8-bit、Atari Lynx
 NEC：PCエンジン / TurboGrafx-16
+オープンな機種：CHIP-8、Uzebox
 
 製品名は各社の商標であり、互換性を説明する目的にのみ使用しています。Neon Parlor はこれらの各社と提携しておらず、承認も受けていません。
 

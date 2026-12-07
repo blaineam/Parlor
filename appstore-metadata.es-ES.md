@@ -21,9 +21,10 @@ Sistemas compatibles:
 
 Nintendo: NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS
 Sony: PlayStation, PSP
-Sega: Master System, Mega Drive / Genesis, Game Gear
-Atari: Atari 2600, Atari 7800, Atari Lynx
+Sega: Master System, Mega Drive / Genesis, Game Gear, SG-1000
+Atari: Atari 2600, Atari 5200, Atari 7800, Atari 8-bit, Atari Lynx
 NEC: PC Engine / TurboGrafx-16
+Plataformas abiertas: CHIP-8, Uzebox
 
 Los nombres de productos son marcas de sus respectivos propietarios y se usan solo para describir la compatibilidad. Neon Parlor no está afiliado a ninguno de ellos ni cuenta con su respaldo.
 

@@ -21,9 +21,10 @@ Neon Parlor는 친구와 함께 즐기기 위한 레트로 게임 플레이어�
 
 Nintendo: NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS
 Sony: PlayStation, PSP
-Sega: Master System, Mega Drive / Genesis, Game Gear
-Atari: Atari 2600, Atari 7800, Atari Lynx
+Sega: Master System, Mega Drive / Genesis, Game Gear, SG-1000
+Atari: Atari 2600, Atari 5200, Atari 7800, Atari 8-bit, Atari Lynx
 NEC: PC Engine / TurboGrafx-16
+오픈 플랫폼: CHIP-8, Uzebox
 
 제품명은 각 소유자의 상표이며 호환성을 설명하기 위해서만 사용됩니다. Neon Parlor는 해당 업체들과 제휴 관계가 없으며 보증을 받지 않았습니다.
 

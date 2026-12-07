@@ -51,7 +51,7 @@ def page(path, title, desc, body, current, depth, og="assets/social-card.png"):
 import json, html as _h
 CREDITS = json.load(open(os.path.join(ROOT, "assets/shots/CREDITS.json")))
 MANIFEST = json.load(open(os.path.join(ROOT, "..", "Showcase", "starter-pack.json")))["entries"]
-SYS_NAMES = {"nes": "NES", "snes": "SNES", "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance", "atari2600": "Atari 2600", "atari7800": "Atari 7800", "lynx": "Atari Lynx", "pce": "PC Engine", "genesis": "Mega Drive / Genesis", "sms": "Master System", "gg": "Game Gear", "parlor": "Parlor Arcade", "n64": "Nintendo 64", "nds": "Nintendo DS", "psx": "PlayStation", "ps1": "PlayStation", "psp": "PSP", "md": "Mega Drive / Genesis"}
+SYS_NAMES = {"nes": "NES", "snes": "SNES", "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance", "atari2600": "Atari 2600", "atari7800": "Atari 7800", "lynx": "Atari Lynx", "pce": "PC Engine", "genesis": "Mega Drive / Genesis", "sms": "Master System", "gg": "Game Gear", "sg1000": "SG-1000", "atari5200": "Atari 5200", "atari800": "Atari 8-bit", "chip8": "CHIP-8", "uzebox": "Uzebox", "parlor": "Parlor Arcade", "n64": "Nintendo 64", "nds": "Nintendo DS", "psx": "PlayStation", "ps1": "PlayStation", "psp": "PSP", "md": "Mega Drive / Genesis"}
 COLS = ["c1", "c2", "c3", "c4"]
 def cart(e, i):
     img = os.path.basename(e["shot"])
@@ -97,7 +97,7 @@ CLOSING = f"""<section class="closing"><div class="wrap"><p class="kicker c2 px"
 FAQ_TEASER = [
  ("Does it come with games?", "<p>No commercial games, BIOS or firmware, ever. You bring games you own. A starter pack of free, freely licensed homebrew and our own originals is one tap away, so there is something to play on first launch.</p>"),
  ("Is it really free?", "<p>Yes. No ads, no subscription, no accounts, no tracking. The code is open source, so you can read what it does.</p>"),
- ("What can it play?", "<p>NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS, PlayStation, PSP, Master System, Game Gear, Mega Drive / Genesis, Atari 2600, 7800 and Lynx, and PC Engine. <a href=\"{UP}systems/\">See the list</a>.</p>"),
+ ("What can it play?", "<p>NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS, PlayStation, PSP, Master System, Game Gear, SG-1000, Mega Drive / Genesis, Atari 2600, 5200, 7800, the 8-bit Atari computers and Lynx, PC Engine, CHIP-8 and Uzebox. <a href=\"{UP}systems/\">See the list</a>.</p>"),
  ("Which devices?", f"<p>iPhone, iPad, Mac (Apple silicon) and Apple TV, live on the App Store. An Android beta shares the same engine: <a href=\"android/\">join the closed beta</a>. Windows on the <a href=\"{MS_STORE_URL}\">Microsoft Store</a>.</p>"),
  ("Do my friends need the app?", "<p>No. Friends can join from a link in the app or just a browser, with no account.</p>"),
  ("Is my library private?", "<p>Yes. Saves and games sync through your own iCloud, and the relay for play with friends forwards small game messages and logs nothing.</p>"),
@@ -179,9 +179,10 @@ page("features/index.html", f"Features · {NAME}", f"Everything {NAME} does: lib
 SYSTEMS = [
  ("NINTENDO", "c1", [("NES / Famicom", "FCEUmm"), ("Super Nintendo", "bsnes"), ("Game Boy and Game Boy Color", "mGBA"), ("Game Boy Advance", "mGBA"), ("Nintendo 64", "Mupen64Plus-Next"), ("Nintendo DS", "melonDS DS")]),
  ("SONY", "c2", [("PlayStation", "PCSX-ReARMed"), ("PSP", "PPSSPP")]),
- ("SEGA", "c3", [("Master System", "Gearsystem"), ("Game Gear", "Gearsystem"), ("Mega Drive / Genesis", "ClownMDEmu")]),
- ("ATARI", "c4", [("Atari 2600", "Stella"), ("Atari 7800", "ProSystem"), ("Atari Lynx", "Handy")]),
+ ("SEGA", "c3", [("Master System", "Gearsystem"), ("Game Gear", "Gearsystem"), ("SG-1000", "Gearsystem"), ("Mega Drive / Genesis", "ClownMDEmu")]),
+ ("ATARI", "c4", [("Atari 2600", "Stella"), ("Atari 5200", "Atari800"), ("Atari 7800", "ProSystem"), ("Atari 8-bit computers", "Atari800"), ("Atari Lynx", "Handy")]),
  ("NEC", "c1", [("PC Engine / TurboGrafx-16", "PCE-Fast")]),
+ ("OPEN-SOURCE AND HOBBY", "c2", [("CHIP-8", "jaxe"), ("Uzebox", "Uzem")]),
 ]
 sb = "".join(f'<section style="padding:30px 0"><div class="wrap"><p class="kicker {c} px">{f}</p><div class="grid">' + "".join(f'<div class="card"><h3 class="{c}">{n.upper()}</h3><p>Core: {core}</p></div>' for n, core in items) + '</div></div></section>' for f, c, items in SYSTEMS)
 systems = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">SYSTEMS</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">What <em>Parlor</em> plays.</h1>
@@ -232,7 +233,7 @@ Q = [
  ("DOES IT COME WITH GAMES?", "<p>No. {NAME} includes no commercial games, BIOS or firmware, and it never will. You add games you own, or tap once to add the optional starter pack: free, freely licensed homebrew plus our own Parlor Arcade games, each with its credit and license shown.</p>", None),
  ("IS IT REALLY FREE?", "<p>Yes. No ads, no subscription, no tracking, no accounts. The code is open source under AGPL-3.0-or-later, so you can read what it does.</p>", None),
  ("IS IT ON THE APP STORE?", ("<p>Yes: " + f"<a href=\"{STORE_URL}\">{STORE_NAME} on the App Store</a>. The app is called {STORE_NAME} there and {NAME} on your home screen.</p>") if STORE_URL else f"<p>{STORE_NAME} 1.0 is in App Store review for iPhone, iPad, Mac and Apple TV. It is called {STORE_NAME} on the App Store and {NAME} on your home screen. This page will link to it the day it is live. The source is on <a href=\"{REPO}\">GitHub</a> in the meantime.</p>", "app-store"),
- ("WHAT SYSTEMS DOES IT PLAY?", "<p>NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS, PlayStation, PSP, Master System, Game Gear, Mega Drive / Genesis, Atari 2600, 7800 and Lynx, and PC Engine. See <a href=\"{UP}systems/\">Systems</a> for the core behind each. Console names belong to their owners. Parlor is not affiliated with any of them.</p>", None),
+ ("WHAT SYSTEMS DOES IT PLAY?", "<p>NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS, PlayStation, PSP, Master System, Game Gear, SG-1000, Mega Drive / Genesis, Atari 2600, 5200, 7800, the 8-bit Atari computers and Lynx, PC Engine, CHIP-8 and Uzebox. See <a href=\"{UP}systems/\">Systems</a> for the core behind each. Console names belong to their owners. Parlor is not affiliated with any of them.</p>", None),
  ("WHICH DEVICES?", "<p>iPhone, iPad, Mac (Apple silicon) and Apple TV. An Android beta shares the same engine and is open to testers: <a href=\"{UP}android/\">join the Android beta</a>. Windows on the <a href=\"" + MS_STORE_URL + "\">Microsoft Store</a>. Linux and Quest are planned.</p>", None),
  ("DO MY FRIENDS NEED THE APP?", "<p>No. Share a link or QR code and they can join from their own device or just a browser, with no account.</p>", None),
  ("HOW DOES PLAYING WITH FRIENDS WORK, AND WHAT DOES IT COST?", "<p>Nothing. Start a game and share the invite. Where the core allows it, games run in sync on each device and hide lag by rewinding a few frames (rollback netplay). Otherwise one device runs the game and streams a remote seat. The relay only forwards small game messages, keeps no logs and needs no accounts.</p>", None),
