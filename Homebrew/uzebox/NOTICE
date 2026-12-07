@@ -1,5 +1,7 @@
-arkanoid.uze and gameinfo.properties are copied unmodified from the Uzebox project
-(https://github.com/Uzebox/uzebox, commit 3e720fcce13f413d9114eed332ab54a0f5382d08, tools/packrom/Test/).
-The game is "Uzebox Arkanoid", Copyright (C) 2008-2009 Alec Bourque, released under the GNU General Public
-License version 3 or (at your option) any later version; its source is demos/Arkanoid/ in the same repository.
-Parlor uses it only as a boot-and-play test fixture; it is not part of the app bundle.
+zombienator.uze is built from the Uzebox project's demos/Zombienator
+(https://github.com/Uzebox/uzebox, commit 3e720fcce13f413d9114eed332ab54a0f5382d08) and gameinfo.properties is copied
+unmodified from it. The game is "Zombienator", Copyright (C) 2009 Peter Hedman, released under the GNU General Public
+License version 3 or (at your option) any later version (header of demos/Zombienator/Zombienator.c). The complete
+source is at that commit; build.sh here shows how this binary was made (unchanged source, avr-gcc 7.3.0 from the
+Arduino AVR core, the project's own packrom tool). Parlor uses it only as a boot-and-play test fixture; it is not part
+of the app bundle.

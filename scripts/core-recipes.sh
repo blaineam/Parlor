@@ -15,6 +15,13 @@ recipe() {
     jaxe)     REPO=https://github.com/kurtjd/jaxe.git; PIN=c767afd785e01a15bcd575a2d93b737add82b675; MAKEFILE=Makefile.libretro; PLATFORM=osx ;;
     # Uzebox (AVR game console): uzem libretro core, MIT sources (gdbserver.cpp, GPL, is not compiled).
     uzem)     REPO=https://github.com/libretro/libretro-uzem.git; PIN=d991ee94547c8294abc1c4cb73d63116aa58b5bc; MAKEFILE=Makefile.libretro; PLATFORM=osx ;;
+    # Round 2 cores (pinned to the commits whose licence headers were read).
+    mednafen_ngp) REPO=https://github.com/libretro/beetle-ngp-libretro.git; PIN=a50d5ac288a81f2104ddf43195a4efdd15c72227; MAKEFILE=Makefile; PLATFORM=osx ;;
+    mednafen_wswan) REPO=https://github.com/libretro/beetle-wswan-libretro.git; PIN=4b01295838ea89e3f1355bbe4cb5cf98aa6108cd; MAKEFILE=Makefile; PLATFORM=osx ;;
+    mednafen_vb) REPO=https://github.com/libretro/beetle-vb-libretro.git; PIN=3d8052cfee21bf3987545edc684c37f150155d4f; MAKEFILE=Makefile; PLATFORM=osx ;;
+    mednafen_supergrafx) REPO=https://github.com/libretro/beetle-supergrafx-libretro.git; PIN=9c11dcd213a79d57d2c86313971631af801f2cdc; MAKEFILE=Makefile; PLATFORM=osx ;;
+    pokemini) REPO=https://github.com/libretro/PokeMini.git; PIN=132111b76343559860532a1ccc094f93f1ed5650; MAKEFILE=Makefile.libretro; PLATFORM=osx ;;
+    virtualjaguar) REPO=https://github.com/libretro/virtualjaguar-libretro.git; PIN=941e0e3f3247544f1b769847f26e87fd86755d5b; MAKEFILE=Makefile; PLATFORM=osx ;;
     bsnes)    REPO=https://github.com/libretro/bsnes.git; MAKEFILE=Makefile; PLATFORM=osx ;;
     mesen_s)  REPO=https://github.com/libretro/Mesen-S.git; SUBDIR=Libretro; MAKEFILE=Makefile ;;
     gearsystem) REPO=https://github.com/drhelius/Gearsystem.git; SUBDIR=platforms/libretro; MAKEFILE=Makefile ;;

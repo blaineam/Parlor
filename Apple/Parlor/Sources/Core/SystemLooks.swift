@@ -35,7 +35,7 @@ enum MediaGrip: String, Codable, Sendable { case none, ridges, lip, grooves }
 /// Silhouette AND construction of a cartridge, card or caddy: one named drawing per real media format (grip ribs, notches, shell seams,
 /// label recess, contact edge), original vector art with no marks, lettering or logos (see `MediaArt.swift`). Nil = the plain rounded body
 /// from `shoulder`/`notch`.
-enum MediaOutline: String, Codable, Sendable { case nes, snes, n64, gb, gba, genesis, ds, umd, atari2600, atari7800, gg, sms, pce, lynx, sg1000, hexcard, sdcard, atari5200, floppy }
+enum MediaOutline: String, Codable, Sendable { case nes, snes, n64, gb, gba, genesis, ds, umd, atari2600, atari7800, gg, sms, pce, lynx, sg1000, hexcard, sdcard, atari5200, floppy, ngp, wswan, vb, minicart, jaguar }
 enum MediaNotch: String, Codable, Sendable { case none, topLeft, topRight }
 enum Material: String, Codable, Sendable { case matte, gloss, translucent, metal }
 /// Era voice for system lettering. `bitmap` = our own 3x5 pixel font, `round` = soft heavy italic, `chunk` = 90s extruded, `clean` = tracked light caps.
@@ -195,6 +195,30 @@ enum SystemLooks {
                    media: m(.card, 0.637, size: 0.75, label: [0.07, 0.06, 0.86, 0.62], outline: .pce),
                    shell: s("#E1E3EA", "#B4B8C4", "#2F5D8A", "#F4F6FA", .gloss), voice: .round, boot: .crt,
                    palette: ["#0C0F1C", "#2A1F4A", "#7A3A9C", "#E04F9B", "#F29CC9", "#F4F6FA"], chime: c(.square, [65, 72, 77, 84], 100)),
+        SystemLook(id: "supergrafx", era: .bit16, years: "1989–1991", native: n(256, 224),
+                   media: m(.card, 0.637, size: 0.75, label: [0.07, 0.06, 0.86, 0.62], outline: .pce),
+                   shell: s("#23252E", "#12131A", "#C94F6B", "#F4E9EC", .gloss), voice: .round, boot: .crt,
+                   palette: ["#0C0A14", "#2A1530", "#7A2D55", "#C94F6B", "#F09AB0", "#F4E9EC"], chime: c(.square, [67, 74, 79, 86], 100)),
+        SystemLook(id: "ngpc", era: .handheld, years: "1998–2000", native: n(160, 152),
+                   media: m(.cart, 0.875, size: 0.7, grip: .lip, label: [0.12, 0.14, 0.76, 0.46], outline: .ngp),
+                   shell: s("#2F4B8C", "#1D3466", "#C6D8F2", "#F2F6FC", .translucent), voice: .clean, boot: .drop,
+                   palette: ["#0A1226", "#1D3466", "#3A66B8", "#4C8FD6", "#A7C8EE", "#F2F6FC"], chime: c(.triangle, [69, 76, 81], 90)),
+        SystemLook(id: "wswan", era: .handheld, years: "1999–2003", native: n(224, 144),
+                   media: m(.cart, 0.643, size: 0.72, label: [0.10, 0.10, 0.80, 0.50], outline: .wswan),
+                   shell: s("#E9E6E2", "#BFBAB4", "#D9694A", "#2A1F1B", .gloss), voice: .clean, boot: .drop,
+                   palette: ["#190F0C", "#4A2A22", "#9C4A36", "#D9694A", "#EDB09C", "#F7ECE7"], chime: c(.sine, [72, 76, 79, 84], 90)),
+        SystemLook(id: "vb", era: .bit3d, years: "1995–1996", native: n(384, 224),
+                   media: m(.cart, 1.667, size: 0.95, grip: .ridges, label: [0.08, 0.14, 0.84, 0.52], outline: .vb),
+                   shell: s("#26181B", "#120A0C", "#D8344A", "#FBE9EC", .matte), voice: .chunk, boot: .insert,
+                   palette: ["#0E0305", "#3A0A12", "#8A1426", "#D8344A", "#F08A98", "#FBE9EC"], chime: c(.triangle, [48, 55, 60], 120)),
+        SystemLook(id: "pokemini", era: .handheld, years: "2001–2002", native: n(96, 64),
+                   media: m(.cart, 0.867, size: 0.55, label: [0.12, 0.16, 0.76, 0.46], outline: .minicart),
+                   shell: s("#4B88C7", "#2F5E94", "#F2F6FB", "#13263F", .translucent), voice: .round, boot: .drop,
+                   palette: ["#0A1626", "#1E3C63", "#356FA8", "#5BA8D9", "#B3D6EE", "#F2F6FB"], chime: c(.square, [76, 83, 88], 80)),
+        SystemLook(id: "jaguar", era: .bit3d, years: "1993–1996", native: n(352, 240),
+                   media: m(.cart, 1.395, size: 1.0, grip: .ridges, label: [0.10, 0.12, 0.80, 0.52], outline: .jaguar),
+                   shell: s("#1B1C21", "#0D0D10", "#D04A3A", "#F3E8E6", .matte), voice: .chunk, boot: .insert,
+                   palette: ["#0C0707", "#3A1612", "#8E2E22", "#D04A3A", "#EE9A8E", "#F3E8E6"], chime: c(.triangle, [43, 50, 55, 62], 120)),
     ]
 
     static func look(_ id: String) -> SystemLook? { all.first { $0.id == id } }

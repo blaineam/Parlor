@@ -37,6 +37,8 @@ struct Case {
     frames: u32,
     /// Core option overrides the app applies (CoreDefaults.swift).
     opts: &'static [(&'static str, &'static str)],
+    /// False for demos that ignore the pad: the picture must then keep changing on its own instead.
+    reacts: bool,
 }
 
 fn core(name: &str) -> Option<String> {
@@ -66,24 +68,32 @@ fn chip8_play(i: u32) -> u16 {
     if i < 10 { 0 } else if i < 14 { START } else if (i / 20) % 2 == 0 { L } else { A }
 }
 
-/// Uzebox Arkanoid: Start every 2 s to leave the title and launch the ball, A as well, then slide the paddle.
+/// Uzebox Zombienator: Start every 2 s to leave the title and begin, A as well (shoot), then sweep the pad.
 fn start_fire_sweep(i: u32) -> u16 {
     let tap = if i % 120 < 6 { START | A } else { 0 };
     if i < 240 { tap } else if (i / 25) % 2 == 0 { LEFT | tap } else { RIGHT | tap }
 }
 
 const CASES: &[Case] = &[
-    Case { system: "sg1000", core: "gearsystem", rom: "../../Homebrew/sg1000/dewdrop.sg", pad: sweep, colors: 3, frames: 300, opts: &[] },
-    Case { system: "atari800", core: "atari800", rom: "../../Homebrew/atari8/lane-run.xex", pad: fire_and_sweep, colors: 3, frames: 700, opts: &[("atari800_ntscpal", "NTSC")] },
-    Case { system: "atari5200", core: "atari800", rom: "../../Homebrew/atari8/comet-lanes.a52", pad: fire_and_sweep, colors: 3, frames: 900, opts: &[("atari800_ntscpal", "NTSC")] },
-    Case { system: "chip8", core: "jaxe", rom: "../../Homebrew/chip8/dropcatch.ch8", pad: chip8_play, colors: 2, frames: 400, opts: &[] },
-    Case { system: "uzebox", core: "uzem", rom: "../../Homebrew/uzebox/arkanoid.uze", pad: start_fire_sweep, colors: 4, frames: 900, opts: &[] },
+    Case { system: "sg1000", core: "gearsystem", rom: "../../Homebrew/sg1000/dewdrop.sg", pad: sweep, colors: 3, frames: 300, opts: &[], reacts: true },
+    Case { system: "atari800", core: "atari800", rom: "../../Homebrew/atari8/lane-run.xex", pad: fire_and_sweep, colors: 3, frames: 700, opts: &[("atari800_ntscpal", "NTSC")], reacts: true },
+    Case { system: "atari5200", core: "atari800", rom: "../../Homebrew/atari8/comet-lanes.a52", pad: fire_and_sweep, colors: 3, frames: 900, opts: &[("atari800_ntscpal", "NTSC")], reacts: true },
+    Case { system: "chip8", core: "jaxe", rom: "../../Homebrew/chip8/dropcatch.ch8", pad: chip8_play, colors: 2, frames: 400, opts: &[], reacts: true },
+    Case { system: "uzebox", core: "uzem", rom: "../../Homebrew/uzebox/zombienator.uze", pad: start_fire_sweep, colors: 4, frames: 900, opts: &[], reacts: true },
+    Case { system: "ngpc", core: "mednafen_ngp", rom: "../../Homebrew/ngpc/pengu.ngp", pad: fire_and_sweep, colors: 3, frames: 600, opts: &[], reacts: true },
+    Case { system: "wswan", core: "mednafen_wswan", rom: "../../Homebrew/wswan/parallax.wsc", pad: no_pad, colors: 8, frames: 300, opts: &[], reacts: false },
+    Case { system: "vb", core: "mednafen_vb", rom: "../../Homebrew/vb/vuengine-platformer-demo.vb", pad: fire_and_sweep, colors: 2, frames: 900, opts: &[], reacts: true },
+    Case { system: "pokemini", core: "pokemini", rom: "../../Homebrew/pokemini/mapview.min", pad: fire_and_sweep, colors: 2, frames: 600, opts: &[("pokemini_lcdmode", "3shades")], reacts: true },
+    Case { system: "jaguar", core: "virtualjaguar", rom: "../../Homebrew/jaguar/snake128.j64", pad: no_pad, colors: 8, frames: 300, opts: &[], reacts: false },
+    Case { system: "sgx", core: "mednafen_supergrafx", rom: "../../Homebrew/sgx/twinlayers.sgx", pad: sweep, colors: 3, frames: 400, opts: &[], reacts: true },
 ];
 
 fn no_pad(_: u32) -> u16 { 0 }
 
 /// Fresh core, scripted pad, hash of the picture after `frames`.
-fn final_hash(path: &str, c: &Case, pad: fn(u32) -> u16) -> u64 {
+fn final_hash(path: &str, c: &Case, pad: fn(u32) -> u16) -> u64 { final_hash_n(path, c, pad, c.frames) }
+
+fn final_hash_n(path: &str, c: &Case, pad: fn(u32) -> u16, frames: u32) -> u64 {
     let rom = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(c.rom);
     let data = std::fs::read(&rom).unwrap();
     let t = std::env::temp_dir().join(format!("parlor-more-{}", c.system)).to_string_lossy().into_owned();
@@ -91,7 +101,7 @@ fn final_hash(path: &str, c: &Case, pad: fn(u32) -> u16) -> u64 {
     for (k, v) in c.opts { h.set_option(k, v); }
     let r = if h.need_fullpath { h.load(rom.to_str().unwrap(), &[]) } else { h.load(rom.to_str().unwrap(), &data) };
     r.expect("load");
-    for i in 0..c.frames { h.set_input(0, pad(i), 0, 0, 0, 0); h.run_frame(); }
+    for i in 0..frames { h.set_input(0, pad(i), 0, 0, 0, 0); h.run_frame(); }
     hash(&h.take_frame(0).expect("frame"))
 }
 
@@ -150,8 +160,52 @@ fn homebrew_boots_plays_and_round_trips_on_every_added_system() {
         // The game reads the pad: the same boot with no input must end on a different picture (and boots deterministically).
         let (idle1, idle2) = (final_hash(&path, c, no_pad), final_hash(&path, c, no_pad));
         assert_eq!(idle1, idle2, "{}: boot is not deterministic", c.system);
-        assert_ne!(played, idle1, "{}: the picture did not react to the pad", c.system);
+        if c.reacts { assert_ne!(played, idle1, "{}: the picture did not react to the pad", c.system); }
+        else { assert_ne!(final_hash_n(&path, c, no_pad, c.frames / 2), idle1, "{}: the picture never changes", c.system); }
         ran += 1;
     }
     assert!(ran > 0 || std::env::var("PARLOR_ONLY").is_ok(), "no core/ROM pairs available");
+}
+
+/// Proves the SuperGrafx mode: Twin Layers draws a magenta layer on the first video chip and a cyan one on the second.
+/// The SuperGrafx core shows both at once; on a plain PC Engine core the second chip's ports are mirrors of the first
+/// (as on the real console), so one layer overwrites the other and only one colour ever appears.
+#[test]
+fn supergrafx_shows_the_second_video_chip() {
+    let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
+    let rom = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Homebrew/sgx/twinlayers.sgx");
+    let data = std::fs::read(&rom).unwrap();
+    let both = |name: &str| -> Option<bool> {
+        let path = core(name)?;
+        let t = std::env::temp_dir().join(format!("parlor-sgxproof-{name}")).to_string_lossy().into_owned();
+        let _ = std::fs::create_dir_all(&t);
+        let mut h = Host::open(&path, &t, &t).expect("open core");
+        // The SuperGrafx core switches to two video chips by the .sgx extension; the plain
+        // PC Engine core only accepts .pce, so it gets a copy under that name.
+        let shown = if name == "mednafen_supergrafx" {
+            rom.to_string_lossy().into_owned()
+        } else {
+            let as_pce = std::env::temp_dir().join("parlor-twinlayers.pce");
+            std::fs::write(&as_pce, &data).unwrap();
+            as_pce.to_string_lossy().into_owned()
+        };
+        if let Err(e) = h.load(&shown, &data) { panic!("{name}: load {e}") }
+        let (mut cyan, mut magenta) = (false, false);
+        for i in 0..240u32 {
+            h.set_input(0, 0, 0, 0, 0, 0);
+            h.run_frame();
+            if i % 20 == 0 {
+                if let Some(f) = h.take_frame(0) {
+                    for p in f.bgra.chunks_exact(4) {
+                        cyan |= p[0] > 150 && p[1] > 100 && p[2] < 80;
+                        magenta |= p[2] > 150 && p[0] > 100 && p[1] < 80;
+                    }
+                }
+            }
+        }
+        Some(cyan && magenta)
+    };
+    let Some(sgx) = both("mednafen_supergrafx") else { eprintln!("skip: core not built"); return };
+    assert!(sgx, "the SuperGrafx core did not show both layers");
+    if let Some(pce) = both("pce_fast") { assert!(!pce, "a single-chip PC Engine must not show both layers"); }
 }

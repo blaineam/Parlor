@@ -20,3 +20,9 @@ mupen64plus_next
 atari800
 jaxe
 uzem
+mednafen_supergrafx
+mednafen_ngp
+mednafen_wswan
+mednafen_vb
+pokemini
+virtualjaguar

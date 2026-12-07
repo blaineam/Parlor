@@ -31,6 +31,12 @@ final class CoreDefaultsTests: XCTestCase {
         XCTAssertEqual(SystemRegistry.system("atari5200")?.defaultCore, "atari800")
     }
 
+    func testPokeMiniUsesTheReplayableLCDMode() {
+        XCTAssertEqual(CoreDefaults.options(core: "pokemini", tier: .baseline)["pokemini_lcdmode"], "3shades", "the analogue mode keeps a ghosting buffer outside the save state")
+        XCTAssertEqual(SystemRegistry.system("supergrafx")?.defaultCore, "mednafen_supergrafx")
+        XCTAssertFalse(SystemRegistry.system("pce")?.extensions.contains("sgx") ?? true, "the .sgx extension belongs to the SuperGrafx system")
+    }
+
     func testN64StillRendersAtTwiceNativeSize() {
         // The seams only exist because the picture is upscaled; if this ever changes, revisit the option above.
         let o = CoreDefaults.options(core: "mupen64plus_next", tier: .high)

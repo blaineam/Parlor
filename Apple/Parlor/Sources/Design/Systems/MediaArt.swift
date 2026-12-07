@@ -50,6 +50,11 @@ enum MediaGeometry {
         case .atari5200: return (110, 73)
         case .floppy: return (133, 133)
         case .hexcard: return (88, 56)
+        case .ngp: return (49, 56)
+        case .wswan: return (36, 56)
+        case .vb: return (90, 54)
+        case .minicart: return (26, 30)
+        case .jaguar: return (106, 76)
         case .sdcard: return (24, 32)
         case .gg: return (70, 71)
         case .atari2600: return (82, 98)
@@ -108,6 +113,21 @@ enum MediaGeometry {
         case .floppy:
             // A square jacket with a small chamfer at the top left and rounded corners.
             return [MV(0, 6, 1), MV(6, 0, 1), MV(133, 0, 3), MV(133, 133, 3), MV(0, 133, 3)]
+        case .ngp:
+            // Small cartridge with chamfered top corners and a squared foot.
+            return [MV(0, 5, 1.2), MV(5, 0, 1.2), MV(44, 0, 1.2), MV(49, 5, 1.2), MV(49, 56, 1.5), MV(0, 56, 1.5)]
+        case .wswan:
+            // Narrow upright cartridge, rounded at the top.
+            return [MV(0, 0, 3), MV(36, 0, 3), MV(36, 56, 1.5), MV(0, 56, 1.5)]
+        case .vb:
+            // Wide, flat cartridge with a shallow step at each shoulder.
+            return [MV(0, 0, 3), MV(90, 0, 3), MV(90, 40, 1), MV(86, 42, 0.6), MV(86, 54, 2), MV(4, 54, 2), MV(4, 42, 0.6), MV(0, 40, 1)]
+        case .minicart:
+            // Tiny cartridge with chamfered top corners.
+            return [MV(0, 3, 1.2), MV(3, 0, 1.2), MV(23, 0, 1.2), MV(26, 3, 1.2), MV(26, 30, 1.2), MV(0, 30, 1.2)]
+        case .jaguar:
+            // Large cartridge: wide shoulders over a narrower neck.
+            return [MV(0, 0, 4), MV(106, 0, 4), MV(106, 62, 1), MV(100, 64, 0.8), MV(100, 76, 2), MV(6, 76, 2), MV(6, 64, 0.8), MV(0, 62, 1)]
         case .hexcard:
             // A small rectangular program card with one clipped corner.
             return [MV(0, 0, 1.5), MV(80, 0, 1.5), MV(88, 8, 1), MV(88, 56, 2), MV(0, 56, 2)]
@@ -326,6 +346,31 @@ enum MediaDetails {
             p.hole(0.5, 0.56, 0.11)
             p.groove(p.R(0.435, 0.72, 0.13, 0.20), radius: p.u * 0.06)
             p.groove(p.R(0.965, 0.34, 0.035, 0.085), radius: 0)
+        case .ngp:
+            // Label bay, two grip ribs low in each flank, a step at the foot.
+            for i in 0..<2 { p.groove(p.R(0.02, 0.60 + 0.05 * Double(i), 0.09, 0.014), radius: p.u * 0.003); p.groove(p.R(0.89, 0.60 + 0.05 * Double(i), 0.09, 0.014), radius: p.u * 0.003) }
+            bay(pad * 0.5)
+            p.hline(0.16, 0.84, 0.90, dark: 0.4)
+        case .wswan:
+            // A shallow ridge band at the top, the label bay, and a groove across the foot.
+            for i in 0..<3 { p.groove(p.R(0.18, 0.035 + 0.025 * Double(i), 0.64, 0.01), radius: p.u * 0.003) }
+            bay(pad * 0.5)
+            p.groove(p.R(0.12, 0.88, 0.76, 0.02), radius: p.u * 0.004)
+        case .vb:
+            // Grip ribs on both shoulders and a long label bay; a step under the shoulders.
+            for i in 0..<4 { p.groove(p.R(0.02 + 0.016 * Double(i), 0.08, 0.007, 0.5), radius: p.u * 0.002); p.groove(p.R(0.90 + 0.016 * Double(i), 0.08, 0.007, 0.5), radius: p.u * 0.002) }
+            p.hline(0.0, 0.05, 0.75, dark: 0.4); p.hline(0.95, 1.0, 0.75, dark: 0.4)
+            bay(pad * 0.5)
+        case .minicart:
+            // Label bay and a single groove above the contact edge.
+            bay(pad * 0.5)
+            p.groove(p.R(0.22, 0.78, 0.56, 0.05), radius: p.u * 0.01)
+        case .jaguar:
+            // Ribbed top band, the label bay, a step under the shoulders and the small insertion arrow.
+            for i in 0..<5 { p.groove(p.R(0.30, 0.035 + 0.02 * Double(i), 0.40, 0.008), radius: p.u * 0.002) }
+            p.hline(0.0, 0.06, 0.80, dark: 0.4); p.hline(0.94, 1.0, 0.80, dark: 0.4)
+            bay(pad * 0.5)
+            p.tri(0.46, 0.54, 0.84, 0.93)
         case .hexcard:
             // Label bay over two rows of small punched holes, like the hex keys it is read with.
             bay(pad * 0.5)

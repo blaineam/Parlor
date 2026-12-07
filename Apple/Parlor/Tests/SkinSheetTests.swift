@@ -96,7 +96,7 @@ final class SkinSheetTests: XCTestCase {
         try XCTUnwrap(image.pngData()).write(to: folder.appendingPathComponent(name + ".png"))
     }
 
-    private let systems = ["nes", "snes", "n64", "psx", "psp", "genesis", "sms", "sg1000", "gg", "atari2600", "atari800", "atari7800", "atari5200", "lynx", "gb", "gbc", "gba", "nds", "pce", "chip8", "uzebox"]
+    private let systems = ["nes", "snes", "n64", "psx", "psp", "genesis", "sms", "sg1000", "gg", "atari2600", "atari800", "atari7800", "atari5200", "lynx", "gb", "gbc", "gba", "nds", "pce", "chip8", "uzebox", "supergrafx", "ngpc", "wswan", "vb", "pokemini", "jaguar"]
     private func before(_ system: String) -> Skin { BuiltInSkins.skins(for: system).first { $0.id.hasPrefix("parlor.slate.") }! }
 
     func testEverySystemOnAPhone() throws {

@@ -1075,6 +1075,315 @@
       },
       "voice" : "round",
       "years" : "1987–1994"
+    },
+    {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          67,
+          74,
+          79,
+          86
+        ],
+        "stepMs" : 100,
+        "wave" : "square"
+      },
+      "era" : "bit16",
+      "id" : "supergrafx",
+      "media" : {
+        "aspect" : 0.637,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.07,
+          0.06,
+          0.86,
+          0.62
+        ],
+        "notch" : "none",
+        "outline" : "pce",
+        "shoulder" : 0,
+        "size" : 0.75
+      },
+      "native" : {
+        "height" : 224,
+        "screens" : 1,
+        "width" : 256
+      },
+      "palette" : [
+        "#0C0A14",
+        "#2A1530",
+        "#7A2D55",
+        "#C94F6B",
+        "#F09AB0",
+        "#F4E9EC"
+      ],
+      "shell" : {
+        "body" : "#23252E",
+        "ink" : "#F4E9EC",
+        "material" : "gloss",
+        "plate" : "#C94F6B",
+        "shade" : "#12131A"
+      },
+      "voice" : "round",
+      "years" : "1989–1991"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          69,
+          76,
+          81
+        ],
+        "stepMs" : 90,
+        "wave" : "triangle"
+      },
+      "era" : "handheld",
+      "id" : "ngpc",
+      "media" : {
+        "aspect" : 0.875,
+        "grip" : "lip",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.14,
+          0.76,
+          0.46
+        ],
+        "notch" : "none",
+        "outline" : "ngp",
+        "shoulder" : 0,
+        "size" : 0.7
+      },
+      "native" : {
+        "height" : 152,
+        "screens" : 1,
+        "width" : 160
+      },
+      "palette" : [
+        "#0A1226",
+        "#1D3466",
+        "#3A66B8",
+        "#4C8FD6",
+        "#A7C8EE",
+        "#F2F6FC"
+      ],
+      "shell" : {
+        "body" : "#2F4B8C",
+        "ink" : "#F2F6FC",
+        "material" : "translucent",
+        "plate" : "#C6D8F2",
+        "shade" : "#1D3466"
+      },
+      "voice" : "clean",
+      "years" : "1998–2000"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          72,
+          76,
+          79,
+          84
+        ],
+        "stepMs" : 90,
+        "wave" : "sine"
+      },
+      "era" : "handheld",
+      "id" : "wswan",
+      "media" : {
+        "aspect" : 0.643,
+        "grip" : "none",
+        "kind" : "cart",
+        "label" : [
+          0.1,
+          0.1,
+          0.8,
+          0.5
+        ],
+        "notch" : "none",
+        "outline" : "wswan",
+        "shoulder" : 0,
+        "size" : 0.72
+      },
+      "native" : {
+        "height" : 144,
+        "screens" : 1,
+        "width" : 224
+      },
+      "palette" : [
+        "#190F0C",
+        "#4A2A22",
+        "#9C4A36",
+        "#D9694A",
+        "#EDB09C",
+        "#F7ECE7"
+      ],
+      "shell" : {
+        "body" : "#E9E6E2",
+        "ink" : "#2A1F1B",
+        "material" : "gloss",
+        "plate" : "#D9694A",
+        "shade" : "#BFBAB4"
+      },
+      "voice" : "clean",
+      "years" : "1999–2003"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          48,
+          55,
+          60
+        ],
+        "stepMs" : 120,
+        "wave" : "triangle"
+      },
+      "era" : "bit3d",
+      "id" : "vb",
+      "media" : {
+        "aspect" : 1.667,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.08,
+          0.14,
+          0.84,
+          0.52
+        ],
+        "notch" : "none",
+        "outline" : "vb",
+        "shoulder" : 0,
+        "size" : 0.95
+      },
+      "native" : {
+        "height" : 224,
+        "screens" : 1,
+        "width" : 384
+      },
+      "palette" : [
+        "#0E0305",
+        "#3A0A12",
+        "#8A1426",
+        "#D8344A",
+        "#F08A98",
+        "#FBE9EC"
+      ],
+      "shell" : {
+        "body" : "#26181B",
+        "ink" : "#FBE9EC",
+        "material" : "matte",
+        "plate" : "#D8344A",
+        "shade" : "#120A0C"
+      },
+      "voice" : "chunk",
+      "years" : "1995–1996"
+    },
+    {
+      "boot" : "drop",
+      "chime" : {
+        "notes" : [
+          76,
+          83,
+          88
+        ],
+        "stepMs" : 80,
+        "wave" : "square"
+      },
+      "era" : "handheld",
+      "id" : "pokemini",
+      "media" : {
+        "aspect" : 0.867,
+        "grip" : "none",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.16,
+          0.76,
+          0.46
+        ],
+        "notch" : "none",
+        "outline" : "minicart",
+        "shoulder" : 0,
+        "size" : 0.55
+      },
+      "native" : {
+        "height" : 64,
+        "screens" : 1,
+        "width" : 96
+      },
+      "palette" : [
+        "#0A1626",
+        "#1E3C63",
+        "#356FA8",
+        "#5BA8D9",
+        "#B3D6EE",
+        "#F2F6FB"
+      ],
+      "shell" : {
+        "body" : "#4B88C7",
+        "ink" : "#13263F",
+        "material" : "translucent",
+        "plate" : "#F2F6FB",
+        "shade" : "#2F5E94"
+      },
+      "voice" : "round",
+      "years" : "2001–2002"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          43,
+          50,
+          55,
+          62
+        ],
+        "stepMs" : 120,
+        "wave" : "triangle"
+      },
+      "era" : "bit3d",
+      "id" : "jaguar",
+      "media" : {
+        "aspect" : 1.395,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.1,
+          0.12,
+          0.8,
+          0.52
+        ],
+        "notch" : "none",
+        "outline" : "jaguar",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 240,
+        "screens" : 1,
+        "width" : 352
+      },
+      "palette" : [
+        "#0C0707",
+        "#3A1612",
+        "#8E2E22",
+        "#D04A3A",
+        "#EE9A8E",
+        "#F3E8E6"
+      ],
+      "shell" : {
+        "body" : "#1B1C21",
+        "ink" : "#F3E8E6",
+        "material" : "matte",
+        "plate" : "#D04A3A",
+        "shade" : "#0D0D10"
+      },
+      "voice" : "chunk",
+      "years" : "1993–1996"
     }
   ]
 }

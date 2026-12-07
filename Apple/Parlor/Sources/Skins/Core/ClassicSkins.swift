@@ -7,7 +7,7 @@ import Foundation
 /// same generated layouts as the palette skins (`BuiltInLayouts.swift`) and then restyle and rearrange them.
 extension BuiltInSkins {
     enum Classic: String, CaseIterable {
-        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce, sg1000, atari800, atari5200, chip8, uzebox
+        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce, sg1000, atari800, atari5200, chip8, uzebox, supergrafx, ngpc, wswan, vb, pokemini, jaguar
 
         var systems: [String] {
             switch self {
@@ -33,6 +33,12 @@ extension BuiltInSkins {
             case .pce: .pce
             case .chip8: .keypad
             case .uzebox: .fourButton
+            case .supergrafx: .pce
+            case .ngpc: .ngp
+            case .wswan: .wswan
+            case .vb: .vb
+            case .pokemini: .pokemini
+            case .jaguar: .jaguar
             }
         }
         var id: String { "parlor.classic.\(rawValue)" }
@@ -40,7 +46,7 @@ extension BuiltInSkins {
             switch self { case .genesis6: "Classic 6-button"; case .genesis3: "Classic 3-button"; default: "Classic" }
         }
         /// Light shells get dark lettering for Menu and Fast.
-        var lightShell: Bool { [.nes, .snes, .psx, .gb, .nds, .pce].contains(self) }
+        var lightShell: Bool { [.nes, .snes, .psx, .gb, .nds, .pce, .wswan].contains(self) }
         /// (top, bottom) of the shell.
         var shell: (String, String) {
             switch self {
@@ -59,6 +65,12 @@ extension BuiltInSkins {
             case .atari5200: ("#1E2433", "#121724")
             case .chip8: ("#1C2B2A", "#101A1A")
             case .uzebox: ("#1B2A21", "#0F1A14")
+            case .supergrafx: ("#24262E", "#14151B")
+            case .ngpc: ("#2B3F73", "#1C2A52")
+            case .wswan: ("#E4E1DD", "#CFCBC6")
+            case .vb: ("#241619", "#140B0D")
+            case .pokemini: ("#4A86C4", "#316AA6")
+            case .jaguar: ("#2A2B30", "#17181B")
             case .lynx: ("#34353B", "#212226")
             case .gb: ("#CBCAC7", "#B9B8B5")
             case .gbc: ("#0F808C", "#0A5F69")
@@ -246,6 +258,12 @@ private struct Dresser {
         case .pce: pce()
         case .chip8: chip8()
         case .uzebox: uzebox()
+        case .supergrafx: supergrafx()
+        case .ngpc: ngpc()
+        case .wswan: wswan()
+        case .vb: vb()
+        case .pokemini: pokemini()
+        case .jaguar: jaguar()
         }
         comfort()
         if upright { layout.pictureLimit = padTop - 10 * u }
@@ -604,6 +622,79 @@ private struct Dresser {
         faces("#4FA66B", pressed: "#2A6B45", text: "#06110A", ids: ["a", "b", "x", "y"])
         shoulders("#2A4234", pressed: "#4FA66B", text: "#E6F2EA")
         systemPills("#2A4234", pressed: "#4FA66B", w: 56, h: 18, names: ("SELECT", "START"), ink: "#9BD4AF", text: "#E6F2EA")
+    }
+
+    private mutating func supergrafx() {
+        let ink = "#C94F6B"
+        pair(left: "b", right: "a", spread: 82, slant: 12, d: 66)
+        let c = dpadCentre()
+        shell(.roundRect, x: 8 * u, y: padTop - 8 * u, w: W - 16 * u, h: 4 * u, ink)
+        disc(c.x, c.y, dpadSize + 18 * u, "#1B1C22", stroke: "#3A3C48")
+        groove("b", "a", thickness: 84 * u, "#1B1C22")
+        style("dpad", "#0F1015", pressed: "#5A5D6B", stroke: "#FFFFFF2E", look: .cross)
+        faces("#0F1015", pressed: "#8E3250", stroke: "#4C505F", ids: ["a", "b"], captions: "#F4E9EC")
+        systemPills("#0F1015", pressed: "#8E3250", w: 60, h: 18, names: ("SELECT", "RUN"), ink: "#E9D3D9", text: "#F4E9EC")
+    }
+
+    /// A small clicker stick, two round buttons and the Option strip, on a deep blue shell.
+    private mutating func ngpc() {
+        pair(left: "b", right: "a", spread: 72, slant: 30, d: 64)
+        let c = dpadCentre()
+        shell(.roundRect, x: 10 * u, y: padTop - 12 * u, w: W - 20 * u, h: 4 * u, "#A7C8EE")
+        disc(c.x, c.y, dpadSize + 20 * u, "#1D2C57", stroke: "#4C6DB5")
+        groove("b", "a", thickness: 80 * u, "#1D2C57")
+        style("dpad", "#0E1630", pressed: "#4C8FD6", stroke: "#FFFFFF2E", look: .cross)
+        faces("#EEF3FA", pressed: "#A7C8EE", text: "#1D2C57", ids: ["a", "b"], captions: "#C6D8F2")
+        if upright { place("start", W / 2, H - 52 * u) }
+        systemPills("#0E1630", pressed: "#4C8FD6", w: 72, h: 20, names: ("", "OPTION"), ink: "#C6D8F2", text: "#E8F0FA")
+    }
+
+    /// A light grey grip, a slightly raised cross, two round buttons and Start; Select is the Turn key.
+    private mutating func wswan() {
+        let ink = "#D9694A"
+        pair(left: "b", right: "a", spread: 76, slant: 24, d: 64)
+        let c = dpadCentre()
+        shell(.roundRect, x: 10 * u, y: padTop - 12 * u, w: W - 20 * u, h: 4 * u, ink)
+        disc(c.x, c.y, dpadSize + 16 * u, "#D3CFCA", stroke: "#00000022")
+        style("dpad", "#2B2A2E", pressed: "#7A7880", stroke: "#00000044", look: .cross)
+        faces("#35333A", pressed: "#7A7880", ids: ["a", "b"], captions: ink)
+        systemPills("#6A6770", pressed: "#9A98A2", w: 54, h: 18, names: ("TURN", "START"), ink: "#35333A")
+    }
+
+    /// Two crosses: the left one is the D-pad, the right one is four small keys; A and B sit under it, L and R on top.
+    private mutating func vb() {
+        let ink = "#D8344A"
+        let c = dpadCentre()
+        shell(.roundRect, x: 8 * u, y: padTop - 8 * u, w: W - 16 * u, h: 3 * u, ink)
+        disc(c.x, c.y, dpadSize + 18 * u, "#1C1013", stroke: "#4A1D26")
+        style("dpad", "#0E0709", pressed: "#8E1D2E", stroke: "#FFFFFF2E", look: .cross)
+        faces("#150A0D", pressed: "#8E1D2E", text: "#F3C9D0", stroke: "#5A2530", ids: ["a", "b", "l2", "l3", "r2", "r3"])
+        shoulders("#2A1519", pressed: "#8E1D2E", text: "#F3C9D0")
+        systemPills("#2A1519", pressed: "#8E1D2E", w: 54, h: 18, names: ("SELECT", "START"), ink: "#F3C9D0", text: "#F3C9D0")
+    }
+
+    /// A small blue shell with a round D-pad and A, B on the right; Shake and C ride on the shoulders.
+    private mutating func pokemini() {
+        pair(left: "b", right: "a", spread: 74, slant: 22, d: 62)
+        let c = dpadCentre()
+        shell(.roundRect, x: 10 * u, y: padTop - 12 * u, w: W - 20 * u, h: 4 * u, "#F2F6FB")
+        disc(c.x, c.y, dpadSize + 16 * u, "#2D5E96", stroke: "#8DB9E4")
+        style("dpad", "#13263F", pressed: "#8DB9E4", stroke: "#FFFFFF33", look: .cross)
+        faces("#F2F6FB", pressed: "#B3D6EE", text: "#13263F", ids: ["a", "b"], captions: "#F2F6FB")
+        shoulders("#13263F", pressed: "#8DB9E4", text: "#F2F6FB")
+        systemPills("#13263F", pressed: "#8DB9E4", w: 56, h: 18, names: ("POWER", ""), ink: "#F2F6FB", text: "#F2F6FB")
+    }
+
+    /// A wide dark pad: the cross on the left, three lettered buttons in a slanted column, Pause and Option pills, the 1 to 4 keys on top.
+    private mutating func jaguar() {
+        let ink = "#D04A3A"
+        let c = dpadCentre()
+        shell(.roundRect, x: 8 * u, y: padTop - 8 * u, w: W - 16 * u, h: 4 * u, ink)
+        disc(c.x, c.y, dpadSize + 18 * u, "#202126", stroke: "#3D3F48")
+        style("dpad", "#0E0F12", pressed: "#8E3228", stroke: "#FFFFFF2E", look: .cross)
+        faces("#B33C2F", pressed: "#7A281F", text: "#FFFFFF", ids: ["a", "b", "y"])
+        shoulders("#33343B", pressed: "#8E3228", text: "#F3E8E6")
+        systemPills("#33343B", pressed: "#8E3228", w: 58, h: 18, names: ("PAUSE", "OPTION"), ink: "#F3E8E6", text: "#F3E8E6")
     }
 
     private mutating func pce() {

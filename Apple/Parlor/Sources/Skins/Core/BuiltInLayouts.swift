@@ -101,6 +101,27 @@ extension BuiltInSkins {
             s.face = [Face(id: "y", pad: .y, label: "2", dx: -54, dy: -34, d: 50), Face(id: "x", pad: .x, label: "C", dx: 0, dy: -34, d: 50), Face(id: "l3", pad: .l3, label: "E", dx: 54, dy: -34, d: 50),
                       Face(id: "b", pad: .b, label: "0", dx: -54, dy: 24, d: 50), Face(id: "a", pad: .a, label: "6", dx: 0, dy: 24, d: 50), Face(id: "r3", pad: .r3, label: "F", dx: 54, dy: 24, d: 50)]
             s.select = "3"; s.start = "1"
+        case .ngp:
+            // Two buttons and an Option button; the stick is the D-pad.
+            s.face = two("B", "A"); s.select = nil; s.start = "Option"; s.aspect = 160.0 / 152.0
+        case .wswan:
+            // The core has one D-pad that works as the X or the Y cross, whichever way the game is held; Select turns the picture.
+            s.face = two("B", "A"); s.select = "Turn"; s.aspect = 224.0 / 144.0
+        case .vb:
+            // Left D-pad is the D-pad; the right D-pad is the four small keys above the A and B buttons.
+            s.rowA = lr; s.aspect = 384.0 / 224.0
+            s.face = [Face(id: "b", pad: .b, label: "B", dx: -6, dy: 46, d: 54), Face(id: "a", pad: .a, label: "A", dx: 46, dy: 16, d: 54),
+                      Face(id: "l2", pad: .l2, label: "▲", dx: -6, dy: -62, d: 32), Face(id: "l3", pad: .l3, label: "▼", dx: -6, dy: -6, d: 32),
+                      Face(id: "r2", pad: .r2, label: "◀", dx: -40, dy: -34, d: 32), Face(id: "r3", pad: .r3, label: "▶", dx: 28, dy: -34, d: 32)]
+        case .pokemini:
+            s.face = two("B", "A"); s.select = "Power"; s.start = nil; s.aspect = 1.5
+            s.rowA = [Shoulder(id: "l", pad: .l, label: "Shake", right: false), Shoulder(id: "r", pad: .r, label: "C", right: true)]
+        case .jaguar:
+            // The three lettered buttons in a slanted column; the numbered keys are four shoulder keys (1 to 4).
+            s.face = [Face(id: "y", pad: .y, label: "C", dx: 30, dy: -52, d: 52), Face(id: "b", pad: .b, label: "B", dx: 0, dy: 2, d: 52), Face(id: "a", pad: .a, label: "A", dx: -30, dy: 56, d: 52)]
+            s.rowA = [Shoulder(id: "l", pad: .l, label: "1", right: false), Shoulder(id: "r", pad: .r, label: "2", right: true)]
+            s.rowB = [Shoulder(id: "l2", pad: .l2, label: "3", right: false), Shoulder(id: "r2", pad: .r2, label: "4", right: true)]
+            s.select = "Pause"; s.start = "Option"
         case .pce: s.face = two("Ⅱ", "Ⅰ"); s.start = "Run"   // the pad has II left, I right; RetroPad A is button I
         case .master: s.face = two("1", "2"); s.select = nil
         case .atari7800: s.face = two("1", "2"); s.start = "Pause"
@@ -175,6 +196,8 @@ extension BuiltInSkins {
             c.append(pill("start", .pad(.start), x: W / 2 + 8 * u, y: H - 72 * u, w: pw, h: 34 * u, label: st, p: p, anchor: bottom))
         } else if let st = s.start {
             c.append(pill("start", .pad(.start), x: W / 2 - pw / 2, y: H - 72 * u, w: pw, h: 34 * u, label: st, p: p, anchor: bottom))
+        } else if let sel = s.select {
+            c.append(pill("select", .pad(.select), x: W / 2 - pw / 2, y: H - 72 * u, w: pw, h: 34 * u, label: sel, p: p, anchor: bottom))
         }
         return SkinLayout(device: device, orientation: .portrait, mappingSize: SkinSize(w: W, h: H), fit: .safeArea, background: background(p), screens: [screen], controls: c)
     }

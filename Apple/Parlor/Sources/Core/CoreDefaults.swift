@@ -71,6 +71,10 @@ enum CoreDefaults {
             // Everything else stays at upstream defaults (800XL with 64 KB, AltirraOS replacement firmware); a .a52 file
             // selects the 5200 by itself.
             return ["atari800_ntscpal": "NTSC"]
+        case "pokemini":
+            // The analogue LCD mode keeps a ghosting buffer outside the core's save state, so a restored state would not replay
+            // frame for frame; the 3-shade mode is the same picture without the afterglow and replays exactly.
+            return ["pokemini_lcdmode": "3shades"]
         case "melonds":
             // Software rasteriser only: this build has no OpenGL renderer (and so no melonds_opengl_renderer option; upstream's
             // default would be "disabled" anyway), GL is only the other cores' business here.

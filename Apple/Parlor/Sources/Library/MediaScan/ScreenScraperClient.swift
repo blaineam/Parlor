@@ -33,10 +33,14 @@ enum ScreenScraperClient {
 
     // MARK: system ids and media choice (pure)
 
-    /// screenscraper.fr `systemeid` for each Parlor system.
+    /// screenscraper.fr `systemeid` for each Parlor system. Every number was checked against ScreenScraper's own system list (the
+    /// `systemesListe` dump kept in the Skyscraper project's screenscraper_platforms.json), never typed from memory: 109 SG-1000, 40 Atari 5200,
+    /// 43 Atari 8bit, 216 Uzebox, 105 PC Engine SuperGrafx, 82 Neo-Geo Pocket Color (25 is the mono model), 46 WonderSwan Color (45 is the mono
+    /// one), 11 Virtual Boy, 211 Pokemon mini, 27 Jaguar. CHIP-8 has no ScreenScraper system, so it is not looked up.
     static let systemIDs: [String: Int] = [
         "nes": 3, "snes": 4, "n64": 14, "psx": 57, "psp": 61, "genesis": 1, "sms": 2, "gg": 21, "atari2600": 26,
         "atari7800": 41, "lynx": 28, "gb": 9, "gbc": 10, "gba": 12, "nds": 15, "pce": 31, "sg1000": 109, "atari5200": 40, "atari800": 43,
+        "uzebox": 216, "supergrafx": 105, "ngpc": 82, "wswan": 46, "vb": 11, "pokemini": 211, "jaguar": 27,
     ]
     /// The label picture of the physical media ("support-2D"); the texture variants are cut-outs for 3D boxes.
     static let mediaType = "support-2D"

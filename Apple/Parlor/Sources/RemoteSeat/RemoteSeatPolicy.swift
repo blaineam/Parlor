@@ -208,10 +208,10 @@ enum RemoteSeatPolicy {
     /// Player seats a system's libretro core exposes with ordinary content. A 2-player game has 2 seats; extra guests watch.
     static func ports(forSystem id: String, core: String = "") -> Int {
         switch id {
-        case "gb", "gbc", "gba", "lynx", "gg", "atari7800", "nds", "psp", "ppsspp": return 1
+        case "gb", "gbc", "gba", "lynx", "gg", "atari7800", "nds", "psp", "ppsspp", "ngpc", "wswan", "vb", "pokemini": return 1
         case "nes", "snes", "genesis", "sms", "sg1000", "atari2600", "atari800", "atari5200", "psx", "pcsx_rearmed": return 2
         case "n64": return 4
-        case "pce": return 5
+        case "pce", "supergrafx": return 5
         case "bumperbash", "pizzapuck", "sliceshowdown", "toppingpanic", "parlor": return 4
         default: return 2
         }
