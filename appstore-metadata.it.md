@@ -19,11 +19,13 @@ Importa i file di gioco che possiedi legalmente o che sono liberamente distribui
 
 Sistemi supportati:
 
-Nintendo: NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS
+Nintendo: NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Virtual Boy, Pokémon Mini
 Sony: PlayStation, PSP
 Sega: Master System, Mega Drive / Genesis, Game Gear, SG-1000
-Atari: Atari 2600, Atari 5200, Atari 7800, Atari 8-bit, Atari Lynx
-NEC: PC Engine / TurboGrafx-16
+Atari: Atari 2600, Atari 5200, Atari 7800, Atari Jaguar, Atari 8-bit, Atari Lynx
+NEC: PC Engine / TurboGrafx-16, PC Engine SuperGrafx
+SNK: Neo Geo Pocket
+Bandai: WonderSwan
 Piattaforme aperte: CHIP-8, Uzebox
 
 I nomi dei prodotti sono marchi dei rispettivi proprietari e sono usati solo per descrivere la compatibilità. Neon Parlor non è affiliato a nessuno di loro né approvato da loro.
