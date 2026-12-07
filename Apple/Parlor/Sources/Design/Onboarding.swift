@@ -41,7 +41,7 @@ struct OnboardingView: View {
 
     private var pointsCard: some View {
         VStack(alignment: .leading, spacing: 18) {
-            point("Your own arcade", "Games stand on a wall of cabinets. Add what you own; Parlor never includes or downloads games.")
+            point("Your own arcade", "Your games sit on shelves, in a cover grid or on a wall of cabinets, as you like. Add what you own; Parlor never includes or downloads games.")
             point("Room for friends", "Open a booth, share a link or QR code, and play together over the internet.")
             point("Made for every screen", "Touch skins on iPhone and iPad, controllers everywhere, big-screen focus on Apple TV.")
         }
