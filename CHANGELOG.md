@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Browser seat page: the status tags, Games and CRT no longer sit on the picture of a phone held sideways; they share a thin row above it with Select and Start.
 - Browser seat page: the picture fills the screen (full height on a phone on its side, edge to edge upright) with see-through controls, small streamed pictures are scaled up instead of drawn tiny, and a CRT button adds a scanline look in the browser.
 - Bumper Bash can be played alone: with one player in the lobby, Start again begins a match against a computer-controlled bot (Windows, iPhone, iPad, Mac, Apple TV and Android).
 - Windows 0.1.1: the keyboard is a player of its own in Parlor's party games, so a keyboard and one controller are two players. Fixes the Microsoft Store certification report that gameplay could not be started with one keyboard.

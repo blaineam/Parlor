@@ -2,11 +2,12 @@ name: desktop
 
 # Parlor for Windows and Linux (spike, see docs/DESKTOP.md): builds the egui shell on GitHub runners only,
 # builds libretro cores as .so/.dll, boots them headlessly (picture, audio path, input) and launches the window.
-# Never runs on the Mac. Tags desktop-v* will publish release assets in a later phase.
+# Never runs on the Mac. A release tag vX.Y.Z packages that version and submits it to the Microsoft Store (ms-store.yml).
 
 on:
   push:
     branches: [main, claude/parlor-desktop]
+    tags: ["v*.*.*"]   # path filters do not apply to tags
     paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/virtual-pad.py", "scripts/core-recipes.sh", ".github/workflows/desktop.yml"]
   pull_request:
     paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/virtual-pad.py", ".github/workflows/desktop.yml"]
@@ -177,8 +178,10 @@ jobs:
           PARLOR_MSIX_PUBLISHER_DISPLAY: ${{ vars.PARLOR_MSIX_PUBLISHER_DISPLAY }}
         run: |
           $ErrorActionPreference = 'Stop'
+          # A release tag sets the package version; other builds use the version in Cargo.toml.
+          $tag = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '' }
           foreach ($arch in 'x64', 'arm64') {
-            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/parlor-windows-$arch/bin" -CoresDir "in/parlor-windows-$arch/cores" -OutDir msix-out
+            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/parlor-windows-$arch/bin" -CoresDir "in/parlor-windows-$arch/cores" -OutDir msix-out -Version $tag
           }
           $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
           $makeappx = Get-ChildItem "$kits\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
@@ -193,3 +196,16 @@ jobs:
           name: parlor-msix-windows
           path: bundle/*.msixbundle
           retention-days: 30
+
+  # Release tags only: send the bundle to the Store through its API and commit it for certification.
+  store:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ms-store.yml
+    with:
+      msix_run_id: ${{ github.run_id }}
+      mode: submit
+    secrets: inherit

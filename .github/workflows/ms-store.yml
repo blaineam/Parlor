@@ -3,6 +3,14 @@
 # STORE_CLIENT_SECRET, STORE_SELLER_ID (the Partner Center account's, the same values Haven uses) and the repo variable STORE_APP_ID.
 name: ms-store
 on:
+  workflow_call:   # desktop.yml, on a release tag
+    inputs:
+      msix_run_id:
+        type: string
+        required: true
+      mode:
+        type: string
+        default: "submit"
   workflow_dispatch:
     inputs:
       msix_run_id:
