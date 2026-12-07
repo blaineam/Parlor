@@ -209,7 +209,7 @@ enum RemoteSeatPolicy {
     static func ports(forSystem id: String, core: String = "") -> Int {
         switch id {
         case "gb", "gbc", "gba", "lynx", "gg", "atari7800", "nds", "psp", "ppsspp": return 1
-        case "nes", "snes", "genesis", "sms", "atari2600", "psx", "pcsx_rearmed": return 2
+        case "nes", "snes", "genesis", "sms", "sg1000", "atari2600", "atari800", "atari5200", "psx", "pcsx_rearmed": return 2
         case "n64": return 4
         case "pce": return 5
         case "bumperbash", "pizzapuck", "sliceshowdown", "toppingpanic", "parlor": return 4

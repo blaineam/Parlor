@@ -39,9 +39,10 @@ The long version of all of it lives in [docs/](docs/): [sync](docs/SYNC.md), [re
 |---|---|---|
 | Nintendo | NES / Famicom, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS | FCEUmm, bsnes, mGBA, Mupen64Plus-Next, melonDS DS |
 | Sony | PlayStation, PSP | PCSX-ReARMed, PPSSPP |
-| Sega | Master System, Game Gear, Mega Drive / Genesis | Gearsystem, ClownMDEmu |
-| Atari | 2600, 7800, Lynx | Stella, ProSystem, Handy |
+| Sega | Master System, Game Gear, SG-1000, Mega Drive / Genesis | Gearsystem, ClownMDEmu |
+| Atari | 2600, 5200, 7800, 8-bit computers (400/800/XL/XE), Lynx | Stella, Atari800, ProSystem, Handy |
 | NEC | PC Engine / TurboGrafx-16 | PCE-Fast |
+| Open source and hobby | CHIP-8 (and SUPER-CHIP, XO-CHIP), Uzebox | jaxe, Uzem |
 
 Each core is its own open-source emulator with its own license, and they all ship inside the app (nothing is downloaded and run later). Only GPLv3-compatible cores make the cut, which is why a system sometimes waits for a clean option: [docs/CORES-LICENSING.md](docs/CORES-LICENSING.md). How each one was tested: [docs/CORE-QA.md](docs/CORE-QA.md).
 

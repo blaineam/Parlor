@@ -94,6 +94,13 @@ extension BuiltInSkins {
         case .dualStick:
             s.rowA = lr; s.rowB = lr2; s.leftStick = true; s.rightStick = true
             s.face = diamond(["△", "✕", "□", "○"], d: 54, r: 44); s.dpadSize = 120
+        case .keypad:
+            // The 16-key hex pad over a RetroPad: the D-pad is 5/7/8/9, Start 1, Select 3, the four shoulders 4, A, B, D and the faces the rest.
+            s.rowA = [Shoulder(id: "l", pad: .l, label: "4", right: false), Shoulder(id: "r", pad: .r, label: "A", right: true)]
+            s.rowB = [Shoulder(id: "l2", pad: .l2, label: "B", right: false), Shoulder(id: "r2", pad: .r2, label: "D", right: true)]
+            s.face = [Face(id: "y", pad: .y, label: "2", dx: -54, dy: -34, d: 50), Face(id: "x", pad: .x, label: "C", dx: 0, dy: -34, d: 50), Face(id: "l3", pad: .l3, label: "E", dx: 54, dy: -34, d: 50),
+                      Face(id: "b", pad: .b, label: "0", dx: -54, dy: 24, d: 50), Face(id: "a", pad: .a, label: "6", dx: 0, dy: 24, d: 50), Face(id: "r3", pad: .r3, label: "F", dx: 54, dy: 24, d: 50)]
+            s.select = "3"; s.start = "1"
         case .pce: s.face = two("Ⅱ", "Ⅰ"); s.start = "Run"   // the pad has II left, I right; RetroPad A is button I
         case .master: s.face = two("1", "2"); s.select = nil
         case .atari7800: s.face = two("1", "2"); s.start = "Pause"

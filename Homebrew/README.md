@@ -16,6 +16,10 @@ unique titles). Built ROMs are copied into `Showcase/roms/<system>/` (3D systems
 | `pce` | **Meteor Parade** | Two comets with tails, raster-split parallax stars | WLA-DX (`wla-huc6280`) |
 | `atari2600` | **Ripple Duel** | Diamond and ring through rippling colour bars | DASM |
 | `atari7800` | **Prism Chase** | Chase gems and orbs across a rainbow field | DASM, `gen_gfx.py` |
+| `sg1000` | **Dewdrop** | Slide a leaf basket under falling dewdrops, dodge red sparks; TMS9918 sprites, PSG beeps | WLA-DX (`wla-z80`) |
+| `atari800` / `atari5200` | **Lane Run** / **Comet Lanes** | One source, two builds: dodge across lanes (8-bit executable) and the 32 KB 5200 cartridge version | ca65 (cc65), `gen_chars.py` |
+| `uzebox` | **Arkanoid** (Uzebox project demo, GPL-3.0-or-later) | Prebuilt `.uze` from the Uzebox repository; see Homebrew/uzebox/NOTICE | the Uzebox project |
+| `chip8` | **Drop Catch** | Slide the tray under a falling bead; keys 4 and 6 | `asm.py` (own assembler, Python 3 only) |
 | `lynx` | **Lantern Drift** | Steer a lantern through drifting motes | cc65 |
 | `games` | | The portable C games above (`moonlap.c`, `tidebeat.c`, `dimmer.c`, `fizzpop.c`) and their shared kit: `pg.h` (interface), `kit.h` (drawing), `synth.c` (music and effects, per-game `PgScore`), `host_test.c` (host preview) | none |
 | `art` | | `orbart.py`: font, sprite shapes, palettes and themes for the SNES, SMS and PCE cartridges | Python |

@@ -25,6 +25,12 @@ final class CoreDefaultsTests: XCTestCase {
         XCTAssertEqual(SystemRegistry.system("nds")?.defaultCore, "melonds_ds")
     }
 
+    func testAtari800RunsNTSCAndServesBothAtariFamilies() {
+        XCTAssertEqual(CoreDefaults.options(core: "atari800", tier: .baseline)["atari800_ntscpal"], "NTSC")
+        XCTAssertEqual(SystemRegistry.system("atari800")?.defaultCore, "atari800")
+        XCTAssertEqual(SystemRegistry.system("atari5200")?.defaultCore, "atari800")
+    }
+
     func testN64StillRendersAtTwiceNativeSize() {
         // The seams only exist because the picture is upscaled; if this ever changes, revisit the option above.
         let o = CoreDefaults.options(core: "mupen64plus_next", tier: .high)

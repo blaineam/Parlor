@@ -21,9 +21,10 @@ Neon Parlor 是一款为和朋友一起玩而打造的复古游戏播放器。�
 
 Nintendo：NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS
 Sony：PlayStation, PSP
-Sega：Master System, Mega Drive / Genesis, Game Gear
-Atari：Atari 2600, Atari 7800, Atari Lynx
+Sega：Master System, Mega Drive / Genesis, Game Gear, SG-1000
+Atari：Atari 2600, Atari 5200, Atari 7800, Atari 8-bit, Atari Lynx
 NEC：PC Engine / TurboGrafx-16
+开放平台：CHIP-8, Uzebox
 
 产品名称是其各自所有者的商标，仅用于说明兼容性。Neon Parlor 与这些公司没有任何关联，也未获其认可。
 

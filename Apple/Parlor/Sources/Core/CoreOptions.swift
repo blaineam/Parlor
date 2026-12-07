@@ -182,6 +182,9 @@ enum CoreOptionPolicy {
         Rule(core: "melonds", keys: ["melonds_console_mode", "melonds_dsi_sdcard", "melonds_use_fw_settings"], reason: .bios),
         Rule(core: "melonds", keys: ["melonds_screen_layout", "melonds_touch_mode"], reason: .parlorOwned),
         Rule(core: "pcsx_rearmed", keys: ["pcsx_rearmed_bios"], reason: .bios),
+        // Atari800: R: is the serial-port patch that can open sockets; the legacy config file is read from disk the core finds by itself.
+        Rule(core: "atari800", keys: ["atari800_rdevice"], reason: .network),
+        Rule(core: "atari800", keys: ["atari800_cfg"], reason: .parlorOwned),
     ]
 
     /// Key fragments that mean the same thing in any core (a new core's renderer or dynarec switch is hidden before anyone has looked at it).

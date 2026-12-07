@@ -157,3 +157,31 @@ The earlier shared game (Glimmer Dash) is retired. The Super NES, Master System 
 
 No Sony or Nintendo SDK code or BIOS is used. Verified headlessly with `tools/capture/import-qa.py` (and the `parlor-host` `boot` example for the GL cores): 900 frames each, picture and audio present. The starter-pack manifest (`Showcase/starter-pack.json`) carries one entry per system with licence, credit and source URL; `StarterPackTests` fails if a launch system has no bundled title.
 
+
+
+## 9. Systems added after launch: audit (2026-12-07, `more-systems`)
+
+Read at source in pinned clones. "Shipped" rows are registered and tested (CORE-QA.md); the rest are blocked and why.
+
+| System | Core | Licence read at source | Decision |
+|---|---|---|---|
+| SG-1000 | Gearsystem (already bundled) | GPL-3.0-or-later | **Shipped.** No BIOS. |
+| Atari 8-bit, Atari 5200 | libretro-atari800 @87ed799 | Upstream Atari800 GPL-2.0-or-later headers; libretro glue files carry no header (its `.info` says GPLv2); compiled `pokeysnd.c` is GPL-2.0-or-later (a comment cites Ron Fries' LGPL-2 text, the file itself is not LGPL-2.0-only like ProSystem's Pokey.c). Replacement ROMs (AltirraOS 800/XL, Altirra 5200 OS, Altirra BASIC) carry "copying and distribution permitted in any medium". | **Shipped** as GPL-2.0-or-later; no BIOS from the user. `votrax.c` (MAME-derived, permission note) is not built into this core. |
+| CHIP-8 | jaxe @c767afd | MIT | **Shipped.** Chip8 Archive programs have no per-program licence field, so the test title is an original game. |
+| Uzebox | libretro-uzem @d991ee9 | MIT headers on every compiled file; `gdbserver.cpp` (GPL) is not in the build | **Shipped.** Test fixture is the Uzebox project's own GPL-3.0-or-later Arkanoid demo, not bundled in the app. |
+| TIC-80 | nesbox/TIC-80 libretro build | MIT | **Blocked:** the core has no `retro_serialize`, so no save states, rewind, auto-resume or remote play. Revisit if upstream adds state support. |
+| NGP / NGPC | Beetle NeoGeo Pocket | GPL-2.0-or-later (headers say "any later version") | Licence fine; **no freely redistributable homebrew and no TLCS-900 toolchain** on this Mac. Not added. |
+| WonderSwan / Color | Beetle WonderSwan | GPL-2.0-or-later | Licence fine; **no homebrew and no V30MZ toolchain**. Not added. |
+| Virtual Boy | Beetle VB | GPL-2.0-or-later | Licence fine; **no homebrew and no V810 toolchain**. Not added. |
+| SuperGrafx | Beetle SuperGrafx | GPL-2.0-or-later | Licence fine; **no SuperGrafx-specific homebrew** (a plain PC Engine ROM would not exercise it). Not added. |
+| Pokemon Mini | PokeMini | GPL-3.0-or-later, built-in free BIOS | Licence fine; **no homebrew and no S1C88 assembler**. Not added. |
+| Jaguar | Virtual Jaguar | GPL-3.0 | Licence fine; **no homebrew and no 68000/RISC toolchain**; also heavy for phones. Not added. |
+| Arduboy | arduous (simavr) | GPL-3.0 | **No AVR toolchain and no clearly licensed prebuilt hex** fetched. Not added. |
+| ColecoVision | Gearcoleco | GPL-3.0-or-later | **Blocked: needs the ColecoVision BIOS.** |
+| Intellivision | FreeIntv | GPL-2.0-or-later | **Blocked: needs exec.bin and grom.bin.** |
+| Odyssey 2 | O2EM | Artistic-2.0 | **Blocked: needs o2rom.bin.** |
+| Vectrex | libretro-vecx | GPL-3 | **Blocked: embeds the proprietary Vectrex BIOS.** |
+| MSX | blueMSX libretro | "BSD, GPL or freeware" mix | **Blocked: unclear licence**, and system ROMs. |
+| ZX Spectrum, Amstrad CPC, C64, Amiga | Fuse, Caprice32, VICE, PUAE | GPL | **Blocked:** system ROM and kernal licensing, keyboard-first input and size. |
+| Mega CD / 32X | Genesis Plus GX, PicoDrive | non-commercial | **Blocked: no clean-licence core.** |
+| Famicom Disk System | (FDS needs disksys.rom) | | **Blocked: BIOS.** |

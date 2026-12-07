@@ -9,6 +9,12 @@ recipe() {
     prosystem) REPO=https://github.com/libretro/prosystem-libretro.git; MAKEFILE=Makefile ;;
     pce_fast) REPO=https://github.com/libretro/beetle-pce-fast-libretro.git; MAKEFILE=Makefile ;;
     pcsx_rearmed) REPO=https://github.com/libretro/pcsx_rearmed.git; MAKEFILE=Makefile.libretro; MAKEARGS="DYNAREC=0 HAVE_NEON=0 BUILTIN_GPU=unai HAVE_PHYSICAL_CDROM=0"; CDEFS="-DTVOS" ;;   # -DTVOS also skips the dynarec-only ptrace(TRACEME) hack, which we never want in a store build
+    # Atari 8-bit computers and the 5200 console: one core, built-in AltirraOS replacement ROMs (no BIOS files needed).
+    atari800) REPO=https://github.com/libretro/libretro-atari800.git; PIN=87ed799f7c7f4366f4253169a1cddc7efb9ab80d; MAKEFILE=Makefile; PLATFORM=osx ;;
+    # CHIP-8 / SUPER-CHIP / XO-CHIP interpreter (MIT).
+    jaxe)     REPO=https://github.com/kurtjd/jaxe.git; PIN=c767afd785e01a15bcd575a2d93b737add82b675; MAKEFILE=Makefile.libretro; PLATFORM=osx ;;
+    # Uzebox (AVR game console): uzem libretro core, MIT sources (gdbserver.cpp, GPL, is not compiled).
+    uzem)     REPO=https://github.com/libretro/libretro-uzem.git; PIN=d991ee94547c8294abc1c4cb73d63116aa58b5bc; MAKEFILE=Makefile.libretro; PLATFORM=osx ;;
     bsnes)    REPO=https://github.com/libretro/bsnes.git; MAKEFILE=Makefile; PLATFORM=osx ;;
     mesen_s)  REPO=https://github.com/libretro/Mesen-S.git; SUBDIR=Libretro; MAKEFILE=Makefile ;;
     gearsystem) REPO=https://github.com/drhelius/Gearsystem.git; SUBDIR=platforms/libretro; MAKEFILE=Makefile ;;

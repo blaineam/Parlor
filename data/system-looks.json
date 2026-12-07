@@ -364,6 +364,58 @@
       "years" : "1985–1992"
     },
     {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          60,
+          67,
+          72,
+          79
+        ],
+        "stepMs" : 85,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "sg1000",
+      "media" : {
+        "aspect" : 0.9,
+        "grip" : "none",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.1,
+          0.76,
+          0.52
+        ],
+        "notch" : "none",
+        "outline" : "sg1000",
+        "shoulder" : 0.05,
+        "size" : 0.85
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 256
+      },
+      "palette" : [
+        "#0F1226",
+        "#2A2F6B",
+        "#4D55C4",
+        "#D4527E",
+        "#E9A9BF",
+        "#F1E9EE"
+      ],
+      "shell" : {
+        "body" : "#2B3350",
+        "ink" : "#F1E9EE",
+        "material" : "matte",
+        "plate" : "#C24F72",
+        "shade" : "#1A2038"
+      },
+      "voice" : "bitmap",
+      "years" : "1983–1990"
+    },
+    {
       "boot" : "drop",
       "chime" : {
         "notes" : [
@@ -460,6 +512,214 @@
       },
       "voice" : "bitmap",
       "years" : "1977–1992"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          58,
+          65,
+          70,
+          77
+        ],
+        "stepMs" : 95,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "atari5200",
+      "media" : {
+        "aspect" : 1.51,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.1,
+          0.1,
+          0.8,
+          0.48
+        ],
+        "notch" : "none",
+        "outline" : "atari5200",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 320
+      },
+      "palette" : [
+        "#10111C",
+        "#3B2440",
+        "#8B3A63",
+        "#C9617F",
+        "#E8A8BA",
+        "#F0E6EA"
+      ],
+      "shell" : {
+        "body" : "#262B3A",
+        "ink" : "#F0E6EA",
+        "material" : "matte",
+        "plate" : "#B2506C",
+        "shade" : "#161A26"
+      },
+      "voice" : "bitmap",
+      "years" : "1982–1984"
+    },
+    {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          57,
+          64,
+          69,
+          76
+        ],
+        "stepMs" : 100,
+        "wave" : "triangle"
+      },
+      "era" : "bit8",
+      "id" : "atari800",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.12,
+          0.05,
+          0.76,
+          0.28
+        ],
+        "notch" : "none",
+        "outline" : "floppy",
+        "shoulder" : 0,
+        "size" : 0.9
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 320
+      },
+      "palette" : [
+        "#0B1020",
+        "#1B2D52",
+        "#3F6196",
+        "#6B8FB5",
+        "#B7CDE3",
+        "#E4ECF4"
+      ],
+      "shell" : {
+        "body" : "#2A2C33",
+        "ink" : "#E4ECF4",
+        "material" : "matte",
+        "plate" : "#4D6A8C",
+        "shade" : "#17181D"
+      },
+      "voice" : "bitmap",
+      "years" : "1979–1992"
+    },
+    {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          62,
+          69,
+          74,
+          81
+        ],
+        "stepMs" : 90,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "chip8",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.1,
+          0.1,
+          0.8,
+          0.34
+        ],
+        "notch" : "none",
+        "outline" : "hexcard",
+        "shoulder" : 0,
+        "size" : 0.9
+      },
+      "native" : {
+        "height" : 64,
+        "screens" : 1,
+        "width" : 128
+      },
+      "palette" : [
+        "#08100F",
+        "#12312E",
+        "#1F6B62",
+        "#2FA595",
+        "#8FD6CB",
+        "#E2F2EF"
+      ],
+      "shell" : {
+        "body" : "#1C2B2A",
+        "ink" : "#E2F2EF",
+        "material" : "matte",
+        "plate" : "#2FA595",
+        "shade" : "#101A1A"
+      },
+      "voice" : "bitmap",
+      "years" : "1977–today"
+    },
+    {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          64,
+          71,
+          76,
+          83
+        ],
+        "stepMs" : 90,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "uzebox",
+      "media" : {
+        "aspect" : 0.8,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.12,
+          0.1,
+          0.62,
+          0.5
+        ],
+        "notch" : "none",
+        "outline" : "sdcard",
+        "shoulder" : 0,
+        "size" : 0.7
+      },
+      "native" : {
+        "height" : 224,
+        "screens" : 1,
+        "width" : 360
+      },
+      "palette" : [
+        "#08110C",
+        "#12301F",
+        "#2A6B45",
+        "#4FA66B",
+        "#9BD4AF",
+        "#E6F2EA"
+      ],
+      "shell" : {
+        "body" : "#14211A",
+        "ink" : "#E6F2EA",
+        "material" : "matte",
+        "plate" : "#4FA66B",
+        "shade" : "#0B130F"
+      },
+      "voice" : "bitmap",
+      "years" : "2008–today"
     },
     {
       "boot" : "insert",

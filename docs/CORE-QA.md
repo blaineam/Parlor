@@ -242,6 +242,30 @@ Every core's own options are configurable in Parlor (Settings > Systems and core
 | melonDS 0.9.3 (not bundled) | `melonds_console_mode`, `melonds_dsi_sdcard`, `melonds_use_fw_settings` | DSi mode and firmware settings depend on console files Parlor's BIOS handling does not manage. |
 | melonDS 0.9.3 (not bundled) | `melonds_screen_layout`, `melonds_touch_mode` | Parlor sets both every launch from its Picture settings and its touch handling. |
 | PCSX-ReARMed | `pcsx_rearmed_bios` | BIOS selection belongs to Parlor's BIOS handling. |
+| Atari800 | `atari800_rdevice` | The R: serial patch (850 interface emulation) can open sockets to outside hosts. Parlor's remote play is the supported way. |
+| Atari800 | `atari800_cfg` | Makes the core read a legacy `.atari800.cfg` it finds on disk; Parlor owns the core's configuration. |
 | any core | key containing `opengl`, `vulkan`, `d3d`, `hw_render`, `dynarec`, `recompiler`, `_jit`, `-jit`, `_drc`, `-drc` | Renderer or code-generating CPU switches in a core nobody has reviewed yet are hidden by default. |
 
 Everything else a core declares is shown: resolutions, filtering, frameskip, audio, input, region, memory pak and so on (about 70 options for N64, 70 for PSP, 55 for PS1). A core can also hide options at run time through its own visibility calls; Parlor follows them. Host test: `cargo test -p parlor-host --test options` opens each built core headlessly, checks every declared catalog (unique keys, default among the allowed values) and drives mGBA through a change, a live detection and a reset (`PARLOR_DUMP_OPTIONS=<dir>` writes the catalogs as JSON). Not hidden but worth knowing: where a core's note says an option needs a game restart, the row says "Applies when the game starts".
+
+
+## Systems added after launch: SG-1000, Atari 5200, Atari 8-bit, CHIP-8, Uzebox (2026-12-07, `more-systems`)
+
+One homebrew title per system, run in the real core by `crates/parlor-host/tests/more_systems.rs` (`cargo test --release -p parlor-host --test more_systems -- --nocapture`; cores from `build/cores/macosx`). Per system the test asserts: the core loads and reports video timing; the final picture has the expected number of distinct colours; audio frames are produced; a save state serializes, and restoring it replays the next 60 frames bit-identically; the boot is deterministic across two cold runs; and the picture after the scripted pad differs from a run with no input (the game reads the pad). Speeds are frames per second of `retro_run` on an Apple-silicon Mac (release build, other builds were running, so treat as a floor); nothing was timed on a phone.
+
+| System | Core (pin) | Homebrew | Picture / fps | Colours | State size | Speed on the Mac |
+|---|---|---|---|---|---|---|
+| SG-1000 | Gearsystem (ffe0b1c1) | Dewdrop (original, WLA-DX) | 256x192 @59.92 | 7 | 169,134 B | 120x real time |
+| Atari 8-bit | Atari800 (87ed799) | Lane Run (original, ca65) | 336x240 @59.92 (NTSC) | 5 | 188,744 B | 171x |
+| Atari 5200 | Atari800 | Comet Lanes (original, same source) | 336x240 @59.92 | 5 | 131,433 B | 169x |
+| CHIP-8 | jaxe (c767afd) | Drop Catch (original, own assembler) | 128x64 @60.00 | 2 | 82,952 B | 1,766x |
+| Uzebox | Uzem (d991ee9) | Uzebox Arkanoid (Uzebox project, GPL-3.0-or-later) | 720x224 @59.94 | 30 | 8,664 B | 8x |
+
+Findings, all fixed in Parlor's build recipes (`scripts/patches/`):
+
+- **jaxe** drew `RND` from libc `rand()` seeded from the clock, outside the save state: a restored state diverged from the run it was taken in. Now a xorshift generator held in the serialised struct (`scripts/patches/jaxe.sh`).
+- **Uzem** left timer 1's private counters, the interrupt-delay latches, cycle bookkeeping, SPI/SD transfer state, latched pad words and EEPROM out of the state, so a restore resumed a few cycles off. They are appended to the state (`scripts/patches/uzem.sh`); the 8 MHz-class AVR interpreter is the slowest core added here.
+- **Atari800** calls `system()` when a program closes the emulated printer and from its monitor, which iOS and tvOS refuse to compile and which no guest program should be able to trigger. All three call sites are compiled to failures (`scripts/patches/atari800.sh`). Its default region is PAL (49.86 fps); Parlor sets NTSC (`CoreDefaults`). Built-in AltirraOS replacement firmware means no BIOS files are needed for 400/800, XL/XE or the 5200. The keyboard is not on the touch controller (shown as a status note); a hardware keyboard works on the Mac.
+- Gearsystem serves the SG-1000 from the same build as the Master System and Game Gear.
+- TIC-80 builds cleanly (1.5 MB, Lua only, MIT) but its libretro core implements no save states at all (the Lua VM cannot be serialised), so it would ship with no save states, rewind, auto-resume or remote play. Not added; see CORES-LICENSING.md section 9.
+- Builds: macOS, iOS device and simulator, tvOS device and simulator for atari800, jaxe and uzem (all exit 0); Android arm64 .so for the same three (16 KB aligned, built but never run on a device or emulator). Stripped iOS sizes: atari800 871 KB, uzem 112 KB, jaxe 67 KB (about 1.05 MB added to the app; a full .app was not rebuilt, so `scripts/measure-bundle.sh` was not run).

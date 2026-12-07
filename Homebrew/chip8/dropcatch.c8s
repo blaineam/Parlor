@@ -1,0 +1,75 @@
+; Drop Catch -- an original CHIP-8 game for Parlor (AGPL-3.0-or-later).
+; Keys 4 / 6 slide the tray, catch the falling bead. Any key starts.
+; V0 tray x   V1 bead x   V2 bead y   V3 score   V6 tray y (30)
+; V7,V8 = 0   V9 hit flag VC = 2
+start:
+  CLS
+  LD V0, 28
+  LD V3, 0
+  LD V6, 30
+  LD V7, 0
+  LD V8, 0
+  LD VC, 2
+  LD I, tray
+  DRW V0, V6, 2
+  LD F, V3
+  DRW V7, V8, 5
+  LD V4, K
+  RND V1, 0x3C
+  LD V2, 0
+  LD I, bead
+  DRW V1, V2, 2
+frame:
+  LD V5, 2
+  LD DT, V5
+wait:
+  LD V5, DT
+  SE V5, 0
+  JP wait
+  LD I, bead
+  DRW V1, V2, 2
+  LD I, tray
+  DRW V0, V6, 2
+  LD F, V3
+  DRW V7, V8, 5
+  LD VB, 4
+  SKP VB
+  JP chkr
+  SE V0, 0
+  SUB V0, VC
+chkr:
+  LD VB, 6
+  SKP VB
+  JP moved
+  SE V0, 56
+  ADD V0, VC
+moved:
+  ADD V2, 1
+  LD I, tray
+  DRW V0, V6, 2
+  LD I, bead
+  DRW V1, V2, 2
+  LD V9, VF
+  SE V2, 29
+  JP show
+  DRW V1, V2, 2
+  SE V9, 1
+  JP again
+  ADD V3, 1
+  SNE V3, 10
+  LD V3, 0
+  LD V5, 6
+  LD ST, V5
+again:
+  RND V1, 0x3C
+  LD V2, 0
+  LD I, bead
+  DRW V1, V2, 2
+show:
+  LD F, V3
+  DRW V7, V8, 5
+  JP frame
+tray:
+  db 0xFF, 0xFF
+bead:
+  db 0xC0, 0xC0

@@ -7,7 +7,7 @@ import Foundation
 /// same generated layouts as the palette skins (`BuiltInLayouts.swift`) and then restyle and rearrange them.
 extension BuiltInSkins {
     enum Classic: String, CaseIterable {
-        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce
+        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce, sg1000, atari800, atari5200, chip8, uzebox
 
         var systems: [String] {
             switch self {
@@ -25,12 +25,14 @@ extension BuiltInSkins {
             case .psp: .psp
             case .genesis6: .genesis6
             case .genesis3: .genesis3
-            case .sms, .gg: .master
-            case .atari2600: .atari2600
-            case .atari7800: .atari7800
+            case .sms, .gg, .sg1000: .master
+            case .atari2600, .atari800: .atari2600
+            case .atari7800, .atari5200: .atari7800
             case .lynx: .lynx
             case .nds: .nds
             case .pce: .pce
+            case .chip8: .keypad
+            case .uzebox: .fourButton
             }
         }
         var id: String { "parlor.classic.\(rawValue)" }
@@ -49,9 +51,14 @@ extension BuiltInSkins {
             case .psp: ("#1B1C22", "#050507")
             case .genesis6, .genesis3: ("#17171B", "#0B0B0D")
             case .sms: ("#151518", "#0C0C0E")
+            case .sg1000: ("#1D2740", "#111A30")
             case .gg: ("#1B1C22", "#101116")
             case .atari2600: ("#171718", "#0E0E0F")
             case .atari7800: ("#26272D", "#18191D")
+            case .atari800: ("#2B2D36", "#1B1D24")
+            case .atari5200: ("#1E2433", "#121724")
+            case .chip8: ("#1C2B2A", "#101A1A")
+            case .uzebox: ("#1B2A21", "#0F1A14")
             case .lynx: ("#34353B", "#212226")
             case .gb: ("#CBCAC7", "#B9B8B5")
             case .gbc: ("#0F808C", "#0A5F69")
@@ -225,15 +232,20 @@ private struct Dresser {
         case .psp: psp()
         case .genesis3, .genesis6: genesis()
         case .sms: sms()
+        case .sg1000: sg1000()
         case .gg: gg()
         case .atari2600: atari2600()
         case .atari7800: atari7800()
+        case .atari800: atari800()
+        case .atari5200: atari5200()
         case .lynx: lynx()
         case .gb: gb()
         case .gbc: gbc()
         case .gba: gba()
         case .nds: nds()
         case .pce: pce()
+        case .chip8: chip8()
+        case .uzebox: uzebox()
         }
         comfort()
         if upright { layout.pictureLimit = padTop - 10 * u }
@@ -380,6 +392,23 @@ private struct Dresser {
         systemPills("#2F2F36", pressed: "#6A6A74", w: 66, h: 20, names: ("", "START"), ink: ink)
     }
 
+    /// The SG-1000 joypad: a flat slab, a square D-pad on the left, two round red buttons on the right; Pause sits on the console.
+    private mutating func sg1000() {
+        let ink = "#E9A9BF"
+        pair(left: "b", right: "a", spread: 78, slant: 20, d: 66)
+        let m = middle(["a", "b"])
+        shell(.roundRect, x: m.x - 90 * u, y: m.y - 58 * u, w: 180 * u, h: 116 * u, "#2A3556", stroke: "#4B5985")
+        bar(W / 2, padTop - 12 * u, w: W * 2, h: 2 * u, "#C24F72")
+        bar(W / 2, padTop - 6 * u, w: W * 2, h: 2 * u, "#E9A9BF")
+        let c = dpadCentre()
+        disc(c.x, c.y, dpadSize + 18 * u, "#2A3556", stroke: "#4B5985")
+        style("dpad", "#141A2E", pressed: "#5663A0", text: "#C7CEEB", stroke: "#6B79B5", look: .cross)
+        for id in ["a", "b"] {
+            style(id, "#C24F72", pressed: "#8E3550", stroke: "#00000055", look: .dome, caption: id == "b" ? "1" : "2", captionColor: ink)
+        }
+        systemPills("#1A2038", pressed: "#5663A0", w: 66, h: 20, names: ("", "PAUSE"), ink: ink)
+    }
+
     private mutating func gg() {
         pair(left: "b", right: "a", spread: 76, slant: 34, d: 66)
         let m = middle(["a", "b"]), c = dpadCentre()
@@ -428,6 +457,38 @@ private struct Dresser {
         style("dpad", "#101013", pressed: "#45454E", text: "#D6D8E0", stroke: silver, look: .joystick, captionColor: "#8F93A0")
         for id in ["a", "b"] { style(id, "#A92A27", pressed: "#731B19", stroke: "#00000066", look: .dome, shape: .capsule) }
         systemPills("#15161A", pressed: "#55576A", w: 64, h: 20, names: ("SELECT", "PAUSE"), ink: "#D2D4DC")
+    }
+
+    /// The computers' joystick: a black stick on a square base, one red fire button, the console's Select and Start keys on a grey deck.
+    private mutating func atari800() {
+        let c = dpadCentre()
+        if upright { shell(.rect, x: -W / 2, y: H - 94 * u, w: W * 2, h: 120 * u, "#8E93A3", fill2: "#737889"); bar(W / 2, H - 94 * u, w: W * 2, h: 3 * u, "#2B2D36") }
+        place("dpad", c.x + 4 * u, c.y - 8 * u)
+        let p = dpadCentre()
+        disc(p.x, p.y, dpadSize + 18 * u, "#15161B", stroke: "#3A3D4A")
+        style("dpad", "#101116", pressed: "#454957", text: "#D6D8E0", stroke: "#50556A", look: .joystick, captionColor: "#6B8FB5")
+        let f = centre("b")
+        disc(f.x, f.y, 124 * u, "#1B1D24", stroke: "#3A3D4A")
+        style("b", "#C23B3B", pressed: "#8A2828", look: .dome, label: "Fire")
+        for (id, name) in [("select", "SELECT"), ("start", "START")] {
+            place(id, centre(id).x, centre(id).y - (upright ? 6 * u : 0), w: (upright ? 54 : 74) * u, h: 28 * u)
+            style(id, "#2B2D36", pressed: "#5B6075", text: "#E4E6EE", stroke: "#00000066", look: .rubber, shape: .roundRect, caption: name, captionColor: "#1A1B22")
+        }
+    }
+
+    /// The 5200 controller: a wide slab, the stick on the left, a fire button on each side of the face, Pause and Start keys.
+    private mutating func atari5200() {
+        let m = middle(["a", "b"])
+        let x = min(m.x, W - 84 * u)
+        place("b", x - 38 * u, m.y, w: 58 * u, h: 100 * u)
+        place("a", x + 38 * u, m.y, w: 58 * u, h: 100 * u)
+        shell(.roundRect, x: x - 86 * u, y: m.y - 62 * u, w: 172 * u, h: 124 * u, "#2C3550", stroke: "#4B5985")
+        for i in 0..<3 { bar(W / 2, padTop - 8 * u - Double(i) * 6 * u, w: W * 2, h: 2 * u, "#B2506C") }
+        let c = dpadCentre()
+        disc(c.x, c.y, dpadSize + 16 * u, "#141824", stroke: "#4B5985")
+        style("dpad", "#0D1019", pressed: "#454D6B", text: "#D6D8E0", stroke: "#4B5985", look: .joystick, captionColor: "#C9617F")
+        for id in ["a", "b"] { style(id, "#C9617F", pressed: "#8F3E57", stroke: "#00000066", look: .dome, shape: .capsule) }
+        systemPills("#141824", pressed: "#454D6B", w: 64, h: 20, names: ("PAUSE", "START"), ink: "#E8A8BA")
     }
 
     private mutating func lynx() {
@@ -519,6 +580,30 @@ private struct Dresser {
             for id in ["start", "select"] { if let i = layout.controls.firstIndex(where: { $0.id == id }) { layout.controls[i].shape = .capsule } }
         }
         if upright { dots(cx: c.x, cy: H - 56 * u, columns: 6, rows: 4, "#7E828D") }
+    }
+
+    /// A bare hex keypad: sixteen square-ish keys that carry their digit, on a dark teal board.
+    private mutating func chip8() {
+        let ink = "#8FD6CB"
+        let c = dpadCentre()
+        shell(.roundRect, x: 8 * u, y: padTop - 10 * u, w: W - 16 * u, h: 3 * u, "#2FA595")
+        disc(c.x, c.y, dpadSize + 18 * u, "#142120", stroke: "#2F4A47")
+        style("dpad", "#0E1918", pressed: "#2FA595", text: "#CDEAE5", stroke: "#2F4A47", look: .cross)
+        faces("#E2F2EF", pressed: "#8FD6CB", text: "#0E1918", ids: ["y", "x", "l3", "b", "a", "r3"], captions: nil)
+        shoulders("#2B4543", pressed: "#2FA595", text: "#E2F2EF")
+        systemPills("#2B4543", pressed: "#2FA595", w: 52, h: 24, names: ("3", "1"), ink: ink, text: "#E2F2EF")
+    }
+
+    /// The Uzebox pad is the familiar four-button layout on a dark green board with round green caps.
+    private mutating func uzebox() {
+        let face = ["a", "b", "x", "y"]
+        let m = middle(face), c = dpadCentre()
+        disc(m.x, m.y, 188 * u, "#16241B", stroke: "#2E4A38")
+        disc(c.x, c.y, dpadSize + 20 * u, "#16241B", stroke: "#2E4A38")
+        style("dpad", "#0C150F", pressed: "#4FA66B", text: "#CDEAD6", stroke: "#2E4A38", look: .cross)
+        faces("#4FA66B", pressed: "#2A6B45", text: "#06110A", ids: ["a", "b", "x", "y"])
+        shoulders("#2A4234", pressed: "#4FA66B", text: "#E6F2EA")
+        systemPills("#2A4234", pressed: "#4FA66B", w: 56, h: 18, names: ("SELECT", "START"), ink: "#9BD4AF", text: "#E6F2EA")
     }
 
     private mutating func pce() {
