@@ -105,4 +105,28 @@ final class AutosavePolicyTests: XCTestCase {
             XCTAssertEqual(SystemRegistry.cores.first { $0.id == id }?.autoResume, true, "\(id) should resume")
         }
     }
+
+    /// Reported from a game with friends: the table came back to a fresh game. Nothing may delete a save outright, and
+    /// leaving normally within seconds of a resume is not a crash.
+    func testResumeStateIsNeverThrownAway() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let state = dir.appendingPathComponent("auto.state")
+        let fm = FileManager.default
+        try Data("race".utf8).write(to: state)
+
+        ResumeGuard.restoring(state); ResumeGuard.survived(state)       // resumed, then paused or quit
+        ResumeGuard.setAsideIfCrashed(state)
+        XCTAssertEqual(try Data(contentsOf: state), Data("race".utf8))
+
+        ResumeGuard.restoring(state)                                    // the app died mid-restore
+        ResumeGuard.setAsideIfCrashed(state)
+        XCTAssertFalse(fm.fileExists(atPath: state.path), "not tried again")
+        XCTAssertEqual(try Data(contentsOf: ResumeGuard.earlier(state)), Data("race".utf8), "but kept")
+
+        try Data("fresh".utf8).write(to: state)                          // a later autosave leaves the earlier spot alone
+        ResumeGuard.setAsideIfCrashed(state)
+        XCTAssertEqual(try Data(contentsOf: ResumeGuard.earlier(state)), Data("race".utf8))
+    }
 }

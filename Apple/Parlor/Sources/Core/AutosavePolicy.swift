@@ -96,3 +96,31 @@ enum AutosavePolicy {
         stored.isEmpty || stored == stateTag(core: core)
     }
 }
+
+/// Guards the resume state. A marker is down while a restore is unproven: if the app dies then, that state is not tried
+/// again. It is never thrown away: anything that cannot be used is kept as the "earlier spot", which the pause menu can
+/// bring back.
+enum ResumeGuard {
+    static func marker(_ state: URL) -> URL { state.appendingPathExtension("loading") }
+    static func earlier(_ state: URL) -> URL { state.appendingPathExtension("earlier") }
+
+    /// At launch: a marker left behind means the last restore may have crashed the app, so set that state aside.
+    static func setAsideIfCrashed(_ state: URL, fm: FileManager = .default) {
+        guard fm.fileExists(atPath: marker(state).path) else { return }
+        keep(state, fm: fm)
+        try? fm.removeItem(at: state)
+        try? fm.removeItem(at: marker(state))
+    }
+
+    static func restoring(_ state: URL, fm: FileManager = .default) { fm.createFile(atPath: marker(state).path, contents: nil) }
+
+    /// The app lived through the restore (it ran a while, or was paused, backgrounded or quit normally).
+    static func survived(_ state: URL, fm: FileManager = .default) { try? fm.removeItem(at: marker(state)) }
+
+    /// Copy a state that is about to be written over without ever having been restored.
+    static func keep(_ state: URL, fm: FileManager = .default) {
+        guard fm.fileExists(atPath: state.path) else { return }
+        try? fm.removeItem(at: earlier(state))
+        try? fm.copyItem(at: state, to: earlier(state))
+    }
+}

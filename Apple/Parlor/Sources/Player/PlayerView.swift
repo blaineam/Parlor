@@ -280,6 +280,9 @@ struct PauseMenu: View {
                     #if os(macOS)
                     Button { (NSApp.keyWindow ?? NSApp.windows.first)?.toggleFullScreen(nil) } label: { ParlorRow(title: "Full screen", symbol: "arrow.up.left.and.arrow.down.right") }
                     #endif
+                    if session.hasEarlierSpot {
+                        Button { session.loadEarlierSpot(); dismiss() } label: { ParlorRow(title: "Bring back my earlier spot", symbol: "clock.arrow.circlepath", tint: Palette.cyan) }
+                    }
                     Button { session.reset(); dismiss() } label: { ParlorRow(title: "Reset game", symbol: "arrow.counterclockwise", tint: Palette.pink) }
                     Button(role: .destructive) { onQuit() } label: { ParlorRow(title: "Quit game", symbol: "xmark.circle", tint: Palette.red) }
                 } footer: { Text("Your progress is saved automatically.") }

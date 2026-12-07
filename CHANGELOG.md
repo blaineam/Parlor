@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-## 1.0.1 (build 13)
+## 1.0.1 (build 14)
+- A resumed game could come back reset: pausing or quitting within a few seconds of resuming made the next launch delete the save, and a save that could not be restored was written over by the next autosave. Saves are now kept in both cases, with "Bring back my earlier spot" in the pause menu.
 - Browser play on weak or far-away connections: the picture no longer freezes when the game starts moving. The picture starts sharp (2.2 Mbps, 720 lines, up to 6) and comes down only on real packet loss or growing delay (floor 250 kbps, was 800); WebRTC's own estimator, which held sending far below fast connections, is off, steps the picture down to 480 or 240 lines instead of always upscaling to 720, drops to 30 fps on very thin links, keeps timestamps rising when it changes size, spaces keyframes further apart and uses 64 kbps audio. New "Long distance" quality. Far-away guests get a small jitter buffer.
 - The browser controller matches the system being played (N64: A, B, Z, L, R, analog stick and C stick; PlayStation: both sticks and four shoulders; and so on).
 - Browse and pick together: guests can look through the host's library (titles, systems, covers) and ask for a game; the host taps Play and switches without anyone reconnecting. "Friends can browse my games" turns it off.

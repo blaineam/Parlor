@@ -240,13 +240,10 @@ final class PlayerSession: @unchecked Sendable {
         // Resume where the player left off, unless the policy forbids it: netplay, Hardcore RetroAchievements (loading states is
         // forbidden), the Settings switch, or a core that cannot restore into a fresh process.
         // A resume that crashed the app last time (the marker is still there) must never be tried again: drop that state.
-        let attemptMarker = autoStateURL.appendingPathExtension("loading")
-        if FileManager.default.fileExists(atPath: attemptMarker.path) {
-            try? FileManager.default.removeItem(at: autoStateURL); try? FileManager.default.removeItem(at: attemptMarker)
-        }
+        ResumeGuard.setAsideIfCrashed(autoStateURL)
         if AutosavePolicy.resumeBlocked(autosaveContext()) == nil, SyncHooks.stateLoadable(.auto(syncMeta.gameID), core: game.coreID),
            let st = try? Data(contentsOf: autoStateURL), AutosavePolicy.isPlausibleStoredState(bytes: st.count) {
-            FileManager.default.createFile(atPath: attemptMarker.path, contents: nil)   // removed once the game has run for a while
+            ResumeGuard.restoring(autoStateURL)
             // Several cores only initialise video/audio state during the first frame; restoring before
             // that leaves them black or silent, so run one frame first.
             r.run()
@@ -254,10 +251,12 @@ final class PlayerSession: @unchecked Sendable {
                 resumedFromAutosave = true; message = "Resumed where you left off"
                 RAService.shared.restoreProgress(try? Data(contentsOf: raSidecar(autoStateURL)))
             } else {
-                message = "Couldn't resume your saved position, so the game starts from its battery save."
+                ResumeGuard.keep(autoStateURL)   // the next autosave would write over it
+                message = "Couldn't resume your saved position. It is kept: see the pause menu."
             }
         } else if FileManager.default.fileExists(atPath: autoStateURL.path), AutosavePolicy.resumeBlocked(autosaveContext()) == nil,
                   !SyncHooks.stateLoadable(.auto(syncMeta.gameID), core: game.coreID) {
+            ResumeGuard.keep(autoStateURL)
             message = "Your saved position was made by a different core version, so the game starts from its battery save."
         }
         if !resumedFromAutosave, let n = SyncHooks.takeLaunchNotice(for: syncMeta.gameID) { message = n }
@@ -292,7 +291,7 @@ final class PlayerSession: @unchecked Sendable {
                 }
                 self.stepOnce(r)
                 frames += 1; totalFrames += 1
-                if totalFrames == 180 { try? FileManager.default.removeItem(at: self.autoStateURL.appendingPathExtension("loading")) }
+                if totalFrames == 180 { ResumeGuard.survived(self.autoStateURL) }
                 next += self.netplay.map { UInt64(Double(frameNs) * $0.timeScale) } ?? ((self.fastForward || self.input.fastForwardHeld) ? frameNs / 4 : frameNs)
                 let now = DispatchTime.now().uptimeNanoseconds
                 if next > now { Thread.sleep(forTimeInterval: Double(next - now) / 1e9) } else if now - next > frameNs * 5 { next = now }
@@ -478,7 +477,7 @@ final class PlayerSession: @unchecked Sendable {
         }
     }
 
-    func pause() { if netplay != nil { return }; pauseFlag = true; if case .running = state { state = .paused }; writeAutosave(); writeSRAM() }
+    func pause() { if netplay != nil { return }; pauseFlag = true; if case .running = state { state = .paused }; ResumeGuard.survived(autoStateURL); writeAutosave(); writeSRAM() }
     func resume() { pauseFlag = false; if case .paused = state { state = .running } }
 
     /// Multi-disc games: number of discs, the current one, and a swap that keeps the shared memory card.
@@ -500,6 +499,17 @@ final class PlayerSession: @unchecked Sendable {
         SyncHooks.saved(.slot(syncMeta.gameID, n), meta: syncMeta)
         writeRASidecar(slotURL(n))
         message = "Saved to slot \(n)"
+    }
+
+    /// A resume state that could not be used earlier (see `ResumeGuard`).
+    var hasEarlierSpot: Bool { netplay == nil && !RAService.shared.hardcoreActive && FileManager.default.fileExists(atPath: ResumeGuard.earlier(autoStateURL).path) }
+
+    func loadEarlierSpot() {
+        guard hasEarlierSpot, let d = try? Data(contentsOf: ResumeGuard.earlier(autoStateURL)) else { return }
+        stateLoading = true
+        coreLock.lock(); let ok = runner?.unserialize(d) ?? false; coreLock.unlock()
+        stateLoading = false
+        message = ok ? "Back to your earlier spot" : "That spot can't be loaded by this version"
     }
 
     func loadSlot(_ n: Int) {
@@ -543,6 +553,7 @@ final class PlayerSession: @unchecked Sendable {
     /// Called on the 30 s timer, at pause, when the app leaves the foreground and when the game stops.
     func writeAutosave(cover: Bool = true) {
         if netplay != nil { return }
+        if firstFrameShown { ResumeGuard.survived(autoStateURL) }   // saving at all means the restore did not take the app down
         let ctx = autosaveContext()
         if AutosavePolicy.stateWriteBlocked(ctx) == nil, firstFrameShown {
             let t0 = Date()
@@ -586,6 +597,7 @@ final class PlayerSession: @unchecked Sendable {
         guard runner != nil else { return 0 }
         let elapsed = Date().timeIntervalSince(sessionStart)
         stopFlag = true
+        ResumeGuard.survived(autoStateURL)   // quitting within seconds of a resume is not a crash
         writeAutosave(); writeSRAM()
         capture.sessionEnded(); ExternalOutput.shared.bind(nil)
         audio.onAudio = nil
