@@ -20,12 +20,12 @@ enum RemoteQuality: String, CaseIterable, Identifiable, Sendable, Codable {
     }
     /// Starting point (fps, kbps) before the live adaptation.
     var start: (fps: Int, kbps: Int) {
-        switch self { case .auto: (60, 1500); case .balanced: (60, 2500); case .distance: (30, 500); case .smooth: (30, 1000); case .sharp: (60, 5000) }
+        switch self { case .auto: (60, 2200); case .balanced: (60, 2500); case .distance: (30, 500); case .smooth: (30, 1000); case .sharp: (60, 5000) }
     }
     /// The lowest the encode ever goes. It must stay under what a weak link carries: a floor above the link's capacity
     /// queues frames in the sender, and the picture freezes as soon as the game starts moving.
     var minKbps: Int { RemoteSeatPolicy.floorKbps }
-    var maxKbps: Int { switch self { case .distance: 900; case .smooth: 1500; case .sharp: 6000; default: 4000 } }
+    var maxKbps: Int { switch self { case .distance: 900; case .smooth: 1500; case .auto, .sharp: 6000; default: 4000 } }
 }
 
 enum RemoteDevice: String, Sendable {
@@ -55,6 +55,49 @@ struct RemoteGuest: Identifiable, Equatable, Sendable {
     var joinedAt = Date()
 }
 
+/// How much the slowest connection takes, learned from what actually happens to the stream: it starts sharp and only
+/// comes down when packets are lost or start queueing (the round trip grows), then climbs back while things stay clean.
+struct RemoteLink: Equatable, Sendable {
+    private(set) var kbps: Int
+    private var bad = 0, good = 0
+    /// The rate that last failed. A drop has happened once this is set: from then on a rate is only raised while the
+    /// stream is really using it, and creeps as it nears this one instead of hitting it again.
+    private var wall: Int?
+
+    init(startKbps: Int) { kbps = startKbps }
+
+    /// Loss above this, or this much extra delay, means the link is not keeping up.
+    static let lossPercent = 8.0, severeLossPercent = 25.0, queueMS = 120
+
+    /// Call about once a second with the worst guest's figures.
+    mutating func step(lossPercent: Double, queueMS: Int, sentKbps: Int, ceiling: Int) -> Int {
+        if lossPercent > Self.lossPercent || queueMS > Self.queueMS {
+            good = 0; bad += 1
+            // Heavy loss cannot wait: halve at once. Otherwise two seconds in a row, because a single burst (one big
+            // keyframe) is not a slow link.
+            let severe = lossPercent > Self.severeLossPercent
+            if severe || bad >= 2 {
+                bad = 0; wall = kbps
+                kbps = max(RemoteSeatPolicy.floorKbps, severe ? kbps / 2 : kbps * 7 / 10)
+            }
+        } else {
+            bad = 0; good += 1
+            // A quiet picture proves nothing about a link that has already struggled: hold until it is busy again.
+            if let w = wall {
+                let near = kbps * 100 >= w * 80
+                if good >= (near ? 10 : 3), sentKbps * 2 >= kbps {
+                    kbps += near ? max(20, kbps / 40) : max(80, kbps / 10)
+                    if near { good = 0 }   // one small step, then watch again
+                }
+            } else if good >= 3 {
+                kbps += max(120, kbps / 10)
+            }
+        }
+        kbps = min(kbps, ceiling)
+        return kbps
+    }
+}
+
 /// What kind of path the host's device is on. Upload is the scarce thing for a stream, and a phone's is metered.
 enum RemoteNetwork: String, Sendable { case wifi, wired, cellular, offline }
 
@@ -82,10 +125,6 @@ struct RemotePlan: Equatable, Sendable {
 enum RemoteSeatPolicy {
     static let floorKbps = 250
 
-    /// Whether a guest's link is really the limit right now.
-    static func linkFull(txKbps: Int, bweKbps: Int, lossPercent: Double) -> Bool {
-        lossPercent > 2 || txKbps * 10 >= bweKbps * 6
-    }
     static let slowLinkNote = "A slow connection at the table lowered the picture quality"
 
     /// Encode height and frame rate a bitrate can carry. Stepping back up needs a quarter more than the step down did,
@@ -100,23 +139,19 @@ enum RemoteSeatPolicy {
 
     /// - Parameters:
     ///   - guests: connected guests (video flowing)
-    ///   - minBweKbps: lowest bandwidth estimate among them, nil until measured
+    ///   - linkKbps: what `RemoteLink` says the slowest connection takes, nil until there is a guest to measure
     ///   - encoderBusy: fraction of capture frames the encoder had to drop in the last window (0...1)
-    ///   - linkFull: the slowest link is dropping packets or carrying close to its estimate. When it is not, a low estimate only
-    ///     reflects a quiet picture (a menu, a pause) and never lowers the quality.
     ///   - thermal: ProcessInfo.ThermalState raw (0 nominal ... 3 critical)
-    static func plan(quality: RemoteQuality, guests: Int, minBweKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice, network: RemoteNetwork = .wifi, previous: RemotePlan? = nil, linkFull: Bool = true) -> RemotePlan {
+    static func plan(quality: RemoteQuality, guests: Int, linkKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice, network: RemoteNetwork = .wifi, previous: RemotePlan? = nil) -> RemotePlan {
         var (fps, kbps) = quality.start
         var note: String?
         var watchersFrom: Int?
         var refuse = guests >= device.maxGuests
 
         // 1. The slowest guest sets the single shared encode: nobody can get more than their link carries.
-        if let bwe = minBweKbps, quality == .auto || bwe < kbps {
-            var usable = Int(Double(bwe) * 0.8)
-            if !linkFull { usable = max(usable, previous?.kbps ?? quality.start.kbps) }
-            kbps = min(quality.maxKbps, max(quality.minKbps, usable))
-            if usable < 800 && quality != .distance { note = slowLinkNote }
+        if let link = linkKbps, quality == .auto || link < kbps {
+            kbps = min(quality.maxKbps, max(quality.minKbps, link))
+            if link < 800 && quality != .distance { note = slowLinkNote }
         }
         // 2. Heat, battery and an encoder that cannot keep up: halve the frame rate first (cheapest for the player), then drop bitrate.
         if lowPower || thermal >= 2 || encoderDrop > 0.15 {
@@ -217,6 +252,24 @@ enum RemoteSeatPolicy {
         if c.contains("pce") || c.contains("mednafen_pce") { return "pce" }
         if c.contains("fbneo") || c.contains("mame") || c.contains("bumperbash") || c.contains("arcade") { return "arcade" }
         return "generic"
+    }
+
+    /// The app's own link for joining a seat (the seat page offers it as "Open in Parlor").
+    static let appScheme = "neonparlor"
+
+    /// The seat page to load for `neonparlor://seat?c=CODE&s=SECRET`. The page always comes from `relay`: nothing in the
+    /// link can point the app anywhere else.
+    static func seatURL(fromAppLink link: URL, relay: URL) -> URL? {
+        guard link.scheme?.lowercased() == appScheme, link.host == "seat", let c = URLComponents(url: link, resolvingAgainstBaseURL: false) else { return nil }
+        func value(_ n: String) -> String { c.queryItems?.first { $0.name == n }?.value ?? "" }
+        let code = value("c").uppercased(), secret = value("s")
+        func plain(_ s: String) -> Bool { s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } }
+        guard (4...8).contains(code.count), plain(code), secret.count <= 32, plain(secret),
+              var out = URLComponents(url: relay, resolvingAgainstBaseURL: false) else { return nil }
+        out.path = "/seat/"
+        out.queryItems = [URLQueryItem(name: "c", value: code)]
+        out.fragment = secret.isEmpty ? nil : "s=\(secret)"
+        return out.url
     }
 
     /// Constant-time compare for the invite secret.

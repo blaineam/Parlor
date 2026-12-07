@@ -7,37 +7,56 @@ final class RemoteSeatTests: XCTestCase {
     // MARK: policy
 
     func testBalancedPlanIsSixtyFpsAndShrinksWithTableSize() {
-        let p = RemoteSeatPolicy.plan(quality: .balanced, guests: 2, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
+        let p = RemoteSeatPolicy.plan(quality: .balanced, guests: 2, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
         XCTAssertEqual(p.fps, 60); XCTAssertEqual(p.kbps, 2500); XCTAssertNil(p.watchersFrom); XCTAssertFalse(p.refuseNew)
     }
 
     func testSlowestGuestSetsTheSharedBitrate() {
-        let p = RemoteSeatPolicy.plan(quality: .auto, guests: 3, minBweKbps: 1500, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
-        XCTAssertEqual(p.kbps, 1200)      // 80 % of the slowest estimate
-        let floor = RemoteSeatPolicy.plan(quality: .auto, guests: 3, minBweKbps: 300, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
+        let p = RemoteSeatPolicy.plan(quality: .auto, guests: 3, linkKbps: 1500, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
+        XCTAssertEqual(p.kbps, 1500); XCTAssertEqual(p.height, 480)
+        let floor = RemoteSeatPolicy.plan(quality: .auto, guests: 3, linkKbps: 100, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
         XCTAssertEqual(floor.kbps, RemoteSeatPolicy.floorKbps)
         XCTAssertNotNil(floor.note)
+        let fresh = RemoteSeatPolicy.plan(quality: .auto, guests: 1, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
+        XCTAssertEqual(fresh.height, 720, "an unmeasured link starts sharp"); XCTAssertEqual(fresh.fps, 60)
     }
 
-    /// The freeze from the field: a 450 kbps link was sent 800 kbps of upscaled picture. No preset may overrun the link.
-    func testAThinLinkIsNeverSentMoreThanItCarries() {
+    func testACleanLinkClimbsEvenWhileThePictureIsQuiet() {
+        var l = RemoteLink(startKbps: 3000)
+        for _ in 0..<60 { _ = l.step(lossPercent: 0, queueMS: 5, sentKbps: 150, ceiling: 6000) }
+        XCTAssertEqual(l.kbps, 6000)
+    }
+
+    func testLossOrGrowingDelayBringsItDownAndOneBurstDoesNot() {
+        var l = RemoteLink(startKbps: 3000)
+        XCTAssertEqual(l.step(lossPercent: 20, queueMS: 0, sentKbps: 3000, ceiling: 6000), 3000, "one bad second is a burst")
+        XCTAssertEqual(l.step(lossPercent: 0, queueMS: 0, sentKbps: 3000, ceiling: 6000), 3000)
+        _ = l.step(lossPercent: 0, queueMS: 400, sentKbps: 3000, ceiling: 6000)
+        XCTAssertEqual(l.step(lossPercent: 0, queueMS: 400, sentKbps: 3000, ceiling: 6000), 2100)
+        for _ in 0..<40 { _ = l.step(lossPercent: 15, queueMS: 300, sentKbps: 400, ceiling: 6000) }
+        XCTAssertEqual(l.kbps, RemoteSeatPolicy.floorKbps)
+        // A pause menu on a link that struggled must not push the rate back up.
+        for _ in 0..<30 { _ = l.step(lossPercent: 0, queueMS: 0, sentKbps: 60, ceiling: 6000) }
+        XCTAssertEqual(l.kbps, RemoteSeatPolicy.floorKbps)
+        for _ in 0..<6 { _ = l.step(lossPercent: 0, queueMS: 0, sentKbps: l.kbps, ceiling: 6000) }
+        XCTAssertGreaterThan(l.kbps, RemoteSeatPolicy.floorKbps)
+    }
+
+    func testHeavyLossHalvesAtOnceAndTheClimbBackCreeps() {
+        var l = RemoteLink(startKbps: 2200)
+        XCTAssertEqual(l.step(lossPercent: 50, queueMS: 0, sentKbps: 2000, ceiling: 6000), 1100)
+        for _ in 0..<5 { _ = l.step(lossPercent: 0, queueMS: 0, sentKbps: 1100, ceiling: 6000) }
+        let climbing = l.kbps
+        XCTAssertGreaterThan(climbing, 1100)
+        for _ in 0..<20 { _ = l.step(lossPercent: 0, queueMS: 0, sentKbps: l.kbps, ceiling: 6000) }
+        XCTAssertLessThan(l.kbps, 2400, "close to the rate that failed it creeps")
+    }
+
+    func testAThinLinkGetsASmallPicture() {
         for q in RemoteQuality.allCases {
-            let p = RemoteSeatPolicy.plan(quality: q, guests: 1, minBweKbps: 450, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone)
-            XCTAssertLessThan(p.kbps + 64, 450, "\(q)")
-            XCTAssertEqual(p.height, 240, "\(q)"); XCTAssertEqual(p.fps, 30, "\(q)")
+            let p = RemoteSeatPolicy.plan(quality: q, guests: 1, linkKbps: 450, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone)
+            XCTAssertLessThanOrEqual(p.kbps, 450, "\(q)"); XCTAssertEqual(p.height, 240, "\(q)"); XCTAssertEqual(p.fps, 30, "\(q)")
         }
-    }
-
-    func testAQuietPictureNeverReadsAsASlowLink() {
-        XCTAssertFalse(RemoteSeatPolicy.linkFull(txKbps: 150, bweKbps: 700, lossPercent: 0))
-        XCTAssertTrue(RemoteSeatPolicy.linkFull(txKbps: 430, bweKbps: 480, lossPercent: 0))
-        XCTAssertTrue(RemoteSeatPolicy.linkFull(txKbps: 100, bweKbps: 900, lossPercent: 8))
-        let good = RemoteSeatPolicy.plan(quality: .auto, guests: 1, minBweKbps: 600, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac, linkFull: false)
-        XCTAssertEqual(good.kbps, RemoteQuality.auto.start.kbps); XCTAssertNil(good.note)
-        // A weak link stays small through a pause menu instead of jumping back up and freezing on the way out.
-        let weak = RemotePlan(fps: 30, kbps: 360, watchersFrom: nil, refuseNew: false, note: nil, height: 240)
-        let paused = RemoteSeatPolicy.plan(quality: .auto, guests: 1, minBweKbps: 450, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac, previous: weak, linkFull: false)
-        XCTAssertEqual(paused.kbps, 360); XCTAssertEqual(paused.height, 240)
     }
 
     func testPictureSizeStepsDownAtOnceAndUpOnlyWithHeadroom() {
@@ -79,23 +98,23 @@ final class RemoteSeatTests: XCTestCase {
     }
 
     func testHeatAndBusyEncoderHalveFrameRateBeforeAnythingElse() {
-        let warm = RemoteSeatPolicy.plan(quality: .sharp, guests: 2, minBweKbps: nil, encoderDrop: 0, thermal: 2, lowPower: false, device: .iPad)
+        let warm = RemoteSeatPolicy.plan(quality: .sharp, guests: 2, linkKbps: nil, encoderDrop: 0, thermal: 2, lowPower: false, device: .iPad)
         XCTAssertEqual(warm.fps, 30); XCTAssertLessThanOrEqual(warm.kbps, 1500); XCTAssertFalse(warm.refuseNew)
-        let busy = RemoteSeatPolicy.plan(quality: .balanced, guests: 2, minBweKbps: nil, encoderDrop: 0.3, thermal: 0, lowPower: false, device: .mac)
+        let busy = RemoteSeatPolicy.plan(quality: .balanced, guests: 2, linkKbps: nil, encoderDrop: 0.3, thermal: 0, lowPower: false, device: .mac)
         XCTAssertEqual(busy.fps, 30)
-        let lowPower = RemoteSeatPolicy.plan(quality: .balanced, guests: 1, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: true, device: .iPhone)
+        let lowPower = RemoteSeatPolicy.plan(quality: .balanced, guests: 1, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: true, device: .iPhone)
         XCTAssertEqual(lowPower.fps, 30)
     }
 
     func testVeryHotDeviceKeepsOnlyTheFirstGuestPlaying() {
-        let p = RemoteSeatPolicy.plan(quality: .balanced, guests: 3, minBweKbps: nil, encoderDrop: 0, thermal: 3, lowPower: false, device: .iPhone)
+        let p = RemoteSeatPolicy.plan(quality: .balanced, guests: 3, linkKbps: nil, encoderDrop: 0, thermal: 3, lowPower: false, device: .iPhone)
         XCTAssertEqual(p.watchersFrom, 1); XCTAssertTrue(p.refuseNew)
     }
 
     func testDeviceCaps() {
         XCTAssertEqual(RemoteDevice.mac.maxGuests, 7); XCTAssertEqual(RemoteDevice.iPad.maxGuests, 6); XCTAssertEqual(RemoteDevice.iPhone.maxGuests, 4)
-        XCTAssertTrue(RemoteSeatPolicy.plan(quality: .balanced, guests: 4, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone).refuseNew)
-        XCTAssertFalse(RemoteSeatPolicy.plan(quality: .balanced, guests: 3, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone).refuseNew)
+        XCTAssertTrue(RemoteSeatPolicy.plan(quality: .balanced, guests: 4, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone).refuseNew)
+        XCTAssertFalse(RemoteSeatPolicy.plan(quality: .balanced, guests: 3, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone).refuseNew)
     }
 
     func testUplinkMath() {
@@ -120,6 +139,18 @@ final class RemoteSeatTests: XCTestCase {
         XCTAssertNil(one[1]?.seat); XCTAssertNil(one[2]?.seat)
         let two = RemoteSeatPolicy.reseat(one, hostPlayers: 1, corePorts: 4)
         XCTAssertEqual(two[1]?.seat, 1); XCTAssertNil(two[2]?.seat); XCTAssertNil(two[3]?.seat)
+    }
+
+    func testAppLinkOnlyEverLoadsTheRelaysSeatPage() {
+        let relay = URL(string: "https://relay.example")!
+        func page(_ s: String) -> String? { RemoteSeatPolicy.seatURL(fromAppLink: URL(string: s)!, relay: relay)?.absoluteString }
+        XCTAssertEqual(page("neonparlor://seat?c=vc76j&s=275DHRGC"), "https://relay.example/seat/?c=VC76J#s=275DHRGC")
+        XCTAssertEqual(page("neonparlor://seat?c=VC76J"), "https://relay.example/seat/?c=VC76J")
+        XCTAssertNil(page("https://relay.example/seat/?c=VC76J"))
+        XCTAssertNil(page("neonparlor://other?c=VC76J"))
+        XCTAssertNil(page("neonparlor://seat?c=AB"))
+        XCTAssertNil(page("neonparlor://seat?c=VC76J&s=a%23b%2F%2Fevil.example"))
+        XCTAssertNil(page("neonparlor://seat?c=..%2Fx"))
     }
 
     func testCorePortCounts() {
@@ -150,12 +181,12 @@ final class RemoteSeatTests: XCTestCase {
     // MARK: iPhone and iPad conditions
 
     func testMobileDataCapsTheBitrateAndSaysSo() {
-        let wifi = RemoteSeatPolicy.plan(quality: .sharp, guests: 1, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .wifi)
+        let wifi = RemoteSeatPolicy.plan(quality: .sharp, guests: 1, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .wifi)
         XCTAssertEqual(wifi.kbps, 5000)
-        let cell = RemoteSeatPolicy.plan(quality: .sharp, guests: 1, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .cellular)
+        let cell = RemoteSeatPolicy.plan(quality: .sharp, guests: 1, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .cellular)
         XCTAssertEqual(cell.kbps, RemoteSeatPolicy.cellularCapKbps)
         XCTAssertNotNil(cell.note)
-        let smooth = RemoteSeatPolicy.plan(quality: .smooth, guests: 1, minBweKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .cellular)
+        let smooth = RemoteSeatPolicy.plan(quality: .smooth, guests: 1, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone, network: .cellular)
         XCTAssertEqual(smooth.kbps, 1000, "a choice below the cap is kept")
     }
 

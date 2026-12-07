@@ -1,11 +1,14 @@
 # Changelog
 
 ## Unreleased
-- Browser play on weak or far-away connections: the picture no longer freezes when the game starts moving. The host never sends more than the slowest link carries (floor 250 kbps, was 800), steps the picture down to 480 or 240 lines instead of always upscaling to 720, drops to 30 fps on very thin links, keeps timestamps rising when it changes size, spaces keyframes further apart, uses 64 kbps audio and probes the link so a pause menu does not read as a slow one. New "Long distance" quality. Far-away guests get a small jitter buffer.
+
+## 1.0.1 (build 13)
+- Browser play on weak or far-away connections: the picture no longer freezes when the game starts moving. The picture starts sharp (2.2 Mbps, 720 lines, up to 6) and comes down only on real packet loss or growing delay (floor 250 kbps, was 800); WebRTC's own estimator, which held sending far below fast connections, is off, steps the picture down to 480 or 240 lines instead of always upscaling to 720, drops to 30 fps on very thin links, keeps timestamps rising when it changes size, spaces keyframes further apart and uses 64 kbps audio. New "Long distance" quality. Far-away guests get a small jitter buffer.
 - The browser controller matches the system being played (N64: A, B, Z, L, R, analog stick and C stick; PlayStation: both sticks and four shoulders; and so on).
 - Browse and pick together: guests can look through the host's library (titles, systems, covers) and ask for a game; the host taps Play and switches without anyone reconnecting. "Friends can browse my games" turns it off.
 - In-game banners stay off the picture: achievement unlocks are one small pill between Menu and Fast, and the slow-connection warning is no longer a banner (the guest chip changes colour; the table panel says why).
 - Games that cannot run app to app (N64, PlayStation, SNES and more) now offer "Play with friends (send a link)" instead of a "not available" message: the friend joins in Safari or any browser, iPhone included.
+- Join inside the app: the same invite link now offers "Open in the Parlor app" on iPhone, iPad and Mac (the browser still works without it). In the app there are no browser bars or full-screen notices, the screen stays awake and the controls tick with the haptic engine.
 - The invite screen no longer runs off both sides of an iPhone.
 - Browser full screen is a single in-and-out button that keeps the controls away from the screen edges, so the browser's exit notice is triggered less.
 

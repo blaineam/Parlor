@@ -26,7 +26,6 @@ use str0m::channel::ChannelId;
 use str0m::format::Codec;
 use str0m::media::{Frequency, MediaKind, MediaTime, Mid};
 use str0m::net::{Protocol, Receive};
-use str0m::bwe::Bitrate;
 use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc};
 
 /// Hard cap on simultaneous browser guests (the Tether lobby holds 8 peers including the host).
@@ -42,7 +41,7 @@ pub struct Config {
     pub stun: Vec<String>,
     /// Advertise 127.0.0.1 (same-machine tests only).
     pub loopback: bool,
-    /// Starting bandwidth estimate per guest, kbps.
+    /// Unused (there is no estimator any more); kept so callers' configuration still parses.
     pub start_kbps: u64,
 }
 
@@ -269,12 +268,11 @@ impl Engine {
             .clear_codecs()
             .enable_h264(true)
             .enable_opus(true, false)
-            .enable_bwe(Some(Bitrate::kbps(self.cfg.start_kbps)))
+            // No str0m bandwidth estimator: it also paces sending to its own guess, which sits far below a fast link and
+            // backs frames up as soon as the game moves. The app steers the bitrate from the loss and delay in `stats`.
             .set_stats_interval(Some(Duration::from_secs(1)))
             .build(Instant::now());
         for c in &self.local { rtc.add_local_candidate(c.clone()); }
-        // Probe up to this: without a target, a still picture (a menu, a pause) reads as a slow link and the estimate sinks.
-        rtc.bwe().set_bitrate(Bitrate::ZERO, Bitrate::kbps(2500));
         let answer: SdpAnswer = rtc.sdp_api().accept_offer(offer).map_err(|e| format!("offer rejected: {e}"))?;
         self.clients.push(Client { id, rtc, vmid: None, amid: None, chans: Vec::new(), connected: false, vpt: None, apt: None, last_tx: 0, dropped_video: 0 });
         Ok(answer.to_sdp_string())

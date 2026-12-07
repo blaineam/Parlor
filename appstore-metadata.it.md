@@ -48,6 +48,8 @@ emulatore,retro,arcade,8 bit,16 bit,portatile,controller,multigiocatore,coop,div
 Giochi retro, insieme. Porta i tuoi giochi, prendi un controller e invita gli amici con un link. Gratis e open source, senza pubblicità né account, funziona offline.
 
 ## whats_new
+Giocare con gli amici tramite link è molto meglio: video più fluido a lunga distanza, comandi sullo schermo adatti a ogni console, un elenco di giochi condiviso per scegliere insieme e gli amici che hanno Parlor possono entrare direttamente dall’app. Le notifiche dei traguardi non coprono più il gioco.
+
 Le copertine non si sovrappongono più nella libreria e la griglia ora mostra ogni custodia per intero. Su Apple TV, scendendo dal pulsante info di uno scaffale si arriva ai suoi giochi, e le informazioni sul sistema sono anche nel menu che appare tenendo premuto un gioco.
 
 ## marketing_url

@@ -42,6 +42,7 @@ struct LibraryView: View {
     @State private var netplayUnavailable: String?
     #if !os(tvOS)
     @State private var remoteSeatHost: Game?
+    @State private var guestInvite: RemoteInvite?
     #endif
     @State private var showJoin = false
     @State private var importRun: ImportRun?
@@ -133,7 +134,7 @@ struct LibraryView: View {
             if case .success(let urls) = r { Task { await handleImport(urls) } }
         }
         .dropDestination(for: URL.self) { urls, _ in Task { await handleImport(urls) }; return true }
-        .onOpenURL { url in Task { await handleImport([url]) } }
+        .onOpenURL { url in if url.isFileURL { Task { await handleImport([url]) } } }
         .skinInboxAlert()
         .sheet(item: $importRun) { run in ImportProgressView(progress: run.progress) { importRun = nil } }
         #endif
@@ -224,8 +225,14 @@ struct LibraryView: View {
         } message: { Text(netplayUnavailable ?? "") }
         #if !os(tvOS)
         .modifier(RemoteSeatPresenter(game: $remoteSeatHost))
+        .modifier(RemoteSeatGuestPresenter(invite: $guestInvite))
         #endif
-        .onOpenURL { url in if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true } }
+        .onOpenURL { url in
+            #if !os(tvOS)
+            if let page = RemoteSeatPolicy.seatURL(fromAppLink: url, relay: RemoteSeatModel.relayURL) { guestInvite = RemoteInvite(url: page); return }
+            #endif
+            if let c = Lobby.code(fromInvite: url) { NetplayLaunch.pendingCode = c; showJoin = true }
+        }
         .onChange(of: sync.pendingLaunch) { _, id in
             guard let id else { return }
             sync.pendingLaunch = nil

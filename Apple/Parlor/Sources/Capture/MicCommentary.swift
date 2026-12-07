@@ -25,6 +25,7 @@ final class MicCommentary: @unchecked Sendable {
         #if os(iOS)
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+        try? s.setAllowHapticsAndSystemSoundsDuringRecording(true)   // the touch controls keep their haptics with commentary on
         try? s.setActive(true)
         #endif
         let input = engine.inputNode

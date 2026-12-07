@@ -116,9 +116,13 @@ final class Relay: NSObject, @unchecked Sendable {
 let relay = Relay()
 host.sendSignal = { to, obj in relay.send(to, obj) }
 host.onKeyframeRequest = { box.pipe.requestKeyframe() }
-host.onTargetBitrate = { bwe, _ in
-    let usable = Int(Double(bwe) * 0.8)
-    box.pipe.setBitrateScale(Double(min(max(usable, RemoteSeatPolicy.floorKbps), a.kbps)) / Double(a.kbps))
+final class LinkBox: @unchecked Sendable { var link: RemoteLink; init(_ k: Int) { link = RemoteLink(startKbps: k) } }
+let linkBox = LinkBox(a.kbps)
+let ceilingKbps = a.kbps
+host.onLinkHealth = { loss, queue, sent in
+    let k = linkBox.link.step(lossPercent: loss, queueMS: queue, sentKbps: sent, ceiling: ceilingKbps)
+    log("LINK loss=\(Int(loss)) queue=\(queue)ms sent=\(sent) -> \(k)kbps")
+    box.pipe.setBitrateScale(Double(k) / Double(ceilingKbps))
 }
 host.onChange = { for g in host.allGuests { log("guest \(g.id) \(g.name) \(g.state.rawValue) seat \(g.seat.map(String.init) ?? "watch") rtt \(g.rttMS)ms tx \(g.txKbps)kbps bwe \(g.bweKbps) loss \(String(format: "%.1f", g.lossPercent))%") } }
 relay.connect()

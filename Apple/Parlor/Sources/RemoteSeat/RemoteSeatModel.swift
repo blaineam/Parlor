@@ -31,7 +31,7 @@ final class RemoteSeatModel {
     private(set) var qr: CGImage?
     private(set) var plan = RemotePlan(fps: 60, kbps: 2500, watchersFrom: nil, refuseNew: false, note: nil)
     var quality: RemoteQuality = RemoteQuality(rawValue: UserDefaults.standard.string(forKey: "remoteSeat.quality") ?? "") ?? .auto {
-        didSet { UserDefaults.standard.set(quality.rawValue, forKey: "remoteSeat.quality"); replan() }
+        didSet { UserDefaults.standard.set(quality.rawValue, forKey: "remoteSeat.quality"); link = nil; replan() }
     }
     var autoApprove = false { didSet { host?.updateConfig { $0.autoApprove = autoApprove } } }
     var notice: String?
@@ -107,7 +107,7 @@ final class RemoteSeatModel {
         let h = RemoteSeatHost(config: cfg)
         h.onChange = { [weak self] in Task { @MainActor in self?.refresh() } }
         h.onKeyframeRequest = { [weak self] in Task { @MainActor in self?.onKeyframe?() } }
-        h.onTargetBitrate = { [weak self] bwe, full in Task { @MainActor in self?.bandwidthHint(bwe, full: full) } }
+        h.onLinkHealth = { [weak self] loss, queue, sent in Task { @MainActor in self?.linkHealth(loss: loss, queue: queue, sent: sent) } }
         h.onCoverRequest = { [weak self] id, i in Task { @MainActor in self?.sendCover(to: id, index: i) } }
         h.onPick = { [weak self] name, i in Task { @MainActor in self?.picked(by: name, index: i) } }
         let ch = lobby.channel(WireMessage.self)
@@ -232,9 +232,13 @@ final class RemoteSeatModel {
 
     // MARK: adaptation
 
-    private var bweFloor: Int?
-    private var linkFull = false
-    private func bandwidthHint(_ bwe: Int, full: Bool) { bweFloor = bwe; linkFull = full; replan() }
+    private var link: RemoteLink?
+    private func linkHealth(loss: Double, queue: Int, sent: Int) {
+        var l = link ?? RemoteLink(startKbps: quality.start.kbps)
+        _ = l.step(lossPercent: loss, queueMS: queue, sentKbps: sent, ceiling: quality == .auto ? quality.maxKbps : quality.start.kbps)
+        link = l
+        replan()
+    }
 
     /// Encoder fell behind (fraction of capture frames dropped); called from the capture monitor.
     func encoderDrop(_ f: Double) { lastEncoderDrop = f; replan() }
@@ -242,7 +246,7 @@ final class RemoteSeatModel {
     private func replan() {
         let p = ProcessInfo.processInfo
         let n = max(1, liveCount)
-        var next = RemoteSeatPolicy.plan(quality: quality, guests: liveCount, minBweKbps: bweFloor, encoderDrop: lastEncoderDrop, thermal: p.thermalState.rawValue, lowPower: p.isLowPowerModeEnabled, device: device, network: network, previous: plan, linkFull: linkFull)
+        var next = RemoteSeatPolicy.plan(quality: quality, guests: liveCount, linkKbps: link?.kbps, encoderDrop: lastEncoderDrop, thermal: p.thermalState.rawValue, lowPower: p.isLowPowerModeEnabled, device: device, network: network, previous: plan)
         // One encode serves everyone, so a bigger table shares one upload budget.
         next.kbps = min(next.kbps, max(quality.minKbps, RemoteSeatPolicy.uplinkBudgetKbps / n))
         let advice = RemoteSeatPolicy.networkAdvice(network, wifiOnly: wifiOnly, videoKbps: next.kbps)

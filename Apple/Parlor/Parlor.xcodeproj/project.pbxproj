@@ -58,6 +58,7 @@
 		130799127C82E7F7AB2F9C16 /* CheatManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9BDC6814AB086BBC3D7C07 /* CheatManagerView.swift */; };
 		13291E0C5469720762ADFDF9 /* DiscSerial.swift in Sources */ = {isa = PBXBuildFile; fileRef = F06D71C67064714B4FE859F1 /* DiscSerial.swift */; };
 		136583BE051C9ECD9E982C80 /* CaptureEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3BAAE1500018B901F981A9C /* CaptureEncoder.swift */; };
+		1418F8E20F6FC64D49C6AB9E /* RemoteSeatGuestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE15100670ED8455AE82BA54 /* RemoteSeatGuestView.swift */; };
 		145EABD99D1F9B5B817D663B /* RemoteSeatMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1074F5EBDD67C37ED8C41E9 /* RemoteSeatMedia.swift */; };
 		14878FF5DD5F3988355B9982 /* FolderArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55B94909BE100BB8A599E20C /* FolderArchive.swift */; };
 		14FD058C44ACB01FE8C9B405 /* RemoteSeatHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14982C05EB34F98834E0023 /* RemoteSeatHost.swift */; };
@@ -105,6 +106,7 @@
 		2671A565E477E615E43D4F4A /* RTMPPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B2FFF25975CB5E25805900 /* RTMPPublisher.swift */; };
 		26A0DA1C8462228969FE51B7 /* RTMPPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B2FFF25975CB5E25805900 /* RTMPPublisher.swift */; };
 		26DFCACDFB017CC51DBD5D55 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
+		27775A474FD885A26E7D74C7 /* RemoteSeatGuestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE15100670ED8455AE82BA54 /* RemoteSeatGuestView.swift */; };
 		27995D8F86F4AE976F347A2C /* MediaArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D0F0472C4677F3930169832 /* MediaArt.swift */; };
 		27DB1AA883633A0C2C6C15EF /* Neon.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA69F1A503979B73C604F727 /* Neon.swift */; };
 		289C6BABC8AEE731961C8FB3 /* SkinEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94436CAC467430EF81519BAB /* SkinEditing.swift */; };
@@ -393,6 +395,7 @@
 		99FD42C80A89D867781F9CAE /* PlayerSession+Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E7A6C8DCC77526002DAC14 /* PlayerSession+Hotkeys.swift */; };
 		9A379410F1C311D4F12A8B73 /* OnlinePlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C8783C2789BE78F78F1D86C /* OnlinePlayTests.swift */; };
 		9ACBACAECF109A6F2FBBB86D /* KeepUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87743414698BD64EF8571714 /* KeepUI.swift */; };
+		9ACF9187A43A3DA24B06C6B4 /* RemoteSeatGuestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE15100670ED8455AE82BA54 /* RemoteSeatGuestView.swift */; };
 		9B6FED70316BCFB776B75076 /* ResumePoints.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919BEEADE1834572F16AC78D /* ResumePoints.swift */; };
 		9B94ADBF37B3077656AFD1FA /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
 		9BCBFE8D4061EAD1DFCDDE16 /* CoreRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E145F0DFA354F0165E9467FA /* CoreRunner.swift */; };
@@ -886,6 +889,7 @@
 		EB5730BFE819D432D25C202C /* GameDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDatabase.swift; sourceTree = "<group>"; };
 		EB9285557DB7431BC46DFC41 /* PadCoverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadCoverage.swift; sourceTree = "<group>"; };
 		EDE97B44A886FCDB04B30483 /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
+		EE15100670ED8455AE82BA54 /* RemoteSeatGuestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSeatGuestView.swift; sourceTree = "<group>"; };
 		EE31BBBB361283B5E4C5FD2D /* NetplayDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetplayDriver.swift; sourceTree = "<group>"; };
 		EE40C5899B42E88A044E7B1E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		F02A70C7232B6AEE0966F7DE /* ScreenScraperConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenScraperConfig.swift; sourceTree = "<group>"; };
@@ -1238,6 +1242,7 @@
 		9F38991078C814AC5AB0866D /* RemoteSeat */ = {
 			isa = PBXGroup;
 			children = (
+				EE15100670ED8455AE82BA54 /* RemoteSeatGuestView.swift */,
 				C14982C05EB34F98834E0023 /* RemoteSeatHost.swift */,
 				7EF7E88DE9B534F638D991CE /* RemoteSeatLibrary.swift */,
 				C1074F5EBDD67C37ED8C41E9 /* RemoteSeatMedia.swift */,
@@ -1971,6 +1976,7 @@
 				FC01840EA5F888D3C84252A0 /* RTMPProtocol.swift in Sources */,
 				7F8001AAA59917552E0A80AC /* RTMPPublisher.swift in Sources */,
 				3399EBFC817F242BBDAC4248 /* RemotePad.swift in Sources */,
+				9ACF9187A43A3DA24B06C6B4 /* RemoteSeatGuestView.swift in Sources */,
 				676BF3944FB8C32833BFD9D1 /* RemoteSeatHost.swift in Sources */,
 				B8167E73542EC47C244BA475 /* RemoteSeatLibrary.swift in Sources */,
 				145EABD99D1F9B5B817D663B /* RemoteSeatMedia.swift in Sources */,
@@ -2158,6 +2164,7 @@
 				503C583DAD8B47DD2E609A92 /* RTMPProtocol.swift in Sources */,
 				26A0DA1C8462228969FE51B7 /* RTMPPublisher.swift in Sources */,
 				5DE32360B46A0BCA11CADACB /* RemotePad.swift in Sources */,
+				1418F8E20F6FC64D49C6AB9E /* RemoteSeatGuestView.swift in Sources */,
 				14FD058C44ACB01FE8C9B405 /* RemoteSeatHost.swift in Sources */,
 				2B49BFDEAFB8F0D84E4C7E0F /* RemoteSeatLibrary.swift in Sources */,
 				70DDC31B9E9B350AEEFC48D2 /* RemoteSeatMedia.swift in Sources */,
@@ -2373,6 +2380,7 @@
 				4655FB91256662BB776BED13 /* RTMPProtocol.swift in Sources */,
 				4BDFFB7D32B1E27CC00DAEAA /* RTMPPublisher.swift in Sources */,
 				3822285D2843B5B8F929721D /* RemotePad.swift in Sources */,
+				27775A474FD885A26E7D74C7 /* RemoteSeatGuestView.swift in Sources */,
 				4425D5A608064AB40E70BBF7 /* RemoteSeatHost.swift in Sources */,
 				02527D529E2F075E22F322A1 /* RemoteSeatLibrary.swift in Sources */,
 				82F4D903A85F1DDB2AB3BDCB /* RemoteSeatMedia.swift in Sources */,
@@ -2687,7 +2695,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -2903,7 +2911,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

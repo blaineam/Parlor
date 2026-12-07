@@ -38,6 +38,9 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     private var nextID: UInt32 = 1
     private var masks: [Int: (mask: UInt16, analog: [Int16], at: Double)] = [:]
     private var timeline = RemoteTimeline()
+    /// Each guest's best round trip so far, the yardstick for "delay is growing".
+    private var bestRTT: [UInt32: Int] = [:]
+    private var lastHealth = 0.0
     private var lastListed: [UInt32: Double] = [:]
     private var lastPicked: [UInt32: Double] = [:]
     private var lastAck: [UInt32: Int] = [:]
@@ -56,8 +59,9 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     var onChange: (@Sendable () -> Void)?
     /// The encoder should emit a keyframe now (new guest connected, or a guest lost a frame).
     var onKeyframeRequest: (@Sendable () -> Void)?
-    /// New shared-encode bitrate hint: the slowest guest's estimate in kbps, and whether that link is really full.
-    var onTargetBitrate: (@Sendable (Int, Bool) -> Void)?
+    /// About once a second: the worst guest's packet loss (%), extra delay over their own best round trip (ms) and the
+    /// kbps being sent to them. Feeds `RemoteLink`.
+    var onLinkHealth: (@Sendable (Double, Int, Int) -> Void)?
     var onEvent: (@Sendable ([String: Any]) -> Void)?
     /// A guest wants the cover of library entry `index`: answer with `sendCover`.
     var onCoverRequest: (@Sendable (UInt32, Int) -> Void)?
@@ -389,7 +393,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
                 }
                 lock.unlock()
                 changed = true
-                reportBitrate()
+                reportLink()
             case "gone": drop(g, notify: true)
             default: break
             }
@@ -429,10 +433,20 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         }
     }
 
-    private func reportBitrate() {
+    private func reportLink() {
         lock.lock()
-        let slowest = guests.values.filter { $0.state == .live && $0.bweKbps > 0 }.min { $0.bweKbps < $1.bweKbps }
+        let now = Date().timeIntervalSince1970
+        guard now - lastHealth >= 0.95 else { lock.unlock(); return }
+        var loss = 0.0, queue = 0, sent = 0, any = false
+        for g in guests.values where g.state == .live && g.rttMS >= 0 {
+            // The yardstick creeps up so a route change is not read as congestion for ever.
+            let best = min(g.rttMS, bestRTT[g.id].map { $0 + 1 } ?? g.rttMS)
+            bestRTT[g.id] = best
+            if !any || g.txKbps < sent { sent = g.txKbps }
+            loss = max(loss, g.lossPercent); queue = max(queue, g.rttMS - best); any = true
+        }
+        if any { lastHealth = now }
         lock.unlock()
-        if let g = slowest { onTargetBitrate?(g.bweKbps, RemoteSeatPolicy.linkFull(txKbps: g.txKbps, bweKbps: g.bweKbps, lossPercent: g.lossPercent)) }
+        if any { onLinkHealth?(loss, queue, sent) }
     }
 }
