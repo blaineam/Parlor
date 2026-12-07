@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import GameController
 import SwiftData
 import SwiftUI
 
 /// Launch arguments used by `scripts/ux-shots.sh` to open any screen directly with demo data:
-///   --screen onboarding|room|settings|controllers|touch|cheats|achievements|systems|editor|join|pause
+///   --screen onboarding|room|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause
+///   --virtual-pad (iPhone and iPad, debug builds): connect the system's on-screen virtual controller, for checks without hardware
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, settings, controllers, touch, cheats, achievements, systems, editor, join, pause, picture, capture
+    case onboarding, room, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -45,6 +47,9 @@ private struct DebugHost: View {
             if games.isEmpty { Color.clear.onAppear { DebugSeed.insert(into: context) } }
             else { screenView }
         }
+        #if DEBUG && os(iOS)
+        .task { await DebugVirtualPad.connectIfRequested() }
+        #endif
     }
 
     private var game: Game { games.first { $0.systemID == "gb" } ?? games[0] }
@@ -67,6 +72,13 @@ private struct DebugHost: View {
         case .room: RoomView(state: .demo(), name: $name, couch: $couch).parlorScreen()
         case .settings: SettingsView()
         case .controllers: NavigationStack { ControllersView(systemID: nil, gameID: nil) }
+        case .remap: DebugRemap()
+        case .keyboard:
+            #if os(tvOS)
+            Text("No keyboard screen on Apple TV")
+            #else
+            NavigationStack { KeyboardSettingsView() }
+            #endif
         case .touch:
             #if os(iOS)
             NavigationStack { TouchControlsView(systemID: "gb", gameID: nil) }
@@ -84,6 +96,33 @@ private struct DebugHost: View {
         }
     }
 }
+
+/// The first connected controller's own screen.
+private struct DebugRemap: View {
+    @State private var hub = ControllerHub.shared
+    var body: some View {
+        NavigationStack {
+            if let c = hub.controllers.first { RemapView(controllerKey: c.key, systemID: "psx", gameID: nil) } else { Text("Waiting for a controller") }
+        }
+    }
+}
+
+#if DEBUG && os(iOS)
+enum DebugVirtualPad {
+    @MainActor private static var pad: GCVirtualController?
+    @MainActor static func connectIfRequested() async {
+        guard pad == nil, ProcessInfo.processInfo.arguments.contains("--virtual-pad") else { return }
+        _ = ControllerHub.shared
+        let config = GCVirtualController.Configuration()
+        // The system allows one directional control per side: the left stick here.
+        config.elements = [GCInputButtonA, GCInputButtonB, GCInputButtonX, GCInputButtonY, GCInputLeftShoulder, GCInputRightShoulder,
+                           GCInputLeftTrigger, GCInputRightTrigger, GCInputLeftThumbstick, GCInputRightThumbstick]
+        let v = GCVirtualController(configuration: config)
+        pad = v
+        try? await v.connect()
+    }
+}
+#endif
 
 enum ScreenshotHooks {
     @MainActor static func apply(layout: Binding<LibraryLayout>, showSettings: Binding<Bool>, showJoin: Binding<Bool>, editing: Binding<Game?>, games: [Game], selection: Binding<SidebarItem?>) {

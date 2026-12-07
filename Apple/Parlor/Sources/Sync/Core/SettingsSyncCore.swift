@@ -15,6 +15,9 @@ public enum SettingsSyncPolicy {
         "library.layout", "library.sort",           // how the library is laid out
         "capture.settings",                         // recording / streaming choices (no stream key: that is `StreamTarget`, not synced)
         "controllers.hotkeys",                      // the hotkey chords
+        "controllers.keyboard",                     // keyboard keys per player
+        "controllers.tuning",                       // dead zones and trigger points per controller model
+        "controllers.padKind",                      // which pad a PlayStation game is given
         "systems.chime",                            // boot chime
         "netplay.playerName",                       // the name friends see
     ]

@@ -169,6 +169,26 @@ pub extern "C" fn ph_set_input(core: *mut PHCore, port: u32, mask: u16, lx: i16,
     }
 }
 
+/// Motor strengths the core asked for on `port`: strong in the high 16 bits, weak in the low 16. 0 = still.
+#[no_mangle]
+pub extern "C" fn ph_rumble(core: *mut PHCore, port: u32) -> u32 {
+    unsafe { core.as_ref() }.map(|c| c.host.rumble(port as usize)).map(|(s, w)| (s as u32) << 16 | w as u32).unwrap_or(0)
+}
+
+/// The core's controller types for `port` as JSON `[{"name":..,"id":..}]`; free with `ph_string_free`.
+#[no_mangle]
+pub extern "C" fn ph_controller_types(core: *mut PHCore, port: u32) -> *mut c_char {
+    let Some(c) = (unsafe { core.as_ref() }) else { return std::ptr::null_mut() };
+    let list: Vec<_> = c.host.controller_types(port as usize).into_iter().map(|(n, id)| serde_json::json!({ "name": n, "id": id })).collect();
+    std::ffi::CString::new(serde_json::Value::Array(list).to_string()).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Plug a controller type into a port, after `ph_load`. Returns 1 when the core took the call.
+#[no_mangle]
+pub extern "C" fn ph_set_port_device(core: *mut PHCore, port: u32, device: u32) -> c_int {
+    unsafe { core.as_mut() }.map(|c| c.host.set_port_device(port, device) as c_int).unwrap_or(0)
+}
+
 /// Absolute pointer/touch: x, y in -32767..=32767 across the whole video frame; pressed 0/1.
 #[no_mangle]
 pub extern "C" fn ph_set_pointer(core: *mut PHCore, x: i16, y: i16, pressed: i32) {
@@ -219,6 +239,7 @@ pub extern "C" fn ph_unserialize(core: *mut PHCore, buf: *const u8, len: size_t)
         return 0;
     }
     c.rewind.clear(); // a loaded state is a new timeline
+    c.host.quiet_motors();
     c.host.unserialize(unsafe { std::slice::from_raw_parts(buf, len) }) as c_int
 }
 

@@ -23,7 +23,7 @@ On the App Store it's called **Neon Parlor** (the name Parlor was taken), and on
 
 **Your shelf looks like a shelf.** Drop in a folder, a zip, a pile of disc images, whatever you've got. Parlor sorts it out, finds the covers, and puts every game in its own little arcade cabinet, sorted by era. Cartridges and discs get a printed label made from the cover, so they look like the real thing. Fix any title or swap any picture; it's your library.
 
-**Everyone gets a seat.** Press a button on a new controller and it takes the next free player slot. Parlor remembers each controller's layout, so nobody fiddles with a menu when a friend shows up. On Apple TV the Siri Remote works as a controller too, so you can start a round with nothing else in the house.
+**Everyone gets a seat.** Press a button on a new controller and it takes the next free player slot. Parlor remembers each controller's layout, so nobody fiddles with a menu when a friend shows up. Games that rumbled still do, buttons carry the names your pad gives them, and you can remap one by just pressing it. On Apple TV the Siri Remote works as a controller too, so you can start a round with nothing else in the house.
 
 **Friends can be anywhere.** Start a game, share the link or the QR code, and they join from their own device, or just a browser. Where the game allows it, Parlor uses rollback netplay, the trick fighting-game people swear by, so it feels like one room. The little relay in the middle forwards tiny game messages and logs nothing. DS and PSP games can use the community online servers for their own multiplayer.
 
