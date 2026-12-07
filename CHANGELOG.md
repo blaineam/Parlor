@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Library: the "Media shelf" layout draws every shelf plank across the full width, Apple TV era headers and two-line game titles fit, and the Atari 2600 icon no longer draws a stray groove outside its cartridge on Apple TV.
+- The store screenshot rig passed `--layout shelf`, which matched no layout, so the "Real-looking cartridges, printed from your covers" image showed the cabinet wall. The launch argument now accepts the case name or the menu title, a unit test covers it, and the cartridge shot (iPhone, iPad, Mac, Apple TV) shows the shelf. Framed headlines are sized to fit in all nine languages (several ran off both edges), and the Mac "play with friends" image gets its headline.
+- App Store description (nine languages) and the Play description list the supported systems by maker, with the trademark and no-affiliation line.
 - Browser seat page: the status tags, Games and CRT no longer sit on the picture of a phone held sideways; they share a thin row above it with Select and Start.
 - Browser seat page: the picture fills the screen (full height on a phone on its side, edge to edge upright) with see-through controls, small streamed pictures are scaled up instead of drawn tiny, and a CRT button adds a scanline look in the browser.
 - Bumper Bash can be played alone: with one player in the lobby, Start again begins a match against a computer-controlled bot (Windows, iPhone, iPad, Mac, Apple TV and Android).

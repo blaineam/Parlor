@@ -9,6 +9,12 @@ enum LibraryLayout: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var icon: String { switch self { case .wall: "square.grid.3x2.fill"; case .grid: "square.grid.2x2"; case .list: "list.bullet"; case .shelf: "books.vertical" } }
     var blurb: String { switch self { case .wall: "Cabinets"; case .grid: "Covers"; case .list: "List"; case .shelf: "Media shelf" } }
+    /// `--layout` launch argument: the case name or the menu title, in any case ("shelf" and "shelves" both mean `.shelf`).
+    init?(argument: String) {
+        let a = argument.lowercased()
+        guard let match = Self.allCases.first(where: { "\($0)" == a || $0.rawValue.lowercased() == a }) else { return nil }
+        self = match
+    }
 }
 enum LibrarySort: String, CaseIterable, Identifiable {
     case title = "Title", recent = "Recently played", added = "Recently added", system = "System"

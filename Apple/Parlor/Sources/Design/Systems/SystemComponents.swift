@@ -94,6 +94,13 @@ struct SystemShelfHeader: View {
     let count: Int
     var onInfo: (() -> Void)?
 
+    /// Store screenshots keep console names short (guideline 2.3.7): `--short-system-names`, Debug builds only.
+    #if DEBUG
+    private static let shortNames = ProcessInfo.processInfo.arguments.contains("--short-system-names")
+    #else
+    private static let shortNames = false
+    #endif
+
     var body: some View {
         let look = system.look
         HStack(spacing: 10 * ten) {
@@ -101,9 +108,9 @@ struct SystemShelfHeader: View {
             if look.voice == .bitmap {
                 // Pixel capitals are wide: letter the short name, keep the full name in plain type.
                 SystemLabel(text: system.short, voice: .bitmap, size: 17 * ten)
-                Text(system.name).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(1)
+                if !Self.shortNames { Text(system.name).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(1) }
             } else {
-                SystemLabel(text: system.name, voice: look.voice, size: 17 * ten)
+                SystemLabel(text: Self.shortNames ? system.short : system.name, voice: look.voice, size: 17 * ten)
                 Text(look.years).font(PFont.mono).foregroundStyle(Palette.textFaint).lineLimit(1)
             }
             Spacer(minLength: 4)
@@ -154,7 +161,7 @@ struct EraHeader: View {
     let era: Era
     var body: some View {
         HStack(spacing: 10) {
-            Text(era.title.uppercased()).font(PFont.label(10)).tracking(1.6).foregroundStyle(Palette.text)
+            Text(era.title.uppercased()).font(PFont.label(10 * ten)).tracking(1.6).foregroundStyle(Palette.text)
             Text(era.span).font(PFont.mono).foregroundStyle(Palette.textFaint)
             Rectangle().fill(Palette.line).frame(height: 1)
         }
@@ -189,6 +196,15 @@ struct GameTile: View {
         }
     }
 
+    /// Room for a two-line title (the 10-foot caption is taller than the rest of the tile scales).
+    private var titleHeight: CGFloat {
+        #if os(tvOS)
+        42 * ten
+        #else
+        34
+        #endif
+    }
+
     private var objectHeight: CGFloat { stand * (0.55 + 0.45 * look.media.size) }
     private var objectWidth: CGFloat { objectHeight * look.media.aspect }
 
@@ -199,7 +215,7 @@ struct GameTile: View {
                 .frame(width: objectWidth, height: objectHeight)
                 .frame(height: stand, alignment: .bottom)
             Text(game.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center)
-                .frame(width: max(objectWidth, stand * 0.72), height: 34 * ten, alignment: .top)
+                .frame(width: max(objectWidth, stand * 0.72), height: titleHeight, alignment: .top)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(game.title), \(game.system?.name ?? "")")
@@ -280,8 +296,9 @@ struct MediaShelves: View {
                     }
                 }
                 .padding(.horizontal, 16 * ten).padding(.vertical, 6)
-                .background(alignment: .top) { ShelfBoard(color: s.look.shade).offset(y: stand + 6 + 3) }
             }
+            // The plank runs the whole width, however few games stand on it.
+            .background(alignment: .top) { ShelfBoard(color: s.look.shade).offset(y: stand + 6 + 3) }
             // Apple TV: the info button is at the far right and a short row sits at the left, so down from it would skip the row.
             .parlorFocusSection()
         }

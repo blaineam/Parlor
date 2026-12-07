@@ -3,6 +3,17 @@ import XCTest
 @testable import Parlor
 
 final class SystemUITests: XCTestCase {
+    /// The screenshot rig passes `--layout shelf`; that once matched nothing and the cartridge shot showed the cabinet wall.
+    func testLayoutLaunchArgumentNamesEveryLayout() {
+        XCTAssertEqual(LibraryLayout(argument: "shelf"), .shelf)
+        XCTAssertEqual(LibraryLayout(argument: "Shelves"), .shelf)
+        for l in LibraryLayout.allCases {
+            XCTAssertEqual(LibraryLayout(argument: "\(l)"), l)
+            XCTAssertEqual(LibraryLayout(argument: l.rawValue), l)
+        }
+        XCTAssertNil(LibraryLayout(argument: "cartridges"))
+    }
+
     func testGameSystemMirrorsRegistry() {
         XCTAssertEqual(GameSystem.all.map(\.id), SystemRegistry.systems.map(\.id))
         XCTAssertNil(GameSystem.all.first { $0.id == "parlor" })

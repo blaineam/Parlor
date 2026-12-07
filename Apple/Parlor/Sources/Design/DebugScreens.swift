@@ -89,7 +89,11 @@ enum ScreenshotHooks {
     @MainActor static func apply(layout: Binding<LibraryLayout>, showSettings: Binding<Bool>, showJoin: Binding<Bool>, editing: Binding<Game?>, games: [Game], selection: Binding<SidebarItem?>) {
         let a = ProcessInfo.processInfo.arguments
         func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } }
-        if let l = arg("--layout"), let v = LibraryLayout.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(l) }) { layout.wrappedValue = v }
+        if let l = arg("--layout") {
+            if let v = LibraryLayout(argument: l) { layout.wrappedValue = v }
+            // The layout is persisted, so an ignored value silently leaves the previous run's layout in a screenshot.
+            else { assertionFailure("unknown --layout \(l)") }
+        }
         if let f = arg("--filter") { selection.wrappedValue = f == "favorites" ? .favorites : .system(f) }
         switch arg("--sheet") {
         case "settings": showSettings.wrappedValue = true

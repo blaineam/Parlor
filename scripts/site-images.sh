@@ -1,5 +1,6 @@
 #!/bin/bash
 # Web-sized product images for the marketing site (docs/assets/app/*.jpg) from the App Store capture set (screenshots/, see tools/capture_screenshots.sh).
+# The cartridge image is iphone-covers (the Media shelf): ONLY=covers tools/capture_screenshots.sh iphone, then this script.
 # Only the app's own screens with the bundled demo content appear (no commercial titles).   Run, then: python3 -I scripts/build-site.py
 set -euo pipefail
 cd "$(dirname "$0")/.."
