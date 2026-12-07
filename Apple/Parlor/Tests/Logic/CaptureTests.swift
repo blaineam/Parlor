@@ -196,13 +196,18 @@ final class CapturePipelineTests: XCTestCase {
         let p = try XCTUnwrap(CapturePipeline(config: config(codec: testCodec)))
         let url = tmp("rec.mp4")
         XCTAssertTrue(p.startRecording(to: url))
+        // Frames are stamped with the wall clock and the driver builds each picture in unoptimised test code, so a loaded
+        // machine drives slower than real time and the file is honestly longer. Compare with how long the drive really took.
+        let began = CapturePipeline.now
         drive(p, seconds: 3, fps: 60, coreRate: 32_768)
+        let drove = CapturePipeline.now - began
         let out = try await p.stopRecording()
         p.shutdown()
         XCTAssertEqual(out, url)
         let asset = AVURLAsset(url: url)
         let dur = try await asset.load(.duration).seconds
-        XCTAssertEqual(dur, 3, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(drove, 2.9)
+        XCTAssertEqual(dur, drove, accuracy: 0.5)
         let v = try await asset.loadTracks(withMediaType: .video), a = try await asset.loadTracks(withMediaType: .audio)
         XCTAssertEqual(v.count, 1); XCTAssertEqual(a.count, 1)
         let size = try await v[0].load(.naturalSize)
