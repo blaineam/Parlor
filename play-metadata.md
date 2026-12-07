@@ -5,7 +5,9 @@
      whats_new -> release notes (500). Push with: rocket meta Parlor --play (once the app record has a build/track).
      Derived from appstore-metadata.md (the parlor-asc copy) on 2026-12-02, adapted for Android and Play policy:
        * Play's emulator rules: no ROM/BIOS downloads, no piracy facilitation, no downloaded executable code.
-         The copy says "games you own" and never names a console, a commercial game or a trademark.
+         The copy says "games you own" and never names a commercial game. Console names appear only in the description's
+         "Supported systems" section (owner, 2026-12-07), never in the title, short description or graphics. That section
+         lists only systems whose core is in Android/cores.txt (no Nintendo 64, Nintendo DS or PSP in this build).
        * Copy rule from the owner: the ASC copy never mentions other platforms. This Play copy keeps the same
          conservative tone: it mentions Android only where it is true (controllers, Files app), and nothing else.
        * Every feature named below must exist in the Android v1 that ships. See docs/ANDROID-LAUNCH.md section 7
@@ -28,6 +30,16 @@ Neon Parlor is a retro game player built around playing together. Bring the clas
 Your games, your library:
 
 Import game files you legally own, or that are freely distributable, with the Android file picker: choose several files at once, or a whole folder. Neon Parlor sorts them onto a shelf by system, understands zip files and multi-disc sets, and picks up where you left off. Nothing is included except freely licensed homebrew games, so you can start playing the moment you open the app. The credits screen lists each one with its author and licence.
+
+Supported systems:
+
+Nintendo: NES, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance
+Sony: PlayStation
+Sega: Master System, Mega Drive / Genesis, Game Gear
+Atari: Atari 2600, Atari 7800, Atari Lynx
+NEC: PC Engine / TurboGrafx-16
+
+Product names are trademarks of their respective owners and are used only to describe compatibility. Neon Parlor is not affiliated with or endorsed by any of them.
 
 Made for the couch:
 

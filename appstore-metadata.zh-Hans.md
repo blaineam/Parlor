@@ -2,7 +2,7 @@
 
 <!-- zh-Hans · hand-translated for Neon Parlor.
      Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
-     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=1398610eda58 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=46300efaa935 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
 
 ## name
 Neon Parlor
@@ -16,6 +16,16 @@ Neon Parlor 是一款为和朋友一起玩而打造的复古游戏播放器。�
 你的游戏，你的游戏库：
 
 你可以通过“文件”、iCloud 云盘或拖放，导入你合法拥有或可自由分发的游戏文件。Neon Parlor 会把它们整齐地放上书架，按你的要求查找封面，并允许你编辑任意信息或添加自己的图片。应用内只包含自由授权的自制游戏和 Parlor Arcade 原创游戏，所以打开应用就能立刻开玩。
+
+支持的机型：
+
+Nintendo：NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS
+Sony：PlayStation, PSP
+Sega：Master System, Mega Drive / Genesis, Game Gear
+Atari：Atari 2600, Atari 7800, Atari Lynx
+NEC：PC Engine / TurboGrafx-16
+
+产品名称是其各自所有者的商标，仅用于说明兼容性。Neon Parlor 与这些公司没有任何关联，也未获其认可。
 
 为沙发而生：
 

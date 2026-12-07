@@ -2,7 +2,7 @@
 
 <!-- ja · hand-translated for Neon Parlor.
      Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
-     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=1398610eda58 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=46300efaa935 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
 
 ## name
 Neon Parlor
@@ -16,6 +16,16 @@ Neon Parlor は、友だちと一緒に遊ぶためのレトロゲームプレ�
 あなたのゲーム、あなたのライブラリ:
 
 正当に所有している、または自由に配布できるゲームファイルを、「ファイル」アプリ、iCloud Drive、ドラッグ＆ドロップで読み込めます。Neon Parlor はそれらを見やすい棚に並べ、必要に応じてカバー画像を探し、詳細の編集や独自の画像の追加もできます。含まれているのは、自由なライセンスのホームブリューゲームと Parlor Arcade のオリジナルゲームだけ。アプリを開いたらすぐに遊べます。
+
+対応システム:
+
+Nintendo：ファミリーコンピュータ / NES、スーパーファミコン / Super Nintendo、NINTENDO 64、ゲームボーイ、ゲームボーイカラー、ゲームボーイアドバンス、ニンテンドーDS
+Sony：PlayStation、PSP
+Sega：セガ・マスターシステム、メガドライブ / Genesis、ゲームギア
+Atari：Atari 2600、Atari 7800、Atari Lynx
+NEC：PCエンジン / TurboGrafx-16
+
+製品名は各社の商標であり、互換性を説明する目的にのみ使用しています。Neon Parlor はこれらの各社と提携しておらず、承認も受けていません。
 
 ソファで遊ぶために:
 

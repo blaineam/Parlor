@@ -11,7 +11,8 @@ Updated 2026-12-04. Nothing here has been submitted for review. iOS and tvOS scr
 Emulator-style players that run games belong where players look for games. Apple's category guidance is "the main purpose of the app", and the main purpose is playing games. Utilities would hide it from game browsing and Entertainment alone would under-sell it. Games has no extra obligations here: no gambling, no IAP. Applied through the API.
 
 ### Copy rules (Guidelines 4.7, 2.3.7)
-- No console names, game titles or other trademarks in name, subtitle, keywords or description. Only generic words: retro, 8-bit, 16-bit, handheld, emulator, homebrew, arcade, co-op. "Emulator" is a plain description that App Review accepts under 4.7 (emulators are allowed; the app must not offer pirated content or run downloaded code).
+- **Supported systems are named in the description** (owner, 2026-12-07): one section, grouped by maker, exactly the systems marked `shipping` in `data/systems.json`, followed by the line that names are trademarks of their owners, used only to describe compatibility, with no affiliation or endorsement. Update all 9 languages when a system is added or removed. The Play description follows the same rule, limited to the Android build's cores.
+- No console names, game titles or other trademarks in name, subtitle, keywords, promotional text, screenshot art or headlines (2.3.7). No other emulator apps or platforms anywhere. Only generic words: retro, 8-bit, 16-bit, handheld, emulator, homebrew, arcade, co-op. "Emulator" is a plain description that App Review accepts under 4.7 (emulators are allowed; the app must not offer pirated content or run downloaded code).
 - Nothing is promised beyond what the code does. The description says "up to eight controllers" (matches the couch-play doc); netplay is described as invite link and QR only, no player count promised.
 - No other platforms are named in the copy.
 
@@ -110,6 +111,8 @@ If you prefer "Data Not Collected", RetroAchievements would have to be removed o
 ## Screenshots (uploaded 2026-12-04 to iOS and tvOS 1.0.0, all 9 locales; macOS still empty)
 
 Made by `tools/capture_screenshots.sh [iphone|ipad|tv|mac]` (simulator captures, caption-free so one set serves every locale, scratch data root, Debug build behind the shared build lock). Read back with `node tools/asc_readback.mjs`. Upload per locale and device class with `_shared/screenshots/asc-screenshots.mjs --bundle-id com.blainemiller.parlor --display-type <type> [--platform TV_OS] --images <dir> --locale <loc>`.
+
+The cartridge shot (`covers`) is the Media shelf layout: `--layout shelf --short-system-names`, so shelf headers read NES / SNES / MD / GB rather than full console names, with no title that spells one out. `ONLY=covers tools/capture_screenshots.sh <device>` re-takes just that shot. Frame with `node tools/frame_screenshots.mjs` (headlines are sized to fit each language).
 
 Content rules (owner, 2026-12-04): short system names (NES, SNES, N64, PSP, Game Boy ...) are fine on cabinet marquees, system chips and cover titles. Never in a frame: other storefronts or platforms (Android, Google Play, Windows), personal names (the demo user is "Alex"; the **List layout is not captured because it prints the homebrew authors' real names**), commercial game art or titles. The shelf is the 33 bundled Parlor Arcade and homebrew games (`IDS` in the script; `pong-2600` is left out because it is a famous commercial title name). Every image was viewed before upload.
 

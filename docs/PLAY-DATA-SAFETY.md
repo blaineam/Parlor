@@ -24,6 +24,6 @@ Adding `INTERNET` changes the answers: IP addresses seen by the relay and third-
 
 ## Policy checks for an emulator (do before pressing Submit)
 
-* Copy and screenshots show only the bundled homebrew; no console names, trademarks, box art or BIOS paths.
+* Copy and screenshots show only the bundled homebrew; no box art or BIOS paths. Console names appear only in the description's "Supported systems" list (with the trademark line).
 * Cores ship inside the AAB (loaded from `nativeLibraryDir`); nothing executable is downloaded.
 * `ANTI_PIRACY.md` contact is linked from the privacy page.

@@ -2,7 +2,7 @@
 
 <!-- it · hand-translated for Neon Parlor.
      Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
-     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=1398610eda58 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=46300efaa935 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
 
 ## name
 Neon Parlor
@@ -16,6 +16,16 @@ Neon Parlor è un lettore di giochi retro pensato per giocare con gli amici. Por
 I tuoi giochi, la tua libreria:
 
 Importa i file di gioco che possiedi legalmente o che sono liberamente distribuibili da File, iCloud Drive o con il trascinamento. Neon Parlor li ordina su uno scaffale, cerca le copertine quando glielo chiedi e ti lascia modificare ogni dettaglio o aggiungere le tue immagini. Non è incluso nulla se non giochi homebrew con licenza libera e i giochi originali di Parlor Arcade, così puoi giocare subito dopo aver aperto l'app.
+
+Sistemi supportati:
+
+Nintendo: NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS
+Sony: PlayStation, PSP
+Sega: Master System, Mega Drive / Genesis, Game Gear
+Atari: Atari 2600, Atari 7800, Atari Lynx
+NEC: PC Engine / TurboGrafx-16
+
+I nomi dei prodotti sono marchi dei rispettivi proprietari e sono usati solo per descrivere la compatibilità. Neon Parlor non è affiliato a nessuno di loro né approvato da loro.
 
 Pensato per il divano:
 
