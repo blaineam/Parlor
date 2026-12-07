@@ -48,7 +48,7 @@ Neon Parlor est gratuit pour toujours et open source sous licence AGPL. Lisez le
 Les jeux rétro, à plusieurs. Apportez vos jeux, prenez une manette et invitez vos amis par lien. Gratuit et open source, sans pub ni compte, utilisable hors ligne.
 
 ## whats_new
-Bienvenue dans Neon Parlor. Importez vos jeux, jouez aux homebrews inclus et aux jeux originaux de Parlor Arcade, connectez jusqu'à huit manettes, créez vos skins tactiles, sauvegardez et reprenez partout, et invitez vos amis par lien.
+Les jaquettes ne se chevauchent plus dans votre bibliothèque, et la grille affiche désormais chaque boîte en entier. Sur Apple TV, descendre depuis le bouton d’information d’une étagère mène à ses jeux, et les informations sur un système sont aussi dans le menu d’un jeu (appui prolongé).
 
 ## marketing_url
 https://github.com/blaineam/Parlor

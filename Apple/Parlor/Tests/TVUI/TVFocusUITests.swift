@@ -66,3 +66,38 @@ final class TVFocusUITests: TVUITestCase {
         shot("22-settings-bottom")
     }
 }
+
+/// Shelves holding a single game: it sits at the far left, the info button at the far right. Run on a freshly erased simulator
+/// to get one-game rows (the library keeps whatever earlier runs installed; the check holds either way).
+final class TVShortShelfUITests: TVUITestCase {
+    override var extraArguments: [String] { ["--starter-ids", "annalog,gothicvania,tobu"] }
+
+    func testDownFromShelfInfoLandsInItsOwnRow() throws {
+        waitFor("header.settings")
+        sleep(3)
+        move(.down, until: { $0.isTile })
+        move(.up, until: { !$0.isTile })
+        press(.right, times: 6)
+        let info = move(.down, until: { $0.id == "shelf.info" }, limit: 3)
+        shot("30-on-info")
+        press(.down)
+        let tile = focused()
+        shot("31-below-info")
+        let system = info.label.replacingOccurrences(of: "About ", with: "")
+        XCTAssertNotEqual(tile.id, "shelf.info", "skipped the row and went to the next info button")
+        XCTAssertTrue(tile.label.hasSuffix(", \(system)"), "expected a game of \(system), focus is '\(tile.label)'")
+    }
+}
+
+/// Cover grid: wide art must stay inside its tile (checked from the screenshot).
+final class TVGridUITests: TVUITestCase {
+    override var extraArguments: [String] { ["-library.layout", "Grid"] }
+
+    func testGridShot() throws {
+        waitFor("header.settings")
+        sleep(3)
+        move(.down, until: { $0.isTile })
+        press(.down)
+        shot("40-grid")
+    }
+}

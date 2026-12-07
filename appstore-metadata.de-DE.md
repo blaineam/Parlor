@@ -48,7 +48,7 @@ emulator,retro,arcade,8-bit,16-bit,handheld,controller,mehrspieler,koop,sofa,hom
 Retro-Spiele gemeinsam. Bring deine Spiele mit, nimm einen Controller, lade Freunde per Link ein. Kostenlos, Open Source, ohne Werbung und Konten, offline nutzbar.
 
 ## whats_new
-Willkommen bei Neon Parlor. Importiere Spiele, die du besitzt, spiele die enthaltenen Homebrew- und Parlor-Arcade-Originale, verbinde bis zu acht Controller, gestalte eigene Touch-Skins, speichere und setze überall fort und lade Freunde per Link ein.
+Cover überlappen sich in deiner Bibliothek nicht mehr, und das Raster zeigt jetzt jede Hülle vollständig. Auf Apple TV führt die Bewegung nach unten von der Info-Taste eines Regals zu den Spielen dieses Regals, und die Infos zu einem System findest du auch im Menü, wenn du ein Spiel gedrückt hältst.
 
 ## marketing_url
 https://github.com/blaineam/Parlor

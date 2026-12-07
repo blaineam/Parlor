@@ -30,7 +30,7 @@ struct ContinueShelf: View {
                 Group {
                     if let d = p.thumbnail, let img = PlatformImage(data: d) { Image(platform: img).resizable().interpolation(.none).scaledToFill() }
                     // No saved-frame thumbnail yet: show the game's own cover (bundled starter art included), not a blank card.
-                    else if let g = games.first(where: { $0.id.uuidString == p.gameID }), g.coverFileExists { CoverView(game: g, radius: 0, allowLastFrame: false).aspectRatio(contentMode: .fill) }
+                    else if let g = games.first(where: { $0.id.uuidString == p.gameID }), g.coverFileExists { CoverView(game: g, radius: 0, allowLastFrame: false) }
                     else { Rectangle().fill(Theme.violet.opacity(0.25)).overlay(Image(systemName: "play.fill").foregroundStyle(.white.opacity(0.7))) }
                 }
                 .frame(width: cardWidth, height: cardWidth * 0.75).clipShape(RoundedRectangle(cornerRadius: 12))

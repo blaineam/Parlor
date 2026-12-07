@@ -498,16 +498,17 @@ struct LibraryView: View {
                     }
                 }.padding(.horizontal, 16 * ten).padding(.vertical, 6)
             }
+            .parlorFocusSection()
         }
     }
 
     private var columns: [GridItem] {
         #if os(tvOS)
-        [GridItem(.adaptive(minimum: 220, maximum: 260), spacing: 40)]
+        [GridItem(.adaptive(minimum: 220, maximum: 260), spacing: 40, alignment: .top)]
         #elseif os(macOS)
-        [GridItem(.adaptive(minimum: layout == .wall ? 128 : 150, maximum: 200), spacing: 18)]
+        [GridItem(.adaptive(minimum: layout == .wall ? 128 : 150, maximum: 200), spacing: 18, alignment: .top)]
         #else
-        [GridItem(.adaptive(minimum: layout == .wall ? (usesSidebar ? 150 : 100) : (usesSidebar ? 180 : 140), maximum: 240), spacing: 14)]
+        [GridItem(.adaptive(minimum: layout == .wall ? (usesSidebar ? 150 : 100) : (usesSidebar ? 180 : 140), maximum: 240), spacing: 14, alignment: .top)]
         #endif
     }
 
@@ -570,6 +571,7 @@ struct LibraryView: View {
                     }
                     .padding(.horizontal, 16 * ten).padding(.vertical, 6)
                 }
+                .parlorFocusSection()
             }
         }
     }
@@ -577,6 +579,8 @@ struct LibraryView: View {
     @ViewBuilder private func menu(_ g: Game) -> some View {
         Button { play(g) } label: { Label("Play", systemImage: "play.fill") }
         #if os(tvOS)
+        // A shelf's info button is out of the remote's way for most tiles, so the same page is also in the tile's menu.
+        if let s = g.system, !g.isArcade { Button { detailSystem = s } label: { Label("About \(s.name)", systemImage: "info.circle") } }
         if let why = NetplayAvailability.unavailableReason(g) {
             Button { netplayUnavailable = why } label: { Label("Play with friends: not available", systemImage: "person.2.slash") }
         } else if !sync.isOffline {

@@ -110,7 +110,7 @@ struct SystemShelfHeader: View {
             Text("\(count)").font(PFont.mono).foregroundStyle(Palette.textMuted)
             if let onInfo {
                 Button(action: onInfo) { Image(systemName: "info.circle").font(.system(size: 17 * ten)).foregroundStyle(Palette.textMuted).frame(minWidth: 32, minHeight: 32) }
-                    .buttonStyle(FocusLiftStyle(shape: .circle)).accessibilityLabel("About \(system.name)")
+                    .buttonStyle(FocusLiftStyle(shape: .circle)).accessibilityLabel("About \(system.name)").accessibilityIdentifier("shelf.info")
             }
         }
         .accessibilityElement(children: .contain).accessibilityAddTraits(.isHeader)
@@ -174,7 +174,7 @@ struct GameTile: View {
     private var art: AnyView? {
         _ = ArtworkRevision.shared.value
         guard let u = game.coverURL, FileManager.default.fileExists(atPath: u.path) else { return nil }
-        return AnyView(CoverView(game: game, radius: 0, allowLastFrame: false).aspectRatio(contentMode: .fill))
+        return AnyView(CoverView(game: game, radius: 0, allowLastFrame: false))
     }
 
     var body: some View {
@@ -282,6 +282,8 @@ struct MediaShelves: View {
                 .padding(.horizontal, 16 * ten).padding(.vertical, 6)
                 .background(alignment: .top) { ShelfBoard(color: s.look.shade).offset(y: stand + 6 + 3) }
             }
+            // Apple TV: the info button is at the far right and a short row sits at the left, so down from it would skip the row.
+            .parlorFocusSection()
         }
     }
 }

@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+
+## 1.0.1 (build 12)
+- Covers no longer overlap in the library: wide art (N64, SNES boxes) spilled past its tile onto its neighbours in the grid, wall, list, continue and arcade rows. A cover is now always the size of its tile, and the grid shows the whole box art.
+- Apple TV: down from a shelf's info button goes to the games on that shelf instead of skipping to the next shelf's info button. "About <system>" is also in a game's press-and-hold menu.
 - Windows: Parlor for Windows and its Microsoft Store listing are localized into all nine languages. The window's text (file dialog, Starting, the drop hint and errors) follows the system language with an English fallback, Japanese, Korean and Chinese load a system font so they render (`crates/parlor-desktop/src/strings.rs`, `fonts.rs`, tests for every key and locale match), and `crates/parlor-desktop/msix/store/` has the nine hand-written listings, headlines, 45 screenshots composed from real Bumper Bash frames, `ms-submit.mjs` (draft with listings, screenshots, release notes and certification notes) and a README. The listing says honestly what the Windows build does today and what is still to come.
 - Windows: a Microsoft Store package (docs/DESKTOP.md): `crates/parlor-desktop/msix/` has the manifest, store art and `pack.ps1`, `desktop.yml` builds the unsigned MSIX on every Windows run (artifact `parlor-msix-windows`), and `ms-store.yml` sends it to the Store with the msstore CLI (draft by default). The first package opens into the original Bumper Bash that ships beside the program (a start with no arguments plays it). The desktop shell is ported to cpal 0.18, and the PR check now compiles the whole workspace, desktop shell included, so a dependency bump cannot break it unseen.
 - Check and capture runs on tvOS no longer crash at launch: scratch runs (PARLOR_DATA_ROOT) are unsigned simulator builds with no iCloud entitlement, where `CKContainer(identifier:)` traps, so the Apple TV profile lookup now skips CloudKit in scratch runs (signed builds are unchanged).

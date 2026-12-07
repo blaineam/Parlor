@@ -50,7 +50,7 @@ emulator,retro,arcade,8-bit,16-bit,handheld,controller,multiplayer,co-op,couch,h
 Retro games, together. Bring your own games, pick up a controller, and invite friends with a link. Free and open source, no ads, no accounts, works offline.
 
 ## whats_new
-Welcome to Neon Parlor. Import games you own, play the included homebrew and original Parlor Arcade games, connect up to eight controllers, make your own touch-control skins, save and resume anywhere, and invite friends to play with a link.
+Cover art no longer overlaps in your library, and the grid now shows each box in full. On Apple TV, moving down from a shelf’s info button goes to that shelf’s games, and “About” a system is also in a game’s press-and-hold menu.
 
 ## review_notes
 Neon Parlor is a free, open-source retro game player (App Review Guideline 4.7). It contains NO commercial games and NO BIOS or firmware, and it never downloads or runs executable code: the emulation cores are frameworks that ship inside the app bundle and are covered by the app's code signature.

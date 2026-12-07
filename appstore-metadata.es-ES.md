@@ -48,7 +48,7 @@ emulador,retro,arcade,8 bits,16 bits,portátil,mando,multijugador,cooperativo,so
 Juegos retro, en compañía. Trae tus juegos, coge un mando e invita a tus amigos con un enlace. Gratis y de código abierto, sin anuncios ni cuentas, funciona sin conexión.
 
 ## whats_new
-Te damos la bienvenida a Neon Parlor. Importa tus juegos, disfruta de los homebrew incluidos y de los originales de Parlor Arcade, conecta hasta ocho mandos, crea tus propios skins táctiles, guarda y reanuda donde quieras e invita a tus amigos con un enlace.
+Las carátulas ya no se superponen en tu biblioteca y la cuadrícula muestra cada caja completa. En Apple TV, al bajar desde el botón de información de una estantería vas a sus juegos, y la información del sistema también está en el menú al mantener pulsado un juego.
 
 ## marketing_url
 https://github.com/blaineam/Parlor

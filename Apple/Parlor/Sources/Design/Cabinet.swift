@@ -2,29 +2,41 @@
 import SwiftUI
 
 /// Cover art (or the last frame, when the user chose that), or a calm generated placeholder: system tint, title, nothing else.
+/// It is always exactly the size it is given: art of any shape is clipped (or fitted) inside, never spilling onto its neighbours.
 struct CoverView: View {
     let game: Game
     var radius: CGFloat = Metrics.rSmall
     var allowLastFrame = true
+    /// Show the whole picture, standing on the bottom edge of the space, instead of filling the space and cutting the edges.
+    var whole = false
     @AppStorage(LastFrame.coverModeKey) private var coverMode = LastFrame.Mode.artwork.rawValue
 
     var body: some View {
         let c = game.system?.neon ?? Palette.violet
         let _ = ArtworkRevision.shared.value   // redraw when a synced game's cover arrives
-        ZStack {
-            if allowLastFrame, LastFrame.shows(game, mode: coverMode), let img = LastFrame.image(for: game) {
-                img.resizable().scaledToFill()
-            } else if let url = game.coverURL, let img = Self.load(url) {
-                img.resizable().scaledToFill()
+        if let img = picture {
+            if whole {
+                Color.clear.overlay(alignment: .bottom) { framed(img.resizable().scaledToFit()) }.accessibilityHidden(true)
             } else {
+                framed(Color.clear.overlay { img.resizable().scaledToFill().allowsHitTesting(false) }).accessibilityHidden(true)
+            }
+        } else {
+            framed(ZStack {
                 LinearGradient(colors: [c.opacity(0.55), Palette.ink], startPoint: .topLeading, endPoint: .bottomTrailing)
                 Text(game.title).font(.system(.callout, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.6).padding(8)
                     .foregroundStyle(Palette.text)
-            }
+            }).accessibilityHidden(true)
         }
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 1))
-        .accessibilityHidden(true)
+    }
+
+    private var picture: Image? {
+        if allowLastFrame, LastFrame.shows(game, mode: coverMode), let img = LastFrame.image(for: game) { return img }
+        return game.coverURL.flatMap(Self.load)
+    }
+
+    private func framed(_ v: some View) -> some View {
+        v.clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(radius > 0 ? 0.10 : 0), lineWidth: 1))
     }
 
     private static func load(_ url: URL) -> Image? {
@@ -111,7 +123,7 @@ struct CoverCard: View {
     let game: Game
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            CoverView(game: game, radius: Metrics.rCard).aspectRatio(1, contentMode: .fit)
+            CoverView(game: game, radius: Metrics.rCard, whole: true).aspectRatio(1, contentMode: .fit)
             VStack(alignment: .leading, spacing: 2) {
                 Text(game.title).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(2)
                 HStack(spacing: 5) { Circle().fill(game.system?.neon ?? Palette.violet).frame(width: 6, height: 6); Text(game.systemLabel).font(PFont.caption).foregroundStyle(Palette.textMuted) }
