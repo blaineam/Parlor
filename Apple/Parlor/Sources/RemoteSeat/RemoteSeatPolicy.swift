@@ -4,14 +4,15 @@ import Foundation
 /// Pure rules for the remote seat: quality presets, how many guests a device may carry, and what to give up first when the
 /// host is overloaded. No I/O, so every number here has a unit test (see RemoteSeatTests).
 enum RemoteQuality: String, CaseIterable, Identifiable, Sendable, Codable {
-    case auto, smooth, balanced, sharp
+    case auto, distance, smooth, balanced, sharp
     var id: String { rawValue }
     var title: String {
-        switch self { case .auto: "Automatic"; case .smooth: "Smooth, low data"; case .balanced: "Balanced"; case .sharp: "Sharp" }
+        switch self { case .auto: "Automatic"; case .distance: "Long distance"; case .smooth: "Smooth, low data"; case .balanced: "Balanced"; case .sharp: "Sharp" }
     }
     var detail: String {
         switch self {
         case .auto: "Adapts to the slowest connection at the table"
+        case .distance: "For far-away or weak connections: a smaller picture at 30 frames, about 0.5 Mbps per guest"
         case .smooth: "30 frames per second, about 1 Mbps per guest"
         case .balanced: "60 frames per second, about 2.5 Mbps per guest"
         case .sharp: "60 frames per second, about 5 Mbps per guest"
@@ -19,10 +20,12 @@ enum RemoteQuality: String, CaseIterable, Identifiable, Sendable, Codable {
     }
     /// Starting point (fps, kbps) before the live adaptation.
     var start: (fps: Int, kbps: Int) {
-        switch self { case .auto, .balanced: (60, 2500); case .smooth: (30, 1000); case .sharp: (60, 5000) }
+        switch self { case .auto: (60, 1500); case .balanced: (60, 2500); case .distance: (30, 500); case .smooth: (30, 1000); case .sharp: (60, 5000) }
     }
-    var minKbps: Int { switch self { case .smooth: 600; default: 800 } }
-    var maxKbps: Int { switch self { case .smooth: 1500; case .sharp: 6000; default: 4000 } }
+    /// The lowest the encode ever goes. It must stay under what a weak link carries: a floor above the link's capacity
+    /// queues frames in the sender, and the picture freezes as soon as the game starts moving.
+    var minKbps: Int { RemoteSeatPolicy.floorKbps }
+    var maxKbps: Int { switch self { case .distance: 900; case .smooth: 1500; case .sharp: 6000; default: 4000 } }
 }
 
 enum RemoteDevice: String, Sendable {
@@ -30,6 +33,26 @@ enum RemoteDevice: String, Sendable {
     /// Guests a device may carry at once. Mac figure is measured (docs/REMOTE-SEAT.md "Capacity"); iPhone and iPad are
     /// the same per-guest cost times a thermal and uplink safety margin and are enforced by the runtime governor too.
     var maxGuests: Int { switch self { case .iPhone: 4; case .iPad: 6; case .mac: 7; case .tv: 0 } }
+}
+
+/// One browser guest at the table.
+struct RemoteGuest: Identifiable, Equatable, Sendable {
+    enum State: String, Sendable { case pending, connecting, live, gone }
+    let id: UInt32
+    var relayPeer: Int
+    /// Random per page load; relay peer ids are reused, this is the guest's identity for de-duplication and kicks.
+    var gid: String = ""
+    var name: String
+    var state: State = .pending
+    /// Player index the guest controls (0 = first player); nil = watching only.
+    var seat: Int?
+    /// The host chose "just watch": a game change never hands this guest a controller.
+    var watchOnly = false
+    var rttMS = -1
+    var lossPercent = 0.0
+    var bweKbps = -1
+    var txKbps = 0
+    var joinedAt = Date()
 }
 
 /// What kind of path the host's device is on. Upload is the scarce thing for a stream, and a phone's is metered.
@@ -52,15 +75,37 @@ struct RemotePlan: Equatable, Sendable {
     var watchersFrom: Int?
     var refuseNew: Bool
     var note: String?
+    /// Height the shared picture is encoded at. A thin link gets the game's own small picture instead of an upscaled one.
+    var height: Int = 720
 }
 
 enum RemoteSeatPolicy {
+    static let floorKbps = 250
+
+    /// Whether a guest's link is really the limit right now.
+    static func linkFull(txKbps: Int, bweKbps: Int, lossPercent: Double) -> Bool {
+        lossPercent > 2 || txKbps * 10 >= bweKbps * 6
+    }
+    static let slowLinkNote = "A slow connection at the table lowered the picture quality"
+
+    /// Encode height and frame rate a bitrate can carry. Stepping back up needs a quarter more than the step down did,
+    /// so a wobbling estimate does not rebuild the encoder over and over.
+    static func shape(kbps: Int, fps: Int, previous: RemotePlan?) -> (height: Int, fps: Int) {
+        func below(_ limit: Int, was low: Bool) -> Bool { kbps < (low ? limit * 5 / 4 : limit) }
+        let ph = previous?.height ?? 720
+        let height = below(900, was: ph <= 240) ? 240 : below(1800, was: ph <= 480) ? 480 : 720
+        let slow = below(700, was: (previous?.fps ?? 60) <= 30)
+        return (height, slow ? min(fps, 30) : fps)
+    }
+
     /// - Parameters:
     ///   - guests: connected guests (video flowing)
     ///   - minBweKbps: lowest bandwidth estimate among them, nil until measured
     ///   - encoderBusy: fraction of capture frames the encoder had to drop in the last window (0...1)
+    ///   - linkFull: the slowest link is dropping packets or carrying close to its estimate. When it is not, a low estimate only
+    ///     reflects a quiet picture (a menu, a pause) and never lowers the quality.
     ///   - thermal: ProcessInfo.ThermalState raw (0 nominal ... 3 critical)
-    static func plan(quality: RemoteQuality, guests: Int, minBweKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice, network: RemoteNetwork = .wifi) -> RemotePlan {
+    static func plan(quality: RemoteQuality, guests: Int, minBweKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice, network: RemoteNetwork = .wifi, previous: RemotePlan? = nil, linkFull: Bool = true) -> RemotePlan {
         var (fps, kbps) = quality.start
         var note: String?
         var watchersFrom: Int?
@@ -68,9 +113,10 @@ enum RemoteSeatPolicy {
 
         // 1. The slowest guest sets the single shared encode: nobody can get more than their link carries.
         if let bwe = minBweKbps, quality == .auto || bwe < kbps {
-            let usable = Int(Double(bwe) * 0.8)
+            var usable = Int(Double(bwe) * 0.8)
+            if !linkFull { usable = max(usable, previous?.kbps ?? quality.start.kbps) }
             kbps = min(quality.maxKbps, max(quality.minKbps, usable))
-            if usable < quality.minKbps { note = "A slow connection at the table lowered the picture quality" }
+            if usable < 800 && quality != .distance { note = slowLinkNote }
         }
         // 2. Heat, battery and an encoder that cannot keep up: halve the frame rate first (cheapest for the player), then drop bitrate.
         if lowPower || thermal >= 2 || encoderDrop > 0.15 {
@@ -82,7 +128,8 @@ enum RemoteSeatPolicy {
         // 3. Still struggling, or hot: extra guests become watchers so the table keeps its real players smooth.
         if thermal >= 3 || encoderDrop > 0.4 { watchersFrom = 1; refuse = true; note = "Device is very hot: only the first guest can play" }
         else if guests > 4 && (thermal >= 2 || lowPower) { watchersFrom = 4; note = "Large table on a warm device: guests after the fourth watch only" }
-        return RemotePlan(fps: fps, kbps: kbps, watchersFrom: watchersFrom, refuseNew: refuse, note: note)
+        let s = shape(kbps: kbps, fps: fps, previous: previous)
+        return RemotePlan(fps: s.fps, kbps: kbps, watchersFrom: watchersFrom, refuseNew: refuse, note: note, height: quality == .distance ? 240 : s.height)
     }
 
     /// One shared upload budget (kbps) the single encode is divided against: a bigger table gets a lower shared bitrate
@@ -141,6 +188,21 @@ enum RemoteSeatPolicy {
     /// Next free seat for a new guest among the ports the host does not use. Seats are player indexes (0 = first player).
     static func nextSeat(taken: Set<Int>, hostPlayers: Int, corePorts: Int) -> Int? {
         (hostPlayers..<max(hostPlayers, corePorts)).first { !taken.contains($0) }
+    }
+
+    /// Seats after a game change: seats the new game lacks are freed, then waiting players take the free ones in join order.
+    /// Anyone the host set to "just watch" stays a watcher.
+    static func reseat(_ guests: [UInt32: RemoteGuest], hostPlayers: Int, corePorts: Int) -> [UInt32: RemoteGuest] {
+        var out = guests.mapValues { g in
+            var g = g
+            if let s = g.seat, s >= corePorts { g.seat = nil }
+            return g
+        }
+        var taken = Set(out.values.compactMap(\.seat))
+        for g in out.values.sorted(by: { $0.id < $1.id }) where g.seat == nil && g.state != .pending && !g.watchOnly {
+            if let s = nextSeat(taken: taken, hostPlayers: hostPlayers, corePorts: corePorts) { out[g.id]?.seat = s; taken.insert(s) }
+        }
+        return out
     }
 
     /// Layout name sent to the browser so its touch pad shows only the buttons this system has.

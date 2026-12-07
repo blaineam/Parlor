@@ -69,7 +69,13 @@ struct CaptureGeometry: Equatable, Sendable {
     /// A canvas that is exactly the picture, integer-scaled up to `targetHeight` (remote seat: no letterbox bars to spend bits on).
     static func contentOnly(texHeight th: Int, aspect: Double, targetHeight: Int) -> CaptureGeometry {
         let h0 = even(Double(th)), w0 = even(Double(th) * aspect)
-        let f = max(1, targetHeight / max(1, h0))
+        // A source taller than the target (high-resolution 3D cores on a thin link) is scaled down to it.
+        if h0 > targetHeight {
+            let h = even(Double(targetHeight)), w = even(Double(h) * aspect)
+            return CaptureGeometry(canvasWidth: w, canvasHeight: h, contentWidth: w, contentHeight: h)
+        }
+        // Handheld-sized pictures are always doubled: at 1x the codec smears their colours.
+        let f = max(h0 < 180 ? 2 : 1, targetHeight / max(1, h0))
         return CaptureGeometry(canvasWidth: w0 * f, canvasHeight: h0 * f, contentWidth: w0 * f, contentHeight: h0 * f)
     }
 

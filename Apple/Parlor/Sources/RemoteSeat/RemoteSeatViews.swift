@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #if !os(tvOS)
+import SwiftData
 import SwiftUI
 
 /// "Invite a friend to watch or play in a browser". Opens from the library's "Play with friends…" menu.
 /// Share the link or QR, let people in, give them a seat, then start the game; guests can still join or leave while you play.
 struct RemoteSeatFlow: View {
     let game: Game
+    /// The game on the table now: it changes when the host accepts a guest's suggestion.
+    @State private var picked: Game?
+    @State private var switching = false
+    @Query(sort: \Game.title) private var games: [Game]
+    private var current: Game { picked ?? game }
     @State private var model = RemoteSeatModel()
     @State private var playing = false
     @Environment(\.dismiss) private var dismiss
@@ -13,7 +19,7 @@ struct RemoteSeatFlow: View {
     var body: some View {
         ZStack {
             if playing {
-                PlayerView(game: game, remoteSeat: model)
+                if switching { LoadingCover(game: current) } else { PlayerView(game: current, remoteSeat: model).id(current.id) }
             } else {
                 switch model.phase {
                 case .idle, .starting:
@@ -30,20 +36,34 @@ struct RemoteSeatFlow: View {
         }
         .parlorScreen(tint: Palette.cyan)
         .task {
+            model.onPlayRequest = { switchTo($0) }
+            model.setLibrary(games)
             await model.start(game: game, corePorts: RemoteSeatPorts.count(for: game))
             #if DEBUG
             // Simulator check hook (`--remote-seat-auto`): let guests in unasked, record the invite for the test driver, start the game.
             if ProcessInfo.processInfo.arguments.contains("--remote-seat-auto"), let u = model.inviteURL {
                 model.autoApprove = true
                 if let f = ProcessInfo.processInfo.environment["PARLOR_REMOTE_INVITE_FILE"] { try? u.absoluteString.write(toFile: f, atomically: true, encoding: .utf8) }
-                try? await Task.sleep(for: .milliseconds(800)); playing = true
+                try? await Task.sleep(for: .milliseconds(800)); playing = !ProcessInfo.processInfo.arguments.contains("--remote-seat-stay")
             }
             #endif
         }
+        .onChange(of: games.count) { _, _ in model.setLibrary(games) }
         .onDisappear { model.stop() }
     }
 
     private func close() { model.stop(); dismiss() }
+
+    private func switchTo(_ g: Game) {
+        guard g.id != current.id else { return }
+        model.change(game: g)
+        guard playing else { picked = g; return }
+        model.host?.setHold("Switching to \(g.title)…")
+        switching = true
+        picked = g
+        // Let the old game save and shut down before the next core starts.
+        Task { try? await Task.sleep(for: .milliseconds(700)); switching = false }
+    }
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var hSize
@@ -69,12 +89,13 @@ struct RemoteSeatFlow: View {
                     // iPad and landscape: the link and settings on one side, the table on the other, so nothing scrolls off.
                     HStack(alignment: .top, spacing: 18) {
                         VStack(spacing: 18 * ten) { ticket; quality; networkCard }.frame(maxWidth: .infinity)
-                        VStack(spacing: 18 * ten) { RemoteSeatRoster(model: model); startButton }.frame(maxWidth: .infinity)
+                        VStack(spacing: 18 * ten) { RemoteSeatRoster(model: model); nextGame; startButton }.frame(maxWidth: .infinity)
                     }
                 } else {
                     ticket
                     networkCard
                     RemoteSeatRoster(model: model)
+                    nextGame
                     quality
                     startButton
                 }
@@ -87,6 +108,17 @@ struct RemoteSeatFlow: View {
             }
             .padding(24).frame(maxWidth: wide ? 980 : 560).frame(maxWidth: .infinity)
         }
+    }
+
+    /// What is about to be played, what guests are asking for, and whether they may browse.
+    private var nextGame: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Picking a game").font(PFont.headline)
+            Text("Up next: \(current.title)").font(PFont.callout).foregroundStyle(Palette.text)
+            ForEach(model.suggestions) { RemoteSuggestionRow(model: model, suggestion: $0) }
+            Toggle("Friends can browse my games", isOn: $model.shareLibrary).toggleStyle(.parlor)
+            Text("They see titles, systems and covers, and can ask for one. You decide what starts.").font(PFont.caption).foregroundStyle(Palette.textMuted)
+        }.parlorCard(padding: 16)
     }
 
     private var startButton: some View {
@@ -118,7 +150,7 @@ struct RemoteSeatFlow: View {
                 Text("Invite link").font(PFont.caption).foregroundStyle(Palette.textMuted)
                 if let url = model.inviteURL {
                     Text(url.absoluteString).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.text).lineLimit(3).textSelection(.enabled)
-                    ShareLink(item: url, message: Text("Come play \(game.title) with me in your browser")) { Label("Share link", systemImage: "square.and.arrow.up") }
+                    ShareLink(item: url, message: Text("Come play \(current.title) with me in your browser")) { Label("Share link", systemImage: "square.and.arrow.up") }
                         .buttonStyle(.parlor(.secondary, compact: true))
                 }
                 Button("New link") { model.newInvite() }.buttonStyle(.parlor(.secondary, compact: true))
@@ -130,11 +162,31 @@ struct RemoteSeatFlow: View {
     private var quality: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Streaming quality").font(PFont.headline)
-            HStack(spacing: 8) { ForEach(RemoteQuality.allCases) { q in NeonChip(title: q.title, color: Palette.cyan, selected: model.quality == q) { model.quality = q } } }
+            // The choices wrap: in one row they are wider than a phone and push the whole screen past both edges.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], alignment: .leading, spacing: 8) {
+                ForEach(RemoteQuality.allCases) { q in NeonChip(title: q.title, color: Palette.cyan, selected: model.quality == q) { model.quality = q } }
+            }
             Text(model.quality.detail).font(PFont.caption).foregroundStyle(Palette.textMuted)
             if let n = model.plan.note { Label(n, systemImage: "gauge.with.dots.needle.33percent").font(PFont.caption).foregroundStyle(Palette.cyan) }
             Toggle("Let people in without asking", isOn: $model.autoApprove).toggleStyle(.parlor)
         }.parlorCard(padding: 16)
+    }
+}
+
+/// One "a friend wants to play this" line with Play and dismiss.
+struct RemoteSuggestionRow: View {
+    let model: RemoteSeatModel
+    let suggestion: RemoteSuggestion
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(suggestion.game.title).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(1)
+                Text("\(suggestion.guest) wants to play").font(PFont.caption).foregroundStyle(Palette.cyan).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button("Play") { model.play(suggestion) }.buttonStyle(.parlor(compact: true))
+            Button { model.dismiss(suggestion) } label: { Image(systemName: "xmark") }.buttonStyle(.parlor(.secondary, compact: true)).accessibilityLabel("Not now")
+        }
     }
 }
 
@@ -222,7 +274,7 @@ struct RemoteSeatHUD: View {
     @AppStorage("remoteSeat.badgeCorner") private var corner = 1   // 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
 
     private var tint: Color { model.pauseReason != nil ? Palette.cyan : (model.plan.note == nil && model.networkAdvice.warning == nil ? Palette.mint : Palette.pink) }
-    private var activity: Int { model.guests.count * 10 + model.pending.count + (model.pauseReason == nil ? 0 : 100) }
+    private var activity: Int { model.guests.count * 10 + model.pending.count + model.suggestions.count * 1000 + (model.pauseReason == nil ? 0 : 100) }
 
     var body: some View {
         GeometryReader { geo in
@@ -238,6 +290,7 @@ struct RemoteSeatHUD: View {
                         Spacer()
                     }.padding(.horizontal, 12).padding(.top, 6).transition(.opacity)
                 }
+                // A suggestion never covers the picture: it is a dot on the chip and a row in the table panel.
                 if let t = toast { ParlorToast(text: t, symbol: "gauge.with.dots.needle.33percent", tint: Palette.pink).frame(maxHeight: .infinity, alignment: .top).padding(.top, 56).transition(.opacity) }
                 chip
                     .position(chipPosition(in: geo.size))
@@ -254,15 +307,20 @@ struct RemoteSeatHUD: View {
         .animation(.easeOut(duration: 0.2), value: model.pending.count)
         .task(id: activity) { dimmed = false; try? await Task.sleep(nanoseconds: 3_500_000_000); if !Task.isCancelled && model.pending.isEmpty { dimmed = true } }
         .onChange(of: model.plan.note) { _, n in
-            guard let n else { return }
+            // A weak link comes and goes all session: the chip's colour says so, never a banner over the game.
+            guard let n, n != RemoteSeatPolicy.slowLinkNote, model.shownNotes.insert(n).inserted else { return }
             toast = n
             Task { try? await Task.sleep(nanoseconds: 3_000_000_000); if toast == n { toast = nil } }
         }
+        .onChange(of: model.title) { _, _ in showPanel = false }
         .sheet(isPresented: $showPanel) {
             ScrollView {
                 VStack(spacing: 14) {
                     if let r = model.pauseReason { Label(RemoteSeatPolicy.pauseText(r), systemImage: "pause.circle").font(PFont.caption).foregroundStyle(Palette.cyan) }
                     if let w = model.networkAdvice.warning { Label(w, systemImage: "antenna.radiowaves.left.and.right").font(PFont.caption).foregroundStyle(Palette.pink) }
+                    ForEach(model.suggestions) { s in
+                        RemoteSuggestionRow(model: model, suggestion: s).parlorCard(padding: 14)
+                    }
                     RemoteSeatRoster(model: model)
                     if let n = model.plan.note { Label(n, systemImage: "gauge.with.dots.needle.33percent").font(PFont.caption).foregroundStyle(Palette.cyan) }
                     #if os(iOS)
@@ -284,6 +342,7 @@ struct RemoteSeatHUD: View {
                 Circle().fill(tint).frame(width: 7, height: 7).shadow(color: tint, radius: 3)
                 Image(systemName: model.pauseReason == nil ? "safari" : "pause.fill").font(.system(size: 10, weight: .bold))
                 Text("\(model.liveCount)").font(PFont.label(11)).monospacedDigit()
+                if !model.suggestions.isEmpty { Image(systemName: "heart.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.pink) }
             }
             .foregroundStyle(Palette.text)
             .padding(.horizontal, 9).padding(.vertical, 5)

@@ -84,7 +84,7 @@ final class CapturePipeline: @unchecked Sendable {
         ring = SampleRing<Int16>(capacity: Int(config.coreSampleRate) * 2 * 2)
         var sink: ((CaptureSample) -> Void)?
         guard let v = VideoEncoder(config: .init(width: config.geometry.canvasWidth, height: config.geometry.canvasHeight, codec: config.codec,
-                                                 fps: config.fps, kbps: config.videoKbps, keyframeSeconds: config.baseline ? 3 : 2, lowLatency: config.lowLatency, baseline: config.baseline), onSample: { sink?($0) }),
+                                                 fps: config.fps, kbps: config.videoKbps, keyframeSeconds: config.baseline ? 10 : 2, lowLatency: config.lowLatency, baseline: config.baseline), onSample: { sink?($0) }),
               let a = AudioEncoder(kbps: config.audioKbps, onSample: { sink?($0) }) else { return nil }
         video = v; audio = a
         sink = { [weak self] in self?.fanOut($0) }

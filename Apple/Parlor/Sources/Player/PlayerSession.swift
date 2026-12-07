@@ -322,7 +322,10 @@ final class PlayerSession: @unchecked Sendable {
         }
         for port in 0..<InputManager.maxPorts {
             let s = input.state(port: port)
-            if let rs = remoteSeat, rs.isSeated(port) { r.setInput(port: port, mask: rs.mask(forSeat: port)); continue }
+            if let rs = remoteSeat, rs.isSeated(port) {
+                let a = rs.analog(forSeat: port)
+                r.setInput(port: port, mask: rs.mask(forSeat: port), lx: a[0], ly: a[1], rx: a[2], ry: a[3]); continue
+            }
             r.setInput(port: port, mask: s.mask, lx: s.analog.lx, ly: s.analog.ly, rx: s.analog.rx, ry: s.analog.ry)
             if port == 0 && hasTouchScreen { pollPointer(r, pad: s) }
         }

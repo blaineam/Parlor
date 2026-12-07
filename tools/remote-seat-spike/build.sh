@@ -12,7 +12,7 @@ EOF
 swiftc -O -target arm64-apple-macos14.0 -import-objc-header .build/spike-bridge.h \
   -I crates/parlor-host/csrc \
   Apple/Parlor/Sources/Capture/Core/*.swift \
-  Apple/Parlor/Sources/RemoteSeat/RemoteSeatHost.swift Apple/Parlor/Sources/RemoteSeat/RemoteSeatMedia.swift Apple/Parlor/Sources/RemoteSeat/RemoteSeatPolicy.swift \
+  Apple/Parlor/Sources/RemoteSeat/RemoteSeatHost.swift Apple/Parlor/Sources/RemoteSeat/RemoteSeatMedia.swift Apple/Parlor/Sources/RemoteSeat/RemoteSeatPolicy.swift Apple/Parlor/Sources/RemoteSeat/RemoteSeatLibrary.swift \
   tools/remote-seat-spike/main.swift \
   -L build/host/macosx -lparlor_host -lc++ -framework Security -framework CoreFoundation -framework SystemConfiguration -framework AVFoundation -framework VideoToolbox -framework CoreMedia -framework Network -framework Metal -liconv \
   -o .build/remote-seat-spike

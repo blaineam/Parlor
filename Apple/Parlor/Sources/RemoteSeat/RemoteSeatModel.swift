@@ -2,6 +2,7 @@
 #if !os(tvOS)
 import CoreGraphics
 import Foundation
+import ImageIO
 import Network
 import Observation
 import os
@@ -34,6 +35,18 @@ final class RemoteSeatModel {
     }
     var autoApprove = false { didSet { host?.updateConfig { $0.autoApprove = autoApprove } } }
     var notice: String?
+    /// Guests may browse the library and suggest the next game (titles, systems and covers only).
+    var shareLibrary: Bool = (UserDefaults.standard.object(forKey: "remoteSeat.shareLibrary") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(shareLibrary, forKey: "remoteSeat.shareLibrary"); publishLibrary() }
+    }
+    /// What guests have asked to play, newest first.
+    private(set) var suggestions: [RemoteSuggestion] = []
+    /// The host accepted a suggestion; the flow switches games without dropping anyone.
+    @ObservationIgnored var onPlayRequest: ((Game) -> Void)?
+    @ObservationIgnored private var library: [Game] = []
+    @ObservationIgnored private var covers: [Int: Data] = [:]
+    /// Quality notes already shown as a banner this session (each one at most once).
+    @ObservationIgnored var shownNotes: Set<String> = []
     /// Mobile data never carries guests while this is on (default on for iPhone and iPad: uploads are metered and slow).
     var wifiOnly: Bool = (UserDefaults.standard.object(forKey: "remoteSeat.wifiOnly") as? Bool) ?? true {
         didSet { UserDefaults.standard.set(wifiOnly, forKey: "remoteSeat.wifiOnly"); replan() }
@@ -89,12 +102,14 @@ final class RemoteSeatModel {
         phase = .starting
         title = game.title
         guard await lobby.createLobby() != nil, let code = lobby.code else { phase = .failed(lobby.lastError ?? "Couldn't reach the lobby. Check your connection."); return }
-        let cfg = RemoteSeatHost.Config(secret: secret, title: game.title, layout: RemoteSeatPolicy.layout(forCore: game.coreID), corePorts: max(corePorts, hostPlayers),
+        let cfg = RemoteSeatHost.Config(secret: secret, title: game.title, layout: RemoteSeatPolicy.layout(forCore: game.coreID), pad: RemoteSeatPad.json(forSystem: game.systemID), library: sharedEntries, corePorts: max(corePorts, hostPlayers),
                                         hostPlayers: hostPlayers, maxGuests: device.maxGuests)
         let h = RemoteSeatHost(config: cfg)
         h.onChange = { [weak self] in Task { @MainActor in self?.refresh() } }
         h.onKeyframeRequest = { [weak self] in Task { @MainActor in self?.onKeyframe?() } }
-        h.onTargetBitrate = { [weak self] bwe in Task { @MainActor in self?.bandwidthHint(bwe) } }
+        h.onTargetBitrate = { [weak self] bwe, full in Task { @MainActor in self?.bandwidthHint(bwe, full: full) } }
+        h.onCoverRequest = { [weak self] id, i in Task { @MainActor in self?.sendCover(to: id, index: i) } }
+        h.onPick = { [weak self] name, i in Task { @MainActor in self?.picked(by: name, index: i) } }
         let ch = lobby.channel(WireMessage.self)
         channel = ch
         h.sendSignal = { [weak ch] to, obj in
@@ -136,6 +151,59 @@ final class RemoteSeatModel {
         }
     }
 
+    // MARK: the shared library
+
+    private var sharedEntries: [RemoteLibraryEntry] {
+        shareLibrary ? library.map { RemoteLibraryEntry(title: $0.title, system: $0.systemName) } : []
+    }
+
+    func setLibrary(_ games: [Game]) {
+        library = Array(games.prefix(RemoteLibrary.limit)); covers = [:]
+        publishLibrary()
+    }
+
+    private func publishLibrary() {
+        let entries = sharedEntries
+        host?.changeGame { $0.library = entries }
+    }
+
+    private func sendCover(to id: UInt32, index: Int) {
+        guard shareLibrary, library.indices.contains(index) else { return }
+        if covers[index] == nil { covers[index] = library[index].coverURL.flatMap(Self.thumbnail) ?? Data() }
+        host?.sendCover(id, index: index, jpeg: covers[index].flatMap { $0.isEmpty ? nil : $0 })
+    }
+
+    /// A few kilobytes per cover, so browsing never competes with the video.
+    private static func thumbnail(_ url: URL) -> Data? {
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 120, kCGImageSourceCreateThumbnailWithTransform: true]
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary) else { return nil }
+        let out = NSMutableData()
+        guard let dst = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(dst, img, [kCGImageDestinationLossyCompressionQuality: 0.55] as CFDictionary)
+        return CGImageDestinationFinalize(dst) ? out as Data : nil
+    }
+
+    private func picked(by name: String, index: Int) {
+        guard shareLibrary, library.indices.contains(index) else { return }
+        let g = library[index]
+        suggestions.removeAll { $0.game.id == g.id }
+        suggestions.insert(RemoteSuggestion(guest: name, game: g), at: 0)
+        if suggestions.count > 5 { suggestions.removeLast() }
+    }
+
+    func dismiss(_ s: RemoteSuggestion) { suggestions.removeAll { $0.id == s.id } }
+
+    func play(_ s: RemoteSuggestion) { dismiss(s); onPlayRequest?(s.game) }
+
+    /// Another game, same table.
+    func change(game: Game) {
+        title = game.title
+        let layout = RemoteSeatPolicy.layout(forCore: game.coreID), pad = RemoteSeatPad.json(forSystem: game.systemID), ports = RemoteSeatPorts.count(for: game), t = game.title
+        host?.changeGame { $0.title = t; $0.layout = layout; $0.pad = pad; $0.corePorts = max(ports, $0.hostPlayers) }
+        menuOpen = false
+        applyPause()
+    }
+
     // MARK: relay
 
     private func receive(from: Int, _ j: JSONValue) {
@@ -165,7 +233,8 @@ final class RemoteSeatModel {
     // MARK: adaptation
 
     private var bweFloor: Int?
-    private func bandwidthHint(_ bwe: Int) { bweFloor = bwe; replan() }
+    private var linkFull = false
+    private func bandwidthHint(_ bwe: Int, full: Bool) { bweFloor = bwe; linkFull = full; replan() }
 
     /// Encoder fell behind (fraction of capture frames dropped); called from the capture monitor.
     func encoderDrop(_ f: Double) { lastEncoderDrop = f; replan() }
@@ -173,7 +242,7 @@ final class RemoteSeatModel {
     private func replan() {
         let p = ProcessInfo.processInfo
         let n = max(1, liveCount)
-        var next = RemoteSeatPolicy.plan(quality: quality, guests: liveCount, minBweKbps: bweFloor, encoderDrop: lastEncoderDrop, thermal: p.thermalState.rawValue, lowPower: p.isLowPowerModeEnabled, device: device, network: network)
+        var next = RemoteSeatPolicy.plan(quality: quality, guests: liveCount, minBweKbps: bweFloor, encoderDrop: lastEncoderDrop, thermal: p.thermalState.rawValue, lowPower: p.isLowPowerModeEnabled, device: device, network: network, previous: plan, linkFull: linkFull)
         // One encode serves everyone, so a bigger table shares one upload budget.
         next.kbps = min(next.kbps, max(quality.minKbps, RemoteSeatPolicy.uplinkBudgetKbps / n))
         let advice = RemoteSeatPolicy.networkAdvice(network, wifiOnly: wifiOnly, videoKbps: next.kbps)
@@ -212,7 +281,7 @@ final class RemoteSeatModel {
         m.start(queue: DispatchQueue(label: "parlor.remote.path"))
         pathMonitor = m
         let nc = NotificationCenter.default
-        let refresh: (Notification) -> Void = { [weak self] _ in Task { @MainActor in self?.replan() } }
+        let refresh: @Sendable (Notification) -> Void = { [weak self] _ in Task { @MainActor in self?.replan() } }
         observers.append(nc.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main, using: refresh))
         observers.append(nc.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main, using: refresh))
         #if os(iOS)
@@ -287,6 +356,13 @@ final class RemoteSeatModel {
         if bgTask != .invalid { UIApplication.shared.endBackgroundTask(bgTask); bgTask = .invalid }
     }
     #endif
+}
+
+/// "Sam wants to play Mario Kart 64".
+struct RemoteSuggestion: Identifiable {
+    let guest: String
+    let game: Game
+    var id: String { guest + game.id.uuidString }
 }
 
 extension JSONValue {

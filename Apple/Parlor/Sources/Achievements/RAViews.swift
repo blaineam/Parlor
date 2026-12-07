@@ -71,17 +71,39 @@ struct RAToastView: View {
     }
 }
 
+/// One slim line for the top bar: in a game the unlock must never hide the picture (split screen puts a whole player up there).
+struct RAUnlockPill: View {
+    let toast: RAToast
+    var body: some View {
+        HStack(spacing: 6) {
+            if toast.badgeURL != nil { RABadge(url: toast.badgeURL, size: 22) } else { Image(systemName: toast.kind.symbol).font(.footnote).foregroundStyle(toast.kind.tint) }
+            Text(toast.title).font(.system(.caption, design: .rounded, weight: .heavy)).lineLimit(1)
+            if toast.points > 0 { Text("+\(toast.points)").font(.system(.caption2, design: .rounded, weight: .heavy)).monospacedDigit().foregroundStyle(toast.kind.tint) }
+        }
+        .padding(.horizontal, 10).frame(height: 30)
+        .background(Capsule().fill(Palette.ink.opacity(0.9)))
+        .overlay(Capsule().strokeBorder(toast.kind.tint.opacity(0.55), lineWidth: 1))
+        .foregroundStyle(.white)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(toast.title). \(toast.subtitle)")
+        .accessibilityAddTraits(.isStaticText)
+    }
+}
+
 /// Overlay for the player: unlock toasts, challenge badges, leaderboard trackers, progress pop-ups.
 struct RAToastHost: View {
     @State private var ra = RAService.shared
     var body: some View {
         VStack(spacing: 8) {
-            ForEach(ra.toasts) { t in
-                RAToastView(toast: t)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .onTapGesture { ra.dismiss(t) }
+            // One at a time, between the Menu and Fast buttons.
+            Group {
+                if let t = ra.toasts.last {
+                    RAUnlockPill(toast: t).transition(.move(edge: .top).combined(with: .opacity)).onTapGesture { ra.dismiss(t) }
+                } else if let p = ra.progressToast {
+                    RAUnlockPill(toast: p).transition(.opacity)
+                }
             }
-            if let p = ra.progressToast { RAToastView(toast: p).transition(.opacity) }
+            .frame(maxWidth: 190)
             Spacer(minLength: 0)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -97,7 +119,7 @@ struct RAToastHost: View {
             }
             .padding(.horizontal, 12)
         }
-        .padding(.top, 54).padding(.bottom, 8)
+        .padding(.top, 8).padding(.bottom, 8)
         .animation(.spring(duration: 0.35), value: ra.toasts)
         .allowsHitTesting(!ra.toasts.isEmpty)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

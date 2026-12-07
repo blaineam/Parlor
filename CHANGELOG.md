@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Browser play on weak or far-away connections: the picture no longer freezes when the game starts moving. The host never sends more than the slowest link carries (floor 250 kbps, was 800), steps the picture down to 480 or 240 lines instead of always upscaling to 720, drops to 30 fps on very thin links, keeps timestamps rising when it changes size, spaces keyframes further apart, uses 64 kbps audio and probes the link so a pause menu does not read as a slow one. New "Long distance" quality. Far-away guests get a small jitter buffer.
+- The browser controller matches the system being played (N64: A, B, Z, L, R, analog stick and C stick; PlayStation: both sticks and four shoulders; and so on).
+- Browse and pick together: guests can look through the host's library (titles, systems, covers) and ask for a game; the host taps Play and switches without anyone reconnecting. "Friends can browse my games" turns it off.
+- In-game banners stay off the picture: achievement unlocks are one small pill between Menu and Fast, and the slow-connection warning is no longer a banner (the guest chip changes colour; the table panel says why).
+- Games that cannot run app to app (N64, PlayStation, SNES and more) now offer "Play with friends (send a link)" instead of a "not available" message: the friend joins in Safari or any browser, iPhone included.
+- The invite screen no longer runs off both sides of an iPhone.
+- Browser full screen is a single in-and-out button that keeps the controls away from the screen edges, so the browser's exit notice is triggered less.
 
 ## 1.0.1 (build 12)
 - Covers no longer overlap in the library: wide art (N64, SNES boxes) spilled past its tile onto its neighbours in the grid, wall, list, continue and arcade rows. A cover is now always the size of its tile, and the grid shows the whole box art.

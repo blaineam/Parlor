@@ -273,6 +273,8 @@ impl Engine {
             .set_stats_interval(Some(Duration::from_secs(1)))
             .build(Instant::now());
         for c in &self.local { rtc.add_local_candidate(c.clone()); }
+        // Probe up to this: without a target, a still picture (a menu, a pause) reads as a slow link and the estimate sinks.
+        rtc.bwe().set_bitrate(Bitrate::ZERO, Bitrate::kbps(2500));
         let answer: SdpAnswer = rtc.sdp_api().accept_offer(offer).map_err(|e| format!("offer rejected: {e}"))?;
         self.clients.push(Client { id, rtc, vmid: None, amid: None, chans: Vec::new(), connected: false, vpt: None, apt: None, last_tx: 0, dropped_video: 0 });
         Ok(answer.to_sdp_string())

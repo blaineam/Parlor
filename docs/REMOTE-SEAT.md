@@ -42,6 +42,7 @@ Goal: a friend with only a web browser (any phone or computer, nothing to instal
 * **Input**: the browser sends `{"t":"in","q":<seq>,"m":<libretro joypad mask>}` on the unordered channel on every change and at 30 Hz while held (100 ms idle heartbeat). A mask is idempotent, so a lost packet is repaired by the next. The host holds the latest mask per seat and zeroes it after 600 ms of silence (no stuck buttons when a phone sleeps). Masks use the same libretro bits as [NETPLAY.md](NETPLAY.md); analog sticks are not carried yet.
 * **Seats**: guests get free player ports after the host's own (`RemoteSeatPolicy.nextSeat`); the game loop uses the guest's mask for that port and the host's local controller for the others. A system whose core has fewer ports than the table gives the extra guests **watch-only** seats (`RemoteSeatPolicy.ports`: GB/GBA/Lynx 1, NES/SNES/Genesis/PSX 2, N64 4, PC Engine 5, Parlor Arcade 4).
 * **Per-guest controller layout**: the host sends `{"t":"seat","seat":n,"layout":"nes|snes|gb|gba|genesis|sms|pce|arcade|generic"}` on `ctl`; the page draws only that system's buttons. Keyboard/gamepad bindings are local to each guest's device.
+* **System pad, sticks and library** (additive; older hosts and pages ignore the new fields): the `seat` message also carries `pad` (face and shoulder buttons from the same table as the built-in touch skins, `ls`/`rs` sticks, Select/Start labels) and `lib` (may the guest browse). Input is `{"t":"in","q","m","a":[lx,ly,rx,ry]}` with `a` only while a stick is pushed. Guest sends `{"t":"lib"}`, `{"t":"cover","i"}`, `{"t":"pick","i"}`; host answers with `lib` pages of 60 `[title, system]`, `cover` (base64 JPEG, 120 px) and `picked`.
 
 ## Decision: str0m (Rust) on the host, not libwebrtc, not the relay
 
@@ -126,12 +127,12 @@ These numbers for iPhone and iPad are engineering limits derived from the measur
 One shared encode serves everyone, so quality follows the table, not each guest:
 
 1. **Shared uplink budget** `RemoteSeatPolicy.uplinkBudgetKbps` = 12 Mbps split across the live guests (7 guests ≈ 1.7 Mbps each; 2 guests keep the full 2.5 Mbps).
-2. **Slowest guest sets the bitrate**: the lowest TWCC bandwidth estimate × 0.8, floored at 800 kbps (600 for "Smooth"). The live encoder bitrate is changed in place (no restart). A slow guest is told "A slow connection at the table lowered the picture quality".
+2. **Slowest guest sets the bitrate**: the lowest TWCC bandwidth estimate × 0.8, floored at 250 kbps, and only when that link is really full or losing packets (a quiet picture never reads as slow). The bitrate changes in place; under 900 kbps the picture is 240 lines, under 1.8 Mbps 480, else 720, and under 700 kbps 30 fps (each step rebuilds the encoder; stepping back up needs 25 % headroom). The host sees the "slow connection" line in the table panel, never as a banner.
 3. **Heat, Low Power Mode, or the encoder dropping more than 15 % of frames**: 30 fps and at most 1.5 Mbps (rebuilds the encoder once; one keyframe).
 4. **Very hot (thermal critical) or encoder dropping more than 40 %**: only the first guest keeps a player seat, extras watch, and new joins are refused.
 5. **More guests than a device's ceiling**: "The table is full" with a clear message in the browser.
 
-Quality choices: Automatic (adapts), Smooth (30 fps, ~1 Mbps), Balanced (60 fps, ~2.5 Mbps), Sharp (60 fps, ~5 Mbps).
+Quality choices: Automatic (adapts), Long distance (30 fps, 240 lines, ~0.5 Mbps), Smooth (30 fps, ~1 Mbps), Balanced (60 fps, ~2.5 Mbps), Sharp (60 fps, ~5 Mbps).
 
 ## Security and privacy
 

@@ -589,8 +589,10 @@ struct LibraryView: View {
         #else
         if !sync.isOffline {
             if let why = NetplayAvailability.unavailableReason(g) {
-                Button { netplayUnavailable = why } label: { Label("Play with friends: not available", systemImage: "person.2.slash") }
-                if RemoteSeatFlag.isEnabled { Button { remoteSeatHost = g } label: { Label("Play with a friend in a browser…", systemImage: "safari") } }
+                // Games too heavy to run in step on two devices are still playable together: this one runs the game and
+                // the friend plays it by link, with or without Parlor. Offer that, not a dead end.
+                if RemoteSeatFlag.isEnabled { Button { remoteSeatHost = g } label: { Label("Play with friends (send a link)…", systemImage: "person.2.wave.2") } }
+                else { Button { netplayUnavailable = why } label: { Label("Play with friends: not available", systemImage: "person.2.slash") } }
             } else if RemoteSeatFlag.isEnabled {
                 Menu { Button { netplayHost = g } label: { Label("Friends with Parlor", systemImage: "person.2.wave.2") }
                        Button { remoteSeatHost = g } label: { Label("A friend in a web browser", systemImage: "safari") } } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }

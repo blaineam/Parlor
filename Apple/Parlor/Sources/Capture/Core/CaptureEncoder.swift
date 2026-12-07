@@ -86,7 +86,7 @@ final class VideoEncoder: @unchecked Sendable {
         set(kVTCompressionPropertyKey_ProfileLevel, config.codec == .hevc ? kVTProfileLevel_HEVC_Main_AutoLevel : (config.baseline ? kVTProfileLevel_H264_ConstrainedBaseline_AutoLevel : kVTProfileLevel_H264_High_AutoLevel))
         set(kVTCompressionPropertyKey_AverageBitRate, config.kbps * 1000 as CFNumber)
         // One second may burst to 1.5x: keeps live streams inside what ingest servers accept.
-        set(kVTCompressionPropertyKey_DataRateLimits, [Double(config.kbps) * 1000 / 8 * 1.5, 1.0] as CFArray)
+        set(kVTCompressionPropertyKey_DataRateLimits, Self.rateLimits(kbps: config.kbps, baseline: config.baseline))
         set(kVTCompressionPropertyKey_ExpectedFrameRate, config.fps as CFNumber)
         set(kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, config.keyframeSeconds as CFNumber)
         set(kVTCompressionPropertyKey_ColorPrimaries, kCVImageBufferColorPrimaries_ITU_R_709_2)
@@ -129,7 +129,13 @@ final class VideoEncoder: @unchecked Sendable {
     func setBitrate(kbps: Int) {
         guard let session else { return }
         VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: kbps * 1000 as CFNumber)
-        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_DataRateLimits, value: [Double(kbps) * 1000 / 8 * 1.5, 1.0] as CFArray)
+        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_DataRateLimits, value: Self.rateLimits(kbps: kbps, baseline: config.baseline))
+    }
+
+    /// Browser guests get a tight half-second budget: one oversized frame sits in the send queue and the picture stutters.
+    private static func rateLimits(kbps: Int, baseline: Bool) -> CFArray {
+        let bytes = Double(kbps) * 1000 / 8
+        return (baseline ? [bytes * 0.6, 0.5] : [bytes * 1.5, 1.0]) as CFArray
     }
 
     func requestKeyframe() { lock.lock(); wantKeyframe = true; lock.unlock() }

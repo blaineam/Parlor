@@ -77,6 +77,7 @@ struct PlayerView: View {
         m.onHostPause = { paused in if paused { s.pause() } else { s.resume() } }
         capture.onDropRate = { [weak m] f in Task { @MainActor in m?.encoderDrop(f) } }
         capture.startRemoteSeat(sink: host, plan: m.plan)
+        host.setHold(nil)   // a game switch ends here: take the "switching" bar off the guests' picture
     }
     #endif
 

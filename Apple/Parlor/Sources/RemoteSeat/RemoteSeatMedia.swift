@@ -11,6 +11,28 @@ protocol RemoteMediaSink: AnyObject, Sendable {
     func remotePCM(_ interleaved: UnsafeBufferPointer<Float>, pts: Double)
 }
 
+/// Keeps video and audio timestamps moving forward when the encoder is rebuilt (new size, new frame rate, new game):
+/// each new pipeline counts from zero again, and a browser stalls on timestamps that run backwards.
+struct RemoteTimeline {
+    private var offset = 0.0
+    private var last = (video: 0.0, audio: 0.0)
+
+    mutating func video(_ raw: Double) -> Double {
+        var t = last.video; defer { last.video = t }
+        return map(raw, last: &t)
+    }
+    mutating func audio(_ raw: Double) -> Double {
+        var t = last.audio; defer { last.audio = t }
+        return map(raw, last: &t)
+    }
+
+    private mutating func map(_ raw: Double, last: inout Double) -> Double {
+        if raw + offset < last - 0.5 { offset = last + 0.02 - raw }
+        last = max(last, raw + offset)
+        return raw + offset
+    }
+}
+
 enum AnnexB {
     private static let startCode: [UInt8] = [0, 0, 0, 1]
 

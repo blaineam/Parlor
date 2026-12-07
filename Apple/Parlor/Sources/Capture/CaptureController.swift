@@ -91,7 +91,7 @@ final class CaptureController: @unchecked Sendable {
         var s = AdaptivePolicy.apply(adapt, to: settings)
         // Browser guests share this one encode: small, low-latency, Constrained Baseline H.264 that every browser decodes.
         if let rp = remotePlan, !stream {
-            let g = CaptureGeometry.contentOnly(texHeight: src.height, aspect: src.aspect, targetHeight: 720)
+            let g = CaptureGeometry.contentOnly(texHeight: src.height, aspect: src.aspect, targetHeight: rp.height)
             return CapturePipeline.Config(geometry: g, codec: .h264, fps: min(src.fps, Double(rp.fps)), videoKbps: remoteBaseKbps, audioKbps: s.audioKbps, coreSampleRate: src.sampleRate,
                                           lowLatency: true, baseline: true, replaySeconds: settings.replayEnabled ? settings.replaySeconds : 0)
         }
@@ -156,11 +156,11 @@ final class CaptureController: @unchecked Sendable {
         startMonitor()
     }
 
-    /// Frame-rate changes rebuild the encoder (a keyframe and a blink); bitrate changes are live.
+    /// Frame-rate and size changes rebuild the encoder (a keyframe and a blink); bitrate changes are live.
     func remotePlanChanged(_ plan: RemotePlan) {
         guard let sink = remoteSink else { return }
         let old = remotePlan; remotePlan = plan
-        if old?.fps != plan.fps { remoteBaseKbps = plan.kbps; if ensurePipeline(stream: false) { pipeline?.setRemoteSink(sink) } }
+        if old?.fps != plan.fps || old?.height != plan.height { remoteBaseKbps = plan.kbps; if ensurePipeline(stream: false) { pipeline?.setRemoteSink(sink) } }
         else if let p = pipeline { p.setBitrateScale(Double(plan.kbps) / Double(max(1, p.videoKbps))) }
     }
 

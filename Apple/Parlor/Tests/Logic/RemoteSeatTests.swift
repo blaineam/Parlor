@@ -15,8 +15,67 @@ final class RemoteSeatTests: XCTestCase {
         let p = RemoteSeatPolicy.plan(quality: .auto, guests: 3, minBweKbps: 1500, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
         XCTAssertEqual(p.kbps, 1200)      // 80 % of the slowest estimate
         let floor = RemoteSeatPolicy.plan(quality: .auto, guests: 3, minBweKbps: 300, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac)
-        XCTAssertEqual(floor.kbps, RemoteQuality.auto.minKbps)
+        XCTAssertEqual(floor.kbps, RemoteSeatPolicy.floorKbps)
         XCTAssertNotNil(floor.note)
+    }
+
+    /// The freeze from the field: a 450 kbps link was sent 800 kbps of upscaled picture. No preset may overrun the link.
+    func testAThinLinkIsNeverSentMoreThanItCarries() {
+        for q in RemoteQuality.allCases {
+            let p = RemoteSeatPolicy.plan(quality: q, guests: 1, minBweKbps: 450, encoderDrop: 0, thermal: 0, lowPower: false, device: .iPhone)
+            XCTAssertLessThan(p.kbps + 64, 450, "\(q)")
+            XCTAssertEqual(p.height, 240, "\(q)"); XCTAssertEqual(p.fps, 30, "\(q)")
+        }
+    }
+
+    func testAQuietPictureNeverReadsAsASlowLink() {
+        XCTAssertFalse(RemoteSeatPolicy.linkFull(txKbps: 150, bweKbps: 700, lossPercent: 0))
+        XCTAssertTrue(RemoteSeatPolicy.linkFull(txKbps: 430, bweKbps: 480, lossPercent: 0))
+        XCTAssertTrue(RemoteSeatPolicy.linkFull(txKbps: 100, bweKbps: 900, lossPercent: 8))
+        let good = RemoteSeatPolicy.plan(quality: .auto, guests: 1, minBweKbps: 600, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac, linkFull: false)
+        XCTAssertEqual(good.kbps, RemoteQuality.auto.start.kbps); XCTAssertNil(good.note)
+        // A weak link stays small through a pause menu instead of jumping back up and freezing on the way out.
+        let weak = RemotePlan(fps: 30, kbps: 360, watchersFrom: nil, refuseNew: false, note: nil, height: 240)
+        let paused = RemoteSeatPolicy.plan(quality: .auto, guests: 1, minBweKbps: 450, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac, previous: weak, linkFull: false)
+        XCTAssertEqual(paused.kbps, 360); XCTAssertEqual(paused.height, 240)
+    }
+
+    func testPictureSizeStepsDownAtOnceAndUpOnlyWithHeadroom() {
+        let low = RemotePlan(fps: 30, kbps: 500, watchersFrom: nil, refuseNew: false, note: nil, height: 240)
+        XCTAssertEqual(RemoteSeatPolicy.shape(kbps: 950, fps: 60, previous: low).height, 240, "not enough headroom yet")
+        XCTAssertEqual(RemoteSeatPolicy.shape(kbps: 1200, fps: 60, previous: low).height, 480)
+        XCTAssertEqual(RemoteSeatPolicy.shape(kbps: 3000, fps: 60, previous: low).height, 720)
+        XCTAssertEqual(RemoteSeatPolicy.shape(kbps: 800, fps: 60, previous: low).fps, 30)
+        XCTAssertEqual(RemoteSeatPolicy.shape(kbps: 800, fps: 60, previous: nil).fps, 60)
+    }
+
+    func testTimestampsKeepRisingWhenTheEncoderRestarts() {
+        var t = RemoteTimeline()
+        XCTAssertEqual(t.video(0), 0); XCTAssertEqual(t.video(40), 40); XCTAssertEqual(t.audio(40.01), 40.01)
+        let v = t.video(0.1), a = t.audio(0.12)          // a new pipeline counts from zero
+        XCTAssertGreaterThan(v, 40); XCTAssertGreaterThan(a, 40.01)
+        XCTAssertEqual(a - v, 0.02, accuracy: 1e-9, "audio and video keep their spacing")
+    }
+
+    func testBrowserPadMatchesTheSystem() throws {
+        func pad(_ id: String) throws -> [String: Any] { try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(try XCTUnwrap(RemoteSeatPad.json(forSystem: id)).utf8)) as? [String: Any]) }
+        func labels(_ p: [String: Any], _ key: String) -> [String] { (p[key] as? [[String: Any]] ?? []).compactMap { $0["l"] as? String }.sorted() }
+        let n64 = try pad("n64")
+        XCTAssertEqual(labels(n64, "face"), ["A", "B"]); XCTAssertEqual(labels(n64, "sh"), ["L", "R", "Z"])
+        XCTAssertEqual(n64["ls"] as? Bool, true); XCTAssertEqual(n64["rsLabel"] as? String, "C"); XCTAssertNil(n64["select"])
+        let nes = try pad("nes")
+        XCTAssertEqual(labels(nes, "face"), ["A", "B"]); XCTAssertEqual(labels(nes, "sh"), []); XCTAssertEqual(nes["ls"] as? Bool, false)
+        XCTAssertNil(RemoteSeatPad.json(forSystem: "bumperbash"))
+    }
+
+    func testLibraryListingIsPagedAndSmall() throws {
+        let list = (0..<150).map { RemoteLibraryEntry(title: "Game \($0)", system: "NES") }
+        let m = RemoteLibrary.messages(list)
+        XCTAssertEqual(m.count, 3)
+        XCTAssertEqual(m.map { $0["o"] as? Int }, [0, 60, 120])
+        XCTAssertEqual(m.reduce(0) { $0 + (($1["g"] as? [[String]])?.count ?? 0) }, 150)
+        for page in m { XCTAssertLessThan(try JSONSerialization.data(withJSONObject: page).count, 16_000) }
+        XCTAssertEqual(RemoteLibrary.messages([]).count, 1)
     }
 
     func testHeatAndBusyEncoderHalveFrameRateBeforeAnythingElse() {
@@ -50,6 +109,17 @@ final class RemoteSeatTests: XCTestCase {
         XCTAssertNil(RemoteSeatPolicy.nextSeat(taken: [1, 2, 3], hostPlayers: 1, corePorts: 4))
         XCTAssertNil(RemoteSeatPolicy.nextSeat(taken: [], hostPlayers: 1, corePorts: 1), "a one-player game gives guests no seat: they watch")
         XCTAssertEqual(RemoteSeatPolicy.nextSeat(taken: [], hostPlayers: 2, corePorts: 4), 2)
+    }
+
+    /// Switching games mid-session: a one-player game leaves the guest watching, the next two-player game seats them again.
+    func testGameChangeReseatsGuestsButNeverChosenWatchers() {
+        var player = RemoteGuest(id: 1, relayPeer: 1, name: "A"); player.state = .live; player.seat = 1
+        var watcher = RemoteGuest(id: 2, relayPeer: 2, name: "B"); watcher.state = .live; watcher.watchOnly = true
+        let asking = RemoteGuest(id: 3, relayPeer: 3, name: "C")
+        let one = RemoteSeatPolicy.reseat([1: player, 2: watcher, 3: asking], hostPlayers: 1, corePorts: 1)
+        XCTAssertNil(one[1]?.seat); XCTAssertNil(one[2]?.seat)
+        let two = RemoteSeatPolicy.reseat(one, hostPlayers: 1, corePorts: 4)
+        XCTAssertEqual(two[1]?.seat, 1); XCTAssertNil(two[2]?.seat); XCTAssertNil(two[3]?.seat)
     }
 
     func testCorePortCounts() {

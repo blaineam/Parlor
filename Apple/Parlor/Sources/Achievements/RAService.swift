@@ -272,7 +272,7 @@ final class RAService: @unchecked Sendable {
         toasts.append(t)
         if toasts.count > 4 { toasts.removeFirst() }
         let id = t.id
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5.5) { [weak self] in self?.toasts.removeAll { $0.id == id } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in self?.toasts.removeAll { $0.id == id } }
     }
 
     private func handle(_ e: PHRAEvent) {

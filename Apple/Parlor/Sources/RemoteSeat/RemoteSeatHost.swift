@@ -1,24 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
 
-/// One browser guest at the table.
-struct RemoteGuest: Identifiable, Equatable, Sendable {
-    enum State: String, Sendable { case pending, connecting, live, gone }
-    let id: UInt32
-    var relayPeer: Int
-    /// Random per page load; relay peer ids are reused, this is the guest's identity for de-duplication and kicks.
-    var gid: String = ""
-    var name: String
-    var state: State = .pending
-    /// Player index the guest controls (0 = first player); nil = watching only.
-    var seat: Int?
-    var rttMS = -1
-    var lossPercent = 0.0
-    var bweKbps = -1
-    var txKbps = 0
-    var joinedAt = Date()
-}
-
 /// Host side of "Remote seat in a browser": signalling over the Tether relay lobby, the WebRTC engine (`pr_*`), the guest roster
 /// with approve / kick / seat assignment, input routing and the adaptive-bitrate hint. UI-free so the Mac spike and the app share it.
 ///
@@ -28,6 +10,10 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         var secret: String
         var title: String
         var layout: String
+        /// The running system's controls (JSON, see RemoteSeatPad) so the browser draws the same buttons; nil = by layout name.
+        var pad: String?
+        /// Games the guests may browse and suggest from; empty = the host keeps the library to themselves.
+        var library: [RemoteLibraryEntry] = []
         /// How many player seats the running core exposes, and how many the host's own devices already use.
         var corePorts: Int
         var hostPlayers: Int
@@ -50,7 +36,10 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     private var offers: [UInt32: String] = [:]
     private var kicked: Set<String> = []
     private var nextID: UInt32 = 1
-    private var masks: [Int: (mask: UInt16, at: Double)] = [:]
+    private var masks: [Int: (mask: UInt16, analog: [Int16], at: Double)] = [:]
+    private var timeline = RemoteTimeline()
+    private var lastListed: [UInt32: Double] = [:]
+    private var lastPicked: [UInt32: Double] = [:]
     private var lastAck: [UInt32: Int] = [:]
     private var lastKey = 0.0
     /// Set while the host's game is not running (app in the background, pause menu, audio interruption); guests see "Host paused".
@@ -67,9 +56,13 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     var onChange: (@Sendable () -> Void)?
     /// The encoder should emit a keyframe now (new guest connected, or a guest lost a frame).
     var onKeyframeRequest: (@Sendable () -> Void)?
-    /// New shared-encode bitrate hint in kbps (slowest guest's estimate, already safety-scaled).
-    var onTargetBitrate: (@Sendable (Int) -> Void)?
+    /// New shared-encode bitrate hint: the slowest guest's estimate in kbps, and whether that link is really full.
+    var onTargetBitrate: (@Sendable (Int, Bool) -> Void)?
     var onEvent: (@Sendable ([String: Any]) -> Void)?
+    /// A guest wants the cover of library entry `index`: answer with `sendCover`.
+    var onCoverRequest: (@Sendable (UInt32, Int) -> Void)?
+    /// A guest (by name) asked to play library entry `index`.
+    var onPick: (@Sendable (String, Int) -> Void)?
 
     init(config: Config) { self.config = config }
 
@@ -86,9 +79,10 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         let json = String(data: (try? JSONSerialization.data(withJSONObject: cfg)) ?? Data(), encoding: .utf8) ?? "{}"
         guard let r = pr_new(json) else { return false }
         remote = r
-        opus = OpusEncoder(kbps: 96) { [weak self] pkt, pts in
+        opus = OpusEncoder(kbps: 64) { [weak self] pkt, pts in
             guard let self, let r = self.remote else { return }
-            pkt.withUnsafeBufferPointer { pr_push_audio(r, $0.baseAddress, $0.count, UInt64(max(0, pts) * 1_000_000)) }
+            self.lock.lock(); let t = self.timeline.audio(pts); self.lock.unlock()
+            pkt.withUnsafeBufferPointer { pr_push_audio(r, $0.baseAddress, $0.count, UInt64(max(0, t) * 1_000_000)) }
         }
         let t = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
         t.schedule(deadline: .now() + .milliseconds(5), repeating: .milliseconds(4), leeway: .milliseconds(1))
@@ -143,12 +137,13 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
 
     func remoteVideo(_ sample: CaptureSample) {
         guard sample.isVideo, let r = remoteIfLive, let au = AnnexB.convert(sample.buffer, isKeyframe: sample.isKeyframe) else { return }
-        let us = UInt64(max(0, sample.pts) * 1_000_000)
         lock.lock()
+        let pts = timeline.video(sample.pts)
+        let us = UInt64(max(0, pts) * 1_000_000)
         if sample.isKeyframe { auStats.keyCount += 1; auStats.keyBytes += au.count; auStats.maxKey = max(auStats.maxKey, au.count) } else { auStats.deltaCount += 1; auStats.deltaBytes += au.count; auStats.maxDelta = max(auStats.maxDelta, au.count) }
         lock.unlock()
         au.withUnsafeBufferPointer { pr_push_video(r, $0.baseAddress, $0.count, us) }
-        if config.debugTelemetry { sendTelemetry(pts: sample.pts) }
+        if config.debugTelemetry { sendTelemetry(pts: pts) }
     }
 
     func remotePCM(_ f: UnsafeBufferPointer<Float>, pts: Double) { lock.lock(); let o = opus; lock.unlock(); o?.append(f, pts: pts) }
@@ -181,6 +176,49 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         guard let m = masks[seat] else { return 0 }
         return (Date().timeIntervalSince1970 - m.at) < 0.6 ? m.mask : 0
     }
+
+    /// The guest's sticks (left x, left y, right x, right y), centred once that guest goes quiet.
+    func analog(forSeat seat: Int) -> [Int16] {
+        lock.lock(); defer { lock.unlock() }
+        guard let m = masks[seat], Date().timeIntervalSince1970 - m.at < 0.6 else { return [0, 0, 0, 0] }
+        return m.analog
+    }
+
+    // MARK: game changes and the shared library
+
+    /// The host picked another game: guests keep their connection and get the new title and controls. Seats the new game
+    /// does not have become watchers.
+    func changeGame(_ f: (inout Config) -> Void) {
+        lock.lock()
+        f(&config)
+        masks.removeAll()
+        guests = RemoteSeatPolicy.reseat(guests, hostPlayers: config.hostPlayers, corePorts: config.corePorts)
+        let live = guests.values.filter { $0.state == .live }
+        lock.unlock()
+        for g in live { sendSeat(g) }
+        onChange?()
+    }
+
+    /// A short "hold on" bar over the guests' picture (nil removes it).
+    func setHold(_ text: String?) {
+        lock.lock(); let ids = guests.values.filter { $0.state == .live }.map(\.id); lock.unlock()
+        for id in ids { if let text { sendCtl(id, ["t": "paused", "text": text]) } else { sendPauseState(id) } }
+    }
+
+    func sendCover(_ id: UInt32, index: Int, jpeg: Data?) {
+        sendCtl(id, ["t": "cover", "i": index, "d": jpeg?.base64EncodedString() ?? ""])
+    }
+
+    private func sendLibrary(_ id: UInt32) {
+        lock.lock()
+        let now = Date().timeIntervalSince1970
+        guard now - (lastListed[id] ?? 0) > 2 else { lock.unlock(); return }
+        lastListed[id] = now
+        let list = config.library
+        lock.unlock()
+        for m in RemoteLibrary.messages(list) { sendCtl(id, m) }
+    }
+
 
     // MARK: signalling (relay messages with k == "rs")
 
@@ -237,7 +275,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         guard var g = guests[id], g.state == .pending, let sdp = offers.removeValue(forKey: id), let r = remote else { lock.unlock(); return }
         let taken = Set(guests.values.compactMap(\.seat))
         let want = watch ? nil : (seat ?? RemoteSeatPolicy.nextSeat(taken: taken, hostPlayers: config.hostPlayers, corePorts: config.corePorts))
-        g.seat = want; g.state = .connecting
+        g.seat = want; g.state = .connecting; g.watchOnly = watch
         guests[id] = g
         lock.unlock()
         var err = [CChar](repeating: 0, count: 256)
@@ -269,7 +307,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         guard var g = guests[id] else { lock.unlock(); return false }
         if let s = seat, guests.values.contains(where: { $0.id != id && $0.seat == s }) || s < config.hostPlayers || s >= config.corePorts { lock.unlock(); return false }
         if let old = g.seat { masks[old] = nil }
-        g.seat = seat; guests[id] = g
+        g.seat = seat; g.watchOnly = seat == nil; guests[id] = g
         lock.unlock()
         sendSeat(g)
         onChange?()
@@ -301,7 +339,10 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     }
 
     private func sendSeat(_ g: RemoteGuest) {
-        sendCtl(g.id, ["t": "seat", "seat": g.seat ?? -1, "layout": config.layout, "title": config.title])
+        lock.lock(); let c = config; lock.unlock()
+        var m: [String: Any] = ["t": "seat", "seat": g.seat ?? -1, "layout": c.layout, "title": c.title, "lib": !c.library.isEmpty]
+        if let p = c.pad, let o = try? JSONSerialization.jsonObject(with: Data(p.utf8)) { m["pad"] = o }
+        sendCtl(g.id, m)
     }
 
     private var lastSweep = 0.0
@@ -366,11 +407,23 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
             lock.lock()
             guard let gu = guests[g], gu.state == .live, let seat = gu.seat else { lock.unlock(); return }
             let mask = UInt16(truncatingIfNeeded: (m["m"] as? Int) ?? 0)
-            masks[seat] = (mask, Date().timeIntervalSince1970)
+            let raw = (m["a"] as? [Any])?.prefix(4).map { Int16(clamping: ($0 as? NSNumber)?.intValue ?? 0) } ?? []
+            masks[seat] = (mask, raw.count == 4 ? raw : [0, 0, 0, 0], Date().timeIntervalSince1970)
             if let q = m["q"] as? Int { lastAck[g] = q }
             lock.unlock()
         case "ping":
             if let ts = m["ts"] { sendCtl(g, ["t": "pong", "ts": ts]) }
+        case "lib": sendLibrary(g)
+        case "cover":
+            lock.lock(); let n = config.library.count; lock.unlock()
+            if let i = m["i"] as? Int, i >= 0, i < n { onCoverRequest?(g, i) }
+        case "pick":
+            lock.lock()
+            let now = Date().timeIntervalSince1970
+            let name = guests[g]?.name, list = config.library, fresh = now - (lastPicked[g] ?? 0) > 1
+            if fresh { lastPicked[g] = now }
+            lock.unlock()
+            if fresh, let name, let i = m["i"] as? Int, list.indices.contains(i) { sendCtl(g, ["t": "picked", "title": list[i].title]); onPick?(name, i) }
         case "bye": drop(g, notify: true)   // the guest closed the tab or left: free the seat now instead of after the timeout
         default: break
         }
@@ -378,8 +431,8 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
 
     private func reportBitrate() {
         lock.lock()
-        let est = guests.values.filter { $0.state == .live && $0.bweKbps > 0 }.map(\.bweKbps)
+        let slowest = guests.values.filter { $0.state == .live && $0.bweKbps > 0 }.min { $0.bweKbps < $1.bweKbps }
         lock.unlock()
-        if let low = est.min() { onTargetBitrate?(low) }
+        if let g = slowest { onTargetBitrate?(g.bweKbps, RemoteSeatPolicy.linkFull(txKbps: g.txKbps, bweKbps: g.bweKbps, lossPercent: g.lossPercent)) }
     }
 }
