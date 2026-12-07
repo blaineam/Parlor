@@ -51,7 +51,7 @@ str0m (WebRTC, sans-IO), str0m-proto, str0m-apple-crypto, str0m-rust-crypto, dim
 ## Added after launch (2026-12-07)
 
 - Atari800 (GPL-2.0-or-later, libretro-atari800): Atari 8-bit computers and Atari 5200. Includes the AltirraOS and Altirra 5200 replacement ROMs and Altirra BASIC by Avery Lee, "copying and distribution permitted in any medium" (see the notice in the core's `.info`/source). Parlor's build removes the host shell-command call sites.
-- jaxe (MIT, Kurt Dahl): CHIP-8, SUPER-CHIP and XO-CHIP. Parlor's build gives `RND` a seeded generator inside the save state.
-- Uzem (MIT, libretro-uzem, from Uzebox's Uzem by David Etherton and Uze): Uzebox. Parlor's build completes the save state.
+- jaxe (MIT, kurtjd): CHIP-8, SUPER-CHIP and XO-CHIP. Parlor's build gives `RND` a seeded generator inside the save state.
+- Uzem (MIT, libretro-uzem, from the Uzebox project's Uzem emulator): Uzebox. Parlor's build completes the save state.
 - Gearsystem (GPL-3.0-or-later) now also serves the SG-1000.
 - Homebrew used to test them: Dewdrop, Lane Run, Comet Lanes and Drop Catch are original Parlor work (AGPL-3.0-or-later; `Homebrew/`). `Homebrew/uzebox/arkanoid.uze` is "Uzebox Arkanoid" by Alec Bourque (GPL-3.0-or-later) from https://github.com/Uzebox/uzebox, used as a test fixture and not bundled in the app.
