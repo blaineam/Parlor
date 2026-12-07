@@ -48,7 +48,7 @@ emulator,retro,arcade,8-bit,16-bit,handheld,controller,mehrspieler,koop,sofa,hom
 Retro-Spiele gemeinsam. Bring deine Spiele mit, nimm einen Controller, lade Freunde per Link ein. Kostenlos, Open Source, ohne Werbung und Konten, offline nutzbar.
 
 ## whats_new
-Mit Freunden per Link spielen ist deutlich besser: flüssigeres Bild über weite Strecken, Bildschirmtasten passend zu jedem System, eine gemeinsame Spieleliste zum Aussuchen, und Freunde mit Parlor können direkt in der App mitspielen. Erfolgsmeldungen verdecken das Spiel nicht mehr.
+Mit Freunden per Link spielen ist deutlich besser: flüssigeres Bild über weite Strecken, Bildschirmtasten passend zu jedem System, eine gemeinsame Spieleliste zum Aussuchen, und Freunde mit Parlor können direkt in der App mitspielen. Erfolgsmeldungen verdecken das Spiel nicht mehr. Ein fortgesetztes Spiel geht nicht mehr verloren, wenn du es gleich danach wieder verlässt.
 
 Cover überlappen sich in deiner Bibliothek nicht mehr, und das Raster zeigt jetzt jede Hülle vollständig. Auf Apple TV führt die Bewegung nach unten von der Info-Taste eines Regals zu den Spielen dieses Regals, und die Infos zu einem System findest du auch im Menü, wenn du ein Spiel gedrückt hältst.
 

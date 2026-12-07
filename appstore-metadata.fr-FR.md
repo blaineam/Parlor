@@ -48,7 +48,7 @@ Neon Parlor est gratuit pour toujours et open source sous licence AGPL. Lisez le
 Les jeux rétro, à plusieurs. Apportez vos jeux, prenez une manette et invitez vos amis par lien. Gratuit et open source, sans pub ni compte, utilisable hors ligne.
 
 ## whats_new
-Jouer entre amis grâce à un lien, c’est bien mieux : image plus fluide à longue distance, commandes à l’écran adaptées à chaque console, une liste de jeux partagée pour choisir ensemble, et vos amis qui ont Parlor peuvent rejoindre la partie dans l’app. Les notifications de succès ne cachent plus le jeu.
+Jouer entre amis grâce à un lien, c’est bien mieux : image plus fluide à longue distance, commandes à l’écran adaptées à chaque console, une liste de jeux partagée pour choisir ensemble, et vos amis qui ont Parlor peuvent rejoindre la partie dans l’app. Les notifications de succès ne cachent plus le jeu. Une partie reprise n’est plus perdue si vous la quittez juste après.
 
 Les jaquettes ne se chevauchent plus dans votre bibliothèque, et la grille affiche désormais chaque boîte en entier. Sur Apple TV, descendre depuis le bouton d’information d’une étagère mène à ses jeux, et les informations sur un système sont aussi dans le menu d’un jeu (appui prolongé).
 

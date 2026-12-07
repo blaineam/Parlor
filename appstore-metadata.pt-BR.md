@@ -48,7 +48,7 @@ emulador,retrô,arcade,8 bits,16 bits,portátil,controle,multijogador,coop,sofá
 Jogos retrô, juntos. Traga seus jogos, pegue um controle e convide amigos com um link. Grátis e de código aberto, sem anúncios nem contas, funciona offline.
 
 ## whats_new
-Jogar com amigos por link ficou muito melhor: vídeo mais fluido em conexões distantes, controles na tela de acordo com cada sistema, uma lista de jogos compartilhada para escolher juntos e quem tem o Parlor pode entrar pelo próprio app. Os avisos de conquistas não cobrem mais o jogo.
+Jogar com amigos por link ficou muito melhor: vídeo mais fluido em conexões distantes, controles na tela de acordo com cada sistema, uma lista de jogos compartilhada para escolher juntos e quem tem o Parlor pode entrar pelo próprio app. Os avisos de conquistas não cobrem mais o jogo. Um jogo retomado não é mais perdido se você sair logo depois de voltar.
 
 As capas não se sobrepõem mais na biblioteca, e a grade agora mostra cada caixa por inteiro. Na Apple TV, descer a partir do botão de informações de uma prateleira leva aos jogos dela, e as informações do sistema também estão no menu ao manter um jogo pressionado.
 

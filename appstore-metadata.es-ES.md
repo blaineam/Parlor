@@ -48,7 +48,7 @@ emulador,retro,arcade,8 bits,16 bits,portátil,mando,multijugador,cooperativo,so
 Juegos retro, en compañía. Trae tus juegos, coge un mando e invita a tus amigos con un enlace. Gratis y de código abierto, sin anuncios ni cuentas, funciona sin conexión.
 
 ## whats_new
-Jugar con amigos mediante un enlace es mucho mejor: vídeo más fluido en conexiones a larga distancia, controles en pantalla adaptados a cada sistema, una lista de juegos compartida para elegir juntos y, si tus amigos tienen Parlor, pueden unirse desde la app. Los avisos de logros ya no tapan el juego.
+Jugar con amigos mediante un enlace es mucho mejor: vídeo más fluido en conexiones a larga distancia, controles en pantalla adaptados a cada sistema, una lista de juegos compartida para elegir juntos y, si tus amigos tienen Parlor, pueden unirse desde la app. Los avisos de logros ya no tapan el juego. Una partida reanudada ya no se pierde si sales justo después de volver.
 
 Las carátulas ya no se superponen en tu biblioteca y la cuadrícula muestra cada caja completa. En Apple TV, al bajar desde el botón de información de una estantería vas a sus juegos, y la información del sistema también está en el menú al mantener pulsado un juego.
 

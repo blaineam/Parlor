@@ -50,7 +50,7 @@ emulator,retro,arcade,8-bit,16-bit,handheld,controller,multiplayer,co-op,couch,h
 Retro games, together. Bring your own games, pick up a controller, and invite friends with a link. Free and open source, no ads, no accounts, works offline.
 
 ## whats_new
-Playing with friends by link is much better: smoother video on long-distance connections, on-screen controls that match each system, a shared game list so you can pick together, and friends who have Parlor can join inside the app. Achievement pop-ups no longer cover the game.
+Playing with friends by link is much better: smoother video on long-distance connections, on-screen controls that match each system, a shared game list so you can pick together, and friends who have Parlor can join inside the app. Achievement pop-ups no longer cover the game. A resumed game is no longer lost if you leave right after returning to it.
 
 Cover art no longer overlaps in your library, and the grid now shows each box in full. On Apple TV, moving down from a shelf’s info button goes to that shelf’s games, and “About” a system is also in a game’s press-and-hold menu.
 
