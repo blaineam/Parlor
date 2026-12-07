@@ -74,13 +74,13 @@ struct LibraryView: View {
 
     /// The room the library has. An unfolded iPhone Duo is an iPhone with an iPad-sized inner screen, so the layout follows
     /// the width, not only the size class.
-    @State private var containerWidth: CGFloat = 0
+    @State private var containerSize = CGSize.zero
 
     private var usesSidebar: Bool {
         #if os(macOS)
         true
         #elseif os(iOS)
-        sizeClass == .regular || containerWidth >= 700
+        LibraryRoom.usesSidebar(containerSize, regularWidth: sizeClass == .regular)
         #else
         false
         #endif
@@ -123,7 +123,9 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: a Group hands the modifiers below to whichever shell is showing, so folding or unfolding an
+        // iPhone Duo (which swaps shells) would take the player and any open sheet down with it.
+        ZStack {
             #if os(tvOS)
             stackShell
             #else
@@ -133,7 +135,7 @@ struct LibraryView: View {
         .parlorScreen()
         .parlorToast($banner)
         #if os(iOS)
-        .background(GeometryReader { g in Color.clear.onAppear { containerWidth = g.size.width }.onChange(of: g.size.width) { _, w in containerWidth = w } })
+        .background(GeometryReader { g in Color.clear.onAppear { containerSize = g.size }.onChange(of: g.size) { _, n in containerSize = n } })
         #endif
         #if !os(tvOS)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .folder], allowsMultipleSelection: true) { r in

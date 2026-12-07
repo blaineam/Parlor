@@ -17,7 +17,7 @@ enum SkinLimits {
     static let assetBytes = 4_000_000
     static let totalAssetBytes = 12_000_000
     static let imagePixels = 4096
-    static let layouts = 8, controls = 64, screens = 2, systems = 16
+    static let layouts = 8, controls = 64, screens = 2, systems = 16, decor = 128
     static let assetExtensions: Set<String> = ["png", "jpg", "jpeg", "pdf"]
 }
 
@@ -64,8 +64,16 @@ enum SkinValidator {
                 guard [e.top, e.left, e.bottom, e.right].allSatisfy({ num($0, 0...200) }) else { throw bad("a touch area is out of range") }
                 let st = c.style
                 guard RGBA(hex: st.fill) != nil, RGBA(hex: st.pressedFill) != nil, RGBA(hex: st.text) != nil, st.stroke.map({ RGBA(hex: $0) != nil }) ?? true,
-                      (st.label ?? "").count <= 12, text(st.label ?? "", max: 12) else { throw bad("a control style is not valid") }
+                      (st.label ?? "").count <= 12, text(st.label ?? "", max: 12),
+                      text(st.look ?? "", max: 16), text(st.caption ?? "", max: 12), st.captionColor.map({ RGBA(hex: $0) != nil }) ?? true,
+                      c.angle.map({ num($0, -360...360) }) ?? true else { throw bad("a control style is not valid") }
             }
+            guard (l.decor?.count ?? 0) <= SkinLimits.decor else { throw bad("a layout has too many shapes") }
+            for d in l.decor ?? [] {
+                guard frameOK(d.frame), d.angle.map({ num($0, -360...360) }) ?? true else { throw bad("a shell shape is out of range") }
+                guard RGBA(hex: d.fill) != nil, d.fill2.map({ RGBA(hex: $0) != nil }) ?? true, d.stroke.map({ RGBA(hex: $0) != nil }) ?? true else { throw bad("a shell colour is not valid") }
+            }
+            guard l.pictureLimit.map({ num($0, 0...(2 * h)) }) ?? true else { throw bad("a layout size is out of range") }
             if let a = l.background.asset {
                 guard isSafeName(a), SkinLimits.assetExtensions.contains((a as NSString).pathExtension.lowercased()) else { throw bad("a background file name is not allowed") }
                 guard let size = assets[a] else { throw bad("a background image is missing") }

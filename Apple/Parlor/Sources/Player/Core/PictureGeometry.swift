@@ -96,6 +96,52 @@ enum PictureGeometry {
     }
 }
 
+/// One part of the core's frame drawn into its own box of the view: a half-open foldable puts each DS screen on its own side
+/// of the fold.
+struct ScreenRegion: Equatable, Sendable {
+    /// Part of the stacked frame (0...1, top screen above the bottom one).
+    var source: CGRect
+    /// Where it goes, in 0...1 of the game view.
+    var dest: CGRect
+
+    /// The source in a frame of this size. A frame that is (still) side by side keeps the top screen on the left.
+    func source(frameWidth w: Int, frameHeight h: Int) -> CGRect {
+        guard w > h else { return source }
+        let bottom = source.minY >= 0.5
+        return CGRect(x: (bottom ? 0.5 : 0) + source.minX * 0.5, y: (source.minY - (bottom ? 0.5 : 0)) * 2, width: source.width * 0.5, height: source.height * 2)
+    }
+
+    /// Where the picture of that part is drawn in a view of `view` size: as large as fits its box, shape kept, centred.
+    func rect(frameWidth w: Int, frameHeight h: Int, view: CGSize) -> CGRect {
+        let s = source(frameWidth: w, frameHeight: h)
+        let box = CGRect(x: dest.minX * view.width, y: dest.minY * view.height, width: dest.width * view.width, height: dest.height * view.height)
+        let pw = s.width * CGFloat(w), ph = s.height * CGFloat(h)
+        guard pw > 0, ph > 0, box.width > 0, box.height > 0 else { return .zero }
+        let k = min(box.width / pw, box.height / ph)
+        return CGRect(x: box.midX - pw * k / 2, y: box.midY - ph * k / 2, width: pw * k, height: ph * k)
+    }
+
+    /// A finger at `p` as a position across the whole frame. Only the touch screen (the lower one) answers; a finger that
+    /// strays off it keeps to its edge, and one on the upper screen is ignored.
+    static func framePoint(_ p: CGPoint, regions: [ScreenRegion], frameWidth w: Int, frameHeight h: Int, view: CGSize) -> CGPoint? {
+        guard let touch = regions.first(where: { $0.source.minY >= 0.5 }) else { return nil }
+        if regions.contains(where: { $0 != touch && $0.rect(frameWidth: w, frameHeight: h, view: view).contains(p) }) { return nil }
+        let r = touch.rect(frameWidth: w, frameHeight: h, view: view), s = touch.source(frameWidth: w, frameHeight: h)
+        guard r.width > 0, r.height > 0 else { return nil }
+        return CGPoint(x: s.minX + min(1, max(0, (p.x - r.minX) / r.width)) * s.width, y: s.minY + min(1, max(0, (p.y - r.minY) / r.height)) * s.height)
+    }
+
+    static func viewPoint(frame f: CGPoint, regions: [ScreenRegion], frameWidth w: Int, frameHeight h: Int, view: CGSize) -> CGPoint? {
+        for region in regions {
+            let s = region.source(frameWidth: w, frameHeight: h)
+            guard s.width > 0, s.height > 0, s.insetBy(dx: -0.0001, dy: -0.0001).contains(f) else { continue }
+            let r = region.rect(frameWidth: w, frameHeight: h, view: view)
+            return CGPoint(x: r.minX + (f.x - s.minX) / s.width * r.width, y: r.minY + (f.y - s.minY) / s.height * r.height)
+        }
+        return nil
+    }
+}
+
 /// Per-system "overscan" trims: the part of the frame consumer TVs of the time hid. Fractions of the frame, so they hold at any core
 /// resolution.
 enum OverscanPresets {

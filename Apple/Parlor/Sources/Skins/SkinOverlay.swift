@@ -135,7 +135,58 @@ struct SkinOverlay: UIViewRepresentable {
     static func dismantleUIView(_ v: SkinTouchView, coordinator: ()) { v.onOutput?(TouchOutput()) }
 }
 
-/// The player's stage when a skin is active: background art, the game screen at the skin's rectangle, then controls.
+/// Reads the room the player has: the whole canvas, its safe area, and the fold of a half-open iPhone Duo. The content
+/// paints edge to edge and is laid out again, without being rebuilt, whenever any of them changes (rotating, folding,
+/// unfolding), so the game keeps running through it.
+struct StageRoom<Content: View>: View {
+    @ViewBuilder let content: (_ canvas: CGSize, _ safe: SkinInsets, _ hinge: CGRect?) -> Content
+    @State private var partlyOpen = false
+
+    var body: some View {
+        GeometryReader { outer in
+            let i = outer.safeAreaInsets
+            GeometryReader { geo in
+                content(geo.size, SkinInsets(top: i.top, left: i.leading, bottom: i.bottom, right: i.trailing), hinge(geo))
+            }
+            .ignoresSafeArea()
+        }
+        .modifier(HingeWatcher(partlyOpen: $partlyOpen))
+    }
+
+    /// The fold, only while the device is partly open. Flat or closed, there is nothing to keep clear of.
+    private func hinge(_ geo: GeometryProxy) -> CGRect? {
+        guard partlyOpen, #available(iOS 27.1, *) else { return nil }
+        return geo.reservedRegions(kind: .division, options: .includeInactive).first?.frame
+    }
+}
+
+private struct HingeWatcher: ViewModifier {
+    @Binding var partlyOpen: Bool
+    func body(content: Content) -> some View {
+        if #available(iOS 27.1, *) {
+            content.onHingeChange { _, new in partlyOpen = new.hinge?.status == .partiallyOpen }
+        } else {
+            content
+        }
+    }
+}
+
+/// A picture without a skin (a controller is in use, or "No skin") stays above the fold while the device is half open.
+struct KeepsAboveFold: ViewModifier {
+    @State private var below: CGFloat = 0
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, below)
+            .background {
+                StageRoom { canvas, safe, hinge in
+                    let wanted = SkinArranger.horizontalHinge(hinge, canvas: canvas).map { max(0, canvas.height - $0.minY - safe.bottom) } ?? 0
+                    Color.clear.onAppear { below = wanted }.onChange(of: wanted) { _, n in below = n }
+                }
+            }
+    }
+}
+
+/// The player's stage when a skin is active: shell and background art, the game screen at the skin's rectangle, then controls.
 struct SkinStage: View {
     let skin: Skin
     let settings: TouchSettings
@@ -148,22 +199,30 @@ struct SkinStage: View {
     /// Picture settings that shape the stage: safe areas and where the controls sit relative to the picture.
     var display = DisplaySettings()
 
+    @Environment(\.displayScale) private var displayScale
     @State private var art: UIImage?
-    @State private var artKey = ""
 
     var body: some View {
-        GeometryReader { geo in
-            let size = geo.size
-            if let (layout, g, safe) = Self.stageMetrics(skin: skin, size: size, respectSafe: display.respectSafeAreas) {
+        StageRoom { size, safeArea, hinge in
+            let safe = display.respectSafeAreas ? safeArea : .zero
+            if let (layout, g) = Self.stageLayout(skin: skin, size: size, safe: safe, hinge: hinge, dualScreen: session != nil) {
                 let controls = layout.resolve(in: g, controlScale: settings.scale)
                 let rects = layout.screenRects(in: g).map(\.rect)
                 let skinScreen = session != nil ? rects.dropFirst().reduce(rects.first ?? CGRect(origin: .zero, size: size)) { $0.union($1) } : (rects.first ?? CGRect(origin: .zero, size: size))
                 // The picture takes all the room the controls leave (or the whole screen under translucent controls).
                 let screen = SkinPictureRegion.rect(layout: layout, geometry: g, container: size, safe: safe, controls: controls, skinScreen: skinScreen, placement: display.controls)
+                let regions = session == nil ? nil : Self.regions(layout: layout, rects: rects, in: screen)
                 ZStack(alignment: .topLeading) {
                     SkinBackdrop(background: layout.background)
+                    if let decor = layout.decor, !decor.isEmpty { SkinShell(decor: decor, geometry: g) }
                     if let art {
                         Image(uiImage: art).resizable().frame(width: g.mappingRect.width, height: g.mappingRect.height).position(x: g.mappingRect.midX, y: g.mappingRect.midY)
+                    }
+                    // Two screens apart: the picture view is see-through between them, so each screen gets its own surround.
+                    if regions != nil {
+                        ForEach(Array(rects.enumerated()), id: \.offset) { _, r in
+                            Color(red: 0.03, green: 0.02, blue: 0.08).frame(width: r.width, height: r.height).position(x: r.midX, y: r.midY)
+                        }
                     }
                     MetalGameView { view in attach(view) }
                         .frame(width: screen.width, height: screen.height)
@@ -176,41 +235,57 @@ struct SkinStage: View {
                     SkinOverlay(controls: controls, settings: settings, input: input, suspended: suspended, passThrough: session != nil)
                 }
                 .frame(width: size.width, height: size.height)
-                .onAppear { session?.setViewSize(screen.size) }
+                .onAppear { session?.setScreenRegions(regions); session?.setViewSize(screen.size) }
+                .onChange(of: regions) { _, n in session?.setScreenRegions(n) }
                 .onChange(of: screen.size) { _, n in session?.setViewSize(n) }
                 .task(id: "\(skin.id)-\(layout.orientation)-\(Int(g.mappingRect.width))") { await loadArt(layout: layout, size: g.mappingRect.size) }
             }
         }
-        .ignoresSafeArea()
     }
 
-    /// The layout for this container and the geometry that fits it. Shared with the controller-mode overlay so both place controls identically.
-    static func metrics(skin: Skin, size: CGSize, respectSafe: Bool = true) -> (SkinLayout, SkinGeometry)? {
-        stageMetrics(skin: skin, size: size, respectSafe: respectSafe).map { ($0.0, $0.1) }
-    }
-
-    /// Like `metrics`, plus the safe-area insets in force (zero when the player lets the picture reach the screen edges).
-    static func stageMetrics(skin: Skin, size: CGSize, respectSafe: Bool) -> (SkinLayout, SkinGeometry, SkinInsets)? {
+    /// The layout for this room and the geometry that fits it. Shared with the controller-mode overlay so both place controls
+    /// identically. Layouts are chosen by the room there is, not by the kind of device.
+    static func stageLayout(skin: Skin, size: CGSize, safe: SkinInsets, hinge: CGRect?, dualScreen: Bool) -> (SkinLayout, SkinGeometry)? {
+        if let l = SkinArranger.arrange(skin: skin, canvas: size, safe: safe, hinge: hinge, dualScreen: dualScreen) {
+            return (l, SkinGeometry(layout: l, container: size, safeInsets: safe))
+        }
         let orientation: SkinOrientation = size.width > size.height ? .landscape : .portrait
-        // Foldables (iPhone Duo unfolded) are iPhones with an iPad-sized canvas: pick the layout by the room we have, not the idiom.
-        let device: SkinDevice = (UIDevice.current.userInterfaceIdiom == .pad || min(size.width, size.height) >= 600) ? .pad : .phone
+        let device: SkinDevice = min(size.width, size.height) >= 600 ? .pad : .phone
         guard let layout = skin.layout(device: device, orientation: orientation) else { return nil }
-        let safe = respectSafe ? windowSafeInsets(size) : .zero
-        return (layout, SkinGeometry(layout: layout, container: size, safeInsets: safe), safe)
+        return (layout, SkinGeometry(layout: layout, container: size, safeInsets: safe))
     }
 
-    /// The window's safe area. Read from UIKit because the stage ignores the SwiftUI safe area to paint edge to edge.
-    private static func windowSafeInsets(_ size: CGSize) -> SkinInsets {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        let i = scene?.keyWindow?.safeAreaInsets ?? .zero
-        // Rotating briefly leaves stale insets; ignore ones that cannot fit the container.
-        guard i.left + i.right < size.width, i.top + i.bottom < size.height else { return .zero }
-        return SkinInsets(top: i.top, left: i.left, bottom: i.bottom, right: i.right)
+    /// For layouts that place the two screens apart: each screen's box inside the picture view.
+    static func regions(layout: SkinLayout, rects: [CGRect], in view: CGRect) -> [ScreenRegion]? {
+        guard layout.screens.count == 2, rects.count == 2, view.width > 0, view.height > 0 else { return nil }
+        let out = zip(layout.screens, rects).compactMap { screen, r -> ScreenRegion? in
+            guard let s = screen.source else { return nil }
+            return ScreenRegion(source: s.cg, dest: CGRect(x: (r.minX - view.minX) / view.width, y: (r.minY - view.minY) / view.height, width: r.width / view.width, height: r.height / view.height))
+        }
+        return out.count == 2 ? out : nil
     }
 
     private func loadArt(layout: SkinLayout, size: CGSize) async {
         guard let name = layout.background.asset, let url = SkinStore.shared.assetURL(skin: skin, name: name) else { art = nil; return }
-        art = await Task.detached { SkinAssets.image(at: url, size: size) }.value
+        let scale = displayScale
+        art = await Task.detached { SkinAssets.image(at: url, size: size, scale: scale) }.value
+    }
+}
+
+/// The controller's shell, behind the picture.
+struct SkinShell: View {
+    let decor: [SkinDecor]
+    let geometry: SkinGeometry
+    var body: some View {
+        Canvas { context, _ in
+            context.withCGContext { cg in
+                UIGraphicsPushContext(cg)
+                SkinRenderer.draw(decor: decor, geometry: geometry, in: cg)
+                UIGraphicsPopContext()
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -225,13 +300,15 @@ struct ControllerLeftovers: View {
     var respectSafe = true
 
     var body: some View {
-        GeometryReader { geo in
-            if let (layout, g) = SkinStage.metrics(skin: skin, size: geo.size, respectSafe: respectSafe) {
-                let rest = pad.remaining(layout.resolve(in: g, controlScale: settings.scale))
+        StageRoom { size, safe, hinge in
+            if let (layout, g) = SkinStage.stageLayout(skin: skin, size: size, safe: respectSafe ? safe : .zero, hinge: hinge, dualScreen: false) {
+                // Names printed on a shell would be lost on the picture, so they go back inside the buttons.
+                let rest = pad.remaining(layout.resolve(in: g, controlScale: settings.scale)).map { c -> SkinLayout.ResolvedControl in
+                    var c = c; c.control.style.caption = nil; return c
+                }
                 if !rest.isEmpty { SkinOverlay(controls: rest, settings: settings, input: input, suspended: suspended, passThrough: true) }
             }
         }
-        .ignoresSafeArea()
     }
 }
 

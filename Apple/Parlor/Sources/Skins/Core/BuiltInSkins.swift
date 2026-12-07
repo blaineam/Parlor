@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
 
-/// Original skins drawn by this project: plain geometry and RetroPad labels, no console marks or logos.
+/// Original skins drawn by this project: plain geometry and button labels, no console or maker names or logos.
 /// Layouts are generated per button family and palette, then exposed as ordinary `Skin` values.
 enum BuiltInSkins {
     struct Palette {
@@ -41,7 +41,9 @@ enum BuiltInSkins {
         .init(key: "lagoon", name: "Lagoon", background: "#06232B", body: "#0E4A5599", pressed: "#4FD8B8", text: "#DDF7F1", stroke: "#8EF0DC33"),
     ]
 
-    static let all: [Skin] = palettes.flatMap { p in Family.allCases.map { skin(palette: p, family: $0) } }
+    /// The classic skins (one per system, modelled on its own pad) come first, so they are what "Automatic" shows. The three
+    /// palette skins keep their ids, so a saved choice still resolves.
+    static let all: [Skin] = Classic.allCases.map { classic($0) } + palettes.flatMap { p in Family.allCases.map { skin(palette: p, family: $0) } }
 
     static func skin(id: String) -> Skin? { all.first { $0.id == id } }
     static func skins(for system: String) -> [Skin] { all.filter { $0.supports(system: system) } }

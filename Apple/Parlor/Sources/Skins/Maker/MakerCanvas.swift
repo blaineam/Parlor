@@ -75,6 +75,11 @@ final class MakerCanvasView: UIView {
             ctx.drawLinearGradient(g, start: CGPoint(x: f.rect.midX, y: f.rect.minY), end: CGPoint(x: f.rect.midX, y: f.rect.maxY), options: [])
         } else { top.setFill(); ctx.fill(f.rect) }
         s.image?.draw(in: f.rect)
+        if let decor = l.decor, let g = geometry() {
+            ctx.saveGState(); ctx.translateBy(x: f.rect.minX, y: f.rect.minY)
+            SkinRenderer.draw(decor: decor, geometry: g, in: ctx)
+            ctx.restoreGState()
+        }
         for (i, sc) in l.screens.enumerated() {
             let r = toView(sc.frame)
             UIColor(white: 0.02, alpha: 0.9).setFill(); UIBezierPath(roundedRect: r, cornerRadius: 6).fill()
