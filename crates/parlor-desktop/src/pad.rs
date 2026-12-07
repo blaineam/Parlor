@@ -58,10 +58,16 @@ fn axis_i16(v: f32) -> i16 {
     (v.clamp(-1.0, 1.0) * 32767.0) as i16
 }
 
-/// Up to eight pads; the first to connect gets port 0 and keeps its port until unplugged.
+/// The first seat that neither a controller nor the keyboard holds.
+fn free_seat(pads: &[bool; PORTS], keyboard: Option<usize>) -> Option<usize> {
+    (0..PORTS).find(|&i| !pads[i] && keyboard != Some(i))
+}
+
+/// Up to eight pads; the first to connect gets the first free port and keeps it until unplugged.
 pub struct Pads {
     gilrs: Option<Gilrs>,
     slots: [Option<GamepadId>; PORTS],
+    keyboard: Option<usize>,
     pub state: [PadState; PORTS],
     pub init_error: Option<String>,
 }
@@ -75,6 +81,7 @@ impl Pads {
         let mut p = Pads {
             gilrs,
             slots: [None; PORTS],
+            keyboard: None,
             state: [PadState::default(); PORTS],
             init_error,
         };
@@ -96,9 +103,20 @@ impl Pads {
         if let Some(i) = self.slots.iter().position(|s| *s == Some(id)) {
             return Some(i);
         }
-        let i = self.slots.iter().position(|s| s.is_none())?;
+        let i = free_seat(&self.taken(), self.keyboard)?;
         self.slots[i] = Some(id);
         Some(i)
+    }
+    fn taken(&self) -> [bool; PORTS] {
+        std::array::from_fn(|i| self.slots[i].is_some())
+    }
+    /// The keyboard as a player of its own: it takes the first free seat on its first key and stays there,
+    /// so a keyboard and one controller are two players. With every seat taken it shares the first.
+    pub fn keyboard_seat(&mut self, mask: u16) -> usize {
+        if self.keyboard.is_none() && mask != 0 {
+            self.keyboard = free_seat(&self.taken(), None);
+        }
+        self.keyboard.unwrap_or(0)
     }
     pub fn connected(&self) -> usize {
         self.slots.iter().flatten().count()
@@ -200,6 +218,15 @@ mod tests {
         assert_eq!(axis_i16(0.05), 0);
         assert_eq!(axis_i16(1.0), 32767);
         assert_eq!(axis_i16(-2.0), -32767);
+    }
+    #[test]
+    fn keyboard_and_controllers_get_their_own_seats() {
+        let mut pads = [false; PORTS];
+        assert_eq!(free_seat(&pads, None), Some(0)); // keyboard alone is player 1
+        assert_eq!(free_seat(&pads, Some(0)), Some(1)); // a controller plugged in later is player 2
+        pads[0] = true;
+        assert_eq!(free_seat(&pads, None), Some(1)); // a controller already there: the keyboard is player 2
+        assert_eq!(free_seat(&[true; PORTS], None), None);
     }
     #[test]
     fn eight_ports() {

@@ -38,7 +38,7 @@ static size_t (*p_ser_size)(void);
 static unsigned char (*p_ser)(void *, size_t), (*p_unser)(const void *, size_t);
 static void (*p_get_info)(struct info *), (*p_get_av)(struct av *);
 
-static int cur_frame, calm;
+static int cur_frame, calm, solo;
 static uint64_t vhash, ahash;
 static int16_t peak;
 static long audio_frames, video_frames;
@@ -90,6 +90,8 @@ static uint32_t mix32(uint32_t x) {
     return x;
 }
 static int script_bit(unsigned port, unsigned id, int f) {
+    if (solo) /* one player who presses Start twice and then does nothing */
+        return port == 0 && id == 3 && ((f >= 60 && f < 63) || (f >= 140 && f < 143));
     /* start pulses: join then start, repeated */
     int m = f % 600;
     if (id == 3 && ((m >= 60 && m < 63) || (m >= 140 && m < 143))) return 1;
@@ -298,6 +300,20 @@ int main(int argc, char **argv) {
     printf("    audio: %ld sample-frames, peak |sample| = %d (%s), video frames %ld, format %s\n", audio_frames, peak,
            peak > 1000 && peak < 32000 ? "audible, no hard clip" : "CHECK", video_frames, bad_format ? "BAD" : "RGB565 320x240 ok");
     if (bad_format) fail = 1;
+    /* one player, as on a PC with only a keyboard: the CPU takes a seat and the match plays to the end */
+    solo = 1;
+    core_boot();
+    int started = -1, won = -1;
+    for (cur_frame = 0; cur_frame < 20000 && won < 0; cur_frame++) {
+        (void)frame_hash();
+        if (started < 0 && state_of() == 1) started = cur_frame;
+        if (state_of() == 4) won = cur_frame;
+    }
+    core_shutdown();
+    solo = 0;
+    int soloOk = started >= 140 && started < 150 && won > 0;
+    printf("[5] one player vs CPU: %s (countdown at frame %d, match won at frame %d)\n", soloOk ? "PASS" : "FAIL", started, won);
+    if (!soloOk) fail = 1;
     printf("RESULT: %s\n", fail ? "FAIL" : "PASS");
     return fail ? 1 : 0;
 }

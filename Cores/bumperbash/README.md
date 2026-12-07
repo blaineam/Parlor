@@ -1,8 +1,9 @@
 # Bumper Bash (Parlor Originals)
 
-An original 2-4 player couch arena game, written as a libretro core in portable C99.
+An original 1-4 player couch arena game, written as a libretro core in portable C99.
 Bumper-bots shove each other off a shrinking ice platform. D-pad moves, any face
-button dashes, Start joins and starts. First to 3 round wins takes the match.
+button dashes, Start joins and starts (a lone player gets a computer opponent).
+First to 3 round wins takes the match.
 
 - **Licence:** AGPL-3.0-or-later (SPDX headers on every file).
 - **All art and audio are original.** Every sprite is drawn in code from rectangles,

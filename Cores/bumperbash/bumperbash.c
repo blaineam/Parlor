@@ -19,7 +19,9 @@
  *
  * Controls (each port 0..3, RETRO_DEVICE_JOYPAD):
  *   D-pad  push your bumper-bot around      B / A / Y / X / L / R  dash
- *   START  join (title) / start match when 2+ joined / play again
+ *   START  join (title) / START again to begin / play again
+ * With only one player in the lobby, a computer-controlled bot takes a second
+ * seat (joined[] == 2), so the game is always playable alone.
  *   SELECT leave the lobby (title)
  * Last bot on the platform wins the round. First to 3 round wins takes the
  * match. The platform shrinks; power-ups drop in: shield, speed, shockwave.
@@ -595,6 +597,28 @@ static int joined_count(const Game *g) {
     return n;
 }
 
+static int is_cpu(const Game *g, int i) { return g->joined[i] == 2; }
+
+/* A lone player gets a computer opponent in the first empty seat. */
+static void fill_cpu(Game *g) {
+    if (joined_count(g) != 1) return;
+    for (int i = 0; i < NBOT; i++)
+        if (!g->joined[i]) {
+            g->joined[i] = 2;
+            return;
+        }
+}
+
+/* "P1".."P4", or "CPU" for the computer's seat. */
+static void seat_name(const Game *g, int i, char out[4]) {
+    memcpy(out, "CPU", 4);
+    if (!is_cpu(g, i)) {
+        out[0] = 'P';
+        out[1] = (char)('1' + i);
+        out[2] = 0;
+    }
+}
+
 static void clear_fx(Game *g) {
     memset(g->part, 0, sizeof(g->part));
     g->puActive = 0;
@@ -663,7 +687,7 @@ static void game_init(Game *g) {
     reset_round(g, 1);
 }
 
-/* simple deterministic bot AI used behind the title screen */
+/* simple deterministic bot AI: the demo behind the title screen and the computer opponent */
 static int ai_mask(Game *g, int i) {
     Bot *b = &g->bot[i];
     if (!b->present || b->fall) return 0;
@@ -703,6 +727,7 @@ static int ai_mask(Game *g, int i) {
 }
 
 static void start_match(Game *g) {
+    fill_cpu(g);
     for (int i = 0; i < NBOT; i++) g->bot[i].wins = 0;
     g->round = 1;
     g->matchWinner = -1;
@@ -973,7 +998,7 @@ static void sim(Game *g, const int32_t raw[NBOT]) {
                     g->joined[i] = 1;
                     sfx(g, SFX_JOIN, 0);
                     burst(g, (60 + i * 66) * SUB, 190 * SUB, 10, 500, COL_WHITE, pal_lite[i], 16);
-                } else if (joined_count(g) >= 2) {
+                } else {
                     starting = 1;
                 }
             }
@@ -1013,6 +1038,8 @@ static void sim(Game *g, const int32_t raw[NBOT]) {
         if (g->goT > 0) g->goT--;
         g->playT++;
         shrink_arena(g, GRACE_FRAMES, 8);
+        for (int i = 0; i < NBOT; i++)
+            if (is_cpu(g, i)) eff[i] = ai_mask(g, i);
         bots_update(g, eff, 1);
         collisions(g);
         powerups(g);
@@ -1050,7 +1077,10 @@ static void sim(Game *g, const int32_t raw[NBOT]) {
             for (int i = 0; i < NBOT; i++)
                 if (startPress[i]) back = 1;
             if ((g->timer > 100 && back) || g->timer > 1500) {
-                for (int i = 0; i < NBOT; i++) g->bot[i].wins = 0;
+                for (int i = 0; i < NBOT; i++) {
+                    g->bot[i].wins = 0;
+                    if (is_cpu(g, i)) g->joined[i] = 0;
+                }
                 g->state = ST_TITLE;
                 g->demoT = 0;
                 reset_round(g, 1);
@@ -1319,7 +1349,8 @@ static void draw_hud(const Game *g) {
         rect(x, y + 20, slotw, 1, out ? RGB(70, 64, 120) : pal_dark[i]);
         mini_bot(g, i, x + 11, y + 11, 7);
         if (out) disc_mix(x + 11, y + 11, 8, COL_NAVY, 20);
-        char t[3] = {'P', (char)('1' + i), 0};
+        char t[4];
+        seat_name(g, i, t);
         text(x + 24, y + 4, t, 1, out ? RGB(120, 112, 170) : pal_lite[i]);
         for (int k = 0; k < WINS_NEEDED; k++) {
             int px_ = x + 28 + k * 11, py = y + 14;
@@ -1375,7 +1406,7 @@ static void draw_title(const Game *g) {
             text_o(gx, gy, ch, s, pal_base[idx], COL_NAVY);
         }
     }
-    text_c(SCR_W / 2, 112, "COUCH ARENA FOR 2-4 PLAYERS", 1, COL_WHITE, COL_NAVY);
+    text_c(SCR_W / 2, 112, "COUCH ARENA FOR 1-4 PLAYERS", 1, COL_WHITE, COL_NAVY);
     /* join cards */
     for (int i = 0; i < NBOT; i++) {
         int x = 10 + i * 78, y = 128, w = 72, h = 76;
@@ -1398,8 +1429,10 @@ static void draw_title(const Game *g) {
     if (joined_count(g) >= 2) {
         if ((g->frame >> 4) & 1)
             text_c(SCR_W / 2, 212, "JOINED PLAYERS: PRESS START TO GO", 1, COL_WHITE, COL_NAVY);
+    } else if (joined_count(g) == 1) {
+        text_c(SCR_W / 2, 212, "PRESS START AGAIN TO PLAY THE CPU", 1, COL_WHITE, COL_NAVY);
     } else {
-        text_c(SCR_W / 2, 212, "2 TO 4 PLAYERS - PRESS START TO JOIN", 1, COL_WHITE, COL_NAVY);
+        text_c(SCR_W / 2, 212, "1 TO 4 PLAYERS - PRESS START TO JOIN", 1, COL_WHITE, COL_NAVY);
     }
     text_c(SCR_W / 2, 226, "D-PAD MOVE  B DASH  LAST BOT STANDING WINS", 1, RGB(170, 164, 240), COL_NAVY);
 }
@@ -1418,7 +1451,8 @@ static void draw_countdown(const Game *g) {
     for (int i = 0; i < NBOT; i++) {
         const Bot *b = &g->bot[i];
         if (!b->present) continue;
-        char tag[3] = {'P', (char)('1' + i), 0};
+        char tag[4];
+        seat_name(g, i, tag);
         int bob = tri(g->frame * 2 + i * 9, 30) / 5;
         int sx = (b->x >> 8) + g->shx, sy = (b->y >> 8) + g->shy;
         text_c(sx, sy - 28 - bob, tag, 1, pal_lite[i], COL_NAVY);
@@ -1432,7 +1466,8 @@ static void draw_play_overlay(const Game *g) {
         text_c(SCR_W / 2, 100 - s * 3, "GO!", s, COL_WHITE, COL_NAVY);
         for (int i = 0; i < NBOT; i++) {
             if (!g->bot[i].present) continue;
-            char tag[3] = {'P', (char)('1' + i), 0};
+            char tag[4];
+            seat_name(g, i, tag);
             text_c((g->bot[i].x >> 8) + g->shx, (g->bot[i].y >> 8) + g->shy - 24, tag, 1, pal_lite[i], COL_NAVY);
         }
     }
@@ -1442,9 +1477,8 @@ static void draw_roundend(const Game *g) {
     char t[32];
     uint16_t c = COL_WHITE;
     if (g->roundWinner >= 0) {
-        t[0] = 'P';
-        t[1] = (char)('1' + g->roundWinner);
-        memcpy(t + 2, " SCORES!", 9);
+        seat_name(g, g->roundWinner, t);
+        memcpy(t + strlen(t), " SCORES!", 9);
         c = pal_lite[g->roundWinner];
     } else {
         memcpy(t, "DRAW!", 6);
@@ -1473,6 +1507,7 @@ static void draw_winner(const Game *g) {
     }
     disc_mix(SCR_W / 2, 140, 20, COL_BLACK, 12);
     draw_bot(g, w, SCR_W / 2, 112 - bob + 6, 26, 0);
+    if (is_cpu(g, w)) memcpy(t, "CPU WINS!", 10);
     text_c(SCR_W / 2, 62, t, 3, pal_lite[w], COL_NAVY);
     for (int i = 0; i < NBOT; i++) {
         if (!g->bot[i].present) continue;
@@ -1545,7 +1580,7 @@ RETRO_API void retro_deinit(void) {}
 RETRO_API void retro_get_system_info(struct retro_system_info *info) {
     memset(info, 0, sizeof(*info));
     info->library_name = "Parlor Originals";
-    info->library_version = "1.0.0";
+    info->library_version = "1.1.0";
     info->valid_extensions = "";
     info->need_fullpath = false;
     info->block_extract = false;

@@ -63,6 +63,11 @@ impl App {
     }
 }
 
+fn party_game(core: &str) -> bool {
+    let name = std::path::Path::new(core).file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    ["bumperbash", "sliceshowdown", "pizzapuck", "toppingpanic"].iter().any(|g| name.starts_with(g))
+}
+
 fn failure_text(t: &strings::Strings, f: &Failure) -> String {
     match f {
         Failure::Core(d) => strings::fill(t.err_core, &[("detail", d)]),
@@ -128,9 +133,10 @@ impl eframe::App for App {
             self.start(ctx.clone());
         }
 
-        // Port 0 is the first pad, with the keyboard OR-ed in; the other pads follow.
+        // In Parlor's own party games the keyboard is a player of its own; elsewhere it doubles player 1's controller.
+        let seat = if party_game(&self.opts.core) { self.pads.keyboard_seat(kb) } else { 0 };
         let mut state = self.pads.state;
-        state[0].mask |= kb;
+        state[seat].mask |= kb;
         if let Some(e) = &self.emu {
             *e.pads.lock().unwrap() = state;
         }
