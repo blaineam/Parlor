@@ -618,6 +618,58 @@
       "years" : "1979–1992"
     },
     {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          62,
+          69,
+          74,
+          81
+        ],
+        "stepMs" : 90,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "chip8",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.1,
+          0.1,
+          0.8,
+          0.34
+        ],
+        "notch" : "none",
+        "outline" : "hexcard",
+        "shoulder" : 0,
+        "size" : 0.9
+      },
+      "native" : {
+        "height" : 64,
+        "screens" : 1,
+        "width" : 128
+      },
+      "palette" : [
+        "#08100F",
+        "#12312E",
+        "#1F6B62",
+        "#2FA595",
+        "#8FD6CB",
+        "#E2F2EF"
+      ],
+      "shell" : {
+        "body" : "#1C2B2A",
+        "ink" : "#E2F2EF",
+        "material" : "matte",
+        "plate" : "#2FA595",
+        "shade" : "#101A1A"
+      },
+      "voice" : "bitmap",
+      "years" : "1977–today"
+    },
+    {
       "boot" : "insert",
       "chime" : {
         "notes" : [

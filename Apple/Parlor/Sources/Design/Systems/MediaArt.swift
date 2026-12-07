@@ -49,6 +49,7 @@ enum MediaGeometry {
         case .sg1000: return (63, 70)
         case .atari5200: return (110, 73)
         case .floppy: return (133, 133)
+        case .hexcard: return (88, 56)
         case .gg: return (70, 71)
         case .atari2600: return (82, 98)
         case .atari7800: return (81, 96)
@@ -106,6 +107,9 @@ enum MediaGeometry {
         case .floppy:
             // A square jacket with a small chamfer at the top left and rounded corners.
             return [MV(0, 6, 1), MV(6, 0, 1), MV(133, 0, 3), MV(133, 133, 3), MV(0, 133, 3)]
+        case .hexcard:
+            // A small rectangular program card with one clipped corner.
+            return [MV(0, 0, 1.5), MV(80, 0, 1.5), MV(88, 8, 1), MV(88, 56, 2), MV(0, 56, 2)]
         case .sg1000:
             // Squarish shell with chamfered top corners and a narrower neck over the last 13 mm.
             return [MV(0, 4, 0.8), MV(4, 0, 0.8), MV(59, 0, 0.8), MV(63, 4, 0.8), MV(63, 56, 0.6), MV(60, 57, 0.4), MV(60, 70, 1.2), MV(3, 70, 1.2), MV(3, 57, 0.4), MV(0, 56, 0.6)]
@@ -318,6 +322,10 @@ enum MediaDetails {
             p.hole(0.5, 0.56, 0.11)
             p.groove(p.R(0.435, 0.72, 0.13, 0.20), radius: p.u * 0.06)
             p.groove(p.R(0.965, 0.34, 0.035, 0.085), radius: 0)
+        case .hexcard:
+            // Label bay over two rows of small punched holes, like the hex keys it is read with.
+            bay(pad * 0.5)
+            for r in 0..<2 { for c in 0..<8 { p.hole(0.12 + 0.108 * Double(c), 0.66 + 0.16 * Double(r), 0.022) } }
         case .sg1000:
             // Label bay, two short grip ribs in each shoulder, a step under the shoulders and the small insertion arrow at the foot.
             for i in 0..<2 { p.groove(p.R(0.03, 0.12 + 0.05 * Double(i), 0.07, 0.014), radius: p.u * 0.003); p.groove(p.R(0.90, 0.12 + 0.05 * Double(i), 0.07, 0.014), radius: p.u * 0.003) }

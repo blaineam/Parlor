@@ -7,7 +7,7 @@ import Foundation
 /// same generated layouts as the palette skins (`BuiltInLayouts.swift`) and then restyle and rearrange them.
 extension BuiltInSkins {
     enum Classic: String, CaseIterable {
-        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce, sg1000, atari800, atari5200
+        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce, sg1000, atari800, atari5200, chip8
 
         var systems: [String] {
             switch self {
@@ -31,6 +31,7 @@ extension BuiltInSkins {
             case .lynx: .lynx
             case .nds: .nds
             case .pce: .pce
+            case .chip8: .keypad
             }
         }
         var id: String { "parlor.classic.\(rawValue)" }
@@ -55,6 +56,7 @@ extension BuiltInSkins {
             case .atari7800: ("#26272D", "#18191D")
             case .atari800: ("#2B2D36", "#1B1D24")
             case .atari5200: ("#1E2433", "#121724")
+            case .chip8: ("#1C2B2A", "#101A1A")
             case .lynx: ("#34353B", "#212226")
             case .gb: ("#CBCAC7", "#B9B8B5")
             case .gbc: ("#0F808C", "#0A5F69")
@@ -240,6 +242,7 @@ private struct Dresser {
         case .gba: gba()
         case .nds: nds()
         case .pce: pce()
+        case .chip8: chip8()
         }
         comfort()
         if upright { layout.pictureLimit = padTop - 10 * u }
@@ -574,6 +577,18 @@ private struct Dresser {
             for id in ["start", "select"] { if let i = layout.controls.firstIndex(where: { $0.id == id }) { layout.controls[i].shape = .capsule } }
         }
         if upright { dots(cx: c.x, cy: H - 56 * u, columns: 6, rows: 4, "#7E828D") }
+    }
+
+    /// A bare hex keypad: sixteen square-ish keys that carry their digit, on a dark teal board.
+    private mutating func chip8() {
+        let ink = "#8FD6CB"
+        let c = dpadCentre()
+        shell(.roundRect, x: 8 * u, y: padTop - 10 * u, w: W - 16 * u, h: 3 * u, "#2FA595")
+        disc(c.x, c.y, dpadSize + 18 * u, "#142120", stroke: "#2F4A47")
+        style("dpad", "#0E1918", pressed: "#2FA595", text: "#CDEAE5", stroke: "#2F4A47", look: .cross)
+        faces("#E2F2EF", pressed: "#8FD6CB", text: "#0E1918", ids: ["y", "x", "l3", "b", "a", "r3"], captions: nil)
+        shoulders("#2B4543", pressed: "#2FA595", text: "#E2F2EF")
+        systemPills("#2B4543", pressed: "#2FA595", w: 52, h: 24, names: ("3", "1"), ink: ink, text: "#E2F2EF")
     }
 
     private mutating func pce() {

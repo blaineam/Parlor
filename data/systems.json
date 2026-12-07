@@ -118,6 +118,20 @@
     },
     {
       "autoResume" : true,
+      "bundled" : true,
+      "id" : "jaxe",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "MIT",
+      "name" : "jaxe",
+      "note" : "CHIP-8, SUPER-CHIP and XO-CHIP. Parlor's build patches the RND instruction to a seeded generator that lives in the save state, so restored states replay exactly (scripts/patches/jaxe.sh).",
+      "systems" : [
+        "chip8"
+      ],
+      "version" : "c767afd"
+    },
+    {
+      "autoResume" : true,
       "bundled" : false,
       "id" : "blastem",
       "jit" : "none",
@@ -585,6 +599,42 @@
       "status" : "shipping",
       "statusNote" : "",
       "summary" : "Sega's first console, served by the same core as the Master System."
+    },
+    {
+      "accent" : "#2FA595",
+      "alternates" : [
+
+      ],
+      "aspect" : 2,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "jaxe",
+      "extensions" : [
+        "ch8",
+        "sc8",
+        "xo8",
+        "hc8"
+      ],
+      "hashDatabase" : "CHIP-8",
+      "id" : "chip8",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "CHIP-8",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "CHIP-8",
+      "status" : "shipping",
+      "statusNote" : "Programs for the 16-key hex pad use the on-screen keys labelled with their hex digit; the D-pad sends 5, 7, 8 and 9.",
+      "summary" : "The tiny 1970s virtual machine behind hundreds of hobby games: CHIP-8, SUPER-CHIP, XO-CHIP and HP48 programs."
     },
     {
       "accent" : "#7BC043",

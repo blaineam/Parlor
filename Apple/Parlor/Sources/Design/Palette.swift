@@ -105,6 +105,7 @@ struct SystemStyle: Sendable {
         "atari5200": .init(color: Palette.pink, glyph: "glyph-family-hexagon"),
         "atari800": .init(color: Palette.sky, glyph: "glyph-family-square"),
         "gg": .init(color: Palette.violet, glyph: "glyph-family-pill"),
+        "chip8": .init(color: Palette.mint, glyph: "glyph-family-square"),
         "sg1000": .init(color: Palette.pink, glyph: "glyph-family-square"),
         "psx": .init(color: Palette.sky, glyph: "glyph-family-circle"),
         "parlor": .init(color: Palette.pink, glyph: "glyph-family-star"),

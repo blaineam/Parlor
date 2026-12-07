@@ -9,7 +9,7 @@ enum BuiltInSkins {
         let background: String, body: String, pressed: String, text: String, stroke: String?
     }
     enum Family: String, CaseIterable {
-        case twoButton, fourButton, shoulders, dualStick
+        case twoButton, fourButton, shoulders, dualStick, keypad
         case pce, atari2600, atari7800, lynx, genesis6, genesis3, master, n64, psp, nds
         var systems: [String] {
             switch self {
@@ -17,6 +17,7 @@ enum BuiltInSkins {
             case .fourButton: ["snes"]
             case .shoulders: ["gba"]
             case .dualStick: ["psx"]
+            case .keypad: ["chip8"]
             case .pce: ["pce"]
             case .atari2600: ["atari2600", "atari800"]
             case .atari7800: ["atari7800", "atari5200"]

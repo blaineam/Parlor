@@ -60,10 +60,17 @@ fn fire_and_sweep(i: u32) -> u16 {
     if i < 360 { fire } else if (i / 50) % 2 == 0 { LEFT | fire } else { RIGHT | fire }
 }
 
+/// CHIP-8: any key starts, then the left (hex 4 = L) and right (hex 6 = A) keys slide the tray.
+fn chip8_play(i: u32) -> u16 {
+    const L: u16 = 1 << 10;
+    if i < 10 { 0 } else if i < 14 { START } else if (i / 20) % 2 == 0 { L } else { A }
+}
+
 const CASES: &[Case] = &[
     Case { system: "sg1000", core: "gearsystem", rom: "../../Homebrew/sg1000/dewdrop.sg", pad: sweep, colors: 3, frames: 300, opts: &[] },
     Case { system: "atari800", core: "atari800", rom: "../../Homebrew/atari8/lane-run.xex", pad: fire_and_sweep, colors: 3, frames: 700, opts: &[("atari800_ntscpal", "NTSC")] },
     Case { system: "atari5200", core: "atari800", rom: "../../Homebrew/atari8/comet-lanes.a52", pad: fire_and_sweep, colors: 3, frames: 900, opts: &[("atari800_ntscpal", "NTSC")] },
+    Case { system: "chip8", core: "jaxe", rom: "../../Homebrew/chip8/dropcatch.ch8", pad: chip8_play, colors: 2, frames: 400, opts: &[] },
 ];
 
 fn no_pad(_: u32) -> u16 { 0 }
