@@ -15,6 +15,11 @@ struct PadCapabilities: Equatable, Sendable {
         return PadCapabilities(buttons: b)
     }
 
+    /// A controller with only some of the extended layout: what its buttons reach under `map`.
+    static func reduced(available: Set<PhysicalButton>, map: ButtonMap, leftStick: Bool, rightStick: Bool) -> PadCapabilities {
+        PadCapabilities(buttons: Set(available.compactMap { map.pad(for: $0) }), leftStick: leftStick, rightStick: rightStick)
+    }
+
     /// True when the controller does everything this control does, so drawing it only costs picture area.
     func covers(_ c: SkinControl) -> Bool {
         switch c.kind {

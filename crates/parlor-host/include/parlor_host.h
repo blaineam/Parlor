@@ -37,6 +37,11 @@ int ph_get_frame(PHCore *, uint64_t last_seq, PHFrame *out);
 size_t ph_audio_read(PHCore *, int16_t *out, size_t frames); /* interleaved stereo */
 uint64_t ph_audio_total(PHCore *);
 void ph_set_input(PHCore *, uint32_t port, uint16_t mask, int16_t lx, int16_t ly, int16_t rx, int16_t ry);
+/* Rumble (RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE): what the core wants port's motors to do now, strong << 16 | weak. */
+uint32_t ph_rumble(PHCore *, uint32_t port);
+/* Controller types the core declared for a port, JSON [{"name","id"}] (free with ph_string_free), and plugging one in after ph_load. */
+char *ph_controller_types(PHCore *, uint32_t port);
+int ph_set_port_device(PHCore *, uint32_t port, uint32_t device);
 /* Absolute pointer / touch (libretro RETRO_DEVICE_POINTER): x,y in -32767..32767 across the whole video frame, pressed 0/1. */
 void ph_set_pointer(PHCore *, int16_t x, int16_t y, int pressed);
 void ph_set_option(PHCore *, const char *key, const char *value);

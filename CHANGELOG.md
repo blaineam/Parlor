@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Controllers (iPhone, iPad, Mac, Apple TV): games that rumble now do, on controllers whose motors apps can drive, or on the iPhone itself when playing by touch (strength and on/off in Controllers). PlayStation games can be given a DualShock pad (sticks and rumble); the standard pad stays the default.
+- Controllers: buttons are named and drawn as the system names them for your pad; back buttons, paddles, Share/Capture and the touchpad click can be used when a controller reports them; small pads with a D-pad and two buttons can play.
+- Controllers: remap by pressing the button you want, stick dead zone and trigger press point per controller model, battery level, and the game pauses when a player's controller disconnects.
+- Keyboard (Mac and iPad): keys can be changed, and up to four players can share a keyboard.
+- Fixed: unplugging the first of two identical controllers moved the second player into the first seat.
 - Browser seat page: the status tags, Games and CRT no longer sit on the picture of a phone held sideways; they share a thin row above it with Select and Start.
 - Browser seat page: the picture fills the screen (full height on a phone on its side, edge to edge upright) with see-through controls, small streamed pictures are scaled up instead of drawn tiny, and a CRT button adds a scanline look in the browser.
 - Bumper Bash can be played alone: with one player in the lobby, Start again begins a match against a computer-controlled bot (Windows, iPhone, iPad, Mac, Apple TV and Android).

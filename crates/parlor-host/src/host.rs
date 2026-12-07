@@ -23,6 +23,7 @@ const ENV_SET_VARIABLES: u32 = 16;
 const ENV_GET_VARIABLE_UPDATE: u32 = 17;
 const ENV_SET_SUPPORT_NO_GAME: u32 = 18;
 const ENV_GET_LIBRETRO_PATH: u32 = 19;
+const ENV_GET_RUMBLE_INTERFACE: u32 = 23;
 const ENV_GET_LOG_INTERFACE: u32 = 27;
 const ENV_GET_PERF_INTERFACE: u32 = 28;
 const ENV_GET_CORE_ASSETS_DIRECTORY: u32 = 30;
@@ -184,6 +185,23 @@ struct DiskControl {
     get_num_images: extern "C" fn() -> c_uint,
 }
 
+/// `struct retro_rumble_interface` (libretro.h). The effect is `enum retro_rumble_effect`: 0 = strong (low frequency), 1 = weak.
+#[repr(C)]
+struct RumbleInterface {
+    set_rumble_state: extern "C" fn(c_uint, c_int, u16) -> bool,
+}
+/// `struct retro_controller_description` / `struct retro_controller_info` (libretro.h).
+#[repr(C)]
+struct ControllerDescription {
+    desc: *const c_char,
+    id: c_uint,
+}
+#[repr(C)]
+struct ControllerInfo {
+    types: *const ControllerDescription,
+    num_types: c_uint,
+}
+
 type EnvFn = extern "C" fn(c_uint, *mut c_void) -> bool;
 type VideoFn = extern "C" fn(*const c_void, c_uint, c_uint, size_t);
 type AudioFn = extern "C" fn(i16, i16);
@@ -224,6 +242,10 @@ struct Shared {
     input: [[i16; 6]; 16], // mask, lx, ly, rx, ry, spare
     /// Absolute pointer / touch: x, y in -0x7fff..=0x7fff across the whole video frame, pressed (0/1).
     pointer: [i16; 3],
+    /// Motor strengths the core asked for, per port: [strong, weak]. Output only: never part of a save state.
+    rumble: [[u16; 2]; 16],
+    /// Controller types the core offers, per port (`SET_CONTROLLER_INFO`): (description, libretro device id).
+    controller_types: Vec<Vec<(String, u32)>>,
     /// A frontend option changed since the core last asked (RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE).
     vars_dirty: bool,
     opts: OptionsState,
@@ -596,12 +618,46 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             with(|s| s.disk = Some(d));
             true
         }
+        ENV_GET_RUMBLE_INTERFACE => {
+            if data.is_null() {
+                return false;
+            }
+            unsafe { *(data as *mut RumbleInterface) = RumbleInterface { set_rumble_state: cb_rumble } };
+            true
+        }
+        ENV_SET_CONTROLLER_INFO => {
+            if data.is_null() {
+                return false;
+            }
+            let types = unsafe { read_controller_info(data as *const ControllerInfo) };
+            with(|s| s.controller_types = types);
+            true
+        }
         ENV_SET_MEMORY_MAPS => crate::hostmem::set_memory_map(data as *const crate::hostmem::MemoryMap),
-        ENV_SET_ROTATION | ENV_SET_MESSAGE | ENV_SET_PERFORMANCE_LEVEL | ENV_SET_INPUT_DESCRIPTORS | ENV_SET_CONTROLLER_INFO
+        ENV_SET_ROTATION | ENV_SET_MESSAGE | ENV_SET_PERFORMANCE_LEVEL | ENV_SET_INPUT_DESCRIPTORS
         | ENV_SET_MINIMUM_AUDIO_LATENCY => true,
-        _ => false, // log interface (variadic), VFS, HW render, rumble, ... not offered
+        _ => false, // VFS and the rest are not offered
     }
 }
+extern "C" fn cb_rumble(port: c_uint, effect: c_int, strength: u16) -> bool {
+    if port >= 16 || !(0..=1).contains(&effect) {
+        return false;
+    }
+    with(|s| s.rumble[port as usize][effect as usize] = strength).is_some()
+}
+
+/// The array ends with an entry whose `types` is null; both lengths are capped so a broken table cannot run away.
+unsafe fn read_controller_info(mut p: *const ControllerInfo) -> Vec<Vec<(String, u32)>> {
+    let mut ports = Vec::new();
+    while !(*p).types.is_null() && ports.len() < 16 {
+        let n = ((*p).num_types as usize).min(64);
+        let list = std::slice::from_raw_parts((*p).types, n);
+        ports.push(list.iter().filter(|d| !d.desc.is_null()).map(|d| (cstr(d.desc), d.id)).collect());
+        p = p.add(1);
+    }
+    ports
+}
+
 extern "C" fn perf_time() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_micros() as i64).unwrap_or(0)
 }
@@ -755,6 +811,8 @@ impl Host {
                 audio_total: 0,
                 input: [[0; 6]; 16],
                 pointer: [0; 3],
+                rumble: [[0; 2]; 16],
+                controller_types: Vec::new(),
                 vars_dirty: false,
                 opts: OptionsState::default(),
                 overrides: BTreeMap::new(),
@@ -938,6 +996,7 @@ impl Host {
         }
     }
     pub fn reset(&mut self) {
+        self.quiet_motors();
         if self.loaded {
             unsafe {
                 gl::parlor_gl_make_current();
@@ -1041,6 +1100,33 @@ impl Host {
     /// (-0x7fff..=0x7fff across the whole video frame), `pressed` is the finger / button state.
     pub fn set_pointer(&self, x: i16, y: i16, pressed: bool) {
         with(|s| s.pointer = [x, y, pressed as i16]);
+    }
+    /// What the core wants the motors on `port` to do right now: (strong, weak), 0...0xffff.
+    pub fn rumble(&self, port: usize) -> (u16, u16) {
+        with(|s| s.rumble.get(port).map(|r| (r[0], r[1]))).flatten().unwrap_or((0, 0))
+    }
+    /// Forget motor state (a state the player loads, or a reset, starts quiet; the core sets it again when it wants it).
+    /// Rollback and rewind restores do not call this.
+    pub(crate) fn quiet_motors(&self) {
+        with(|s| s.rumble = [[0; 2]; 16]);
+    }
+    /// Controller types the core declared for `port` as (description, device id). Empty when it declared none.
+    pub fn controller_types(&self, port: usize) -> Vec<(String, u32)> {
+        with(|s| s.controller_types.get(port).cloned()).flatten().unwrap_or_default()
+    }
+    /// Plugs a controller type into `port` (`retro_set_controller_port_device`). Only after the game has loaded.
+    pub fn set_port_device(&mut self, port: u32, device: u32) -> bool {
+        if !self.loaded || port >= 16 {
+            return false;
+        }
+        match unsafe { sym::<unsafe extern "C" fn(c_uint, c_uint)>(self.fns.handle, "retro_set_controller_port_device") } {
+            Ok(set) => {
+                self.quiet_motors();
+                unsafe { set(port, device) };
+                true
+            }
+            Err(_) => false,
+        }
     }
     /// Drop audio the core produces while muted (netplay resimulation).
     pub fn set_audio_muted(&self, muted: bool) {

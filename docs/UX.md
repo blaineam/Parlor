@@ -96,6 +96,17 @@ The game picture takes all the room there is. Settings live in Picture options (
 * **Controller connected**: the picture takes the whole screen; the top bar floats over it and fades after 3 s (tap the picture to bring it back). DS keeps its bar row because the picture is a touch surface.
 
 
+## Controllers (iPhone, iPad, Mac, Apple TV)
+
+- **What counts** (`Input/ControllerElements.swift`): any extended gamepad the system reports, plus smaller ones with a D-pad and at least two face buttons (a pad without a right-hand face button gets A on its second button). Remotes are never players. Which hardware appears as what is the system's decision.
+- **Names and symbols** come from the system's own `localizedName` / `sfSymbolsName` per element, so they follow the pad's family and system-level remapping. Maker logo symbols are not used.
+- **Extras**: back buttons and paddles, Share/Capture and the touchpad click appear only when the controller reports them, and do nothing until given a job. A bound Share button stops triggering the system's capture gesture while a game runs.
+- **Remapping**: by picker, or "set by pressing" (`Input/Core/Remap.swift` swaps the two buttons). Layers are unchanged: controller model, system, game. Dead zone and trigger press point are per model.
+- **Rumble** (`parlor-host` offers `GET_RUMBLE_INTERFACE`; `Input/RumbleDriver.swift` plays it through CoreHaptics): the player's controller, or the iPhone for player 1 when no controller is there. Silent while paused or rewinding. N64 needs the Rumble Pak core option; PlayStation needs the DualShock pad (Controllers > PlayStation pad, applied when the game resumes; remote play always uses the standard pad).
+- **Keyboard** (`Input/Core/KeyboardMap.swift`): four seats, keys stored by HID position (labels are US). A key given to a button stops being a shortcut; Esc always opens the menu.
+- **Disconnect**: a seated controller dropping out opens the pause menu, except in shared (netplay or remote seat) games.
+- **Checking without hardware** (debug builds): `--screen controllers|remap|keyboard`, plus `--virtual-pad` on iPhone and iPad.
+
 ## Apple TV focus and remote
 
 - **One focus look** (`Design/Focus.swift`, used by `ParlorButtonStyle`, `IconButtonStyle`, `NeonChip`, `ParlorRowStyle`, `FocusLiftStyle`, the tvOS switch row): 6% lift, 4 pt cyan ring, cyan glow. Controls that sit on a dark fill turn cream with dark text while focused (icon buttons, chips, pills); rows get a raised surface and keep cream text. The system's white focus card is off (`focusEffectDisabled`). Never put same-lightness text on a focus fill.
