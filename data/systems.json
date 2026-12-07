@@ -108,10 +108,11 @@
       "jitNote" : "Interpreter only.",
       "license" : "GPL-3.0-or-later",
       "name" : "Gearsystem",
-      "note" : "One core serves Master System and Game Gear.",
+      "note" : "One core serves Master System, Game Gear and SG-1000.",
       "systems" : [
         "sms",
-        "gg"
+        "gg",
+        "sg1000"
       ],
       "version" : "ffe0b1c1"
     },
@@ -536,6 +537,39 @@
       "status" : "shipping",
       "statusNote" : "",
       "summary" : "Sega's 8-bit console, served by the same core as Game Gear."
+    },
+    {
+      "accent" : "#D4527E",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "gearsystem",
+      "extensions" : [
+        "sg"
+      ],
+      "hashDatabase" : "Sega - SG-1000",
+      "id" : "sg1000",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "SG-1000",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "SG-1000",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "Sega's first console, served by the same core as the Master System."
     },
     {
       "accent" : "#7BC043",

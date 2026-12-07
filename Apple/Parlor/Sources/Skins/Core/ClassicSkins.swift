@@ -7,7 +7,7 @@ import Foundation
 /// same generated layouts as the palette skins (`BuiltInLayouts.swift`) and then restyle and rearrange them.
 extension BuiltInSkins {
     enum Classic: String, CaseIterable {
-        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce
+        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce, sg1000
 
         var systems: [String] {
             switch self {
@@ -25,7 +25,7 @@ extension BuiltInSkins {
             case .psp: .psp
             case .genesis6: .genesis6
             case .genesis3: .genesis3
-            case .sms, .gg: .master
+            case .sms, .gg, .sg1000: .master
             case .atari2600: .atari2600
             case .atari7800: .atari7800
             case .lynx: .lynx
@@ -49,6 +49,7 @@ extension BuiltInSkins {
             case .psp: ("#1B1C22", "#050507")
             case .genesis6, .genesis3: ("#17171B", "#0B0B0D")
             case .sms: ("#151518", "#0C0C0E")
+            case .sg1000: ("#1D2740", "#111A30")
             case .gg: ("#1B1C22", "#101116")
             case .atari2600: ("#171718", "#0E0E0F")
             case .atari7800: ("#26272D", "#18191D")
@@ -225,6 +226,7 @@ private struct Dresser {
         case .psp: psp()
         case .genesis3, .genesis6: genesis()
         case .sms: sms()
+        case .sg1000: sg1000()
         case .gg: gg()
         case .atari2600: atari2600()
         case .atari7800: atari7800()
@@ -378,6 +380,23 @@ private struct Dresser {
             style(id, "#24242A", pressed: "#8E2028", stroke: ink, look: .dome, shape: .roundRect, caption: id == "b" ? "1" : "2", captionColor: ink)
         }
         systemPills("#2F2F36", pressed: "#6A6A74", w: 66, h: 20, names: ("", "START"), ink: ink)
+    }
+
+    /// The SG-1000 joypad: a flat slab, a square D-pad on the left, two round red buttons on the right; Pause sits on the console.
+    private mutating func sg1000() {
+        let ink = "#E9A9BF"
+        pair(left: "b", right: "a", spread: 78, slant: 20, d: 66)
+        let m = middle(["a", "b"])
+        shell(.roundRect, x: m.x - 90 * u, y: m.y - 58 * u, w: 180 * u, h: 116 * u, "#2A3556", stroke: "#4B5985")
+        bar(W / 2, padTop - 12 * u, w: W * 2, h: 2 * u, "#C24F72")
+        bar(W / 2, padTop - 6 * u, w: W * 2, h: 2 * u, "#E9A9BF")
+        let c = dpadCentre()
+        disc(c.x, c.y, dpadSize + 18 * u, "#2A3556", stroke: "#4B5985")
+        style("dpad", "#141A2E", pressed: "#5663A0", text: "#C7CEEB", stroke: "#6B79B5", look: .cross)
+        for id in ["a", "b"] {
+            style(id, "#C24F72", pressed: "#8E3550", stroke: "#00000055", look: .dome, caption: id == "b" ? "1" : "2", captionColor: ink)
+        }
+        systemPills("#1A2038", pressed: "#5663A0", w: 66, h: 20, names: ("", "PAUSE"), ink: ink)
     }
 
     private mutating func gg() {

@@ -103,6 +103,7 @@ struct SystemStyle: Sendable {
         "genesis": .init(color: Palette.cyan, glyph: "glyph-family-hexagon"),
         "sms": .init(color: Palette.red, glyph: "glyph-family-square"),
         "gg": .init(color: Palette.violet, glyph: "glyph-family-pill"),
+        "sg1000": .init(color: Palette.pink, glyph: "glyph-family-square"),
         "psx": .init(color: Palette.sky, glyph: "glyph-family-circle"),
         "parlor": .init(color: Palette.pink, glyph: "glyph-family-star"),
     ]

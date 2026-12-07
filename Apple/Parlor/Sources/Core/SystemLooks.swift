@@ -35,7 +35,7 @@ enum MediaGrip: String, Codable, Sendable { case none, ridges, lip, grooves }
 /// Silhouette AND construction of a cartridge, card or caddy: one named drawing per real media format (grip ribs, notches, shell seams,
 /// label recess, contact edge), original vector art with no marks, lettering or logos (see `MediaArt.swift`). Nil = the plain rounded body
 /// from `shoulder`/`notch`.
-enum MediaOutline: String, Codable, Sendable { case nes, snes, n64, gb, gba, genesis, ds, umd, atari2600, atari7800, gg, sms, pce, lynx }
+enum MediaOutline: String, Codable, Sendable { case nes, snes, n64, gb, gba, genesis, ds, umd, atari2600, atari7800, gg, sms, pce, lynx, sg1000 }
 enum MediaNotch: String, Codable, Sendable { case none, topLeft, topRight }
 enum Material: String, Codable, Sendable { case matte, gloss, translucent, metal }
 /// Era voice for system lettering. `bitmap` = our own 3x5 pixel font, `round` = soft heavy italic, `chunk` = 90s extruded, `clean` = tracked light caps.
@@ -139,6 +139,10 @@ enum SystemLooks {
                    media: m(.card, 0.632, size: 0.85, label: [0.08, 0.065, 0.84, 0.64], outline: .sms),
                    shell: s("#3B3F4B", "#262932", "#6A2F3A", "#F0E9EC", .matte), voice: .bitmap, boot: .insert,
                    palette: ["#16101A", "#4A2336", "#9C3C58", "#E9D6DC"], chime: c(.square, [64, 67, 71, 76], 90)),
+        SystemLook(id: "sg1000", era: .bit8, years: "1983–1990", native: n(256, 192),
+                   media: m(.cart, 0.90, size: 0.85, shoulder: 0.05, label: [0.12, 0.10, 0.76, 0.52], outline: .sg1000),
+                   shell: s("#2B3350", "#1A2038", "#C24F72", "#F1E9EE", .matte), voice: .bitmap, boot: .insert,
+                   palette: ["#0F1226", "#2A2F6B", "#4D55C4", "#D4527E", "#E9A9BF", "#F1E9EE"], chime: c(.square, [60, 67, 72, 79], 85)),
         SystemLook(id: "gg", era: .handheld, years: "1990–1997", native: n(160, 144),
                    media: m(.cart, 0.986, size: 0.8, grip: .lip, label: [0.096, 0.185, 0.81, 0.585], outline: .gg),
                    shell: s("#1F2228", "#0F1115", "#3E5A4A", "#E6EEE9", .matte), voice: .bitmap, boot: .drop,

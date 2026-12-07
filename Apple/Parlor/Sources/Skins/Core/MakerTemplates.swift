@@ -36,7 +36,7 @@ enum MakerFamily: String, CaseIterable, Identifiable {
     var systems: [String] {
         switch self {
         case .twoButton: ["nes", "gb", "gbc", "atari2600", "atari7800", "pce", "lynx"]
-        case .threeButton: ["genesis", "sms", "gg"]
+        case .threeButton: ["genesis", "sms", "gg", "sg1000"]
         case .fourButton: ["snes"]
         case .shoulders: ["gba"]
         case .dualStick: ["psx"]

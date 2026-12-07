@@ -16,6 +16,7 @@ extension GameSystem {
         case "pce": 8
         case "psx": 12
         case "genesis": 1
+        case "sg1000": 33
         case "n64": 2
         case "ds": 18
         case "psp": 41

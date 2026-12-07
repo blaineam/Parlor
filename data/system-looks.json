@@ -364,6 +364,58 @@
       "years" : "1985–1992"
     },
     {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          60,
+          67,
+          72,
+          79
+        ],
+        "stepMs" : 85,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "sg1000",
+      "media" : {
+        "aspect" : 0.9,
+        "grip" : "none",
+        "kind" : "cart",
+        "label" : [
+          0.12,
+          0.1,
+          0.76,
+          0.52
+        ],
+        "notch" : "none",
+        "outline" : "sg1000",
+        "shoulder" : 0.05,
+        "size" : 0.85
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 256
+      },
+      "palette" : [
+        "#0F1226",
+        "#2A2F6B",
+        "#4D55C4",
+        "#D4527E",
+        "#E9A9BF",
+        "#F1E9EE"
+      ],
+      "shell" : {
+        "body" : "#2B3350",
+        "ink" : "#F1E9EE",
+        "material" : "matte",
+        "plate" : "#C24F72",
+        "shade" : "#1A2038"
+      },
+      "voice" : "bitmap",
+      "years" : "1983–1990"
+    },
+    {
       "boot" : "drop",
       "chime" : {
         "notes" : [

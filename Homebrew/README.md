@@ -16,6 +16,7 @@ unique titles). Built ROMs are copied into `Showcase/roms/<system>/` (3D systems
 | `pce` | **Meteor Parade** | Two comets with tails, raster-split parallax stars | WLA-DX (`wla-huc6280`) |
 | `atari2600` | **Ripple Duel** | Diamond and ring through rippling colour bars | DASM |
 | `atari7800` | **Prism Chase** | Chase gems and orbs across a rainbow field | DASM, `gen_gfx.py` |
+| `sg1000` | **Dewdrop** | Slide a leaf basket under falling dewdrops, dodge red sparks; TMS9918 sprites, PSG beeps | WLA-DX (`wla-z80`) |
 | `lynx` | **Lantern Drift** | Steer a lantern through drifting motes | cc65 |
 | `games` | | The portable C games above (`moonlap.c`, `tidebeat.c`, `dimmer.c`, `fizzpop.c`) and their shared kit: `pg.h` (interface), `kit.h` (drawing), `synth.c` (music and effects, per-game `PgScore`), `host_test.c` (host preview) | none |
 | `art` | | `orbart.py`: font, sprite shapes, palettes and themes for the SNES, SMS and PCE cartridges | Python |

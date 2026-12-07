@@ -46,6 +46,7 @@ enum MediaGeometry {
         case .gba: return (58.5, 35)
         case .genesis: return (108, 75)
         case .sms: return (54, 85.5)
+        case .sg1000: return (63, 70)
         case .gg: return (70, 71)
         case .atari2600: return (82, 98)
         case .atari7800: return (81, 96)
@@ -97,6 +98,9 @@ enum MediaGeometry {
             return [MV(0, 0, 1.8), MV(70, 0, 1.8), MV(70, 71, 1.2), MV(0, 71, 1.2)]
         case .sms:
             return [MV(0, 0, 3.2), MV(54, 0, 3.2), MV(54, 85.5, 3.2), MV(0, 85.5, 3.2)]
+        case .sg1000:
+            // Squarish shell with chamfered top corners and a narrower neck over the last 13 mm.
+            return [MV(0, 4, 0.8), MV(4, 0, 0.8), MV(59, 0, 0.8), MV(63, 4, 0.8), MV(63, 56, 0.6), MV(60, 57, 0.4), MV(60, 70, 1.2), MV(3, 70, 1.2), MV(3, 57, 0.4), MV(0, 56, 0.6)]
         case .atari2600:
             return [MV(1.8, 0, 5), MV(80.2, 0, 5), MV(80.2, 84.5, 0.5), MV(82, 85.5, 0.5), MV(82, 98, 1.5), MV(0, 98, 1.5), MV(0, 85.5, 0.5), MV(1.8, 84.5, 0.5)]
         case .atari7800:
@@ -294,6 +298,12 @@ enum MediaDetails {
             for i in 0..<9 { p.groove(p.R(0.32 + 0.045 * Double(i), 0.033, 0.014, 0.012), radius: p.u * 0.002) }
             bay(pad * 0.4)
             p.capsule(p.R(0.30, 0.845, 0.40, 0.095))
+        case .sg1000:
+            // Label bay, two short grip ribs in each shoulder, a step under the shoulders and the small insertion arrow at the foot.
+            for i in 0..<2 { p.groove(p.R(0.03, 0.12 + 0.05 * Double(i), 0.07, 0.014), radius: p.u * 0.003); p.groove(p.R(0.90, 0.12 + 0.05 * Double(i), 0.07, 0.014), radius: p.u * 0.003) }
+            p.hline(0.0, 0.05, 0.80, dark: 0.4); p.hline(0.95, 1.0, 0.80, dark: 0.4)
+            bay(pad * 0.5)
+            p.tri(0.45, 0.55, 0.74, 0.82)
         case .sms:
             // Sega Card: dark pin window across the foot with two rows of contacts, light bevel line above it.
             p.hline(0.0, 1.0, 0.715, dark: 0.35)

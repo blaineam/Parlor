@@ -19,7 +19,7 @@ final class ControllerAndTouchTests: XCTestCase {
             "nes": [.a, .b, .start, .select], "snes": [.a, .b, .x, .y, .l, .r, .start, .select],
             "n64": [.b, .y, .l, .r, .l2, .start], "psx": [.a, .b, .x, .y, .l, .r, .l2, .r2, .start, .select],
             "psp": [.a, .b, .x, .y, .l, .r, .start, .select], "genesis": [.a, .b, .y, .start],
-            "sms": [.a, .b, .start], "gg": [.a, .b, .start], "atari2600": [.b, .start, .select],
+            "sms": [.a, .b, .start], "sg1000": [.a, .b, .start], "gg": [.a, .b, .start], "atari2600": [.b, .start, .select],
             "atari7800": [.a, .b, .start, .select], "lynx": [.a, .b, .l, .r, .start], "gb": [.a, .b, .start, .select],
             "gbc": [.a, .b, .start, .select], "gba": [.a, .b, .l, .r, .start, .select], "nds": [.a, .b, .x, .y, .l, .r, .start, .select],
             "pce": [.a, .b, .start, .select],

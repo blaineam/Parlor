@@ -22,7 +22,7 @@ enum BuiltInSkins {
             case .atari7800: ["atari7800"]
             case .lynx: ["lynx"]
             case .genesis6, .genesis3: ["genesis"]
-            case .master: ["sms", "gg"]
+            case .master: ["sms", "gg", "sg1000"]
             case .n64: ["n64"]
             case .psp: ["psp"]
             case .nds: ["nds"]
