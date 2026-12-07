@@ -93,6 +93,7 @@ struct PlayerView: View {
                 SkinStage(skin: skin, settings: touchSettings, input: session.input, suspended: showMenu, attach: { session.attach(view: $0) }, session: session.hasTouchScreen ? session : nil, display: session.display)
             } else {
                 plainPicture
+                .modifier(KeepsAboveFold())
                 .overlay {
                     // A controller is in use: the picture has the screen, and only controls the pad lacks float over it.
                     if let skin = controllerSkin, let pad = controllerPad {

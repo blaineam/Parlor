@@ -21,8 +21,9 @@ final class SkinTests: XCTestCase {
         }
         for skin in BuiltInSkins.all {
             for l in skin.layouts {
-                var colors = [l.background.color]
-                for c in l.controls { colors += [c.style.fill, c.style.pressedFill, c.style.text] }
+                var colors = [l.background.color] + [l.background.color2].compactMap { $0 }
+                for c in l.controls { colors += [c.style.fill, c.style.pressedFill, c.style.text] + [c.style.stroke, c.style.captionColor].compactMap { $0 } }
+                for d in l.decor ?? [] { colors += [d.fill] + [d.fill2, d.stroke].compactMap { $0 } }
                 for c in colors { if let h = hue(c) { XCTAssertFalse((40...70).contains(h), "\(skin.id) uses yellow/gold \(c)") } }
                 for c in l.controls { XCTAssertFalse((c.style.label ?? "").lowercased().contains("nintendo")) }
             }

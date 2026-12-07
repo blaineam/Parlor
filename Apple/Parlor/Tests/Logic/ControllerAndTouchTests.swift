@@ -41,7 +41,8 @@ final class ControllerAndTouchTests: XCTestCase {
     func testGenesisHasThreeAndSixButtonSkinsAndN64HasStickAndC() {
         let g = BuiltInSkins.skins(for: "genesis").map(\.id)
         XCTAssertTrue(g.contains("parlor.slate.genesis3") && g.contains("parlor.slate.genesis6"))
-        XCTAssertEqual(BuiltInSkins.defaultSkin(for: "genesis")?.id, "parlor.slate.genesis6")
+        XCTAssertEqual(BuiltInSkins.defaultSkin(for: "genesis")?.id, "parlor.classic.genesis6")
+        XCTAssertTrue(g.contains("parlor.classic.genesis3"))
         let six = pads(layout("parlor.slate.genesis6")), three = pads(layout("parlor.slate.genesis3"))
         XCTAssertTrue(six.isSuperset(of: [.y, .b, .a, .l, .x, .r]), "A B C X Y Z")
         XCTAssertFalse(three.contains(.x) || three.contains(.l))

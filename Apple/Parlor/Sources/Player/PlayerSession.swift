@@ -110,6 +110,7 @@ final class PlayerSession: @unchecked Sendable {
         renderer?.captureTap = capture.tap
         capture.renderer = renderer
         ExternalOutput.shared.bind(capture.tap)
+        renderer?.setRegions(screenRegions)
         apply()
     }
 
@@ -146,9 +147,20 @@ final class PlayerSession: @unchecked Sendable {
         applyDSLayout()
     }
 
+    /// Set while the stage draws the two DS screens in separate places (a half-open foldable, or a two-screen skin). The core
+    /// then keeps them stacked; nil goes back to the player's arrangement.
+    func setScreenRegions(_ regions: [ScreenRegion]?) {
+        guard hasTouchScreen, regions != screenRegions else { return }
+        screenRegions = regions
+        renderer?.setRegions(regions)
+        applyDSLayout()
+    }
+    @ObservationIgnored private var screenRegions: [ScreenRegion]?
+    private var wantsSideBySide: Bool { screenRegions == nil && DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize) }
+
     private func applyDSLayout() {
         guard hasTouchScreen else { return }
-        let side = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
+        let side = wantsSideBySide
         if side == dsSideBySide && dsLayoutSent { return }
         dsSideBySide = side
         if let r = runner { for (k, v) in DSScreens.layoutOptions(core: runningCore?.id ?? "", sideBySide: side) { r.setOption(k, v) }; dsLayoutSent = true } else { dsLayoutSent = false }
@@ -204,7 +216,7 @@ final class PlayerSession: @unchecked Sendable {
             // seed) BEFORE the game loads; some cores read these once at load.
             if netplay != nil { r.enterNetplayMode() }
             if hasTouchScreen {
-                dsSideBySide = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
+                dsSideBySide = wantsSideBySide
                 for (k, v) in DSScreens.layoutOptions(core: info.id, sideBySide: dsSideBySide) { r.setOption(k, v) }
                 dsLayoutSent = true
             }
