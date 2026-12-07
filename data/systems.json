@@ -148,6 +148,21 @@
     {
       "autoResume" : true,
       "bundled" : true,
+      "id" : "atari800",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "Atari800",
+      "note" : "One core serves the Atari 8-bit computers and the 5200, with built-in AltirraOS replacement firmware (permissive notice, no BIOS files needed).",
+      "systems" : [
+        "atari800",
+        "atari5200"
+      ],
+      "version" : "7.0.0 (87ed799)"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
       "id" : "pcsx_rearmed",
       "jit" : "optional",
       "jitNote" : "Built with the dynarec off; the interpreter runs on the App Store.",
@@ -636,6 +651,80 @@
       "status" : "shipping",
       "statusNote" : "",
       "summary" : "The original cartridge console."
+    },
+    {
+      "accent" : "#C9617F",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+          "5200.rom"
+        ],
+        "kind" : "optional",
+        "note" : "Runs on the built-in AltirraOS replacement firmware with no files. A real 5200.rom is optional; import your own dump."
+      },
+      "defaultCore" : "atari800",
+      "extensions" : [
+        "a52"
+      ],
+      "hashDatabase" : "Atari - 5200",
+      "id" : "atari5200",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Atari 5200",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "5200",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "The 1982 console with the analog stick. Cartridges in .a52."
+    },
+    {
+      "accent" : "#6B8FB5",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+          "ATARIXL.ROM",
+          "ATARIOSB.ROM",
+          "ATARIBAS.ROM"
+        ],
+        "kind" : "optional",
+        "note" : "Runs on the built-in AltirraOS and BASIC replacement ROMs with no files. Real OS ROM dumps are optional; import your own."
+      },
+      "defaultCore" : "atari800",
+      "extensions" : [
+        "xex",
+        "atr",
+        "xfd",
+        "atx",
+        "cas",
+        "car",
+        "com"
+      ],
+      "hashDatabase" : "Atari - 8-bit Family",
+      "id" : "atari800",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Atari 8-bit Computers",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "A800",
+      "status" : "shipping",
+      "statusNote" : "Disk, cartridge and executable games that need only a joystick and the console keys. The keyboard is not on the touch controller yet, so programs that type (BASIC, text games) need a hardware keyboard.",
+      "summary" : "The 400, 800, XL and XE computers: disk images, cartridges and executables with joystick play."
     },
     {
       "accent" : "#34A7A0",

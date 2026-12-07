@@ -36,7 +36,7 @@ enum ScreenScraperClient {
     /// screenscraper.fr `systemeid` for each Parlor system.
     static let systemIDs: [String: Int] = [
         "nes": 3, "snes": 4, "n64": 14, "psx": 57, "psp": 61, "genesis": 1, "sms": 2, "gg": 21, "atari2600": 26,
-        "atari7800": 41, "lynx": 28, "gb": 9, "gbc": 10, "gba": 12, "nds": 15, "pce": 31, "sg1000": 109,
+        "atari7800": 41, "lynx": 28, "gb": 9, "gbc": 10, "gba": 12, "nds": 15, "pce": 31, "sg1000": 109, "atari5200": 40, "atari800": 43,
     ]
     /// The label picture of the physical media ("support-2D"); the texture variants are cut-outs for 3D boxes.
     static let mediaType = "support-2D"

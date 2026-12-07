@@ -242,6 +242,8 @@ Every core's own options are configurable in Parlor (Settings > Systems and core
 | melonDS 0.9.3 (not bundled) | `melonds_console_mode`, `melonds_dsi_sdcard`, `melonds_use_fw_settings` | DSi mode and firmware settings depend on console files Parlor's BIOS handling does not manage. |
 | melonDS 0.9.3 (not bundled) | `melonds_screen_layout`, `melonds_touch_mode` | Parlor sets both every launch from its Picture settings and its touch handling. |
 | PCSX-ReARMed | `pcsx_rearmed_bios` | BIOS selection belongs to Parlor's BIOS handling. |
+| Atari800 | `atari800_rdevice` | The R: serial patch (850 interface emulation) can open sockets to outside hosts. Parlor's remote play is the supported way. |
+| Atari800 | `atari800_cfg` | Makes the core read a legacy `.atari800.cfg` it finds on disk; Parlor owns the core's configuration. |
 | any core | key containing `opengl`, `vulkan`, `d3d`, `hw_render`, `dynarec`, `recompiler`, `_jit`, `-jit`, `_drc`, `-drc` | Renderer or code-generating CPU switches in a core nobody has reviewed yet are hidden by default. |
 
 Everything else a core declares is shown: resolutions, filtering, frameskip, audio, input, region, memory pak and so on (about 70 options for N64, 70 for PSP, 55 for PS1). A core can also hide options at run time through its own visibility calls; Parlor follows them. Host test: `cargo test -p parlor-host --test options` opens each built core headlessly, checks every declared catalog (unique keys, default among the allowed values) and drives mGBA through a change, a live detection and a reset (`PARLOR_DUMP_OPTIONS=<dir>` writes the catalogs as JSON). Not hidden but worth knowing: where a core's note says an option needs a game restart, the row says "Applies when the game starts".

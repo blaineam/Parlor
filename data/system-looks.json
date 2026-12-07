@@ -517,6 +517,110 @@
       "boot" : "insert",
       "chime" : {
         "notes" : [
+          58,
+          65,
+          70,
+          77
+        ],
+        "stepMs" : 95,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "atari5200",
+      "media" : {
+        "aspect" : 1.51,
+        "grip" : "ridges",
+        "kind" : "cart",
+        "label" : [
+          0.1,
+          0.1,
+          0.8,
+          0.48
+        ],
+        "notch" : "none",
+        "outline" : "atari5200",
+        "shoulder" : 0,
+        "size" : 1
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 320
+      },
+      "palette" : [
+        "#10111C",
+        "#3B2440",
+        "#8B3A63",
+        "#C9617F",
+        "#E8A8BA",
+        "#F0E6EA"
+      ],
+      "shell" : {
+        "body" : "#262B3A",
+        "ink" : "#F0E6EA",
+        "material" : "matte",
+        "plate" : "#B2506C",
+        "shade" : "#161A26"
+      },
+      "voice" : "bitmap",
+      "years" : "1982–1984"
+    },
+    {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          57,
+          64,
+          69,
+          76
+        ],
+        "stepMs" : 100,
+        "wave" : "triangle"
+      },
+      "era" : "bit8",
+      "id" : "atari800",
+      "media" : {
+        "aspect" : 1,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.12,
+          0.05,
+          0.76,
+          0.28
+        ],
+        "notch" : "none",
+        "outline" : "floppy",
+        "shoulder" : 0,
+        "size" : 0.9
+      },
+      "native" : {
+        "height" : 192,
+        "screens" : 1,
+        "width" : 320
+      },
+      "palette" : [
+        "#0B1020",
+        "#1B2D52",
+        "#3F6196",
+        "#6B8FB5",
+        "#B7CDE3",
+        "#E4ECF4"
+      ],
+      "shell" : {
+        "body" : "#2A2C33",
+        "ink" : "#E4ECF4",
+        "material" : "matte",
+        "plate" : "#4D6A8C",
+        "shade" : "#17181D"
+      },
+      "voice" : "bitmap",
+      "years" : "1979–1992"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
           60,
           64,
           67,
