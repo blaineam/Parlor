@@ -25,7 +25,7 @@ final class RewindPolicyTests: XCTestCase {
     // MARK: per-system plan
 
     func testCheapSystemsDefaultToOnWithAStatePerFrame() {
-        for sys in ["nes", "snes", "genesis", "sms", "sg1000", "gg", "atari2600", "atari800", "atari7800", "atari5200", "lynx", "gb", "gbc", "gba", "pce", "chip8", "parlor"] {
+        for sys in ["nes", "snes", "genesis", "sms", "sg1000", "gg", "atari2600", "atari800", "atari7800", "atari5200", "lynx", "gb", "gbc", "gba", "pce", "chip8", "uzebox", "parlor"] {
             XCTAssertEqual(P.profile(system: sys).defaultLevel, .short, sys)
             let plan = P.plan(system: sys, level: .short, fps: 60, stateBytes: 1_100_000, tier: .baseline)
             XCTAssertEqual(plan?.fineInterval, 1, sys)

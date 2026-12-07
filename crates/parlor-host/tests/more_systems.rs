@@ -66,11 +66,18 @@ fn chip8_play(i: u32) -> u16 {
     if i < 10 { 0 } else if i < 14 { START } else if (i / 20) % 2 == 0 { L } else { A }
 }
 
+/// Uzebox Arkanoid: Start every 2 s to leave the title and launch the ball, A as well, then slide the paddle.
+fn start_fire_sweep(i: u32) -> u16 {
+    let tap = if i % 120 < 6 { START | A } else { 0 };
+    if i < 240 { tap } else if (i / 25) % 2 == 0 { LEFT | tap } else { RIGHT | tap }
+}
+
 const CASES: &[Case] = &[
     Case { system: "sg1000", core: "gearsystem", rom: "../../Homebrew/sg1000/dewdrop.sg", pad: sweep, colors: 3, frames: 300, opts: &[] },
     Case { system: "atari800", core: "atari800", rom: "../../Homebrew/atari8/lane-run.xex", pad: fire_and_sweep, colors: 3, frames: 700, opts: &[("atari800_ntscpal", "NTSC")] },
     Case { system: "atari5200", core: "atari800", rom: "../../Homebrew/atari8/comet-lanes.a52", pad: fire_and_sweep, colors: 3, frames: 900, opts: &[("atari800_ntscpal", "NTSC")] },
     Case { system: "chip8", core: "jaxe", rom: "../../Homebrew/chip8/dropcatch.ch8", pad: chip8_play, colors: 2, frames: 400, opts: &[] },
+    Case { system: "uzebox", core: "uzem", rom: "../../Homebrew/uzebox/arkanoid.uze", pad: start_fire_sweep, colors: 4, frames: 900, opts: &[] },
 ];
 
 fn no_pad(_: u32) -> u16 { 0 }

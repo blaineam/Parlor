@@ -132,6 +132,20 @@
     },
     {
       "autoResume" : true,
+      "bundled" : true,
+      "id" : "uzem",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "MIT",
+      "name" : "Uzem",
+      "note" : "Parlor's build completes the save state (timer, SPI and pad latches, EEPROM) so restored states replay exactly (scripts/patches/uzem.sh). gdbserver.cpp (GPL) is not compiled.",
+      "systems" : [
+        "uzebox"
+      ],
+      "version" : "d991ee9"
+    },
+    {
+      "autoResume" : true,
       "bundled" : false,
       "id" : "blastem",
       "jit" : "none",
@@ -635,6 +649,39 @@
       "status" : "shipping",
       "statusNote" : "Programs for the 16-key hex pad use the on-screen keys labelled with their hex digit; the D-pad sends 5, 7, 8 and 9.",
       "summary" : "The tiny 1970s virtual machine behind hundreds of hobby games: CHIP-8, SUPER-CHIP, XO-CHIP and HP48 programs."
+    },
+    {
+      "accent" : "#4FA66B",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.40625,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "uzem",
+      "extensions" : [
+        "uze"
+      ],
+      "hashDatabase" : "Uzebox",
+      "id" : "uzebox",
+      "jit" : "none",
+      "jitNote" : "Plain AVR interpreter; JIT is irrelevant.",
+      "name" : "Uzebox",
+      "performance" : {
+        "appleTV" : "good",
+        "baseline" : "good",
+        "mac" : "good",
+        "newer" : "good"
+      },
+      "shortName" : "Uzebox",
+      "status" : "shipping",
+      "statusNote" : "An AVR microcontroller emulated cycle by cycle: it runs several times faster than real time on a phone, a little less comfortably than the other 8-bit systems.",
+      "summary" : "The open-source homebrew console built around an 8-bit AVR chip, with games packed as .uze files."
     },
     {
       "accent" : "#7BC043",

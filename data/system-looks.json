@@ -670,6 +670,58 @@
       "years" : "1977–today"
     },
     {
+      "boot" : "crt",
+      "chime" : {
+        "notes" : [
+          64,
+          71,
+          76,
+          83
+        ],
+        "stepMs" : 90,
+        "wave" : "square"
+      },
+      "era" : "bit8",
+      "id" : "uzebox",
+      "media" : {
+        "aspect" : 0.8,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.12,
+          0.1,
+          0.62,
+          0.5
+        ],
+        "notch" : "none",
+        "outline" : "sdcard",
+        "shoulder" : 0,
+        "size" : 0.7
+      },
+      "native" : {
+        "height" : 224,
+        "screens" : 1,
+        "width" : 360
+      },
+      "palette" : [
+        "#08110C",
+        "#12301F",
+        "#2A6B45",
+        "#4FA66B",
+        "#9BD4AF",
+        "#E6F2EA"
+      ],
+      "shell" : {
+        "body" : "#14211A",
+        "ink" : "#E6F2EA",
+        "material" : "matte",
+        "plate" : "#4FA66B",
+        "shade" : "#0B130F"
+      },
+      "voice" : "bitmap",
+      "years" : "2008–today"
+    },
+    {
       "boot" : "insert",
       "chime" : {
         "notes" : [

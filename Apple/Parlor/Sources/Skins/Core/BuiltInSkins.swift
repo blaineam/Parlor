@@ -14,7 +14,7 @@ enum BuiltInSkins {
         var systems: [String] {
             switch self {
             case .twoButton: ["nes", "gb", "gbc"]
-            case .fourButton: ["snes"]
+            case .fourButton: ["snes", "uzebox"]
             case .shoulders: ["gba"]
             case .dualStick: ["psx"]
             case .keypad: ["chip8"]

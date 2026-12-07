@@ -35,7 +35,7 @@ enum MediaGrip: String, Codable, Sendable { case none, ridges, lip, grooves }
 /// Silhouette AND construction of a cartridge, card or caddy: one named drawing per real media format (grip ribs, notches, shell seams,
 /// label recess, contact edge), original vector art with no marks, lettering or logos (see `MediaArt.swift`). Nil = the plain rounded body
 /// from `shoulder`/`notch`.
-enum MediaOutline: String, Codable, Sendable { case nes, snes, n64, gb, gba, genesis, ds, umd, atari2600, atari7800, gg, sms, pce, lynx, sg1000, hexcard, atari5200, floppy }
+enum MediaOutline: String, Codable, Sendable { case nes, snes, n64, gb, gba, genesis, ds, umd, atari2600, atari7800, gg, sms, pce, lynx, sg1000, hexcard, sdcard, atari5200, floppy }
 enum MediaNotch: String, Codable, Sendable { case none, topLeft, topRight }
 enum Material: String, Codable, Sendable { case matte, gloss, translucent, metal }
 /// Era voice for system lettering. `bitmap` = our own 3x5 pixel font, `round` = soft heavy italic, `chunk` = 90s extruded, `clean` = tracked light caps.
@@ -163,6 +163,10 @@ enum SystemLooks {
                    media: m(.card, 1.0, size: 0.9, label: [0.10, 0.10, 0.80, 0.34], outline: .hexcard),
                    shell: s("#1C2B2A", "#101A1A", "#2FA595", "#E2F2EF", .matte), voice: .bitmap, boot: .crt,
                    palette: ["#08100F", "#12312E", "#1F6B62", "#2FA595", "#8FD6CB", "#E2F2EF"], chime: c(.square, [62, 69, 74, 81], 90)),
+        SystemLook(id: "uzebox", era: .bit8, years: "2008–today", native: n(360, 224),
+                   media: m(.card, 0.8, size: 0.7, label: [0.12, 0.10, 0.62, 0.50], outline: .sdcard),
+                   shell: s("#14211A", "#0B130F", "#4FA66B", "#E6F2EA", .matte), voice: .bitmap, boot: .crt,
+                   palette: ["#08110C", "#12301F", "#2A6B45", "#4FA66B", "#9BD4AF", "#E6F2EA"], chime: c(.square, [64, 71, 76, 83], 90)),
         SystemLook(id: "atari7800", era: .bit8, years: "1986–1992", native: n(320, 192),
                    media: m(.cart, 0.844, grip: .grooves, label: [0.08, 0.05, 0.84, 0.88], outline: .atari7800),
                    shell: s("#232329", "#121216", "#3E6B73", "#E4EEF0", .matte), voice: .bitmap, boot: .insert,

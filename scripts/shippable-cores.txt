@@ -19,3 +19,4 @@ ppsspp
 mupen64plus_next
 atari800
 jaxe
+uzem

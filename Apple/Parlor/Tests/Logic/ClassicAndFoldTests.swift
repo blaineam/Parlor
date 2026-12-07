@@ -3,7 +3,7 @@ import XCTest
 
 /// The classic per-system skins, the foldable arrangements and the split DS picture.
 final class ClassicAndFoldTests: XCTestCase {
-    private let systems = ["nes", "snes", "n64", "psx", "psp", "genesis", "sms", "sg1000", "gg", "atari2600", "atari800", "atari7800", "atari5200", "lynx", "gb", "gbc", "gba", "nds", "pce", "chip8"]
+    private let systems = ["nes", "snes", "n64", "psx", "psp", "genesis", "sms", "sg1000", "gg", "atari2600", "atari800", "atari7800", "atari5200", "lynx", "gb", "gbc", "gba", "nds", "pce", "chip8", "uzebox"]
 
     // iPhone Duo, in points (the simulator's 1398x2034 and 2007x2853 displays at 3x).
     private let folded = CGSize(width: 466, height: 678)
