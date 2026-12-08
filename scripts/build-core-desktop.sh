@@ -22,6 +22,7 @@ source "$ROOT/scripts/core-recipes.sh"
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8   # patch scripts read upstream sources: UTF-8 even where the console codepage is not
 JOBS="${JOBS:-$( (nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4) | head -1)}"
 MACHINE="$(uname -m)"; case "$MACHINE" in x86_64|amd64) ARCH=x64 ;; aarch64|arm64) ARCH=arm64 ;; *) ARCH="$MACHINE" ;; esac
+case "${MSYSTEM:-}" in CLANGARM64) ARCH=arm64 ;; MINGW64|CLANG64|UCRT64) ARCH=x64 ;; esac   # an arm64 runner's MSYS2 runs emulated and reports x86_64
 if [ "$OS" = windows ]; then
   # MSYS2: CLANGARM64 has clang only; MINGW64 has gcc. CC/CXX from the environment win over both.
   if [ -z "${CC:-}" ]; then if [ "$ARCH" = x64 ] && command -v gcc >/dev/null 2>&1; then CC=gcc; CXX=g++; else CC=clang; CXX=clang++; fi; fi
@@ -94,7 +95,7 @@ SHIM="$ROOT/build/shims/$OS-$ARCH"; mkdir -p "$SHIM"
 case "$OS" in windows) LINKRT="-static -static-libgcc -static-libstdc++" ;; *) LINKRT="-static-libgcc -static-libstdc++" ;; esac
 for tool in cc cxx; do
   real="$CC"; EXTRA="-Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-implicit-int -Wno-error $CDEFS"
-  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; }
+  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring" ;; esac; }   # libc++ includes less than libstdc++ did
   cat > "$SHIM/$tool" <<SH
 #!/bin/bash
 args=(); shared=0
