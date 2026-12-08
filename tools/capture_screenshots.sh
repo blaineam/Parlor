@@ -35,9 +35,24 @@ NATIVE=(--install-starter --starter-ids "bumperbash,sliceshowdown,pizzapuck,topp
 # printed cover labels fit on one screen. No Parlor Arcade entries (that collection is drawn as plain cover tiles and would take the top row),
 # no titles that spell out a console name, and --short-system-names for the shelf headers. Shelves are ordered by era, then system.
 # The phone gets no extra 8-bit row, so the 16-bit shells stay above the fold.
-CART_IDS="furniture-fight,annalog,thwaite,concentration-room,robotfindskitten,zorchen-runner,gothicvania,firebrawl,kleleatoms,tobu,libbet,big2small,tobu-deluxe,dawn-will-come,ucity,hat-wizard,grimlight"
-CARTS=(--install-starter --starter-ids "$CART_IDS" --short-system-names)
-CARTS_WIDE=(--install-starter --starter-ids "$CART_IDS,cyloid,legendary-spear,berta-butterflies" --short-system-names)
+# Systems the starter pack has no homebrew for (SG-1000, Atari 8-bit/5200, Neo Geo Pocket, WonderSwan, Virtual Boy, Pokemon Mini, Jaguar,
+# SuperGrafx, CHIP-8, Uzebox) get rows with original covers drawn by tools/capture/make_seed_covers.py (debug hook --seed-extra, no ROMs).
+# No Arcade ids here: that collection draws a row of plain tiles above the shelves.
+# Each device shows a different number of shelves, so each gets its own mix of classics and new systems (one seed folder per mix):
+#   phone  3 shelves   NES (3 carts), SG-1000, Atari 5200
+#   iPad   6 shelves   Handheld era: Game Boy, Game Boy Color, Game Boy Advance, Neo Geo Pocket, WonderSwan
+#   Mac/TV 3-4 shelves Handheld era: Game Boy (3), Neo Geo Pocket, WonderSwan
+seed() { python3 -I "$ROOT/tools/capture/make_seed_covers.py" "$1" "$2" >/dev/null || exit 1; }
+seed /tmp/parlor-seed-phone sg1000,atari5200
+seed /tmp/parlor-seed-pad ngpc,wswan
+seed /tmp/parlor-seed-wide ngpc,wswan
+seed /tmp/parlor-seed-tv ngpc
+CARTS_PHONE=(--install-starter --starter-ids "${CART_IDS_PHONE:-furniture-fight,annalog,thwaite}" --seed-extra /tmp/parlor-seed-phone --short-system-names)
+CARTS_PAD=(--install-starter --starter-ids "${CART_IDS_PAD:-tobu,libbet,big2small,tobu-deluxe,dawn-will-come,ucity,hat-wizard,grimlight}" --seed-extra /tmp/parlor-seed-pad --short-system-names --era handheld)
+CARTS_WIDE=(--install-starter --starter-ids "${CART_IDS_WIDE:-tobu,libbet,big2small}" --seed-extra /tmp/parlor-seed-wide --short-system-names --era handheld)
+# Apple TV: the header and chips are pinned and a shelf is about a third of the screen, so exactly two whole shelves (a classic and a new
+# system) fit; a third would be cut by the screen edge.
+CARTS_TV=(--install-starter --starter-ids "${CART_IDS_TV:-tobu,libbet,big2small}" --seed-extra /tmp/parlor-seed-tv --short-system-names --era handheld)
 WHICH="${1:-all}"
 
 # iPhone 17 Pro Max = 1320x2868; iPad Pro 13-inch (M5) = 2064x2752; Apple TV 4K (3rd generation) = 1920x1080 at 2x = 3840x2160 via sips.
@@ -77,6 +92,10 @@ sim_run() {
   xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 2>/dev/null || true
   xcrun simctl uninstall "$U" $BID 2>/dev/null || true
   xcrun simctl install "$U" "$APP"
+  # "Hide controls a connected controller has" is on by default and the simulator reports a virtual controller, which would hide the touch
+  # skins in every game shot: override it globally for the capture (the key is deleted again below, and the next run reinstalls the app).
+  local hex; hex=$(printf '{"hideWithController":false}' | xxd -p | tr -d '\n')
+  xcrun simctl spawn "$U" defaults write $BID touch.global -data "$hex" 2>/dev/null || true
   local scene n w args i=0
   for scene in "$@"; do
     i=$((i + 1)); IFS='|' read -r n w args <<< "$scene"
@@ -91,6 +110,7 @@ sim_run() {
     xcrun simctl terminate "$U" $BID 2>/dev/null || true
     rm -rf "$root"
   done
+  xcrun simctl spawn "$U" defaults delete $BID touch.global 2>/dev/null || true
   xcrun simctl status_bar "$U" clear 2>/dev/null || true
   [ "$was" = 0 ] && xcrun simctl shutdown "$U"
   return 0
@@ -100,22 +120,24 @@ sim_run() {
 # system. The Mac captures the game and the pause menu with the real frame.) "name|seconds to wait|launch arguments"
 SCENES_IOS=(
   "library|20|${STARTER[*]} --layout wall"
-  "game|35|${STARTER[*]} --autoplay Bumper --press 3@12"
-  "pause|30|${STARTER[*]} --autoplay Bumper --press 3@12 --pause-after 24"
-  "covers|20|${CARTS[*]} --layout shelf"
+  "game|40|--install-starter --starter-ids thwaite --autoplay Thwaite --press 3@25"
+  "pause|50|--install-starter --starter-ids aurora-veil --autoplay Aurora --press 3@20 --pause-after 32"
+  "covers|20|${CARTS_PHONE[*]} --layout shelf --scroll-y ${COVERS_SCROLL:-100}"
+  "skins|40|--install-starter --starter-ids aurora-veil --autoplay Aurora --press 3@20"
+  "skins2|45|--install-starter --starter-ids tidebeat --autoplay Tidebeat"
   "friends|10|--seed-demo --screen room"
   "controllers|10|--seed-demo --screen controllers"
-  "rewind|30|${STARTER[*]} --autoplay Bumper --press 3@12 --rewind-hold 4@20"
+  "rewind|37|--install-starter --starter-ids aurora-veil --autoplay Aurora --press 3@20 --rewind-hold 4@34"
   "settings|15|${STARTER[*]} --layout wall --sheet settings"
 )
 # iPad: same scenes; the wider screen shows more shelves.
-SCENES_IPAD=("${SCENES_IOS[@]/${CARTS[*]}/${CARTS_WIDE[*]}}")
+SCENES_IPAD=("${SCENES_IOS[@]/${CARTS_PHONE[*]} --layout shelf --scroll-y ${COVERS_SCROLL:-100}/${CARTS_PAD[*]} --layout shelf}")
 SCENES_TV=(
   "library|20|${STARTER[*]} --layout wall"
   "game|35|${STARTER[*]} --autoplay Bumper --press 3@12"
   "pause|30|${STARTER[*]} --autoplay Bumper --press 3@12 --pause-after 24"
-  "covers|20|${CARTS_WIDE[*]} --layout shelf"
-  "rewind|30|${STARTER[*]} --autoplay Bumper --press 3@12 --rewind-hold 4@20"
+  "covers|20|${CARTS_TV[*]} --layout shelf"
+  "rewind|23|${STARTER[*]} --autoplay Bumper --press 3@12 --rewind-hold 4@20"
   "settings|15|${STARTER[*]} --layout wall --sheet settings"
 )
 

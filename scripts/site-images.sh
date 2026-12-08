@@ -12,9 +12,9 @@ conv() { # src dest maxwidth
 }
 conv "$S/iphone-6.9/01-library.png"     iphone-library     720
 conv "$S/iphone-6.9/04-covers.png"      iphone-covers      720
-conv "$S/iphone-6.9/05-friends.png"     iphone-friends     720
-conv "$S/iphone-6.9/06-controllers.png" iphone-controllers 720
-conv "$S/iphone-6.9/08-settings.png"    iphone-settings    720
+conv "$S/iphone-6.9/07-friends.png"     iphone-friends     720
+conv "$S/iphone-6.9/08-controllers.png" iphone-controllers 720
+conv "$S/iphone-6.9/10-settings.png"    iphone-settings    720
 conv "$S/ipad-13/01-library.png"        ipad-library       1100
 conv "$S/mac/01-library.png"            mac-library        1400
 conv "$S/appletv/01-library.png"        tv-library         1400

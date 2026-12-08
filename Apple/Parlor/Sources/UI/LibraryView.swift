@@ -172,6 +172,13 @@ struct LibraryView: View {
             }
         }
         .task { ScreenshotHooks.apply(layout: $layout, showSettings: $showSettings, showJoin: $showJoin, editing: $editing, games: games, selection: $selection) }
+        #if DEBUG
+        // `--era bit8|bit16|bit3d|handheld`: opens with that era's shelves only (store screenshots of the Media shelf).
+        .task {
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "--era"), i + 1 < a.count, let e = Era(rawValue: a[i + 1]) { era = e }
+        }
+        #endif
         .sheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }
         .sheet(item: $identifyingGame) { g in IdentifySheet(game: g) { flash($0) }.parlorSheetStyle() }
         // A cover chosen on another device arrives with the library row; write its file here.
@@ -210,6 +217,8 @@ struct LibraryView: View {
                 if let k = sa.firstIndex(of: "--starter-only"), k + 1 < sa.count { picked = picked.filter { $0.collection == sa[k + 1] } }
                 if let k = sa.firstIndex(of: "--starter-ids"), k + 1 < sa.count { let ids = Set(sa[k + 1].split(separator: ",").map(String.init)); picked = picked.filter { ids.contains($0.id) } }
                 StarterPack.install(picked, into: context)
+                // `--seed-extra <dir>`: library rows (no ROM) for the freely licensed homebrew of systems the starter pack does not ship, with covers drawn by tools/capture/make_seed_covers.py.
+                if let k = sa.firstIndex(of: "--seed-extra"), k + 1 < sa.count { DebugSeedExtra.install(from: URL(fileURLWithPath: sa[k + 1]), into: context) }
                 #if !os(tvOS)
                 // `--remote-seat-auto "<title>"`: open the browser-seat invite for that bundled game (simulator checks, scratch library only).
                 let a = ProcessInfo.processInfo.arguments
@@ -494,6 +503,9 @@ struct LibraryView: View {
                 }
                 .padding(.vertical, 8)
             }
+            #if DEBUG
+            .modifier(DebugScrollOffset())
+            #endif
         }
     }
 

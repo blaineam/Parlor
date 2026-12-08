@@ -35,6 +35,50 @@ enum DebugSeed {
     }
 }
 
+#if DEBUG
+/// `--scroll-y <points>`: the library opens scrolled down by that much (store screenshots of long shelves).
+struct DebugScrollOffset: ViewModifier {
+    func body(content: Content) -> some View {
+        let a = ProcessInfo.processInfo.arguments
+        if #available(iOS 18, macOS 15, tvOS 18, *), let i = a.firstIndex(of: "--scroll-y"), i + 1 < a.count, let y = Double(a[i + 1]) {
+            content.modifier(Apply(y: y))
+        } else { content }
+    }
+    @available(iOS 18, macOS 15, tvOS 18, *)
+    private struct Apply: ViewModifier {
+        let y: Double
+        @State private var pos = ScrollPosition()
+        func body(content: Content) -> some View {
+            content.scrollPosition($pos).task { try? await Task.sleep(for: .seconds(4)); pos.scrollTo(y: y) }
+        }
+    }
+}
+
+/// Store-screenshot rows for systems whose homebrew is not in the starter pack: `<dir>/index.json` is a list of
+/// `{title, system, cover, author}` and the covers sit beside it. Rows have no ROM, so they only fill shelves.
+enum DebugSeedExtra {
+    private struct Row: Decodable { let title: String; let system: String; let cover: String; let author: String? }
+    @MainActor static func install(from dir: URL, into context: ModelContext) {
+        guard let data = try? Data(contentsOf: dir.appendingPathComponent("index.json")),
+              let rows = try? JSONDecoder().decode([Row].self, from: data) else { return }
+        try? FileManager.default.createDirectory(at: ArtworkService.coversDirectory(), withIntermediateDirectories: true)
+        for r in rows {
+            let g = Game(title: r.title, systemID: r.system, fileName: "")
+            let name = "seed-\(r.system)-\(r.cover)"
+            if let d = try? Data(contentsOf: dir.appendingPathComponent(r.cover)) {
+                try? d.write(to: ArtworkService.coversDirectory().appendingPathComponent(name), options: .atomic)
+                g.coverFileName = name
+                g.coverIsCustom = true
+            }
+            g.publisher = r.author ?? ""
+            g.identified = true
+            context.insert(g)
+        }
+        try? context.save()
+    }
+}
+#endif
+
 private struct DebugHost: View {
     let screen: DebugScreen
     @Environment(\.modelContext) private var context

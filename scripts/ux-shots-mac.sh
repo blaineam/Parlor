@@ -12,7 +12,7 @@ PL
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.blainemiller.parlor.shots" "$W/Parlor.app/Contents/Info.plist"
 export PARLOR_DATA_ROOT="$W/data"
 codesign --force --deep --sign - --entitlements "$W/ent.plist" "$W/Parlor.app" >/dev/null 2>&1
-snap() { local n="$1"; shift; [ -n "${ONLY:-}" ] && [ "$ONLY" != "$n" ] && return; rm -f "$OUT/mac-$n.png"; for try in 1 2 3; do defaults delete com.blainemiller.parlor.shots >/dev/null 2>&1; rm -rf "$PARLOR_DATA_ROOT"; timeout 90 "$W/Parlor.app/Contents/MacOS/Parlor" --snapshot "$OUT/mac-$n.png" "$@" >/dev/null 2>&1; [ -f "$OUT/mac-$n.png" ] && { echo "shot mac-$n"; return; }; done; echo "FAILED mac-$n"; }
+snap() { local n="$1"; shift; [ -n "${ONLY:-}" ] && [ "$ONLY" != "$n" ] && return; rm -f "$OUT/mac-$n.png"; for try in 1 2 3; do defaults delete com.blainemiller.parlor.shots >/dev/null 2>&1; rm -rf "$PARLOR_DATA_ROOT"; timeout 90 "$W/Parlor.app/Contents/MacOS/Parlor" --snapshot "$OUT/mac-$n.png" "$@" >/dev/null 2>&1 & local app=$!; sleep 3; open "$W/Parlor.app" >/dev/null 2>&1; wait $app; [ -f "$OUT/mac-$n.png" ] && { echo "shot mac-$n"; return; }; done; echo "FAILED mac-$n"; }
 snap library-wall --seed-demo --layout wall
 snap library-grid --seed-demo --layout grid
 snap library-list --seed-demo --layout list
