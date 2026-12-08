@@ -105,8 +105,8 @@ SHIM="$ROOT/build/shims/$OS-$ARCH"; mkdir -p "$SHIM/inc"
 : > "$SHIM/inc/arm64intr.h"   # clang's <arm64intr.h> forwards to a header only MSVC ships; MinGW-clang needs none of it
 case "$OS" in windows) LINKRT="-static -static-libgcc -static-libstdc++ -lversion -liphlpapi -lws2_32 -lwinmm"; case "$CC" in clang*) LINKRT="$LINKRT -lwinpthread" ;; esac ;; *) LINKRT="-static-libgcc -static-libstdc++" ;; esac
 for tool in cc cxx; do
-  real="$CC"; EXTRA="-std=gnu17 -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-implicit-int -Wno-error $CDEFS"
-  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring -include cstdlib -Wno-invalid-specialization -Wno-mismatched-tags -I$SHIM/inc" ;; esac; }   # libc++ includes less than libstdc++ did
+  real="$CC"; EXTRA="-std=gnu17 -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-implicit-int -Wno-error -fno-strict-aliasing -fwrapv $CDEFS"
+  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing -fno-strict-aliasing -fwrapv $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring -include cstdlib -Wno-invalid-specialization -Wno-mismatched-tags -I$SHIM/inc" ;; esac; }   # libc++ includes less than libstdc++ did
   cat > "$SHIM/$tool" <<SH
 #!/bin/bash
 args=(); shared=0
