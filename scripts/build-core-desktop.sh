@@ -79,7 +79,9 @@ if [ "$ID" != melonds_ds ] && [ -x "$ROOT/scripts/patches/$ID.sh" ]; then "$ROOT
 # The Apple recipe in core-recipes.sh targets arm64 Macs and iOS; desktop picks the matching switches here.
 DARGS=""
 case "$ID" in
-  pcsx_rearmed) DARGS="HAVE_CHD=1" ;;
+  # Windows arm64: the arm64 GTE/LZMA assembler is Mach-O/ELF only, so ARCH=generic selects the C versions (the same GPU, "unai", as everywhere).
+  pcsx_rearmed) DARGS="HAVE_CHD=1"; [ "$OS" = windows ] && [ "$ARCH" = arm64 ] && DARGS="$DARGS ARCH=generic" ;;
+  virtualjaguar) [ "$ARCH" = arm64 ] && DARGS="BLITTER_SIMD=neon" ;;
   ppsspp)
     # Interpreters only (the host answers GET_JIT_CAPABLE=false and scripts/patches/ppsspp.sh forces the IR interpreter), so
     # the architecture is the machine's own; the recompiler sources still build because the architecture's code links them.
@@ -94,8 +96,8 @@ PLAT=unix; [ "$OS" = windows ] && PLAT=win
 SHIM="$ROOT/build/shims/$OS-$ARCH"; mkdir -p "$SHIM"
 case "$OS" in windows) LINKRT="-static -static-libgcc -static-libstdc++" ;; *) LINKRT="-static-libgcc -static-libstdc++" ;; esac
 for tool in cc cxx; do
-  real="$CC"; EXTRA="-Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-implicit-int -Wno-error $CDEFS"
-  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring" ;; esac; }   # libc++ includes less than libstdc++ did
+  real="$CC"; EXTRA="-std=gnu17 -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-implicit-int -Wno-error $CDEFS"
+  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring -Wno-invalid-specialization" ;; esac; }   # libc++ includes less than libstdc++ did
   cat > "$SHIM/$tool" <<SH
 #!/bin/bash
 args=(); shared=0
@@ -113,12 +115,13 @@ SH
 done
 
 # ---- CMake cores ----------------------------------------------------------------------------------------------------------------
+CMXX=""; case "$CXX" in clang*) CMXX="-include algorithm -include cstdint -include cstring -Wno-invalid-specialization" ;; esac
 GEN=Ninja; command -v ninja >/dev/null 2>&1 || GEN="Unix Makefiles"
 case "$ID" in
   mgba)
     cmake -S "$BUILD" -B "$BUILD/b" -G "$GEN" -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_SHARED_LINKER_FLAGS="$LINKRT" \
-      -DCMAKE_C_FLAGS="-Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types" \
+      -DCMAKE_C_FLAGS="-Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types" -DCMAKE_CXX_FLAGS="$CMXX" \
       -DBUILD_LIBRETRO=ON -DSKIP_LIBRARY=ON -DBUILD_QT=OFF -DBUILD_SDL=OFF -DBUILD_GL=OFF -DBUILD_GLES2=OFF \
       -DBUILD_GLES3=OFF -DBUILD_SHARED=ON -DBUILD_STATIC=OFF -DUSE_LIBZIP=OFF -DUSE_MINIZIP=OFF -DUSE_PNG=OFF \
       -DUSE_ZLIB=OFF -DUSE_SQLITE3=OFF -DUSE_LZMA=OFF -DUSE_FFMPEG=OFF -DUSE_EPOXY=OFF -DUSE_DISCORD_RPC=OFF \
@@ -135,7 +138,7 @@ case "$ID" in
     ( cd "$BUILD" && git init -q && git add -A >/dev/null 2>&1 && git -c user.name=parlor -c user.email=parlor@localhost commit -q -m "melonds-ds $SHA" >/dev/null )
     export GIT_CEILING_DIRECTORIES="$ROOT/build"
     cmake -S "$BUILD" -B "$BUILD/b" -G "$GEN" -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_SHARED_LINKER_FLAGS="$LINKRT" -DCMAKE_C_FLAGS="-Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types" \
+      -DCMAKE_SHARED_LINKER_FLAGS="$LINKRT" -DCMAKE_C_FLAGS="-Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types" -DCMAKE_CXX_FLAGS="$CMXX" \
       -DBUILD_AS_SHARED_LIBRARY=ON -DENABLE_JIT=OFF -DENABLE_OPENGL=OFF -DENABLE_THREADED_RENDERER=ON -DBUILD_TESTING=OFF \
       -DMELONDS_REPOSITORY_TAG="$MELONDS_PIN" -DFETCHCONTENT_BASE_DIR="$BUILD/deps" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
       >"$BUILD/configure.log" 2>&1 || { faillog "$BUILD/configure.log"; exit 1; }

@@ -108,7 +108,7 @@ jobs:
         uses: msys2/setup-msys2@v2
         with:
           msystem: CLANGARM64
-          update: false
+          update: true   # refreshes the signing keyring first: the arm64 image's keys are sometimes stale ("unknown trust")
           install: >-
             git make tar diffutils patch findutils
             mingw-w64-clang-aarch64-clang mingw-w64-clang-aarch64-lld mingw-w64-clang-aarch64-cmake mingw-w64-clang-aarch64-ninja mingw-w64-clang-aarch64-python
