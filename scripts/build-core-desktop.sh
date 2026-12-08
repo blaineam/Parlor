@@ -40,6 +40,8 @@ export GIT_CEILING_DIRECTORIES="$ROOT/build"   # the build copies live inside th
 strip_tool() { case "$CC" in clang*) if command -v llvm-strip >/dev/null 2>&1; then llvm-strip "$@"; else strip "$@"; fi ;; *) strip "$@" ;; esac; }
 faillog() { grep -nE ' error:|ld.lld: error|Error:|undefined (reference|symbol)|fatal error|No such file|\*\*\*' "$1" | cut -c1-300 | head -40; echo '--- tail'; tail -12 "$1" | cut -c1-300; }
 finish() {
+  # Debugging a crash on Windows arm64 (the boot test resolves names through DbgHelp): keep the symbols for these two for now.
+  case "$ID-$OS-$ARCH" in ppsspp-windows-arm64|bsnes-windows-arm64) echo "built $1 (symbols kept)"; return 0 ;; esac
   strip_tool --strip-unneeded "$1" 2>/dev/null || strip_tool -S "$1" 2>/dev/null || true
   echo "built $1 ($(wc -c <"$1" | tr -d ' ') bytes, $OS-$ARCH${2:+, $2})"
 }

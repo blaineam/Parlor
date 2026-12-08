@@ -110,24 +110,43 @@ mod crash {
         fn SetUnhandledExceptionFilter(f: Option<unsafe extern "system" fn(*const ExceptionPointers) -> i32>) -> *mut c_void;
         fn GetModuleHandleExA(flags: u32, addr: *const c_void, out: *mut *mut c_void) -> i32;
         fn GetModuleFileNameA(m: *mut c_void, buf: *mut u8, n: u32) -> u32;
+        fn GetCurrentProcess() -> *mut c_void;
+    }
+    #[link(name = "dbghelp")]
+    extern "system" {
+        fn SymInitialize(p: *mut c_void, path: *const u8, invade: i32) -> i32;
+        fn SymFromAddr(p: *mut c_void, addr: u64, disp: *mut u64, sym: *mut u8) -> i32;
+    }
+    unsafe fn sym_name(a: usize) -> String {
+        let p = GetCurrentProcess();
+        static INIT: std::sync::Once = std::sync::Once::new();
+        INIT.call_once(|| { SymInitialize(p, std::ptr::null(), 1); });
+        let mut buf = vec![0u8; 88 + 512];
+        // SYMBOL_INFO: SizeOfStruct at 0, NameLen at 76, MaxNameLen at 80, Name at 84.
+        buf[0..4].copy_from_slice(&88u32.to_le_bytes());
+        buf[80..84].copy_from_slice(&512u32.to_le_bytes());
+        let mut d = 0u64;
+        if SymFromAddr(p, a as u64, &mut d, buf.as_mut_ptr()) == 0 { return String::new(); }
+        let n = u32::from_le_bytes([buf[76], buf[77], buf[78], buf[79]]) as usize;
+        format!(" {}+{:#x}", String::from_utf8_lossy(&buf[84..84 + n.min(512)]), d)
     }
     unsafe fn where_is(a: usize) -> String {
         let mut m: *mut c_void = std::ptr::null_mut();
         if GetModuleHandleExA(4 | 2, a as *const c_void, &mut m) == 0 { return format!("{a:#x} (unknown)"); }
         let mut b = [0u8; 260];
         let n = GetModuleFileNameA(m, b.as_mut_ptr(), 260) as usize;
-        format!("{}+{:#x}", String::from_utf8_lossy(&b[..n]).rsplit('\\').next().unwrap_or(""), a - m as usize)
+        format!("{}+{:#x}{}", String::from_utf8_lossy(&b[..n]).rsplit('\\').next().unwrap_or(""), a - m as usize, sym_name(a))
     }
     unsafe extern "system" fn filter(p: *const ExceptionPointers) -> i32 {
         let r = &*(*p).record;
         eprintln!("CRASH code {:#x} at {} accessing {:#x} (info0 {})", r.code, where_is(r.address as usize), r.info[1], r.info[0]);
         let ctx = (*p).context;
-        // Windows ARM64 CONTEXT: x0..x28 at 8.., fp(x29) at 0x108, lr at 0x110, sp at 0x118, pc at 0x120. x86-64: skip.
+        // Windows ARM64 CONTEXT: x0..x28 at 8.., fp at 0xF0, lr at 0xF8, sp at 0x100, pc at 0x108. x86-64: skip.
         #[cfg(target_arch = "aarch64")]
         {
             let rd = |o: usize| *(ctx.add(o) as *const usize);
-            eprintln!("  pc {}  lr {}", where_is(rd(0x120)), where_is(rd(0x110)));
-            let mut fp = rd(0x108);
+            eprintln!("  pc {}  lr {}", where_is(rd(0x108)), where_is(rd(0xF8)));
+            let mut fp = rd(0xF0);
             for _ in 0..12 {
                 if fp == 0 || fp % 8 != 0 { break; }
                 let lr = *((fp + 8) as *const usize);
