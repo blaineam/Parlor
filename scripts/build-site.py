@@ -9,20 +9,20 @@ NAME = "Parlor"
 STORE_NAME = "Neon Parlor"          # the App Store name; the home-screen name is Parlor
 STORE_URL = "https://apps.apple.com/us/app/neon-parlor/id6842304681"   # the App Store listing
 REPO = "https://github.com/blaineam/Parlor"
-MS_STORE_URL = "https://apps.microsoft.com/detail/9NRDGWL77KZH"   # Microsoft Store listing (name reserved 2026-12-05; the link works once the Windows version is live)
+WIN_URL = REPO + "/releases"   # Windows and Linux builds: GitHub Releases
 
 NAV = [("", "Overview", "home"), ("features/", "Features", "features"), ("systems/", "Systems", "systems"),
-       ("couch/", "Couch play", "couch"), ("games/", "Games", "games"), ("faq/", "FAQ", "faq")]
+       ("couch/", "Couch play", "couch"), ("games/", "Games", "games"), ("download/", "Download", "download"), ("faq/", "FAQ", "faq")]
 
 def store_button(up, big=True):
     if STORE_URL:
         return (f'<a class="btn" href="{STORE_URL}">GET {STORE_NAME.upper()} · FREE</a>'
-                f'<a class="btn ghost" href="{MS_STORE_URL}">GET IT FOR WINDOWS</a>')
+                f'<a class="btn ghost" href="{WIN_URL}">DOWNLOAD FOR WINDOWS</a>')
     return f'<a class="btn" href="{up}features/">SEE WHAT IT DOES</a>'
 
 def store_status():
     if STORE_URL:
-        return '<p class="status"><b class="blink">●</b>Free on the App Store for iPhone, iPad, Mac and Apple TV, and on the Microsoft Store for Windows. On Android? <a href="android/">Join the closed beta on Google Play</a>.</p>'
+        return '<p class="status"><b class="blink">●</b>Free on the App Store for iPhone, iPad, Mac and Apple TV, and as a direct download for Windows. On Android? <a href="android/">Join the closed beta on Google Play</a>.</p>'
     return f'<p class="status"><b class="blink">●</b>{STORE_NAME} 1.0 is in App Store review for iPhone, iPad, Mac and Apple TV. Free, no ads.</p>'
 
 def page(path, title, desc, body, current, depth, og="assets/social-card.png"):
@@ -51,7 +51,7 @@ def page(path, title, desc, body, current, depth, og="assets/social-card.png"):
 import json, html as _h
 CREDITS = json.load(open(os.path.join(ROOT, "assets/shots/CREDITS.json")))
 MANIFEST = json.load(open(os.path.join(ROOT, "..", "Showcase", "starter-pack.json")))["entries"]
-SYS_NAMES = {"nes": "NES", "snes": "SNES", "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance", "atari2600": "Atari 2600", "atari7800": "Atari 7800", "lynx": "Atari Lynx", "pce": "PC Engine", "genesis": "Mega Drive / Genesis", "sms": "Master System", "gg": "Game Gear", "sg1000": "SG-1000", "atari5200": "Atari 5200", "atari800": "Atari 8-bit", "chip8": "CHIP-8", "uzebox": "Uzebox", "supergrafx": "PC Engine SuperGrafx", "ngpc": "Neo Geo Pocket", "wswan": "WonderSwan", "vb": "Virtual Boy", "pokemini": "Pokemon Mini", "jaguar": "Atari Jaguar", "parlor": "Parlor Arcade", "n64": "Nintendo 64", "nds": "Nintendo DS", "psx": "PlayStation", "ps1": "PlayStation", "psp": "PSP", "md": "Mega Drive / Genesis"}
+SYS_NAMES = {"nes": "NES", "snes": "SNES", "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance", "atari2600": "Atari 2600", "atari7800": "Atari 7800", "lynx": "Atari Lynx", "pce": "PC Engine", "genesis": "Mega Drive / Genesis", "sms": "Master System", "gg": "Game Gear", "parlor": "Parlor Arcade", "n64": "Nintendo 64", "nds": "Nintendo DS", "psx": "PlayStation", "ps1": "PlayStation", "psp": "PSP", "md": "Mega Drive / Genesis"}
 COLS = ["c1", "c2", "c3", "c4"]
 def cart(e, i):
     img = os.path.basename(e["shot"])
@@ -98,7 +98,7 @@ FAQ_TEASER = [
  ("Does it come with games?", "<p>No commercial games, BIOS or firmware, ever. You bring games you own. A starter pack of free, freely licensed homebrew and our own originals is one tap away, so there is something to play on first launch.</p>"),
  ("Is it really free?", "<p>Yes. No ads, no subscription, no accounts, no tracking. The code is open source, so you can read what it does.</p>"),
  ("What can it play?", "<p>NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS, PlayStation, PSP, Master System, Game Gear, SG-1000, Mega Drive / Genesis, Atari 2600, 5200, 7800, Jaguar, the 8-bit Atari computers and Lynx, PC Engine and SuperGrafx, Neo Geo Pocket, WonderSwan, Virtual Boy, Pokemon Mini, CHIP-8 and Uzebox. <a href=\"{UP}systems/\">See the list</a>.</p>"),
- ("Which devices?", f"<p>iPhone, iPad, Mac (Apple silicon) and Apple TV, live on the App Store. An Android beta shares the same engine: <a href=\"android/\">join the closed beta</a>. Windows on the <a href=\"{MS_STORE_URL}\">Microsoft Store</a>.</p>"),
+ ("Which devices?", f"<p>iPhone, iPad, Mac (Apple silicon) and Apple TV, live on the App Store. An Android beta shares the same engine: <a href=\"android/\">join the closed beta</a>. Windows as a direct download from <a href=\"{WIN_URL}\">GitHub Releases</a>.</p>"),
  ("Do my friends need the app?", "<p>No. Friends can join from a link in the app or just a browser, with no account.</p>"),
  ("Is my library private?", "<p>Yes. Saves and games sync through your own iCloud, and the relay for play with friends forwards small game messages and logs nothing.</p>"),
 ]
@@ -116,7 +116,7 @@ home = f"""
 <section class="strip"><div class="wrap"><ul class="proof px"><li><b class="c3">15+</b> systems</li><li><b class="c2">8</b> controllers at once</li><li><b class="c1">0</b> ads or trackers</li><li><b class="c4">1</b> link to invite a friend</li></ul></div></section>
 
 <span id="library"></span>
-{story("YOUR GAMES", "c1", "Your shelf. Real-looking cartridges and discs.", "Import from Files, iCloud Drive or a whole folder of zips. Covers and details fill in on their own, and every game gets a printed label that makes cartridges and discs look real.", phone("iphone-covers", "The library as shelves of cartridges with printed cover labels, grouped by system"), more=("features/", "Everything in your library"))}
+{story("YOUR GAMES", "c1", "Your shelf. Every game on its own cabinet.", "Import from Files, iCloud Drive or a whole folder of zips. Covers and details fill in on their own, and every game gets a printed label that makes cartridges and discs look real.", phone("iphone-covers", "The library as a wall of arcade cabinets with cover art"), more=("features/", "Everything in your library"))}
 {story("EVERYONE JOINS", "c2", "Pick up a controller. You are in.", "Up to eight controllers at once. Press a button on a new one and it takes the next seat, and each player's mapping is remembered per controller. No menus when a friend shows up.", SEATS.replace('<div class="lobby"', '<div class="lobby"', 1) + '<div style="margin-top:22px">' + phone("iphone-controllers", "The Controllers screen with eight player seats") + "</div>", flip=True, more=("couch/", "How couch play works"))}
 {story("FRIENDS, ANYWHERE", "c3", "Send a link. Same room.", "Start a game and share a link or QR code. Friends join from their own device or just a browser. No accounts, no chat. Rollback netplay keeps it tight, and a remote seat can stream a player into your game.", phone("iphone-friends", "A hosted room with a QR code, room code and four player seats"), more=("couch/#friends", "Play with friends"))}
 {story("PICK UP ANYWHERE", "c4", "Start on the sofa. Finish on the train.", "Your library, covers, saves, save states and settings follow you through your own iCloud. Save states have thumbnails, games auto-resume, and you can rewind or jump back 10, 30 or 60 seconds.", phone("iphone-settings", "Settings showing iCloud sync, game files and the systems list"), flip=True, more=("features/#sync", "Sync, saves and rewind"))}
@@ -177,13 +177,11 @@ page("features/index.html", f"Features · {NAME}", f"Everything {NAME} does: lib
 
 # ---------------------------------------------------------------- systems
 SYSTEMS = [
- ("NINTENDO", "c1", [("NES / Famicom", "FCEUmm"), ("Super Nintendo", "bsnes"), ("Game Boy and Game Boy Color", "mGBA"), ("Game Boy Advance", "mGBA"), ("Nintendo 64", "Mupen64Plus-Next"), ("Nintendo DS", "melonDS DS"), ("Virtual Boy", "Beetle VB"), ("Pokemon Mini", "PokeMini")]),
+ ("NINTENDO", "c1", [("NES / Famicom", "FCEUmm"), ("Super Nintendo", "bsnes"), ("Game Boy and Game Boy Color", "mGBA"), ("Game Boy Advance", "mGBA"), ("Nintendo 64", "Mupen64Plus-Next"), ("Nintendo DS", "melonDS DS")]),
  ("SONY", "c2", [("PlayStation", "PCSX-ReARMed"), ("PSP", "PPSSPP")]),
- ("SEGA", "c3", [("Master System", "Gearsystem"), ("Game Gear", "Gearsystem"), ("SG-1000", "Gearsystem"), ("Mega Drive / Genesis", "ClownMDEmu")]),
- ("ATARI", "c4", [("Atari 2600", "Stella"), ("Atari 5200", "Atari800"), ("Atari 7800", "ProSystem"), ("Atari Jaguar (experimental)", "Virtual Jaguar"), ("Atari 8-bit computers", "Atari800"), ("Atari Lynx", "Handy")]),
- ("NEC", "c1", [("PC Engine / TurboGrafx-16", "PCE-Fast"), ("PC Engine SuperGrafx", "Beetle SuperGrafx")]),
- ("SNK AND BANDAI", "c3", [("Neo Geo Pocket and Color", "Beetle NeoPop"), ("WonderSwan and Color", "Beetle WonderSwan")]),
- ("OPEN-SOURCE AND HOBBY", "c2", [("CHIP-8", "jaxe"), ("Uzebox", "Uzem")]),
+ ("SEGA", "c3", [("Master System", "Gearsystem"), ("Game Gear", "Gearsystem"), ("Mega Drive / Genesis", "ClownMDEmu")]),
+ ("ATARI", "c4", [("Atari 2600", "Stella"), ("Atari 7800", "ProSystem"), ("Atari Lynx", "Handy")]),
+ ("NEC", "c1", [("PC Engine / TurboGrafx-16", "PCE-Fast")]),
 ]
 sb = "".join(f'<section style="padding:30px 0"><div class="wrap"><p class="kicker {c} px">{f}</p><div class="grid">' + "".join(f'<div class="card"><h3 class="{c}">{n.upper()}</h3><p>Core: {core}</p></div>' for n, core in items) + '</div></div></section>' for f, c, items in SYSTEMS)
 systems = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">SYSTEMS</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">What <em>Parlor</em> plays.</h1>
@@ -216,6 +214,20 @@ games = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">GAM
 page("games/index.html", f"Free games · {NAME}", f"The free games that come with {NAME}'s optional starter pack, with credits and licenses.", games, "games", 1)
 
 
+# ---------------------------------------------------------------- download
+D1 = card("APPLE", "iPhone, iPad, Mac and Apple TV: free on the <a href='" + STORE_URL + "'>App Store</a>.", "c1")
+D2 = card("WINDOWS", "Direct download from <a href='" + WIN_URL + "'>GitHub Releases</a>, as a signed installer package and a portable zip with checksums. The first public build is being prepared.", "c2")
+D3 = card("LINUX", "A tarball on the same <a href='" + WIN_URL + "'>GitHub Releases</a> page, with checksums, once the first public build is out.", "c3")
+D4 = card("ANDROID", "Closed beta on Google Play: <a href='{UP}android/'>join the beta</a>.", "c4")
+download = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">DOWNLOAD</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">Get <em>Parlor</em> for your device.</h1>
+<p class="lede">Parlor is free and open source. There are no ads, no tracking and no accounts. Pick your platform below. Every download on GitHub Releases comes with a SHA-256 checksum file so you can verify it.</p></div>
+<section><div class="wrap"><p class="kicker c2 px">PICK YOUR PLATFORM</p><div class="grid">{D1}{D2}{D3}{D4}</div>
+<h2 class="px" style="margin-top:40px;font-size:clamp(16px,2.4vw,24px)">Code signing</h2>
+<p class="sub">Free code signing for the Windows builds is provided by <a href="https://signpath.io">SignPath.io</a>, with a certificate from the <a href="https://signpath.org">SignPath Foundation</a>. Windows packages are signed only in an automated build from the public source code, and a signature means the file was built from that code. Parlor does not collect or send any personal data in order to be installed or signed. If a download is not signed, treat it as unofficial.</p>
+<p class="sub" style="margin-top:16px">Parlor includes no commercial games. You bring your own game files, or add the optional starter pack of free, freely licensed games. Source code and issues are on <a href="{REPO}">GitHub</a>.</p></div></section>
+{CLOSING}"""
+page("download/index.html", f"Download · {NAME}", "Download Parlor for iPhone, iPad, Mac, Apple TV, Windows, Linux and Android. Free and open source; Windows builds are code signed through the SignPath Foundation.", download, "download", 1)
+
 # ---------------------------------------------------------------- android beta
 GROUP_URL = "https://groups.google.com/g/appsbyblaine-testers"
 OPTIN_URL = "https://play.google.com/apps/testing/com.blainemiller.parlor"
@@ -235,7 +247,7 @@ Q = [
  ("IS IT REALLY FREE?", "<p>Yes. No ads, no subscription, no tracking, no accounts. The code is open source under AGPL-3.0-or-later, so you can read what it does.</p>", None),
  ("IS IT ON THE APP STORE?", ("<p>Yes: " + f"<a href=\"{STORE_URL}\">{STORE_NAME} on the App Store</a>. The app is called {STORE_NAME} there and {NAME} on your home screen.</p>") if STORE_URL else f"<p>{STORE_NAME} 1.0 is in App Store review for iPhone, iPad, Mac and Apple TV. It is called {STORE_NAME} on the App Store and {NAME} on your home screen. This page will link to it the day it is live. The source is on <a href=\"{REPO}\">GitHub</a> in the meantime.</p>", "app-store"),
  ("WHAT SYSTEMS DOES IT PLAY?", "<p>NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS, PlayStation, PSP, Master System, Game Gear, SG-1000, Mega Drive / Genesis, Atari 2600, 5200, 7800, Jaguar, the 8-bit Atari computers and Lynx, PC Engine and SuperGrafx, Neo Geo Pocket, WonderSwan, Virtual Boy, Pokemon Mini, CHIP-8 and Uzebox. See <a href=\"{UP}systems/\">Systems</a> for the core behind each. Console names belong to their owners. Parlor is not affiliated with any of them.</p>", None),
- ("WHICH DEVICES?", "<p>iPhone, iPad, Mac (Apple silicon) and Apple TV. An Android beta shares the same engine and is open to testers: <a href=\"{UP}android/\">join the Android beta</a>. Windows on the <a href=\"" + MS_STORE_URL + "\">Microsoft Store</a>. Linux and Quest are planned.</p>", None),
+ ("WHICH DEVICES?", "<p>iPhone, iPad, Mac (Apple silicon) and Apple TV. An Android beta shares the same engine and is open to testers: <a href=\"{UP}android/\">join the Android beta</a>. Windows as a direct download from <a href=\"" + WIN_URL + "\">GitHub Releases</a>. Linux and Quest are planned.</p>", None),
  ("DO MY FRIENDS NEED THE APP?", "<p>No. Share a link or QR code and they can join from their own device or just a browser, with no account.</p>", None),
  ("HOW DOES PLAYING WITH FRIENDS WORK, AND WHAT DOES IT COST?", "<p>Nothing. Start a game and share the invite. Where the core allows it, games run in sync on each device and hide lag by rewinding a few frames (rollback netplay). Otherwise one device runs the game and streams a remote seat. The relay only forwards small game messages, keeps no logs and needs no accounts.</p>", None),
  ("CAN I USE MY OWN TOUCH SKINS?", "<p>Parlor has a skin maker to design your own layout and look, and the bundled skins are ones we made ourselves.</p>", None),

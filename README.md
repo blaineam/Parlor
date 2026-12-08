@@ -112,3 +112,7 @@ Fixes, ports, new homebrew, better docs: all welcome. Contributions are AGPL-3.0
 ## License
 
 AGPL-3.0-or-later ([LICENSE](LICENSE)). Third-party code, cores and games, with their licenses, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Code signing
+
+Free code signing for the Windows builds is provided by [SignPath.io](https://signpath.io), certificate by the [SignPath Foundation](https://signpath.org). Downloads: see the [download page](https://github.com/blaineam/Parlor/releases).
