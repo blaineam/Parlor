@@ -44,6 +44,7 @@ ANDROID_LIBS=""   # extra libraries for the final shared-library link only
 case "$ID" in
   pcsx_rearmed) ANDROID_MAKEARGS="HAVE_CHD=1" ;;
   atari800) ANDROID_LIBS="-llog" ;;   # the core logs through __android_log_write (it picks the Android log backend itself)
+  virtualjaguar) ANDROID_MAKEARGS="BLITTER_SIMD=neon" ;;   # the Makefile guesses SSE2 from the Linux host; the target is arm64
 esac
 PIN_FILE="$ROOT/scripts/android-core-pins.txt"
 pin="$(grep -E "^$ID " "$PIN_FILE" 2>/dev/null | awk '{print $2}' || true)"
