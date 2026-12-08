@@ -17,7 +17,11 @@ CASES=(
  "gearsystem|Homebrew/sms/gem-grotto.sms" "clownmdemu|Showcase/roms/genesis/FIREBRAWL.bin" "handy|Homebrew/lynx/lantern.lnx"
  "pce_fast|Homebrew/pce/meteor-parade.pce" "bsnes|Homebrew/snes/aurora-veil.sfc" "mgba|Showcase/roms/gba/the-hat-chooses-the-wizard.gba"
  "mgba|Showcase/roms/gb/tobu.gb" "gearsystem|Showcase/roms/gg/waternet.gg" "pcsx_rearmed|info"
- "bumperbash|-" "sliceshowdown|-" "pizzapuck|-" "toppingpanic|-" )
+ "bumperbash|-" "sliceshowdown|-" "pizzapuck|-" "toppingpanic|-"
+ "gearsystem|Homebrew/sg1000/dewdrop.sg" "atari800|Homebrew/atari8/lane-run.xex" "atari800|Homebrew/atari8/comet-lanes.a52"
+ "jaxe|Homebrew/chip8/dropcatch.ch8" "uzem|Homebrew/uzebox/zombienator.uze" "mednafen_supergrafx|Homebrew/sgx/twinlayers.sgx"
+ "mednafen_ngp|Homebrew/ngpc/pengu.ngp" "mednafen_wswan|Homebrew/wswan/parallax.wsc" "mednafen_vb|Homebrew/vb/vuengine-platformer-demo.vb"
+ "pokemini|Homebrew/pokemini/mapview.min" "virtualjaguar|Homebrew/jaguar/snake128.j64" )
 WANT=("$@"); rc=0
 for cs in "${CASES[@]}"; do
   core="${cs%%|*}"; rom="${cs#*|}"

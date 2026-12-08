@@ -52,6 +52,29 @@ Total of all 14 `.so`: **23.8 MB** (stripped, uncompressed); an APK/AAB compress
 * pcsx_rearmed needs real content to be QA'd; there is no free PS1 homebrew in `Showcase/`. CHD support is compiled in (`HAVE_CHD`, 25 `chd` symbols) but untested with a disc.
 * The hand-over the shell needs is in the section below.
 
+## Second pass, 2026-12-07 (Android parity with main: 27 systems minus N64, PSP, DS)
+
+AVD `parlor_phone` (Pixel 8 profile, API 35, arm64), same method as above. **Emulator speed is not device speed**: `x realtime` is a lower-bound, loaded-host number with no output devices; a real phone pass is still owed. Logs: `/tmp/android-parity-smoke.log`, `/tmp/android-parity-cores.log` (not committed); screenshots in `build/android/app-boot/`.
+
+New cores (`scripts/android-smoke/run.sh`; 600 frames, non-blank picture, audio, serialize/unserialize round trip):
+
+| Core | Systems | ROM | Base res | x realtime | State bytes | Result |
+|---|---|---|---|---|---|---|
+| gearsystem | SG-1000 | `dewdrop.sg` | 256x192 | 52.6 | 169,134 | PASS |
+| jaxe | CHIP-8 | `dropcatch.ch8` | 128x64 | 279 | 82,952 | PASS |
+| uzem | Uzebox | `zombienator.uze` | 720x448 | 6.8 | 8,664 | PASS |
+| mednafen_supergrafx | SuperGrafx | `twinlayers.sgx` | 352x240 | 36.7 | 171,744 | PASS |
+| mednafen_ngp | Neo Geo Pocket/Color | `pengu.ngp` | 160x152 | 25.3 | 31,743 | PASS |
+| mednafen_wswan | WonderSwan/Color | `parallax.wsc` | 224x144 | 260 | 86,923 | PASS |
+| mednafen_vb | Virtual Boy | `vuengine-platformer-demo.vb` | 384x224 | 38.8 | 395,675 | PASS |
+| pokemini | Pokemon Mini | `mapview.min` | 384x256 | 120 | 44,014 | PASS |
+| virtualjaguar | Atari Jaguar | `snake128.j64` | 320x240 | **2.1** | 2,621,440 | PASS (experimental, marginal on a phone) |
+| atari800 | Atari 8-bit, 5200 | `lane-run.xex`, `comet-lanes.a52` | | | | First run failed to dlopen (`__android_log_write`); fixed by linking `-llog` (`ANDROID_LIBS` in `build-core-android.sh`). **The re-run that records numbers is pending** (blocked by the shared build lock). |
+
+In-app boot (`scripts/android-smoke/app-boot.sh`, debug-only `--es playfile` intent, real touch Start tap, Menu then Save state): fceumm `rhde.nes` input 0x8, state saved (21,958 B); mgba `tobu.gb` and `the-hat-chooses-the-wizard.gba` input 0x8, state saved (202,816 B and 528,448 B), zero audio underruns. The other cases of that script have not been run yet. Bug found: fceumm opens its content by name, so the app now passes the absolute path.
+
+N64, PSP and DS are still not built (they need the EGL hardware-render bridge in the plan above), so Android ships 24 systems, not 27.
+
 ## For `android-shell` (packaging)
 
 * `jniLibs/arm64-v8a/lib<id>_libretro.so` files are gitignored build output (like the host lib): CI must run `scripts/build-core-android.sh` for every id in `scripts/shippable-cores.txt` that has a 2D recipe (`mgba fceumm bsnes stella prosystem handy pce_fast pcsx_rearmed bumperbash gearsystem clownmdemu sliceshowdown pizzapuck toppingpanic`) before `bundleRelease`. **Skip `melonds`** (HW/JIT, not built for Android yet).

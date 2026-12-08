@@ -73,7 +73,13 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
                 val ext = s.name.substringAfterLast('.', "").lowercase()
                 val dir = File(stage, safeRel(s.dir)).also { it.mkdirs() }
                 try {
-                    if (ext == "zip") unzip(s, File(dir, s.name.substringBeforeLast('.').replace('/', '_')))
+                    val bios = Systems.biosOwner(s.name)
+                    if (bios != null) {
+                        // A BIOS dump is not a game: it goes to the cores' system folder (never into the library).
+                        copy(s.uri, File(File(ctx.filesDir, "system").also { it.mkdirs() }, s.name.replace('/', '_')))
+                        added += "${s.name} (BIOS for ${bios.shortName})"
+                    }
+                    else if (ext == "zip") unzip(s, File(dir, s.name.substringBeforeLast('.').replace('/', '_')))
                     else if (ext in Systems.romExtensions || ext in DISC_EXT || ext in SIDE_EXT) copy(s.uri, File(dir, s.name.replace('/', '_')))
                     else skipped += s.name to "Not a game file Parlor understands"
                 } catch (e: Exception) { skipped += s.name to (e.message ?: "Could not read") }
@@ -141,7 +147,13 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
                 if (f in consumed) continue
                 val ext = f.extension.lowercase()
                 if (ext in SIDE_EXT && ext !in Systems.romExtensions) {
-                    if (ext == "bin") skipped += f.name to "A .bin without a .cue sheet"
+                    // A lone .bin is a cartridge dump when it says so (Mega Drive header) or is a plain 2600-sized image.
+                    if (ext == "bin") {
+                        val head = f.inputStream().use { i -> val b = ByteArray(0x8100); val n = maxOf(i.read(b), 0); b.copyOf(n) }
+                        val sys = Systems.detect(f.name, head) ?: if (f.length() in 1024..65536 && f.length() % 1024 == 0L) Systems.byId("atari2600") else null
+                        if (sys != null) { progress("Importing ${f.name}"); finish(f.name, listOf(f), f, added, already, skipped, sys) }
+                        else skipped += f.name to "A .bin without a .cue sheet"
+                    }
                     continue
                 }
                 if (ext !in Systems.romExtensions) continue
@@ -158,10 +170,10 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
         else text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
     }
 
-    private fun finish(label: String, files: List<File>, entry: File, added: MutableList<String>, already: MutableList<String>, skipped: MutableList<Pair<String, String>>) {
+    private fun finish(label: String, files: List<File>, entry: File, added: MutableList<String>, already: MutableList<String>, skipped: MutableList<Pair<String, String>>, forced: SystemInfo? = null) {
         val head = entry.inputStream().use { i -> val b = ByteArray(0x8100); val n = maxOf(i.read(b), 0); b.copyOf(n) }
         val isSheet = entry.extension.lowercase() in setOf("cue", "m3u")
-        val system = if (isSheet) Systems.byId("psx") else Systems.detect(entry.name, head)
+        val system = forced ?: if (isSheet) Systems.byId("psx") else Systems.detect(entry.name, head)
         if (system == null) { skipped += label to "System not recognised"; return }
         val crc = Crc.of(files.firstOrNull { it.extension.lowercase() in setOf("bin", "chd", "iso", "img", "pbp") } ?: entry)
         if (store.hasCrc(crc, system.id)) { already += label; return }
