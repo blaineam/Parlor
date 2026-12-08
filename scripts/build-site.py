@@ -51,7 +51,7 @@ def page(path, title, desc, body, current, depth, og="assets/social-card.png"):
 import json, html as _h
 CREDITS = json.load(open(os.path.join(ROOT, "assets/shots/CREDITS.json")))
 MANIFEST = json.load(open(os.path.join(ROOT, "..", "Showcase", "starter-pack.json")))["entries"]
-SYS_NAMES = {"nes": "NES", "snes": "SNES", "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance", "atari2600": "Atari 2600", "atari7800": "Atari 7800", "lynx": "Atari Lynx", "pce": "PC Engine", "genesis": "Mega Drive / Genesis", "sms": "Master System", "gg": "Game Gear", "sg1000": "SG-1000", "atari5200": "Atari 5200", "atari800": "Atari 8-bit", "chip8": "CHIP-8", "uzebox": "Uzebox", "supergrafx": "PC Engine SuperGrafx", "ngpc": "Neo Geo Pocket", "wswan": "WonderSwan", "vb": "Virtual Boy", "pokemini": "Pokemon Mini", "jaguar": "Atari Jaguar", "parlor": "Parlor Arcade", "n64": "Nintendo 64", "nds": "Nintendo DS", "psx": "PlayStation", "ps1": "PlayStation", "psp": "PSP", "md": "Mega Drive / Genesis"}
+SYS_NAMES = {"nes": "NES", "snes": "SNES", "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance", "atari2600": "Atari 2600", "atari7800": "Atari 7800", "lynx": "Atari Lynx", "pce": "PC Engine", "genesis": "Mega Drive / Genesis", "sms": "Master System", "gg": "Game Gear", "parlor": "Parlor Arcade", "n64": "Nintendo 64", "nds": "Nintendo DS", "psx": "PlayStation", "ps1": "PlayStation", "psp": "PSP", "md": "Mega Drive / Genesis"}
 COLS = ["c1", "c2", "c3", "c4"]
 def cart(e, i):
     img = os.path.basename(e["shot"])
@@ -116,7 +116,7 @@ home = f"""
 <section class="strip"><div class="wrap"><ul class="proof px"><li><b class="c3">15+</b> systems</li><li><b class="c2">8</b> controllers at once</li><li><b class="c1">0</b> ads or trackers</li><li><b class="c4">1</b> link to invite a friend</li></ul></div></section>
 
 <span id="library"></span>
-{story("YOUR GAMES", "c1", "Your shelf. Real-looking cartridges and discs.", "Import from Files, iCloud Drive or a whole folder of zips. Covers and details fill in on their own, and every game gets a printed label that makes cartridges and discs look real.", phone("iphone-covers", "The library as shelves of cartridges with printed cover labels, grouped by system"), more=("features/", "Everything in your library"))}
+{story("YOUR GAMES", "c1", "Your shelf. Every game on its own cabinet.", "Import from Files, iCloud Drive or a whole folder of zips. Covers and details fill in on their own, and every game gets a printed label that makes cartridges and discs look real.", phone("iphone-covers", "The library as a wall of arcade cabinets with cover art"), more=("features/", "Everything in your library"))}
 {story("EVERYONE JOINS", "c2", "Pick up a controller. You are in.", "Up to eight controllers at once. Press a button on a new one and it takes the next seat, and each player's mapping is remembered per controller. No menus when a friend shows up.", SEATS.replace('<div class="lobby"', '<div class="lobby"', 1) + '<div style="margin-top:22px">' + phone("iphone-controllers", "The Controllers screen with eight player seats") + "</div>", flip=True, more=("couch/", "How couch play works"))}
 {story("FRIENDS, ANYWHERE", "c3", "Send a link. Same room.", "Start a game and share a link or QR code. Friends join from their own device or just a browser. No accounts, no chat. Rollback netplay keeps it tight, and a remote seat can stream a player into your game.", phone("iphone-friends", "A hosted room with a QR code, room code and four player seats"), more=("couch/#friends", "Play with friends"))}
 {story("PICK UP ANYWHERE", "c4", "Start on the sofa. Finish on the train.", "Your library, covers, saves, save states and settings follow you through your own iCloud. Save states have thumbnails, games auto-resume, and you can rewind or jump back 10, 30 or 60 seconds.", phone("iphone-settings", "Settings showing iCloud sync, game files and the systems list"), flip=True, more=("features/#sync", "Sync, saves and rewind"))}
@@ -177,13 +177,11 @@ page("features/index.html", f"Features · {NAME}", f"Everything {NAME} does: lib
 
 # ---------------------------------------------------------------- systems
 SYSTEMS = [
- ("NINTENDO", "c1", [("NES / Famicom", "FCEUmm"), ("Super Nintendo", "bsnes"), ("Game Boy and Game Boy Color", "mGBA"), ("Game Boy Advance", "mGBA"), ("Nintendo 64", "Mupen64Plus-Next"), ("Nintendo DS", "melonDS DS"), ("Virtual Boy", "Beetle VB"), ("Pokemon Mini", "PokeMini")]),
+ ("NINTENDO", "c1", [("NES / Famicom", "FCEUmm"), ("Super Nintendo", "bsnes"), ("Game Boy and Game Boy Color", "mGBA"), ("Game Boy Advance", "mGBA"), ("Nintendo 64", "Mupen64Plus-Next"), ("Nintendo DS", "melonDS DS")]),
  ("SONY", "c2", [("PlayStation", "PCSX-ReARMed"), ("PSP", "PPSSPP")]),
- ("SEGA", "c3", [("Master System", "Gearsystem"), ("Game Gear", "Gearsystem"), ("SG-1000", "Gearsystem"), ("Mega Drive / Genesis", "ClownMDEmu")]),
- ("ATARI", "c4", [("Atari 2600", "Stella"), ("Atari 5200", "Atari800"), ("Atari 7800", "ProSystem"), ("Atari Jaguar (experimental)", "Virtual Jaguar"), ("Atari 8-bit computers", "Atari800"), ("Atari Lynx", "Handy")]),
- ("NEC", "c1", [("PC Engine / TurboGrafx-16", "PCE-Fast"), ("PC Engine SuperGrafx", "Beetle SuperGrafx")]),
- ("SNK AND BANDAI", "c3", [("Neo Geo Pocket and Color", "Beetle NeoPop"), ("WonderSwan and Color", "Beetle WonderSwan")]),
- ("OPEN-SOURCE AND HOBBY", "c2", [("CHIP-8", "jaxe"), ("Uzebox", "Uzem")]),
+ ("SEGA", "c3", [("Master System", "Gearsystem"), ("Game Gear", "Gearsystem"), ("Mega Drive / Genesis", "ClownMDEmu")]),
+ ("ATARI", "c4", [("Atari 2600", "Stella"), ("Atari 7800", "ProSystem"), ("Atari Lynx", "Handy")]),
+ ("NEC", "c1", [("PC Engine / TurboGrafx-16", "PCE-Fast")]),
 ]
 sb = "".join(f'<section style="padding:30px 0"><div class="wrap"><p class="kicker {c} px">{f}</p><div class="grid">' + "".join(f'<div class="card"><h3 class="{c}">{n.upper()}</h3><p>Core: {core}</p></div>' for n, core in items) + '</div></div></section>' for f, c, items in SYSTEMS)
 systems = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">SYSTEMS</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">What <em>Parlor</em> plays.</h1>

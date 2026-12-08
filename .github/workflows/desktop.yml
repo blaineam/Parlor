@@ -1,19 +1,34 @@
 name: desktop
 
-# Parlor for Windows and Linux (spike, see docs/DESKTOP.md): builds the egui shell on GitHub runners only,
-# builds libretro cores as .so/.dll, boots them headlessly (picture, audio path, input) and launches the window.
+# Parlor for Windows (x64 and arm64) and Linux (x64): builds the egui shell, builds EVERY shippable core as a .dll / .so on GitHub
+# runners (scripts/shippable-cores.txt is the lane list), boots each one headlessly (picture, audio, input, save-state round trip;
+# the 3D cores through the desktop GL bridge on Mesa software GL), then packs the MSIX and zip with the cores beside the exe.
 # Never runs on the Mac. A release tag desktop-vX.Y.Z (or desktop-vX.Y.Z-rc.N, a prerelease) packages that version, signs it when the
-# signing secrets exist (docs/WINDOWS-DISTRIBUTION.md) and drafts a GitHub Release with the MSIX, the portable zip, the Linux tarball,
+# signing secrets exist (docs/WINDOWS-DISTRIBUTION.md) and drafts a GitHub Release with the MSIX, the portable zips, the Linux tarball,
 # SHA256SUMS and the winget and Scoop manifests. The Microsoft Store is no longer a channel (ms-store.yml is switched off).
+#
+# Heavy cores (PPSSPP, Mupen64Plus-Next) build only on release tags, workflow_dispatch and commits that say [heavy]; the rest build on
+# every push. A commit message can narrow a run: [cores: mgba,ppsspp] and [targets: win-x64,linux-x64] (scripts/desktop-plan.py).
 
 on:
   push:
-    branches: [main, claude/parlor-desktop]
+    branches: [main, claude/parlor-desktop, claude/win-cores]
     tags: ["desktop-v*"]   # path filters do not apply to tags; Apple v* and android-v* tags never match
-    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/virtual-pad.py", "scripts/core-recipes.sh", ".github/workflows/desktop.yml"]
+    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/cores.lock", "scripts/core-recipes.sh", "scripts/shippable-cores.txt", "scripts/check-core-imports.sh", "scripts/patches/**", "scripts/virtual-pad.py", "Homebrew/**", "Showcase/roms/**", "data/systems.json", "Cargo.lock", ".github/workflows/desktop.yml"]
   pull_request:
-    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/virtual-pad.py", ".github/workflows/desktop.yml"]
+    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/cores.lock", "scripts/core-recipes.sh", "scripts/shippable-cores.txt", "scripts/patches/**", "scripts/virtual-pad.py", ".github/workflows/desktop.yml"]
   workflow_dispatch:
+    inputs:
+      cores:
+        description: "Core ids (comma separated) or all"
+        default: "all"
+      targets:
+        description: "win-x64, win-arm64, linux-x64 (comma separated) or all"
+        default: "all"
+      heavy:
+        description: "Include PPSSPP and Mupen64Plus-Next"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -24,8 +39,279 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: never
+  # One Mesa build for the software-GL boot tests on Windows (opengl32.dll next to the test program); pinned by hash.
+  MESA_VERSION: "26.3.1"
+  MESA_SHA256_X64: "08145a3717e0c1be0d97b74b53070f14eb39cb2f7de22f84fe20d1a581299c12"
+  MESA_SHA256_ARM64: "c74c960c0416f3fa7f55dd877c34bbb1408f097cdf20a5638cd10ac1c90ae3c5"
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      ids: ${{ steps.p.outputs.ids }}
+      targets: ${{ steps.p.outputs.targets }}
+      full: ${{ steps.p.outputs.full }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          MSG: ${{ github.event.head_commit.message }}
+          IN_CORES: ${{ inputs.cores }}
+          IN_TARGETS: ${{ inputs.targets }}
+          IN_HEAVY: ${{ inputs.heavy }}
+        run: python3 scripts/desktop-plan.py
+
+  # ---------------------------------------------------------------------------------------------------------------------------
+  # Every shippable core, on every target. Cached by pin (the recipe, the pinned commit, the patch and the build script).
+  # ---------------------------------------------------------------------------------------------------------------------------
+  cores:
+    name: core ${{ matrix.core }} (${{ matrix.target }})
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.heavy && 180 || 60 }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pin
+        id: pin
+        shell: bash
+        run: |
+          pin="$(grep -E '^${{ matrix.core }} ' scripts/cores.lock | awk '{print $2}' | head -1 || true)"
+          echo "pin=${pin:-local}" >> "$GITHUB_OUTPUT"
+      - name: Cached build
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: out
+          key: core-v1-${{ matrix.target }}-${{ matrix.core }}-${{ steps.pin.outputs.pin }}-${{ hashFiles('scripts/build-core-desktop.sh', 'scripts/core-recipes.sh', 'scripts/check-core-imports.sh') }}-${{ hashFiles(format('scripts/patches/{0}.sh', matrix.core), format('Cores/{0}/*.c', matrix.core)) }}
+
+      - name: Packages (Linux)
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential cmake ninja-build python3 libgl1-mesa-dev libglu1-mesa-dev libegl1-mesa-dev nasm >/dev/null
+      - name: Toolchain (Windows x64, MSYS2 MINGW64)
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.target == 'win-x64'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            git make tar diffutils patch findutils
+            mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-python mingw-w64-x86_64-nasm
+      - name: Toolchain (Windows arm64, MSYS2 CLANGARM64)
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.target == 'win-arm64'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          update: false
+          cache: false
+      - name: Toolchain packages (arm64, keyring refreshed first, with retries)
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.target == 'win-arm64'
+        shell: msys2 {0}
+        run: |
+          # The arm64 image's keyring is sometimes stale ("unknown trust"): refresh it, then install, retrying the whole thing.
+          for n in 1 2 3 4; do
+            { pacman-key --init && pacman-key --populate msys2 && pacman -Sy --noconfirm --needed msys2-keyring \
+              && pacman -S --noconfirm --needed git make tar diffutils patch findutils \
+                mingw-w64-clang-aarch64-clang mingw-w64-clang-aarch64-lld mingw-w64-clang-aarch64-cmake \
+                mingw-w64-clang-aarch64-ninja mingw-w64-clang-aarch64-python; } && exit 0
+            echo "attempt $n failed, retrying"; sleep 10
+          done
+          exit 1
+
+      - name: Build (Windows, MSYS2)
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'windows'
+        shell: msys2 {0}
+        env:
+          PARLOR_REQUIRE_PIN: "1"
+        run: |
+          git config --global core.autocrlf false
+          git config --global --add safe.directory '*'
+          ./scripts/build-core-desktop.sh "${{ matrix.core }}" windows out
+      - name: Build (Linux)
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'linux'
+        env:
+          PARLOR_REQUIRE_PIN: "1"
+        run: ./scripts/build-core-desktop.sh "${{ matrix.core }}" linux out
+
+      - name: What the core links (Windows, system DLLs only)
+        if: matrix.os == 'windows' && steps.cache.outputs.cache-hit != 'true'
+        shell: msys2 {0}
+        run: ./scripts/check-core-imports.sh out/${{ matrix.core }}_libretro.dll
+      - name: What the core links (Linux)
+        if: matrix.os == 'linux' && steps.cache.outputs.cache-hit != 'true'
+        run: ./scripts/check-core-imports.sh out/${{ matrix.core }}_libretro.so
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: core-${{ matrix.target }}-${{ matrix.core }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Build logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: corelog-${{ matrix.target }}-${{ matrix.core }}
+          path: |
+            build/core-build/**/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------------------------------------------------------
+  # Boot every core headlessly (crates/parlor-host/tests/desktop_cores.rs): picture, audio, input, save-state round trip, and the
+  # GL bridge for the 3D cores on Mesa llvmpipe. One process per core, so one crash names its core and the others still run.
+  # ---------------------------------------------------------------------------------------------------------------------------
+  boot:
+    name: boot tests (${{ matrix.target }})
+    needs: [plan, cores]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: win-x64, runner: windows-latest, os: windows, arch: x64 }
+          - { target: win-arm64, runner: windows-11-arm, os: windows, arch: arm64 }
+          - { target: linux-x64, runner: ubuntu-24.04, os: linux, arch: x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        if: contains(needs.plan.outputs.targets, matrix.target)
+      - uses: dtolnay/rust-toolchain@stable
+        if: contains(needs.plan.outputs.targets, matrix.target)
+      - uses: Swatinem/rust-cache@v2
+        if: contains(needs.plan.outputs.targets, matrix.target)
+        with:
+          key: boot-${{ matrix.target }}
+      - name: Packages (Linux, Mesa EGL and GL software rendering)
+        if: matrix.os == 'linux' && contains(needs.plan.outputs.targets, matrix.target)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libgl1-mesa-dri libgbm1 >/dev/null
+      - name: Mesa software OpenGL (Windows, opengl32.dll with llvmpipe next to the test programs)
+        if: matrix.os == 'windows' && contains(needs.plan.outputs.targets, matrix.target)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.arch }}" = x64 ]; then sha="$MESA_SHA256_X64"; else sha="$MESA_SHA256_ARM64"; fi
+          curl -fsSL -o mesa.7z "https://github.com/mmozeiko/build-mesa/releases/download/$MESA_VERSION/mesa-llvmpipe-${{ matrix.arch }}-$MESA_VERSION.7z"
+          echo "$sha  mesa.7z" | sha256sum -c -
+          7z x -y -omesa mesa.7z >/dev/null
+          find mesa -type f | head -30
+      - uses: actions/download-artifact@v8
+        if: contains(needs.plan.outputs.targets, matrix.target)
+        with:
+          pattern: core-${{ matrix.target }}-*
+          merge-multiple: true
+          path: build/cores/${{ matrix.os }}
+      - name: Cores on disk
+        if: contains(needs.plan.outputs.targets, matrix.target)
+        shell: bash
+        run: ls -l build/cores/${{ matrix.os }}
+
+      - name: Build the test programs
+        if: contains(needs.plan.outputs.targets, matrix.target)
+        shell: bash
+        run: |
+          cargo test --release --locked -p parlor-host --test desktop_cores --test gl_bridge --no-run
+          cargo test --release --locked -p parlor-host --lib -- bundled core_defaults
+      - name: Put Mesa next to the test programs (Windows)
+        if: matrix.os == 'windows' && contains(needs.plan.outputs.targets, matrix.target)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(dirname "$(find mesa -name opengl32.dll | head -1)")"
+          echo "using Mesa from $dir"
+          # A DLL next to the exe wins over System32's opengl32.dll; the test programs land in build/parlor-host/<hash>/out.
+          for exe in $(find target/release -name 'gl_bridge-*.exe' -o -name 'desktop_cores-*.exe'); do
+            cp "$dir"/*.dll "$(dirname "$exe")/"
+            echo "Mesa -> $(dirname "$exe")"
+          done
+      - name: GL bridge (context, FBO, clear, read-back, hand-over between threads)
+        if: contains(needs.plan.outputs.targets, matrix.target)
+        shell: bash
+        env:
+          PARLOR_REQUIRE_GL: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: cargo test --release --locked -p parlor-host --test gl_bridge -- --nocapture
+
+      - name: Boot every core
+        if: contains(needs.plan.outputs.targets, matrix.target)
+        shell: bash
+        env:
+          PARLOR_REQUIRE: "1"
+          PARLOR_REQUIRE_GL: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          PARLOR_VALGRIND: "1"
+          IDS: "bumperbash sliceshowdown pizzapuck toppingpanic ${{ needs.plan.outputs.ids }}"
+        run: |
+          mkdir -p logs shots
+          export PARLOR_DUMP_DIR="$PWD/shots"
+          {
+            echo "### Boot tests: ${{ matrix.target }}"
+            echo ""
+            echo "| core | result | detail |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          fail=0
+          for id in $IDS; do
+            echo "::group::$id"
+            set +e
+            timeout 1500 cargo test --release --locked -p parlor-host --test desktop_cores -- --exact "$id" --nocapture > "logs/$id.log" 2>&1
+            rc=$?
+            set -e
+            if [ $rc -ne 0 ] && [ "${{ matrix.os }}" = linux ] && grep -q SIGSEGV "logs/$id.log"; then
+              # A crash inside a core: get the stack so it can be fixed from the log.
+              command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+              exe="$(ls -t target/release/build/parlor-host/*/out/desktop_cores-* | grep -v '\.d$' | head -1)"
+              gdb -batch -ex run -ex bt -ex "info sharedlibrary" --args "$exe" --exact "$id" > "logs/$id.gdb" 2>&1 || true
+              grep -A25 "SIGSEGV" "logs/$id.gdb" | cut -c1-220 | head -40 || true
+              if [ -n "${PARLOR_VALGRIND:-}" ]; then
+                command -v valgrind >/dev/null || sudo apt-get install -y -qq valgrind >/dev/null 2>&1 || true
+                timeout 900 valgrind --error-limit=no --num-callers=14 "$exe" --exact "$id" > "logs/$id.valgrind" 2>&1 || true
+                grep -B2 -A18 "Invalid\|uninitialised" "logs/$id.valgrind" | cut -c1-200 | head -60 || true
+              fi
+            fi
+            if [ $rc -ne 0 ] && [ "${{ matrix.os }}" = windows ] && grep -q "^CRASH" "logs/$id.log"; then
+              # Name the crash site from the core's own symbols when the core was kept unstripped and LLVM is on the runner.
+              sym="$(command -v llvm-symbolizer || ls /c/Program\ Files/LLVM/bin/llvm-symbolizer.exe 2>/dev/null || true)"
+              if [ -n "$sym" ]; then
+                for off in $(grep -o "${id}_libretro.dll+0x[0-9a-f]*" "logs/$id.log" | sed 's/.*+//' | sort -u | head -6); do
+                  echo "symbolize $off:"; "$sym" --relative-address --obj="build/cores/windows/${id}_libretro.dll" "$off" | head -8 || true
+                done
+              else echo "no llvm-symbolizer on this runner"; fi
+            fi
+            tail -25 "logs/$id.log"
+            echo "::endgroup::"
+            detail="$(grep -E "^$id: |panicked|not built|assertion|picture|audio|diverged" "logs/$id.log" | head -3 | tr '\n' ' ' | tr '|' '/' || true)"
+            if [ $rc -eq 0 ]; then res=PASS
+            elif grep -qE "^${{ matrix.target }} $id " scripts/desktop-known-failures.txt; then res="KNOWN FAIL ($rc)"; echo "::warning::$id is a known failure on ${{ matrix.target }} (scripts/desktop-known-failures.txt)"
+            else res="FAIL ($rc)"; fail=1; echo "::error::$id failed on ${{ matrix.target }}"; fi
+            echo "| $id | $res | $detail |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit $fail
+      - uses: actions/upload-artifact@v7
+        if: always() && contains(needs.plan.outputs.targets, matrix.target)
+        with:
+          name: boot-${{ matrix.target }}
+          path: |
+            logs
+            shots
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------
+  # The app. Linux: unit tests, window under Xvfb, smoke. Everything the player sees comes from parlor-desktop (its own lane).
+  # ---------------------------------------------------------------------------------------------------------------------------
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -95,24 +381,6 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-linux.png --shot-after 60
           test -s library-linux.png && test -s menu-linux.png
 
-      - name: Stage the Linux program and cores for the release tarball
-        run: |
-          mkdir -p stage-linux/cores stage-linux/starter
-          cp target/release/parlor stage-linux/
-          while read -r id; do
-            case "$id" in ''|'#'*) continue ;; esac
-            if [ -f "build/cores/linux/${id}_libretro.so" ]; then cp "build/cores/linux/${id}_libretro.so" stage-linux/cores/; fi
-          done < scripts/shippable-cores.txt
-          test -f stage-linux/cores/bumperbash_libretro.so
-          cp -R Apple/Parlor/Resources/StarterPack/. stage-linux/starter/
-          cp LICENSE THIRD_PARTY_NOTICES.md stage-linux/
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: parlor-linux-x64
-          path: stage-linux
-          retention-days: 30
-
       - uses: actions/upload-artifact@v7
         with:
           name: parlor-desktop-linux
@@ -150,26 +418,24 @@ jobs:
       - name: Build the app
         run: cargo build --locked --release -p parlor-desktop
 
-      # x64 builds the original cores with the MinGW gcc on the runner; arm64 has none, so it uses clang from MSYS2's CLANGARM64.
-      - name: MSYS2 clang for the arm64 cores
+      # x64 builds the original game with the MinGW gcc on the runner; arm64 has none, so it uses clang from MSYS2's CLANGARM64.
+      - name: MSYS2 clang for the arm64 core
         if: matrix.arch == 'arm64'
         uses: msys2/setup-msys2@v2
         with:
           msystem: CLANGARM64
           update: false
           install: mingw-w64-clang-aarch64-clang make
-      - name: Cores (our own original games as DLLs; real emulator cores follow with the library)
+      - name: Core for the smoke test (our own original game)
         if: matrix.arch == 'x64'
         shell: bash
-        run: |
-          for id in bumperbash sliceshowdown pizzapuck toppingpanic; do ./scripts/build-core-desktop.sh "$id" windows; done
-      - name: Cores (arm64, clang)
+        run: ./scripts/build-core-desktop.sh bumperbash windows
+      - name: Core for the smoke test (arm64, clang)
         if: matrix.arch == 'arm64'
         shell: msys2 {0}
         env:
           CC: clang
-        run: |
-          for id in bumperbash sliceshowdown pizzapuck toppingpanic; do ./scripts/build-core-desktop.sh "$id" windows; done
+        run: ./scripts/build-core-desktop.sh bumperbash windows
 
       - name: Smoke - original core, no ROM (picture, audio path, input)
         shell: bash
@@ -217,6 +483,7 @@ jobs:
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-windows-${{ matrix.arch }}.png --shot-after 60
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-windows-${{ matrix.arch }}.png --shot-after 60
 
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -232,18 +499,10 @@ jobs:
             lcd-windows-*.png
           if-no-files-found: ignore
 
-      - name: Stage the program and cores for packaging
-        shell: bash
-        run: |
-          mkdir -p stage/bin stage/cores
-          cp target/release/parlor.exe stage/bin/
-          cp build/cores/windows/*_libretro.dll stage/cores/
-          mkdir -p stage/starter && cp -R Apple/Parlor/Resources/StarterPack/. stage/starter/
-
       - uses: actions/upload-artifact@v7
         with:
-          name: parlor-windows-${{ matrix.arch }}
-          path: stage
+          name: parlor-exe-windows-${{ matrix.arch }}
+          path: target/release/parlor.exe
           retention-days: 30
 
       - uses: actions/upload-artifact@v7
@@ -254,10 +513,56 @@ jobs:
             window-windows-*.png
           retention-days: 14
 
-  # One MSIX per architecture (no Store bundle any more). Signed only when the owner has set the signing secrets (see
-  # docs/WINDOWS-DISTRIBUTION.md); otherwise the package and the release stay unsigned and everything else works as before.
+  # Linux archive: the program, every core beside it and the starter pack.
+  package-linux:
+    needs: [plan, cores, linux]
+    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.cores.result == 'success' && contains(needs.plan.outputs.targets, 'linux-x64') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: parlor-desktop-linux
+          path: in/app
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: core-linux-x64-*
+          merge-multiple: true
+          path: in/cores
+      - name: Assemble (only shippable cores; the set must be complete)
+        env:
+          IDS: "bumperbash sliceshowdown pizzapuck toppingpanic ${{ needs.plan.outputs.ids }}"
+        run: |
+          set -euo pipefail
+          grep -v '^#' scripts/shippable-cores.txt > shippable.txt
+          for f in in/cores/*; do
+            case "$f" in *_libretro.so) ;; *) echo "stray file $f in cores"; exit 1 ;; esac
+            id="$(basename "$f")"; id="${id%_libretro.so}"
+            grep -qx "$id" shippable.txt || { echo "core $id is not in scripts/shippable-cores.txt"; exit 1; }
+          done
+          # Cores listed as known failures for this target stay out of the package.
+          for id in $(grep -E '^linux-x64 ' scripts/desktop-known-failures.txt | awk '{print $2}'); do rm -f "in/cores/${id}_libretro.so"; IDS="$(echo " $IDS " | sed "s/ $id / /")"; done
+          for id in $IDS; do test -f "in/cores/${id}_libretro.so" || { echo "missing core $id"; exit 1; }; done
+          mkdir -p Parlor-linux-x64/cores Parlor-linux-x64/starter
+          cp in/app/target/release/parlor Parlor-linux-x64/ && chmod +x Parlor-linux-x64/parlor
+          cp in/cores/*_libretro.so Parlor-linux-x64/cores/
+          cp -R Apple/Parlor/Resources/StarterPack/. Parlor-linux-x64/starter/
+          cp LICENSE THIRD_PARTY_NOTICES.md Parlor-linux-x64/
+          echo "$(find Parlor-linux-x64/cores -type f | wc -l) cores"
+          tar -cJf Parlor-linux-x64.tar.xz Parlor-linux-x64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parlor-linux-x64
+          path: Parlor-linux-x64.tar.xz
+          retention-days: 30
+
+  # One MSIX per architecture (no Store bundle any more) with every shippable core beside parlor.exe, plus a portable zip per
+  # architecture. Signed only when the owner has set the signing secrets (see docs/WINDOWS-DISTRIBUTION.md); otherwise the package
+  # and the release stay unsigned and everything else works as before. makeappx comes with the Windows SDK on this runner.
   package:
-    needs: windows
+    needs: [plan, windows, cores]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.cores.result == 'success' && contains(needs.plan.outputs.targets, 'win-x64') && contains(needs.plan.outputs.targets, 'win-arm64') }}
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -275,8 +580,18 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: parlor-windows-*
-          path: in
+          pattern: parlor-exe-windows-*
+          path: in/exe
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: core-win-x64-*
+          merge-multiple: true
+          path: in/cores-x64
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: core-win-arm64-*
+          merge-multiple: true
+          path: in/cores-arm64
       - name: Version from the tag (desktop-v0.1.0, desktop-v0.1.0-rc.2) or Cargo.toml
         id: ver
         shell: pwsh
@@ -305,17 +620,25 @@ jobs:
           PARLOR_MSIX_PUBLISHER: ${{ vars.PARLOR_MSIX_PUBLISHER }}
           PARLOR_MSIX_PUBLISHER_DISPLAY: ${{ vars.PARLOR_MSIX_PUBLISHER_DISPLAY }}
           PARLOR_SIGN_PFX_PASSWORD: ${{ secrets.PARLOR_SIGN_PFX_PASSWORD }}
+          IDS: "bumperbash sliceshowdown pizzapuck toppingpanic ${{ needs.plan.outputs.ids }}"
         run: |
           $ErrorActionPreference = 'Stop'
           foreach ($arch in 'x64', 'arm64') {
-            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/parlor-windows-$arch/bin" -CoresDir "in/parlor-windows-$arch/cores" -OutDir msix-out -Version '${{ steps.ver.outputs.base }}' -Revision ${{ steps.ver.outputs.revision }}
+            # Cores listed as known failures for this target stay out of its package.
+            $ids = $env:IDS -split '\s+' | Where-Object { $_ }
+            foreach ($line in Get-Content scripts/desktop-known-failures.txt) {
+              $f = $line -split '\s+'
+              if ($f.Length -ge 2 -and $f[0] -eq "win-$arch") { Remove-Item -ErrorAction SilentlyContinue "in/cores-$arch/$($f[1])_libretro.dll"; $ids = $ids | Where-Object { $_ -ne $f[1] } }
+            }
+            # pack.ps1 fails on a core that is not in scripts/shippable-cores.txt, on a stray file in cores/, and (-Expect) on a missing one.
+            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/exe/parlor-exe-windows-$arch" -CoresDir "in/cores-$arch" -OutDir msix-out -Version '${{ steps.ver.outputs.base }}' -Revision ${{ steps.ver.outputs.revision }} -Expect ($ids -join ' ')
           }
           # Release asset names carry the full tag version (rc included).
           New-Item -ItemType Directory -Force to-sign | Out-Null
           foreach ($arch in 'x64', 'arm64') {
             Copy-Item (Get-ChildItem "msix-out/Parlor-*-$arch.msix")[0] "to-sign/Parlor-${{ steps.ver.outputs.version }}-$arch.msix"
             New-Item -ItemType Directory -Force "to-sign/$arch" | Out-Null
-            Copy-Item "in/parlor-windows-$arch/bin/parlor.exe" "to-sign/$arch/parlor.exe"
+            Copy-Item "in/exe/parlor-exe-windows-$arch/parlor.exe" "to-sign/$arch/parlor.exe"
           }
 
       # SignPath Foundation (free for open source). Release tags only. The signed files come back in signed/.
@@ -347,14 +670,17 @@ jobs:
           $src = if ('${{ env.SIGNPATH }}' -eq 'true') { 'signed' } else { 'to-sign' }
           New-Item -ItemType Directory -Force release-win | Out-Null
           Copy-Item "$src/Parlor-*.msix" release-win/
-          # Portable zip: parlor.exe (signed when available) at the root, the cores and the starter pack beside it.
-          $z = 'zip-root'
-          New-Item -ItemType Directory -Force "$z/cores", "$z/starter" | Out-Null
-          Copy-Item "$src/x64/parlor.exe" $z
-          Copy-Item "in/parlor-windows-x64/cores/*" "$z/cores"
-          Copy-Item -Recurse "in/parlor-windows-x64/starter/*" "$z/starter"
-          Copy-Item LICENSE, THIRD_PARTY_NOTICES.md $z
-          Compress-Archive -Path "$z/*" -DestinationPath "release-win/Parlor-${{ steps.ver.outputs.version }}-windows-x64.zip"
+          # Portable zips: parlor.exe (signed when available) at the root, the cores and the starter pack beside it.
+          foreach ($arch in 'x64', 'arm64') {
+            $z = "zip-root-$arch"
+            New-Item -ItemType Directory -Force "$z/cores", "$z/starter" | Out-Null
+            Copy-Item "$src/$arch/parlor.exe" $z
+            Copy-Item "msix-out/layout-$arch/cores/*" "$z/cores"
+            Copy-Item -Recurse "msix-out/layout-$arch/starter/*" "$z/starter"
+            Copy-Item LICENSE, THIRD_PARTY_NOTICES.md $z
+            Compress-Archive -Path "$z/*" -DestinationPath "release-win/Parlor-${{ steps.ver.outputs.version }}-windows-$arch.zip"
+          }
+          Get-ChildItem release-win | Format-Table Name, Length
           $signed = (Get-AuthenticodeSignature (Get-ChildItem release-win/*x64.msix)[0]).Status
           Write-Host "x64 msix signature: $signed"
           "signed=$(if ($signed -eq 'Valid' -or $signed -eq 'UnknownError') { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
@@ -364,10 +690,11 @@ jobs:
           path: release-win/*
           retention-days: 30
 
-  # Release tags only: a DRAFT GitHub Release (the owner reads it and presses Publish). Never touches any store.
+  # Release tags only: a DRAFT GitHub Release (the owner reads it and presses Publish). Never touches any store. The boot tests must
+  # be green first: a core that does not boot never reaches a release.
   release:
     if: startsWith(github.ref, 'refs/tags/desktop-v')
-    needs: [linux, package]
+    needs: [package, package-linux, boot]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -388,9 +715,7 @@ jobs:
       - name: Linux tarball
         run: |
           set -euo pipefail
-          chmod +x linux-stage/parlor
-          mv linux-stage "Parlor-$VERSION-linux-x64"
-          tar -cJf "dist/Parlor-$VERSION-linux-x64.tar.xz" "Parlor-$VERSION-linux-x64"
+          mv linux-stage/Parlor-linux-x64.tar.xz "dist/Parlor-$VERSION-linux-x64.tar.xz"
       - name: winget and Scoop manifests, App Installer files, checksums
         env:
           PUBLISHER: ${{ vars.PARLOR_MSIX_PUBLISHER }}

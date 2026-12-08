@@ -1,0 +1,25 @@
+# Pinned upstream commits for the Windows and Linux core builds (scripts/build-core-desktop.sh). "<core-id> <sha>"
+# The same commits the Android and Apple builds use; ppsspp and mupen64plus_next were floating before and are pinned to the commits their
+# source patches (scripts/patches/) were written and tested against. A release build sets PARLOR_REQUIRE_PIN=1 and refuses a missing pin.
+fceumm fb919fb6fa881aaa6279b765d480220579e5c606
+stella ba52c43b9eda950eb0c0eec69cda9b17dee8c39b
+prosystem 8a88014287c7a01cd568067e5a557d0a2b2a051f
+gearsystem ffe0b1c1de340eb80de1b32da7fd492eae19a4e3
+clownmdemu bd9ae56b77a5e3a4f8464cebe4d8b71fdeca4228
+handy bc55d462f0b2d6b073ea93dc552ebd73cec60fd1
+pce_fast 2e08e70fdb558ad865b738d48ffab5b03c4716e7
+bsnes 63ee22f7af8f5d1ada295c2c98fd7bf261fa62a7
+pcsx_rearmed 921faa093e588c892d702b96419af2196f3d08dc
+mgba 1cf9aba08f86ce07e855cb255bfc254c56e24cd8
+atari800 87ed799f7c7f4366f4253169a1cddc7efb9ab80d
+jaxe c767afd785e01a15bcd575a2d93b737add82b675
+uzem d991ee94547c8294abc1c4cb73d63116aa58b5bc
+mednafen_supergrafx 9c11dcd213a79d57d2c86313971631af801f2cdc
+mednafen_ngp a50d5ac288a81f2104ddf43195a4efdd15c72227
+mednafen_wswan 4b01295838ea89e3f1355bbe4cb5cf98aa6108cd
+mednafen_vb 3d8052cfee21bf3987545edc684c37f150155d4f
+pokemini 132111b76343559860532a1ccc094f93f1ed5650
+virtualjaguar 941e0e3f3247544f1b769847f26e87fd86755d5b
+ppsspp a21c3f379f22b94b5e6e5d500607fdc05635604f
+mupen64plus_next 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
+melonds_ds f394adbacb5722ee97c1b37c8064da9a25818310

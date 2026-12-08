@@ -1,11 +1,12 @@
 # Lays out and packs Parlor's Windows MSIX for one architecture (direct download; the Microsoft Store channel is retired,
 # see docs/WINDOWS-DISTRIBUTION.md).
-#   msix/pack.ps1 -Arch x64 -BinDir ../../target/release -CoresDir ../../build/cores/windows -OutDir msix-out [-Version 0.1.0] [-Revision 0]
+#   msix/pack.ps1 -Arch x64 -BinDir ../../target/release -CoresDir ../../build/cores/windows -OutDir msix-out [-Version 0.1.0] [-Revision 0] [-Expect "mgba fceumm ..."]
 # Writes <OutDir>/layout-<arch>/ (installable for testing with Add-AppxPackage -Register) and <OutDir>/Parlor-<version>-<arch>.msix.
 # The package is unsigned unless PARLOR_SIGN_PFX (path to a .pfx) and PARLOR_SIGN_PFX_PASSWORD are set (the self-signed / own-certificate
 # fallback). CI signs through SignPath instead, after packing. PARLOR_MSIX_NAME, PARLOR_MSIX_PUBLISHER and PARLOR_MSIX_PUBLISHER_DISPLAY
 # carry the package identity; PARLOR_MSIX_PUBLISHER must equal the signing certificate's subject exactly or Windows refuses to install.
-# Only cores listed in scripts/shippable-cores.txt may be packaged.
+# Only cores listed in scripts/shippable-cores.txt may be packaged, nothing else may sit in the cores folder (a stray DLL fails the
+# pack), and with -Expect every listed id must be present (the build's full core set).
 param(
     [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][string]$Arch,
     [Parameter(Mandatory)][string]$BinDir,
@@ -13,7 +14,8 @@ param(
     [Parameter(Mandatory)][string]$OutDir,
     [string]$Version,
     # The fourth version number (a release candidate's N). A final release leaves it 0.
-    [ValidateRange(0, 65535)][int]$Revision = 0
+    [ValidateRange(0, 65535)][int]$Revision = 0,
+    [string]$Expect
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -41,11 +43,18 @@ $layout = Join-Path $OutDir "layout-$Arch"
 if (Test-Path $layout) { Remove-Item -Recurse -Force $layout }
 New-Item -ItemType Directory -Force $layout, (Join-Path $layout 'cores') | Out-Null
 Copy-Item (Join-Path $BinDir 'parlor.exe') $layout
-foreach ($dll in Get-ChildItem $CoresDir -Filter '*_libretro.dll') {
-    $id = $dll.BaseName -replace '_libretro$', ''
+foreach ($file in Get-ChildItem $CoresDir -File) {
+    if ($file.Name -notlike '*_libretro.dll') { throw "'$($file.Name)' is not a core: the cores folder holds only <id>_libretro.dll files" }
+    $id = $file.BaseName -replace '_libretro$', ''
     if ($shippable -notcontains $id) { throw "core '$id' is not in scripts/shippable-cores.txt; it must not be packaged" }
-    Copy-Item $dll.FullName (Join-Path $layout 'cores')
+    Copy-Item $file.FullName (Join-Path $layout 'cores')
 }
+if ($Expect) {
+    $missing = @($Expect -split '[,\s]+' | Where-Object { $_ } | Where-Object { -not (Test-Path (Join-Path $layout "cores/$($_)_libretro.dll")) })
+    if ($missing.Count) { throw "cores missing from the $Arch package: $($missing -join ', ')" }
+}
+$count = (Get-ChildItem (Join-Path $layout 'cores') -Filter '*_libretro.dll').Count
+Write-Host "$Arch package carries $count cores"
 if (-not (Test-Path (Join-Path $layout 'cores/bumperbash_libretro.dll'))) { throw 'the default core (bumperbash) is missing from the package' }
 Copy-Item -Recurse "$here/Assets" $layout
 # The starter pack (free games and their covers) the library offers on first run: beside parlor.exe.

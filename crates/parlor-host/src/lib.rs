@@ -6,7 +6,9 @@
 //! `PHCore*` anyway so callers do not depend on that, and so a future multi-process or
 //! duplicated-framework scheme (run-ahead, netplay resim) can lift the limit.
 
+pub mod bundled;
 pub mod cheats;
+pub mod core_defaults;
 #[doc(hidden)]
 pub mod ffi;
 #[doc(hidden)]
