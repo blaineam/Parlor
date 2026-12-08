@@ -81,10 +81,24 @@ BUILD="$ROOT/build/core-build/$OS-$ARCH/$ID"
 mkdir -p "$BUILD"
 # Out-of-tree copy without .git: the pinned checkout stays pristine, patches apply to the copy, and a core never stamps OUR repo state.
 ( cd "$SRC" && tar --exclude=.git -cf - . ) | ( cd "$BUILD" && tar -xf - )
-# libco picks its aarch64 context switch (mmap, mprotect) before it looks at _WIN32, so Windows on Arm would not build: take the fibre version there.
+# libco picks its aarch64 context switch (mmap, mprotect) before it looks at _WIN32, so Windows on Arm would not build.
+# Most cores only need coroutines, so they take the fibre version there. bsnes keeps its save states in the coroutine stacks
+# (co_serializable, co_derive), which fibres cannot do, so it keeps the aarch64 assembly and puts the switch code in .text.
 if [ "$OS" = windows ]; then
   find "$BUILD" -name libco.c -print0 | while IFS= read -r -d '' f; do
-    sed -i.bak -E 's/^([[:space:]]*#[[:space:]]*elif[[:space:]]+defined\(__aarch64__\))[[:space:]]*$/\1 \&\& !defined(_WIN32)/' "$f" && rm -f "$f.bak"
+    if [ "$ID" = bsnes ]; then
+      python3 - "$(dirname "$f")/aarch64.c" <<'PY'
+import sys
+p=sys.argv[1]; s=open(p).read()
+s=s.replace("#ifdef LIBCO_MPROTECT\n  #include <unistd.h>\n  #include <sys/mman.h>\n#endif","#if defined(LIBCO_MPROTECT) && !defined(_WIN32)\n  #include <unistd.h>\n  #include <sys/mman.h>\n#endif",1)
+s=s.replace("#ifdef LIBCO_MPROTECT\n  alignas(4096)\n#else\n  section(text)\n#endif","#if defined(_WIN32)\n  __attribute__((section(\".text\")))\n#elif defined(LIBCO_MPROTECT)\n  alignas(4096)\n#else\n  section(text)\n#endif",1)
+s=s.replace("static void co_init() {\n  #ifdef LIBCO_MPROTECT","static void co_init() {\n  #if defined(LIBCO_MPROTECT) && !defined(_WIN32)",1)
+assert "defined(_WIN32)" in s and s.count("_WIN32")>=3
+open(p,'w').write(s)
+PY
+    else
+      sed -i.bak -E 's/^([[:space:]]*#[[:space:]]*elif[[:space:]]+defined\(__aarch64__\))[[:space:]]*$/\1 \&\& !defined(_WIN32)/' "$f" && rm -f "$f.bak"
+    fi
   done
 fi
 if [ "$ID" != melonds_ds ] && [ -x "$ROOT/scripts/patches/$ID.sh" ]; then "$ROOT/scripts/patches/$ID.sh" "$BUILD"; fi
