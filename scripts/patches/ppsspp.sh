@@ -53,3 +53,11 @@ assert a in s
 s=s.replace(a,"\t\tProcessPendingInvalidates();\n\t\tif (!jit)\n\t\t\treturn MIPSInterpret_RunUntil(this, globalTicks);  // Parlor: never dereference a missing jit\n\t\tjit->RunLoopUntil(globalTicks);\n\t\tbreak;")
 open(p,'w').write(s)
 PY
+# MinGW clang on Windows arm64 has no MSVC _ReadStatusReg / ARM64_FPCR: use the inline-asm path there.
+python3 - "$B/Core/MIPS/MIPS.cpp" <<'PY'
+import sys
+p=sys.argv[1]; s=open(p).read()
+for t in ("return _ReadStatusReg", "_WriteStatusReg"):
+    s=s.replace("#if PPSSPP_PLATFORM(WINDOWS)\n\t"+t, "#if PPSSPP_PLATFORM(WINDOWS) && defined(_MSC_VER)\n\t"+t)
+open(p,'w').write(s)
+PY
