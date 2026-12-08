@@ -86,6 +86,9 @@ pub fn run(a: &[String]) -> i32 {
     loop {
         room.poll(&find);
         if let Phase::Ended(why) = &room.phase {
+            if finished_at.is_some() {
+                break; // the other peer finished first and left: this one already played every frame
+            }
             eprintln!("FAIL the match ended: {why}");
             return 1;
         }
