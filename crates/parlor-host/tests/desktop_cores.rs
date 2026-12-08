@@ -112,12 +112,14 @@ fn play(path: &str, c: &Case, pad: Pad, frames: u32, check_state: bool) -> Run {
     let tmp = std::env::temp_dir().join(format!("parlor-desktop-{}-{}", c.core, std::process::id()));
     std::fs::create_dir_all(&tmp).unwrap();
     let t = tmp.to_string_lossy().into_owned();
+    eprintln!("{}: open", c.core);
     let mut h = Host::open(path, &t, &t).expect("open core");
     for (k, v) in core_defaults(c.core, false) { h.set_option(k, v); }
     for (k, v) in c.opts { h.set_option(k, v); }
     let rom = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(c.rom);
     let r = if c.rom.is_empty() { h.load("", &[]) } else if h.need_fullpath { h.load(rom.to_str().unwrap(), &[]) } else { h.load(rom.to_str().unwrap(), &std::fs::read(&rom).unwrap()) };
     r.unwrap_or_else(|e| panic!("{}: load: {e}", c.core));
+    eprintln!("{}: loaded, running {} frames", c.core, frames);
     let av = h.av_info();
     assert!(av.geometry.base_width > 0 && av.timing.fps > 20.0, "{}: av {av:?}", c.core);
     for i in 0..frames { h.set_input(0, pad(i), 0, 0, 0, 0); h.run_frame(); }

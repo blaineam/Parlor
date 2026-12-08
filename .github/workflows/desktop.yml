@@ -238,6 +238,7 @@ jobs:
           PARLOR_REQUIRE_GL: "1"
           LIBGL_ALWAYS_SOFTWARE: "1"
           GALLIUM_DRIVER: llvmpipe
+          PARLOR_VALGRIND: "1"
           IDS: "bumperbash sliceshowdown pizzapuck toppingpanic ${{ needs.plan.outputs.ids }}"
         run: |
           mkdir -p logs shots
@@ -261,6 +262,11 @@ jobs:
               exe="$(ls -t target/release/build/parlor-host/*/out/desktop_cores-* | grep -v '\.d$' | head -1)"
               gdb -batch -ex run -ex bt -ex "info sharedlibrary" --args "$exe" --exact "$id" > "logs/$id.gdb" 2>&1 || true
               grep -A25 "SIGSEGV" "logs/$id.gdb" | cut -c1-220 | head -40
+              if [ -n "${PARLOR_VALGRIND:-}" ]; then
+                command -v valgrind >/dev/null || sudo apt-get install -y -qq valgrind >/dev/null 2>&1 || true
+                timeout 900 valgrind --error-limit=no --num-callers=14 "$exe" --exact "$id" > "logs/$id.valgrind" 2>&1 || true
+                grep -B2 -A18 "Invalid\|uninitialised" "logs/$id.valgrind" | cut -c1-200 | head -60
+              fi
             fi
             tail -25 "logs/$id.log"
             echo "::endgroup::"
