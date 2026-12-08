@@ -9,9 +9,16 @@ mod app;
 mod audio;
 mod emu;
 mod fonts;
+mod library;
+mod looks;
+mod media;
+mod media_geom;
 mod pad;
+mod player;
+mod prefs;
 mod smoke;
 mod strings;
+mod theme;
 
 fn arg(a: &[String], name: &str) -> Option<String> {
     a.iter()
@@ -20,20 +27,9 @@ fn arg(a: &[String], name: &str) -> Option<String> {
         .cloned()
 }
 
-/// Opened from the Start menu there are no arguments: play the original game that ships beside the program (`cores/`), when it is there.
-fn default_core() -> String {
-    let ext = if cfg!(windows) { "dll" } else { "so" };
-    std::env::current_exe()
-        .ok()
-        .and_then(|e| e.parent().map(|d| d.join("cores").join(format!("bumperbash_libretro.{ext}"))))
-        .filter(|p| p.exists())
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_default()
-}
-
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let core = arg(&a, "--core").unwrap_or_else(default_core);
+    let core = arg(&a, "--core").unwrap_or_default();
     let rom = arg(&a, "--rom").unwrap_or_default();
     if a.iter().any(|x| x == "--smoke") {
         std::process::exit(smoke::run(&core, &rom, arg(&a, "--png").as_deref()));
@@ -53,7 +49,16 @@ fn main() {
             .with_min_inner_size([320.0, 240.0]),
         ..Default::default()
     };
-    let opts = app::Options { lang: strings::detect(arg(&a, "--lang")), core, rom, shot };
+    let opts = app::Options {
+        lang: strings::detect(arg(&a, "--lang")),
+        core,
+        rom,
+        shot,
+        data: arg(&a, "--data").map(std::path::PathBuf::from),
+        seed: a.iter().any(|x| x == "--seed"),
+        play: arg(&a, "--play"),
+        open: arg(&a, "--open"),
+    };
     if let Err(e) = eframe::run_native(
         "Parlor",
         native,

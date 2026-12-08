@@ -1679,6 +1679,8 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -2614,9 +2616,13 @@ dependencies = [
  "cpal",
  "eframe",
  "gilrs",
+ "image",
  "parlor-host",
+ "parlor-import",
  "png",
  "rfd",
+ "serde",
+ "serde_json",
  "sys-locale",
 ]
 
