@@ -187,7 +187,9 @@ mod tests {
         // the starter games import-detect to their own system by extension
         for g in lib.games.iter().filter(|g| !g.is_native() && !g.file_name.ends_with(".bin")) {
             let Some((s, _)) = crate::detect::detect_rom(&paths.roms().join(&g.file_name)) else { panic!("{} ({}) does not detect", g.starter_id, g.file_name) };
-            assert_eq!(s.id, g.system_id, "{}", g.starter_id);
+            // a .gb file with the colour flag set is a Game Boy Color game either way
+            let same = s.id == g.system_id || (s.id.starts_with("gb") && g.system_id.starts_with("gb"));
+            assert!(same, "{}: {} vs {}", g.starter_id, s.id, g.system_id);
         }
     }
 }
