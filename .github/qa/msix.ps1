@@ -1,5 +1,7 @@
-# MSIX: unsigned install attempt (must fail), then a throwaway self-signed cert with the package's own publisher, trust, install, URL scheme, uninstall.
-param([string]$Msix, [string]$Arch)
+# MSIX: unsigned install attempt (must fail); a throwaway self-signed certificate with the package's own publisher; install; launch from
+# the app entry and from the neonparlor:// scheme; the same package again with Mesa (software OpenGL) added so the window can draw on a
+# runner without a GPU; uninstall. Nothing here touches the shipped file (a copy is signed).
+param([string]$Msix, [string]$Arch, [string]$MesaDir)
 . "$PSScriptRoot/common.ps1"
 $ErrorActionPreference = 'Continue'
 $work = Join-Path $env:RUNNER_TEMP 'msixqa'; Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue; New-Item -ItemType Directory $work | Out-Null
@@ -8,47 +10,84 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($copy)
 $xml = [xml](New-Object IO.StreamReader($zip.GetEntry('AppxManifest.xml').Open())).ReadToEnd(); $zip.Dispose()
 $pub = $xml.Package.Identity.Publisher; $name = $xml.Package.Identity.Name
-Log "manifest: Name=$name Publisher=$pub Version=$($xml.Package.Identity.Version) Arch=$($xml.Package.Identity.ProcessorArchitecture)"
+Log "manifest: Name=$name Publisher=$pub Version=$($xml.Package.Identity.Version) Arch=$($xml.Package.Identity.ProcessorArchitecture) deps=$((@($xml.Package.Dependencies.PackageDependency) | ForEach-Object { $_.Name }) -join ',')"
 Log "signature of the shipped msix: $((Get-AuthenticodeSignature $copy).Status)"
 
 Log "== 1. unsigned install"
 try { Add-AppxPackage -Path $copy -ErrorAction Stop; Log "UNSIGNED INSTALL SUCCEEDED (unexpected)"; Get-AppxPackage $name | Remove-AppxPackage } catch { Log "unsigned install refused as expected: $($_.Exception.Message.Split("`n")[0])" }
 
-Log "== 2. self-signed test certificate with the package publisher"
+Log "== 2. self-signed test certificate with the package publisher, trusted on this runner only"
 $cert = New-SelfSignedCertificate -Type Custom -Subject $pub -KeyUsage DigitalSignature -FriendlyName 'Parlor QA' -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
 $cer = Join-Path $work 'qa.cer'; Export-Certificate -Cert $cert -FilePath $cer | Out-Null
 Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-$st = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\(x64|arm64)\\' } | Sort-Object FullName -Descending | Select-Object -First 1
-Log "signtool: $($st.FullName)"
-& $st.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $copy 2>&1 | ForEach-Object { Log "signtool: $_" }
+$kit = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\(x64|arm64)\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+$signtool = $kit.FullName; $makeappx = Join-Path $kit.DirectoryName 'makeappx.exe'
+Log "signtool: $signtool"
+function Sign($f) { & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $f 2>&1 | ForEach-Object { if ($_ -match 'Success|rror|ail') { Log "signtool: $_" } } }
+Sign $copy
 
-Log "== 3. install"
+# Poll for the program for $secs seconds; log its first sighting, command line, path, and whether it stays up.
+function Watch-Parlor($label, $secs) {
+  $first = $null; $end = (Get-Date).AddSeconds($secs); $seen = 0
+  while ((Get-Date) -lt $end) {
+    $q = Get-CimInstance Win32_Process -Filter "name='parlor.exe'" -ErrorAction SilentlyContinue
+    if ($q) { $seen++; if (-not $first) { $first = Get-Date; foreach ($x in $q) { Log "$label : parlor.exe pid $($x.ProcessId) path $($x.ExecutablePath) cmd $($x.CommandLine)" } } }
+    Start-Sleep -Milliseconds 400
+  }
+  $still = [bool](Get-Process parlor -ErrorAction SilentlyContinue)
+  Log "$label : seen in $seen samples, still running at the end: $still"
+  return $still
+}
+function Crashes($since) {
+  Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'parlor' } | Select-Object -First 4 | ForEach-Object { Log "event log: $($_.ProviderName) $($_.Id): $(($_.Message -split "`n")[0..2] -join ' | ')" }
+}
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+[ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IApplicationActivationManager { int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint processId); }
+[ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] public class ApplicationActivationManager { }
+"@
+function Activate($aumid) { try { $m = New-Object ApplicationActivationManager; [uint32]$pid2 = 0; $r = ([IApplicationActivationManager]$m).ActivateApplication($aumid, $null, 0, [ref]$pid2); Log "ActivateApplication $aumid -> pid $pid2"; return $pid2 } catch { Log "ActivateApplication FAILED: $($_.Exception.Message)"; return 0 } }
+
+function Exercise($tag) {
+  $pkg = Get-AppxPackage $name
+  if (-not $pkg) { Log "$tag : package not installed"; return }
+  Log "$tag package: $($pkg.PackageFullName) at $($pkg.InstallLocation) arch=$($pkg.Architecture) signatureKind=$($pkg.SignatureKind)"
+  Log "$tag installed cores: $((Get-ChildItem (Join-Path $pkg.InstallLocation 'cores') -Filter *.dll -ErrorAction SilentlyContinue).Count); starter files: $((Get-ChildItem (Join-Path $pkg.InstallLocation 'starter') -ErrorAction SilentlyContinue).Count)"
+  $aumid = "$($pkg.PackageFamilyName)!Parlor"
+  $t0 = Get-Date
+  Get-Process parlor -ErrorAction SilentlyContinue | Stop-Process -Force
+  Activate $aumid | Out-Null
+  $up = Watch-Parlor "$tag app entry" 20
+  if ($up) { $h = [W]::FindFor([uint32](Get-Process parlor | Select-Object -First 1).Id); Log "$tag window found: $($h -ne [IntPtr]::Zero)"; Shot "$tag-1-app-entry" }
+  Crashes $t0
+  Get-Process parlor -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+  $t1 = Get-Date
+  try { Start-Process "neonparlor://room?c=ABCD" } catch { Log "$tag scheme launch FAILED: $_" }
+  $up = Watch-Parlor "$tag scheme" 20
+  if ($up) { Focus (Get-Process parlor | Select-Object -First 1) | Out-Null; Shot "$tag-2-scheme" }
+  Crashes $t1
+  Get-Process parlor -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+  $pdata = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)"
+  Get-ChildItem $pdata -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch 'Helium|Settings' } | Select-Object -First 12 | ForEach-Object { Log "$tag pkgdata: $($_.FullName.Substring($pdata.Length)) $($_.Length)" }
+}
+
+Log "== 3. install the signed copy"
 try { Add-AppxPackage -Path $copy -ErrorAction Stop; Log "installed" } catch { Log "INSTALL FAILED: $($_.Exception.Message)" }
-$pkg = Get-AppxPackage $name
-if ($pkg) {
-  Log "package: $($pkg.PackageFullName) at $($pkg.InstallLocation) arch=$($pkg.Architecture) signature=$($pkg.SignatureKind)"
-  $cores = Get-ChildItem (Join-Path $pkg.InstallLocation 'cores') -Filter *.dll -ErrorAction SilentlyContinue
-  Log "installed cores: $($cores.Count); starter files: $((Get-ChildItem (Join-Path $pkg.InstallLocation 'starter') -ErrorAction SilentlyContinue).Count)"
-  $pfn = $pkg.PackageFamilyName
-  Log "== 4. launch from the Start menu entry (AppsFolder)"
-  Start-Process explorer.exe "shell:AppsFolder\$pfn!Parlor"; Start-Sleep 10
-  $procs = Get-CimInstance Win32_Process -Filter "name='parlor.exe'"
-  foreach ($q in $procs) { Log "process: pid $($q.ProcessId) path $($q.ExecutablePath) cmd $($q.CommandLine)" }
-  Shot "msix-1-launched"
-  $procs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep 2
-  Log "== 5. neonparlor:// scheme"
-  try { Start-Process "neonparlor://room?c=ABCD"; Start-Sleep 10 } catch { Log "scheme launch FAILED: $_" }
-  $procs = Get-CimInstance Win32_Process -Filter "name='parlor.exe'"
-  if (-not $procs) { Log "scheme: no parlor.exe started" }
-  foreach ($q in $procs) { Log "scheme process: pid $($q.ProcessId) cmd $($q.CommandLine)" }
-  Shot "msix-2-scheme"
-  $procs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep 2
-  $pdata = Join-Path $env:LOCALAPPDATA "Packages\$pfn"
-  Log "package data folder exists: $(Test-Path $pdata)"; Get-ChildItem $pdata -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 15 | ForEach-Object { Log "  pkgdata: $($_.FullName.Substring($pdata.Length)) $($_.Length)" }
-  $reg = Get-ChildItem 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like "$name*" }
-  Log "repository entry present: $([bool]$reg)"
-  Log "== 6. uninstall"
-  Remove-AppxPackage $pkg.PackageFullName; Log "uninstalled; still present: $([bool](Get-AppxPackage $name))"
+Exercise "msix-plain"
+Get-AppxPackage $name | Remove-AppxPackage; Log "== uninstalled: still present $([bool](Get-AppxPackage $name))"
+
+if ($MesaDir) {
+  Log "== 4. same package plus Mesa beside parlor.exe (test-only repack), so a GPU-less runner can draw the window"
+  $u = Join-Path $work 'unpacked'; & $makeappx unpack /p $Msix /d $u /o 2>&1 | Select-Object -Last 2 | ForEach-Object { Log "makeappx: $_" }
+  Copy-Item (Join-Path $MesaDir '*.dll') $u
+  Remove-Item (Join-Path $u 'AppxBlockMap.xml'), (Join-Path $u '[Content_Types].xml'), (Join-Path $u 'AppxSignature.p7x') -ErrorAction SilentlyContinue
+  $m2 = Join-Path $work 'mesa.msix'; & $makeappx pack /d $u /p $m2 /nv /o 2>&1 | Select-Object -Last 2 | ForEach-Object { Log "makeappx: $_" }
+  Sign $m2
+  try { Add-AppxPackage -Path $m2 -ErrorAction Stop; Log "installed (with Mesa)" } catch { Log "INSTALL FAILED: $($_.Exception.Message)" }
+  $env:LIBGL_ALWAYS_SOFTWARE = '1'; $env:GALLIUM_DRIVER = 'llvmpipe'; $env:MESA_GL_VERSION_OVERRIDE = '3.3'; $env:MESA_GLSL_VERSION_OVERRIDE = '330'
+  Exercise "msix-mesa"
+  Get-AppxPackage $name | Remove-AppxPackage; Log "== uninstalled: still present $([bool](Get-AppxPackage $name))"
 }
 Remove-Item "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
 Log "msix.ps1 done"

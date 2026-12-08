@@ -13,6 +13,7 @@ public class W {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   public delegate bool EnumProc(IntPtr h, IntPtr p);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   public static IntPtr FindFor(uint pid) {
@@ -45,6 +46,7 @@ function Focus($proc) {
   [W]::ShowWindow($h, 9) | Out-Null
   [W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)   # the Alt tap that lets SetForegroundWindow through
   [W]::SetForegroundWindow($h) | Out-Null
+  [W]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0043) | Out-Null   # topmost, no move, no size: keeps first-run overlays (OOBE) from covering it
   Start-Sleep -Milliseconds 300
   return $h
 }
@@ -76,4 +78,10 @@ function Stop-App($p, $name) {
   Start-Sleep -Milliseconds 400
   $e = Join-Path $script:Out "$name.err.txt"
   if (Test-Path $e) { $t = (Get-Content $e -TotalCount 12) -join ' | '; if ($t) { Log "$name stderr: $t" } }
+}
+
+# The Windows on Arm image shows the first-run privacy page over everything; end it so the window is visible to the capture.
+function Clear-Oobe {
+  foreach ($n in 'CloudExperienceHost','CloudExperienceHostBroker','WWAHost','oobe','msoobe') { Get-Process -Name $n -ErrorAction SilentlyContinue | ForEach-Object { Log "ending first-run process $($_.Name)"; Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue } }
+  Start-Sleep 2
 }

@@ -28,6 +28,7 @@ try:
         if d.startswith('api-ms-win-') or d.startswith('ext-ms-'): continue
         if not os.path.exists(os.path.join(sysdir, d)): third[d] = sorted(users)[:4]
     res['imports_not_in_system32'] = third
+    res['parlor_exe_imports'] = sorted(d for d, u in imp.items() if 'parlor.exe' in u)
     res['vc_runtime_needed'] = {d: sorted(u)[:3] for d, u in imp.items() if re.match(r'(vcruntime|msvcp|concrt|vccorlib)', d)}
 except Exception as e:
     res['import_scan'] = f'skipped: {e}'

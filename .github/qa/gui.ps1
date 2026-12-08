@@ -5,6 +5,7 @@ $exe = Join-Path $GlDir 'parlor.exe'
 $env:LIBGL_ALWAYS_SOFTWARE = '1'; $env:GALLIUM_DRIVER = 'llvmpipe'; $env:MESA_GL_VERSION_OVERRIDE = '3.3'; $env:MESA_GLSL_VERSION_OVERRIDE = '330'
 $roms = Join-Path $Repo 'Showcase/roms'
 $D = Join-Path $env:RUNNER_TEMP 'gui-data'; Remove-Item -Recurse -Force $D -ErrorAction SilentlyContinue
+Clear-Oobe; Shot "00-desktop"
 Log "display: $([System.Windows.Forms.SystemInformation]::PrimaryMonitorSize)"
 
 # 1. Library, seeded with the starter pack.
@@ -28,6 +29,8 @@ if ($h -ne [IntPtr]::Zero) {
   Key 0x75; Start-Sleep 1; Shot "02e-f6-slot"                       # F6
   Start-Sleep 3
   [W]::keybd_event(0x08, 0x0E, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1500; Shot "02f-backspace-held-rewind"; [W]::keybd_event(0x08, 0x0E, 2, [UIntPtr]::Zero); Start-Sleep 1
+  Key 0x1B; Start-Sleep 1; Key 0x1B; Start-Sleep 1   # leave any menu
+  Shot "02f2-before-B"; Key 0x42 100; Start-Sleep 2; Shot "02f3-after-B-jump-back-10s"
   Key 0x7A 100; Start-Sleep 2; $h = [W]::FindFor([uint32]$p.Id); Log "window rect after F11: $(Rect $h)"; Shot "02g-fullscreen"
   Key 0x7A 100; Start-Sleep 2; $h = [W]::FindFor([uint32]$p.Id); Log "window rect after F11 again: $(Rect $h)"
   Key 0x7B; Start-Sleep 1; Shot "02h-f12-screenshot"                # F12
@@ -55,6 +58,14 @@ foreach ($c in $cases) {
   Focus $p | Out-Null; Key 0x0D 200; Start-Sleep 2; Shot "03-$($c[0])"; Log "03-$($c[0]) alive: $(-not $p.HasExited)"; Stop-App $p "03-$($c[0])"
 }
 
+# 3b. The same games rendered by the program itself (--shot writes what the window shows), independent of the desktop session.
+foreach ($c in $cases) {
+  $core = Join-Path $GlDir "cores/$($c[1])_libretro.dll"; if (-not (Test-Path $core)) { continue }
+  $rom = Join-Path $roms $c[2]; $png = Join-Path $script:Out "03s-$($c[0]).png"
+  $p = Start-Process $exe -ArgumentList "--core `"$core`" --rom `"$rom`" --data `"$D`" --shot `"$png`" --shot-after 180" -PassThru -WorkingDirectory $GlDir -RedirectStandardError (Join-Path $script:Out "03s-$($c[0]).err.txt")
+  if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id -Force; Log "03s-$($c[0]): had to be killed after 60 s" } else { Log "03s-$($c[0]): exit $($p.ExitCode), picture file: $(Test-Path $png)" }
+}
+
 # 4. Language switch (startup flag; the in-app picker is the system language).
 foreach ($l in 'de','ja','ko','zh-Hans','fr','es') {
   $p = Start-App $exe "--data `"$D`" --seed --lang $l" "04-lang-$l" 5000
@@ -74,6 +85,15 @@ $files = (Get-ChildItem $I -File | ForEach-Object { "`"$($_.FullName)`"" }) -joi
 $p = Start-App $exe "--data `"$D2`" $files" "05-import" 12000
 Focus $p | Out-Null; Shot "05-import"; Stop-App $p "05-import"
 Get-ChildItem $D2 -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { Log "  imported: $($_.FullName.Substring($D2.Length)) $($_.Length)" }
+
+# 5b. A clean cue/bin pair on its own.
+$I2 = Join-Path $env:RUNNER_TEMP 'imp2'; Remove-Item -Recurse -Force $I2 -ErrorAction SilentlyContinue; New-Item -ItemType Directory $I2 | Out-Null
+Copy-Item (Join-Path $roms 'psx/tidebeat.iso') "$I2/Tide Beat.bin"
+Set-Content "$I2/Tide Beat.cue" "FILE `"Tide Beat.bin`" BINARY`r`n  TRACK 01 MODE1/2048`r`n    INDEX 01 00:00:00`r`n"
+$D3 = Join-Path $env:RUNNER_TEMP 'gui-data3'; Remove-Item -Recurse -Force $D3 -ErrorAction SilentlyContinue
+$p = Start-App $exe "--data `"$D3`" `"$I2\Tide Beat.cue`"" "05b-import-cue" 10000
+Focus $p | Out-Null; Shot "05b-import-cue"; Stop-App $p "05b-import-cue"
+Get-ChildItem $D3 -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { Log "  cue imported: $($_.FullName.Substring($D3.Length)) $($_.Length)" }
 
 # 6. neonparlor:// link handed to the program as its argument (portable zip: the scheme is only registered by the MSIX).
 $p = Start-App $exe "--data `"$D`" --seed `"neonparlor://room?c=ABCD`"" "06-link-room" 6000

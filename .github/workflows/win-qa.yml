@@ -22,7 +22,7 @@ jobs:
           - { arch: x64, runner: windows-latest }
           - { arch: arm64, runner: windows-11-arm }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       QA_OUT: ${{ github.workspace }}/qa-out
     steps:
@@ -41,8 +41,8 @@ jobs:
         continue-on-error: true
         run: |
           python -m pip install -q pefile
-          python .github/qa/audit.py "dl/Parlor-0.1.1-windows-${{ matrix.arch }}.zip" scripts/shippable-cores.txt ${{ matrix.arch }} qa-out/audit-zip.json
-          python .github/qa/audit.py "dl/Parlor-0.1.1-${{ matrix.arch }}.msix" scripts/shippable-cores.txt ${{ matrix.arch }} qa-out/audit-msix.json || true
+          python .github/qa/audit.py "dl/Parlor-0.1.1-windows-${{ matrix.arch }}.zip" scripts/shippable-cores.txt ${{ matrix.arch }} qa-out/audit-zip.json || echo "zip audit rc=$?"
+          python .github/qa/audit.py "dl/Parlor-0.1.1-${{ matrix.arch }}.msix" scripts/shippable-cores.txt ${{ matrix.arch }} qa-out/audit-msix.json > qa-out/audit-msix.txt 2>&1 || echo "msix audit rc=$?"; tail -5 qa-out/audit-msix.txt
       - name: Signature and version info
         shell: pwsh
         continue-on-error: true
@@ -77,7 +77,7 @@ jobs:
             n="$1"; core="gl/cores/$2_libretro.dll"; rom="Showcase/roms/$3"
             if [ ! -f "$core" ]; then echo "SKIP $n: core $2 not in this package"; echo "$n SKIP" >> qa-out/smoke-summary.txt; return; fi
             echo "::group::smoke $n"
-            ( cd gl && timeout 300 ./parlor.exe --smoke --core "$PWD/cores/$2_libretro.dll" --rom "$GITHUB_WORKSPACE/$rom" --png "$GITHUB_WORKSPACE/qa-out/smoke-$n.png" ) > "qa-out/smoke-$n.txt" 2>&1; rc=$?
+            rc=0; ( cd gl && timeout 300 ./parlor.exe --smoke --core "$PWD/cores/$2_libretro.dll" --rom "$GITHUB_WORKSPACE/$rom" --png "$GITHUB_WORKSPACE/qa-out/smoke-$n.png" ) > "qa-out/smoke-$n.txt" 2>&1 || rc=$?
             cat "qa-out/smoke-$n.txt"; echo "::endgroup::"
             echo "$n rc=$rc" >> qa-out/smoke-summary.txt; [ $rc -eq 0 ] || fail=1
           }
@@ -92,7 +92,10 @@ jobs:
           run nds     melonds_ds        nds/fizzpop.nds
           run sms     gearsystem        sms/balloon-master.sms
           run a2600   stella            atari2600/cyloid.a26
-          run pce     pce_fast          nes/robotfindskitten.nes
+          run gg      gearsystem        gg/waternet.gg
+          run md2     clownmdemu        genesis/kleleatoms.md
+          run gbc     mgba              gbc/geometrix.gbc
+          run ngp     mednafen_ngp      nes/robotfindskitten.nes
           cat qa-out/smoke-summary.txt; exit $fail
       - name: Remote play self-test (two processes through the deployed relay)
         shell: bash
@@ -104,10 +107,14 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: ./.github/qa/gui.ps1 -GlDir "$PWD/gl" -Repo "$PWD" -Arch ${{ matrix.arch }}
+      - name: Clean-PC check (runtime DLLs the program needs but Windows does not ship)
+        shell: pwsh
+        continue-on-error: true
+        run: ./.github/qa/vcrt.ps1 -Exe "$PWD/app/parlor.exe" -Core "$PWD/app/cores/bumperbash_libretro.dll" -Rom ""
       - name: MSIX install, URL scheme, uninstall
         shell: pwsh
         continue-on-error: true
-        run: ./.github/qa/msix.ps1 -Msix "$PWD/dl/Parlor-0.1.1-${{ matrix.arch }}.msix" -Arch ${{ matrix.arch }}
+        run: ./.github/qa/msix.ps1 -Msix "$PWD/dl/Parlor-0.1.1-${{ matrix.arch }}.msix" -Arch ${{ matrix.arch }} -MesaDir "$((Get-ChildItem mesa -Recurse -Filter opengl32.dll | Select-Object -First 1).DirectoryName)"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
