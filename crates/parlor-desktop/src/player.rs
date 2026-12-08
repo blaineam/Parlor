@@ -278,7 +278,13 @@ impl App {
                 let painter = ui.painter();
                 painter.image(t.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
                 let (sx, sy) = (size.x / tex_w, size.y / tex_h);
+                // CRT and LCD are a real shader pass over the picture; the stripes and lines below are the fallback when it cannot be built.
+                let shaded = filter != Filter::Sharp && !self.shader.failed();
+                if shaded {
+                    painter.add(self.shader.callback(r, t.id(), [tex_w, tex_h], if filter == Filter::Crt { 0 } else { 1 }));
+                }
                 match filter {
+                    _ if shaded => {}
                     Filter::Crt if sy >= 2.0 && tex_h <= 600.0 => {
                         for y in 0..tex_h as u32 {
                             let top = r.min.y + y as f32 * sy + sy * 0.62;

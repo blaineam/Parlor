@@ -86,6 +86,8 @@ jobs:
           export PARLOR_CORES="$PWD/build/cores/linux"
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --shot library-linux.png --shot-after 40
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --open menu --shot menu-linux.png --shot-after 60
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-linux.png --shot-after 60
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-linux.png --shot-after 60
           test -s library-linux.png && test -s menu-linux.png
 
       - uses: actions/upload-artifact@v7
@@ -96,6 +98,8 @@ jobs:
             window-linux.png
             library-linux.png
             menu-linux.png
+            crt-linux.png
+            lcd-linux.png
             target/release/parlor
           retention-days: 14
 
@@ -181,6 +185,8 @@ jobs:
           fi
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --shot library-windows-${{ matrix.arch }}.png --shot-after 40
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --open menu --shot menu-windows-${{ matrix.arch }}.png --shot-after 60
+          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-windows-${{ matrix.arch }}.png --shot-after 60
+          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-windows-${{ matrix.arch }}.png --shot-after 60
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -190,6 +196,8 @@ jobs:
             window-windows-*.png
             library-windows-*.png
             menu-windows-*.png
+            crt-windows-*.png
+            lcd-windows-*.png
           if-no-files-found: ignore
 
       - name: Stage the program and cores for packaging

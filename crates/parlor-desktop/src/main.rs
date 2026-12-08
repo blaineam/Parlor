@@ -28,6 +28,7 @@ mod room;
 mod roster;
 mod player;
 mod prefs;
+mod shader;
 mod smoke;
 mod strings;
 mod theme;
@@ -51,7 +52,7 @@ fn main() {
     if a.iter().any(|x| x == "--smoke") {
         std::process::exit(smoke::run(&core, &rom, arg(&a, "--png").as_deref()));
     }
-    let shot_values: Vec<String> = ["--core", "--rom", "--data", "--play", "--open", "--lang", "--shot", "--shot-after", "--png"].iter().filter_map(|k| arg(&a, k)).collect();
+    let shot_values: Vec<String> = ["--core", "--rom", "--data", "--play", "--open", "--lang", "--shot", "--shot-after", "--png", "--filter"].iter().filter_map(|k| arg(&a, k)).collect();
     let shot = arg(&a, "--shot").map(|p| {
         (
             p,
@@ -76,6 +77,7 @@ fn main() {
         seed: a.iter().any(|x| x == "--seed"),
         play: arg(&a, "--play"),
         open: arg(&a, "--open"),
+        filter: arg(&a, "--filter"),
         link: a.iter().find(|x| x.to_lowercase().starts_with("neonparlor://")).cloned(),
         files: a.iter().skip(1).filter(|x| !x.starts_with("--") && !x.to_lowercase().starts_with("neonparlor://") && std::path::Path::new(x).exists() && !shot_values.contains(x)).map(std::path::PathBuf::from).collect(),
     };

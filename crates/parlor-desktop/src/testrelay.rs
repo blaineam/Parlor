@@ -67,9 +67,7 @@ fn serve(mut s: TcpStream, rooms: Rooms, n: usize) {
         broadcast(room, Some(id), serde_json::json!({"t": "join", "peer": {"id": id, "name": format!("Player {}", id + 1)}}));
         id
     };
-    if let tungstenite::stream::MaybeTlsStream::Plain(t) = ws.get_mut() {
-        let _ = t.set_read_timeout(Some(Duration::from_millis(10)));
-    }
+    let _ = ws.get_mut().set_read_timeout(Some(Duration::from_millis(10)));
     'conn: loop {
         while let Ok(out) = rx.try_recv() {
             if ws.send(Message::text(out)).is_err() {

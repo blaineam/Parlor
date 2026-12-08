@@ -33,6 +33,8 @@ pub struct Options {
     pub open: Option<String>,
     /// A `neonparlor://` link the program was started with.
     pub link: Option<String>,
+    /// Start with this picture filter (sharp, crt, lcd) for this run, for screenshots.
+    pub filter: Option<String>,
     /// Game files or folders passed on the command line (Open with, drag onto the icon): added to the library.
     pub files: Vec<PathBuf>,
 }
@@ -137,6 +139,7 @@ pub struct App {
     pub cheats: Option<CheatUi>,
     pub ra: crate::achievements::RaState,
     pub room: Option<crate::room::Room>,
+    pub shader: crate::shader::Chain,
     pub friends: crate::friends::FriendsUi,
     pub menu: Menu,
     pub covers: HashMap<String, Option<TextureHandle>>,
@@ -192,6 +195,13 @@ impl App {
         let paths = Paths::new(root);
         let mut lib = Library::load(paths.clone());
         let mut prefs = Prefs::load(&paths);
+        if let Some(f) = opts.filter.as_deref() {
+            match f {
+                "crt" => prefs.filter = crate::prefs::Filter::Crt,
+                "lcd" => prefs.filter = crate::prefs::Filter::Lcd,
+                _ => prefs.filter = crate::prefs::Filter::Sharp,
+            }
+        }
         let net_name = if prefs.net_name.is_empty() { crate::i18n::tr("Player").to_string() } else { prefs.net_name.clone() };
         let catalog = Catalog::locate();
         if opts.seed {
@@ -214,6 +224,7 @@ impl App {
             cheats: None,
             ra: crate::achievements::RaState::new(),
             room: None,
+            shader: Default::default(),
             friends: crate::friends::FriendsUi::new(&net_name),
             menu: Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None },
             covers: HashMap::new(),
