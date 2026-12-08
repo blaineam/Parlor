@@ -20,8 +20,20 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     @Volatile private var running = false
     private var thread: Thread? = null
     val touchMask = AtomicInteger(0)
+    /** Touch-skin sticks: lx, ly, rx, ry in -32767..32767. */
+    val touchSticks = java.util.concurrent.atomic.AtomicIntegerArray(4)
+    fun setTouch(mask: Int, lx: Int, ly: Int, rx: Int, ry: Int) {
+        touchMask.set(mask); touchSticks.set(0, lx); touchSticks.set(1, ly); touchSticks.set(2, rx); touchSticks.set(3, ry)
+    }
     /** Per-port mask from physical controllers (up to 8 ports). */
     val padMasks = Array(8) { AtomicInteger(0) }
+    /** Per-port sticks from physical controllers: lx, ly, rx, ry. */
+    val padSticks = Array(8) { java.util.concurrent.atomic.AtomicIntegerArray(4) }
+    /** Called on the emulation thread when a core's rumble request for a port changes: (port, strong 0..65535, weak 0..65535). */
+    @Volatile var onRumble: ((Int, Int, Int) -> Unit)? = null
+    private val lastRumble = IntArray(8)
+    /** Debug aid: every port-0 button bit seen since the game started (the boot checks press a control and read this). */
+    @Volatile var seenInput = 0; private set
     @Volatile var fastForward = false
     @Volatile var paused = false
 
@@ -84,9 +96,13 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
             val back = back!!
             val s = synchronized(runLock) {
                 val mask = touchMask.get() or padMasks[0].get()
-                Native.input(h, 0, mask, 0, 0, 0, 0)
-                for (p in 1 until 8) Native.input(h, p, padMasks[p].get(), 0, 0, 0, 0)
+                seenInput = seenInput or mask
+                val t = touchSticks; val s0 = padSticks[0]
+                fun pick(i: Int) = if (t.get(i) != 0) t.get(i) else s0.get(i)
+                Native.input(h, 0, mask, pick(0), pick(1), pick(2), pick(3))
+                for (p in 1 until 8) { val s = padSticks[p]; Native.input(h, p, padMasks[p].get(), s.get(0), s.get(1), s.get(2), s.get(3)) }
                 Native.run(h)
+                onRumble?.let { cb -> for (p in 0 until 8) { val r = Native.rumble(h, p); if (r != lastRumble[p]) { lastRumble[p] = r; cb(p, r ushr 16, r and 0xFFFF) } } }
                 framesRun++
                 Native.frame(h, lastSeq, back, dims)
             }

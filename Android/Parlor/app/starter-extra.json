@@ -1,0 +1,20 @@
+{
+  "_note": "Android-only additions to Showcase/starter-pack.json (same entry format): original Parlor homebrew for the newer systems. Third-party test games in Homebrew/ are not bundled (THIRD_PARTY_NOTICES.md).",
+  "entries": [
+    {"id": "dewdrop", "title": "Dewdrop", "systemID": "sg1000", "rom": "Homebrew/sg1000/dewdrop.sg", "licenseFile": "LICENSE",
+     "author": "The Parlor project", "year": 2026, "license": "AGPL-3.0-or-later, original Parlor work (art drawn and audio synthesised in code)",
+     "credit": "Dewdrop (c) Parlor contributors, AGPL-3.0-or-later. Source in Homebrew/.", "sourceURL": "https://github.com/blaineam/Parlor"},
+    {"id": "lane-run", "title": "Lane Run", "systemID": "atari800", "rom": "Homebrew/atari8/lane-run.xex", "licenseFile": "LICENSE",
+     "author": "The Parlor project", "year": 2026, "license": "AGPL-3.0-or-later, original Parlor work (art drawn and audio synthesised in code)",
+     "credit": "Lane Run (c) Parlor contributors, AGPL-3.0-or-later. Source in Homebrew/.", "sourceURL": "https://github.com/blaineam/Parlor"},
+    {"id": "comet-lanes", "title": "Comet Lanes", "systemID": "atari5200", "rom": "Homebrew/atari8/comet-lanes.a52", "licenseFile": "LICENSE",
+     "author": "The Parlor project", "year": 2026, "license": "AGPL-3.0-or-later, original Parlor work (art drawn and audio synthesised in code)",
+     "credit": "Comet Lanes (c) Parlor contributors, AGPL-3.0-or-later. Source in Homebrew/.", "sourceURL": "https://github.com/blaineam/Parlor"},
+    {"id": "drop-catch", "title": "Drop Catch", "systemID": "chip8", "rom": "Homebrew/chip8/dropcatch.ch8", "licenseFile": "LICENSE",
+     "author": "The Parlor project", "year": 2026, "license": "AGPL-3.0-or-later, original Parlor work (art drawn and audio synthesised in code)",
+     "credit": "Drop Catch (c) Parlor contributors, AGPL-3.0-or-later. Source in Homebrew/.", "sourceURL": "https://github.com/blaineam/Parlor"},
+    {"id": "twin-layers", "title": "Twin Layers", "systemID": "supergrafx", "rom": "Homebrew/sgx/twinlayers.sgx", "licenseFile": "LICENSE",
+     "author": "The Parlor project", "year": 2026, "license": "AGPL-3.0-or-later, original Parlor work (art drawn and audio synthesised in code)",
+     "credit": "Twin Layers (c) Parlor contributors, AGPL-3.0-or-later. Source in Homebrew/.", "sourceURL": "https://github.com/blaineam/Parlor"}
+  ]
+}

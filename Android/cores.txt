@@ -1,6 +1,7 @@
 # Cores built into the AAB, one libretro core id per line (must also be in scripts/shippable-cores.txt).
-# Owned by android-cores. Needs the multi-core scripts/build-core-android.sh from claude/android-cores-86af49;
-# main only has the mgba recipe, so CI fails until that branch lands. melonds is not built for Android.
+# Each is built by scripts/build-core-android.sh (16 KB aligned) and boot-checked by scripts/android-smoke/run.sh.
+# Not built for Android yet: melonds_ds (Nintendo DS), mupen64plus_next (N64) and ppsspp (PSP). They need an OpenGL ES bridge
+# in the Android host or a software-rendered build; docs/ANDROID-LAUNCH.md section 6 says where that stands.
 mgba
 fceumm
 bsnes
@@ -15,3 +16,12 @@ bumperbash
 sliceshowdown
 pizzapuck
 toppingpanic
+atari800
+jaxe
+uzem
+mednafen_supergrafx
+mednafen_ngp
+mednafen_wswan
+mednafen_vb
+pokemini
+virtualjaguar

@@ -9,7 +9,11 @@ import java.io.File
 data class SystemInfo(
     val id: String, val name: String, val shortName: String, val accent: Long,
     val extensions: List<String>, val core: String, val status: String,
+    /** BIOS file names the core can use (all optional or none; docs/CORE-QA-ANDROID.md "BIOS policy"). */
+    val biosFiles: List<String> = emptyList(), val biosKind: String = "none", val biosNote: String = "",
+    val summary: String = "",
 ) {
+    val experimental get() = status == "experimental"
     /** libretro core library for this system in this build, or null when the core is not packaged yet. */
     fun corePath(ctx: Context): String? =
         File(ctx.applicationInfo.nativeLibraryDir, "lib${core}_libretro.so").takeIf { it.exists() }?.absolutePath
@@ -24,15 +28,20 @@ object Systems {
         if (all.isNotEmpty()) return
         val root = JSONObject(ctx.assets.open("systems.json").bufferedReader().readText())
         val arr = root.getJSONArray("systems")
+        val arcade = SystemInfo("parlor", "Parlor Arcade", "Arcade", 0xFF8E7CF0, emptyList(), "", "shipping",
+            summary = "Parlor's own games, built in. No files to add.")
         all = (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
             val ex = o.getJSONArray("extensions")
+            val bios = o.optJSONObject("bios"); val bf = bios?.optJSONArray("files")
             SystemInfo(
                 o.getString("id"), o.getString("name"), o.getString("shortName"),
                 o.optString("accent", "#8E7CF0").removePrefix("#").toLong(16) or 0xFF000000,
                 (0 until ex.length()).map { ex.getString(it).lowercase() },
                 o.getString("defaultCore"), o.optString("status", "shipping"),
+                if (bf == null) emptyList() else (0 until bf.length()).map { bf.getString(it) }, bios?.optString("kind", "none") ?: "none", bios?.optString("note", "") ?: "",
+                o.optString("summary", ""),
             )
-        }
+        } + arcade
     }
 
     /** Extensions claimed by more than one system (".bin", ".cue" style) never decide alone. */
@@ -40,6 +49,9 @@ object Systems {
         all.flatMap { s -> s.extensions.map { it to s } }.groupBy({ it.first }, { it.second })
 
     val romExtensions: Set<String> get() = byExt.keys
+
+    /** The system that wants a BIOS file of this name (case-insensitive), or null. A BIOS is never a game. */
+    fun biosOwner(fileName: String): SystemInfo? = all.firstOrNull { s -> s.biosFiles.any { it.equals(fileName, ignoreCase = true) } }
 
     /**
      * Detects the system of a ROM: header sniff first (works for renamed files), then the extension.
@@ -57,11 +69,13 @@ object Systems {
         if (at(0x100, "SEGA") || at(0x100, " SEGA")) return "genesis"
         if (at(0x7FF0, "TMR SEGA")) return if (ext == "gg") "gg" else "sms"
         if (at(0, "LYNX")) return "lynx"
+        if (at(0, "UZEBOX")) return "uzebox"
         if (h.size > 0x65 && at(1, "ATARI7800")) return "atari7800"
         if (h.size > 0x150 && (h[0x104].toInt() and 0xFF) == 0xCE && (h[0x105].toInt() and 0xFF) == 0xED) {
             return if (ext == "gb" && (h[0x143].toInt() and 0xFF) != 0x80 && (h[0x143].toInt() and 0xFF) != 0xC0) "gb" else if (ext == "gb") "gbc" else null
         }
         if (h.size > 0xB4 && (h[0xB2].toInt() and 0xFF) == 0x96 && ext == "gba") return "gba"
+        if (at(0x09, "COPYRIGHT BY SNK") || at(0x09, " LICENSED BY SNK")) return "ngpc"
         return null
     }
 }

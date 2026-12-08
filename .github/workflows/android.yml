@@ -151,6 +151,12 @@ jobs:
           cp app/build/outputs/apk/release/*.apk ../../out/ || true
           cp app/build/outputs/mapping/release/mapping.txt ../../out/mapping.txt
 
+      - name: Android unit tests
+        working-directory: Android/Parlor
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          ./gradlew testDebugUnitTest --console=plain
+
       - name: Build debug APK (no secrets)
         if: steps.ks.outputs.have == 'false'
         working-directory: Android/Parlor

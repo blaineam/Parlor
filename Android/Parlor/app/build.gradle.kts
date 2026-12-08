@@ -70,25 +70,30 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    // Foldables: posture and hinge position (tabletop, book) for the split picture/pad layouts.
+    implementation("androidx.window:window:1.3.0")
     testImplementation(kotlin("test"))
 }
 
 // ---- Shared data -> APK assets (systems list, starter pack of freely licensed homebrew, credits) ----
 // Single source of truth stays in the repo root: data/systems.json, Showcase/starter-pack.json, Showcase/roms, Homebrew.
 // Size budget for the bundled starter pack (bytes); the build fails above it so it cannot grow unnoticed.
-val starterBudget = 9L * 1024 * 1024
+val starterBudget = 10L * 1024 * 1024
 val genAssets = tasks.register("generateParlorAssets") {
     val repo = rootProject.projectDir.resolve("../..").canonicalFile
     val out = layout.buildDirectory.dir("generated/parlorAssets")
-    inputs.files(repo.resolve("data/systems.json"), repo.resolve("Showcase/starter-pack.json"))
+    inputs.files(repo.resolve("data/systems.json"), repo.resolve("data/system-looks.json"), repo.resolve("Showcase/starter-pack.json"), projectDir.resolve("starter-extra.json"))
     inputs.dir(repo.resolve("Showcase/roms"))
     outputs.dir(out)
     doLast {
         val o = out.get().asFile; o.deleteRecursively(); o.mkdirs()
         val slurp = groovy.json.JsonSlurper()
         repo.resolve("data/systems.json").copyTo(o.resolve("systems.json"))
+        repo.resolve("data/system-looks.json").copyTo(o.resolve("system-looks.json"))
         val sys = slurp.parse(repo.resolve("data/systems.json")) as Map<*, *>
-        val entries = (slurp.parse(repo.resolve("Showcase/starter-pack.json")) as Map<*, *>)["entries"] as List<*>
+        // Android adds original Parlor homebrew for the newer systems (starter-extra.json, same entry format) to the shared pack.
+        val entries = ((slurp.parse(repo.resolve("Showcase/starter-pack.json")) as Map<*, *>)["entries"] as List<*>) +
+            ((slurp.parse(projectDir.resolve("starter-extra.json")) as Map<*, *>)["entries"] as List<*>)
         o.resolve("starter").mkdirs()
         val cat = ArrayList<Map<String, Any?>>(); val credits = StringBuilder()
         credits.append("Neon Parlor (Parlor) is free software under the GNU AGPL-3.0-or-later. Source: https://github.com/blaineam/Parlor\n")
@@ -97,7 +102,11 @@ val genAssets = tasks.register("generateParlorAssets") {
         for (e in entries) {
             e as Map<*, *>
             val rom = e["rom"] as String
-            if (e["systemID"] == "parlor" || rom.isEmpty()) continue
+            if (e["systemID"] == "parlor" || rom.isEmpty()) {
+                // Parlor Arcade: the core is in the app already; the library entry only names it.
+                if (e["systemID"] == "parlor") cat += mapOf("id" to e["id"], "title" to e["title"], "system" to "parlor", "file" to "", "core" to e["id"])
+                continue
+            }
             val src = repo.resolve(rom); val file = src.name
             src.copyTo(o.resolve("starter/$file")); total += src.length()
             cat += mapOf("id" to e["id"], "title" to e["title"], "system" to e["systemID"], "file" to file)
