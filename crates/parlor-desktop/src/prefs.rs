@@ -64,6 +64,10 @@ pub struct Prefs {
     pub resume: bool,
     pub rewind: String,
     pub first_run_done: bool,
+    /// RetroAchievements: the account name (the token is in the credential store), on/off and hardcore.
+    pub ra_user: String,
+    pub ra_enabled: bool,
+    pub ra_hardcore: bool,
     pub slot: u8,
     pub pad_profiles: BTreeMap<String, Profile>,
     /// System ids the player collapsed on the shelves.
@@ -80,6 +84,9 @@ impl Default for Prefs {
             resume: true,
             rewind: RewindLevel::Short.as_str().into(),
             first_run_done: false,
+            ra_user: String::new(),
+            ra_enabled: true,
+            ra_hardcore: false,
             slot: 1,
             pad_profiles: BTreeMap::new(),
             collapsed: vec![],

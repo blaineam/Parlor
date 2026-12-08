@@ -235,6 +235,9 @@ impl App {
                         ui.close();
                     }
                 });
+                if ui.button(crate::i18n::tr("Account")).clicked() {
+                    self.sheet = Sheet::Account;
+                }
                 for (l, name) in [(Layout::List, crate::i18n::tr("List")), (Layout::Grid, crate::i18n::tr("Grid")), (Layout::Shelf, crate::i18n::tr("Shelf"))] {
                     if ui.selectable_label(self.prefs.layout == l, name).clicked() {
                         self.prefs.layout = l;
@@ -464,6 +467,7 @@ impl App {
     fn sheets(&mut self, ctx: &egui::Context, act: &mut Option<LibAct>) {
         match &mut self.sheet {
             Sheet::None => {}
+            Sheet::Account => self.ra_sheet(ctx),
             Sheet::Starter(sel) => {
                 let Some(cat) = &self.catalog else { return };
                 let have = Catalog::installed_ids(&self.lib);

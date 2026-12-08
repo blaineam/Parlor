@@ -52,6 +52,7 @@ pub enum Sheet {
     Edit(EditState),
     Info(String),
     Delete(String),
+    Account,
 }
 
 pub struct EditState {
@@ -77,6 +78,7 @@ pub enum Panel {
     Remap,
     Cheats,
     Discs,
+    Achievements,
 }
 
 pub struct Menu {
@@ -131,6 +133,7 @@ pub struct App {
     pub catalog: Option<Catalog>,
     pub playing: Option<Playing>,
     pub cheats: Option<CheatUi>,
+    pub ra: crate::achievements::RaState,
     pub menu: Menu,
     pub covers: HashMap<String, Option<TextureHandle>>,
     pub query: String,
@@ -204,6 +207,7 @@ impl App {
             catalog,
             playing: None,
             cheats: None,
+            ra: crate::achievements::RaState::new(),
             menu: Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None },
             covers: HashMap::new(),
             query: String::new(),
@@ -221,6 +225,7 @@ impl App {
             full: false,
             opts,
         };
+        a.ra_startup();
         if !a.opts.core.is_empty() {
             let l = Launch::bare(&a.opts.core, &a.opts.rom, a.paths.clone());
             a.begin(l, String::new(), String::new(), String::new(), &cc.egui_ctx);
@@ -314,9 +319,10 @@ impl App {
             core_id,
             title: g.title.clone(),
             paths: self.paths.clone(),
-            resume: self.prefs.resume,
+            resume: self.prefs.resume && !self.ra_hardcore_likely(),
             core_can_resume: can_resume,
-            rewind: self.prefs.rewind_level(),
+            rewind: if self.ra_hardcore_likely() { crate::emu::RewindLevel::Off } else { self.prefs.rewind_level() },
+            ra_console: if self.ra_wanted() { crate::ra::console_id(&g.system_id) } else { None },
         };
         self.begin(launch, g.id.clone(), g.title.clone(), g.system_id.clone(), ctx);
     }
@@ -453,6 +459,7 @@ impl eframe::App for App {
         self.pads.poll();
         let navs = self.pads.take_nav();
         self.poll_import();
+        self.ra_poll(&ctx);
         if ui.input(|i| i.key_pressed(Key::F11)) {
             self.full = !self.full;
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.full));
@@ -498,6 +505,7 @@ impl App {
                 });
             }
         }
+        self.ra_toasts_ui(ctx);
         self.import_sheet(ctx);
     }
 

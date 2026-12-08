@@ -24,6 +24,8 @@ pub struct Session {
     pub seq: u64,
     pub rewind: Rewind,
     pub cheats: parlor_host::cheats::Engine,
+    /// RetroAchievements client when this game has a set (frames feed rcheevos).
+    pub ra: Option<crate::ra::Handle>,
 }
 
 /// Why a game did not start. The window shows it in the player's language; `Display` is the English text for logs and the smoke test.
@@ -78,6 +80,7 @@ impl Session {
             seq: 0,
             rewind: Rewind::new(),
             cheats: Default::default(),
+            ra: None,
         })
     }
     /// Replaces every active cheat. `list` is (code, enabled) per slot; returns how each was applied (0 none, 1 core, 2 memory).
@@ -98,6 +101,9 @@ impl Session {
         self.host.run_frame();
         if !self.cheats.is_empty() {
             self.cheats.apply(&self.host);
+        }
+        if let Some(h) = self.ra {
+            h.do_frame();
         }
         if self.rewind.enabled() {
             let host = &self.host;
@@ -129,6 +135,9 @@ impl Session {
             self.host.run_frame();
             if !self.cheats.is_empty() {
                 self.cheats.apply(&self.host);
+            }
+            if let Some(h) = self.ra {
+                h.do_frame();
             }
             if self.rewind.enabled() {
                 let host = &self.host;
@@ -309,12 +318,14 @@ pub struct Launch {
     pub resume: bool,
     pub core_can_resume: bool,
     pub rewind: RewindLevel,
+    /// RetroAchievements console id when the player is signed in and the system has a set.
+    pub ra_console: Option<u32>,
 }
 
 impl Launch {
     /// A bare core and file for development: nothing is read from or written to a library.
     pub fn bare(core: &str, rom: &str, paths: Paths) -> Launch {
-        Launch { core: core.into(), rom: rom.into(), game_id: String::new(), system_id: String::new(), core_id: String::new(), title: String::new(), paths, resume: false, core_can_resume: false, rewind: RewindLevel::Off }
+        Launch { core: core.into(), rom: rom.into(), game_id: String::new(), system_id: String::new(), core_id: String::new(), title: String::new(), paths, resume: false, core_can_resume: false, rewind: RewindLevel::Off, ra_console: None }
     }
 }
 
@@ -486,10 +497,23 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
         };
     }
 
+    if let (Some(console), Some(h)) = (l.ra_console, crate::ra::client()) {
+        if h.system_allowed(&s.host.name, console) {
+            parlor_host::ffi_cheevos::attach_desktop_host(&s.host as *const _);
+            let disc = ["cue", "chd", "m3u", "iso", "pbp", "cso"].iter().any(|e| l.rom.to_lowercase().ends_with(e));
+            let data = if disc || l.rom.is_empty() { None } else { std::fs::read(&l.rom).ok() };
+            h.load_game(console, &l.rom, data.as_deref());
+            s.ra = Some(h);
+        }
+    }
     loop {
         while let Ok(c) = rx.try_recv() {
             match c {
                 Cmd::Quit => {
+                    if let Some(h) = s.ra.take() {
+                        h.unload_game();
+                        parlor_host::ffi_cheevos::attach_desktop_host(std::ptr::null());
+                    }
                     save_sram!();
                     save_auto!();
                     if has_game {
@@ -506,6 +530,9 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
                 }
                 Cmd::Reset => {
                     s.host.reset();
+                    if let Some(h) = s.ra {
+                        h.reset();
+                    }
                     s.rewind.clear();
                     notify(&shared, "Reset");
                 }
@@ -521,6 +548,7 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
                         _ => notify(&shared, "This core can't save states"),
                     }
                 }
+                Cmd::LoadSlot(_) | Cmd::Rewind(true) | Cmd::JumpBack(_) | Cmd::Cheats(_) if s.ra.map(|h| h.hardcore_active()).unwrap_or(false) => notify(&shared, crate::i18n::tr("Not allowed in hardcore mode")),
                 Cmd::LoadSlot(n) => {
                     if !has_game {
                         continue;
@@ -588,6 +616,9 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
             }
         }
         if paused {
+            if let Some(h) = s.ra {
+                h.idle();
+            }
             std::thread::sleep(Duration::from_millis(8));
             next = Instant::now();
             continue;

@@ -5,6 +5,7 @@
 //!   parlor ... --lang <tag>                               force the language (else PARLOR_LANG, else the system's)
 //!   parlor --smoke --core C --rom R [--png out.png]       headless boot check (CI)
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod achievements;
 mod app;
 mod cheat;
 mod http;
@@ -18,6 +19,7 @@ mod looks;
 mod media;
 mod media_geom;
 mod pad;
+mod ra;
 mod player;
 mod prefs;
 mod smoke;

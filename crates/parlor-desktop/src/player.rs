@@ -360,6 +360,10 @@ impl App {
                     let on = c.store.cheats.iter().filter(|x| x.enabled).count();
                     v.push(item(crate::i18n::tr("Cheats"), if on > 0 { format!("{on} {}", crate::i18n::tr("on")) } else { String::new() }, Act::Go(Panel::Cheats)));
                 }
+                if let Some(s) = crate::ra::client().and_then(|h| h.summary()) {
+                    let mode = if self.ra_hardcore_active() { crate::i18n::tr("Hardcore") } else { crate::i18n::tr("Softcore") };
+                    v.push(item(crate::i18n::tr("Achievements"), format!("{}/{} \u{b7} {mode}", s.unlocked, s.total), Act::Go(Panel::Achievements)));
+                }
                 v.push(item(crate::i18n::tr("Core options"), if p.opts.is_empty() { crate::i18n::tr("none").to_string() } else { format!("{}", p.opts.len()) }, Act::Go(Panel::Options)));
                 v.push(item(crate::i18n::tr("Controllers"), crate::i18n::fill("{n} connected", &[("n", &self.pads.connected().to_string())]), Act::Go(Panel::Controllers)));
                 v.push(item(crate::i18n::tr("Display and play"), "", Act::Go(Panel::Display)));
@@ -371,6 +375,15 @@ impl App {
                 for (i, o) in p.opts.iter().enumerate() {
                     let shown = o.values.iter().find(|(val, _)| *val == o.value).map(|(_, l)| if l.is_empty() { o.value.clone() } else { l.clone() }).unwrap_or(o.value.clone());
                     v.push(item(&o.desc, shown, Act::Opt(i)));
+                }
+                v
+            }
+            Panel::Achievements => {
+                let mut v = vec![item(crate::i18n::tr("Back"), "", Act::Back)];
+                for (title, detail, done) in self.ra_rows() {
+                    let mark = if done { crate::i18n::tr("unlocked") } else { "" };
+                    let value = if done { format!("{mark} \u{b7} {detail}") } else { detail };
+                    v.push(item(&title, value, Act::Info));
                 }
                 v
             }
@@ -703,6 +716,7 @@ impl App {
             Panel::Display => crate::i18n::tr("Display and play"),
             Panel::Cheats => crate::i18n::tr("Cheats"),
             Panel::Discs => crate::i18n::tr("Change disc"),
+            Panel::Achievements => crate::i18n::tr("Achievements"),
             Panel::Remap => crate::i18n::tr("Button layout"),
         };
         let mut clicked: Option<(usize, i32)> = None;

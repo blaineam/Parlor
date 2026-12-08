@@ -33,11 +33,27 @@ pub extern "C" fn ph_core_memory_map(_core: *mut PHCore) -> *const c_void {
     crate::hostmem::memory_map_ptr() as *const c_void
 }
 
+/// The core handle the desktop app passes to `phra_load_game` (it has a `Host`, not a `PHCore`): memory reads are served from the
+/// host registered with `attach_desktop_host`.
+pub const DESKTOP_CORE: usize = 1;
+static DESKTOP_HOST: std::sync::atomic::AtomicPtr<crate::host::Host> = std::sync::atomic::AtomicPtr::new(std::ptr::null_mut());
+
+/// Registers the open host for RetroAchievements memory reads (null to detach). The host must stay at this address until detached.
+pub fn attach_desktop_host(host: *const crate::host::Host) {
+    DESKTOP_HOST.store(host as *mut _, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// `retro_get_memory_data/size` for a RETRO_MEMORY_* id. Outputs NULL/0 when absent.
 #[no_mangle]
 pub extern "C" fn ph_core_memory(core: *mut PHCore, id: c_uint, data: *mut *mut u8, size: *mut size_t) {
     let (mut p, mut n) = (std::ptr::null_mut(), 0usize);
-    if let Some(c) = unsafe { core.as_ref() } {
+    let desktop = if core as usize == DESKTOP_CORE { unsafe { DESKTOP_HOST.load(std::sync::atomic::Ordering::SeqCst).as_ref() } } else { None };
+    if let Some(h) = desktop {
+        if let Some((pp, nn)) = h.memory_region(id) {
+            p = pp;
+            n = nn;
+        }
+    } else if let Some(c) = unsafe { core.as_ref() } {
         if let Some((pp, nn)) = c.host.memory_region(id) {
             p = pp;
             n = nn;
