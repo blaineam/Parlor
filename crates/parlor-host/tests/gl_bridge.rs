@@ -3,6 +3,8 @@
 //! clear it to a known colour through the proc table the cores use, and read it back as top-left BGRA. Needs a GL
 //! driver (CI: Mesa llvmpipe); skipped when `PARLOR_REQUIRE_GL` is unset and no context can be made.
 #![cfg(any(windows, target_os = "linux"))]
+// The bridge is a native library of parlor-host; naming the crate makes the linker take it in.
+use parlor_host as _;
 use std::ffi::{c_char, c_int, c_uint, c_void, CStr, CString};
 
 extern "C" {
@@ -45,7 +47,7 @@ fn context_fbo_clear_and_readback() {
         assert!(!r.is_empty());
         // The emulation thread takes the context over: release here, make current on another thread.
         parlor_gl_release();
-        std::thread::spawn(|| unsafe {
+        std::thread::spawn(|| {
             parlor_gl_make_current();
             let mut px = vec![0u8; 4];
             assert_ne!(parlor_gl_read_bgra(1, 1, 0, px.as_mut_ptr()), 0);
