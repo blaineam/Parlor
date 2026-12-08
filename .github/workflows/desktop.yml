@@ -41,7 +41,7 @@ jobs:
 
       - name: Format and tests
         run: |
-          cargo test --locked -p parlor-desktop
+          cargo test --locked -p parlor-import -p parlor-desktop
 
       - name: Build the app
         run: cargo build --locked --release -p parlor-desktop
@@ -77,12 +77,21 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --core build/cores/linux/bumperbash_libretro.so --shot window-linux.png --shot-after 90
           test -s window-linux.png
 
+      - name: Library and pause menu under Xvfb (seeded with the starter pack, original games as the cores)
+        run: |
+          export PARLOR_CORES="$PWD/build/cores/linux"
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --shot library-linux.png --shot-after 40
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --open menu --shot menu-linux.png --shot-after 60
+          test -s library-linux.png && test -s menu-linux.png
+
       - uses: actions/upload-artifact@v7
         with:
           name: parlor-desktop-linux
           path: |
             smoke-*.png
             window-linux.png
+            library-linux.png
+            menu-linux.png
             target/release/parlor
           retention-days: 14
 
@@ -102,7 +111,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Format and tests
-        run: cargo test --locked -p parlor-desktop
+        run: cargo test --locked -p parlor-import -p parlor-desktop
 
       - name: Build the app
         run: cargo build --locked --release -p parlor-desktop
@@ -137,12 +146,31 @@ jobs:
         continue-on-error: true
         run: timeout 60 ./target/release/parlor.exe --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --shot window-windows-${{ matrix.arch }}.png --shot-after 90
 
+      - name: Library and pause menu (seeded with the starter pack; tolerated like the window launch)
+        shell: bash
+        continue-on-error: true
+        run: |
+          export PARLOR_CORES="$PWD/build/cores/windows"
+          timeout 90 ./target/release/parlor.exe --data "$RUNNER_TEMP/lib" --seed --shot library-windows-${{ matrix.arch }}.png --shot-after 40
+          timeout 90 ./target/release/parlor.exe --data "$RUNNER_TEMP/lib" --play bumperbash --open menu --shot menu-windows-${{ matrix.arch }}.png --shot-after 60
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: parlor-windows-${{ matrix.arch }}-screens
+          path: |
+            window-windows-*.png
+            library-windows-*.png
+            menu-windows-*.png
+          if-no-files-found: ignore
+
       - name: Stage the program and cores for packaging
         shell: bash
         run: |
           mkdir -p stage/bin stage/cores
           cp target/release/parlor.exe stage/bin/
           cp build/cores/windows/*_libretro.dll stage/cores/
+          mkdir -p stage/starter && cp -R Apple/Parlor/Resources/StarterPack/. stage/starter/
 
       - uses: actions/upload-artifact@v7
         with:

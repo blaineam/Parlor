@@ -275,6 +275,7 @@ pub enum Cmd {
 
 /// Everything the thread needs to start a game.
 #[derive(Clone)]
+#[allow(dead_code)] // core_id and title describe the launch for the log and later for netplay
 pub struct Launch {
     pub core: String,
     pub rom: String,
@@ -300,6 +301,7 @@ pub struct Handle {
     pub shared: Arc<Mutex<Shared>>,
     pub pads: Arc<Mutex<[PadState; PORTS]>>,
     pub tx: std::sync::mpsc::Sender<Cmd>,
+    #[allow(dead_code)]
     pub launch: Launch,
     join: Option<std::thread::JoinHandle<()>>,
 }

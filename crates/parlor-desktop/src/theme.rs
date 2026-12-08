@@ -14,6 +14,7 @@ pub const CYAN: Color32 = Color32::from_rgb(0x2E, 0xE6, 0xFF);
 pub const RED: Color32 = Color32::from_rgb(0xFF, 0x3B, 0x4E);
 pub const MINT: Color32 = Color32::from_rgb(0x3D, 0xFF, 0xB0);
 pub const VIOLET: Color32 = Color32::from_rgb(0x9A, 0x6B, 0xFF);
+#[allow(dead_code)]
 pub const SKY: Color32 = Color32::from_rgb(0x4D, 0xB8, 0xFF);
 pub const LILAC: Color32 = Color32::from_rgb(0xD9, 0xC9, 0xFF);
 pub const CREAM: Color32 = Color32::from_rgb(0xFF, 0xF3, 0xEA);
@@ -36,10 +37,6 @@ pub fn tone(c: Color32, t: f32) -> Color32 {
 
 pub fn alpha(c: Color32, a: f32) -> Color32 {
     Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (a * 255.0).clamp(0.0, 255.0) as u8)
-}
-
-pub fn luminance(c: Color32) -> f32 {
-    0.2126 * c.r() as f32 / 255.0 + 0.7152 * c.g() as f32 / 255.0 + 0.0722 * c.b() as f32 / 255.0
 }
 
 /// The brush-script wordmark family (Yellowtail, Apache-2.0, subset to ASCII; licence in Apple/Parlor/Resources/Fonts).
@@ -111,11 +108,6 @@ pub fn neon_text(ui: &mut egui::Ui, text: &str, size: f32, color: Color32) -> eg
         p.galley_with_override_text_color(pos, core, alpha(Color32::WHITE, 0.30));
     }
     resp
-}
-
-/// A rounded card on the booth elevation.
-pub fn card() -> egui::Frame {
-    egui::Frame::new().fill(BOOTH).corner_radius(CornerRadius::same(R_CARD)).stroke(Stroke::new(1.0, LINE)).inner_margin(egui::Margin::same(14))
 }
 
 /// The pink pill used for the one primary action on a screen.

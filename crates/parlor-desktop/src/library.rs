@@ -625,6 +625,7 @@ impl App {
                         });
                         ui.add_space(6.0);
                         ui.label(RichText::new(&s.summary).color(CREAM));
+                        ui.label(RichText::new(look.era.blurb()).small().color(TEXT_MUTED));
                         ui.add_space(4.0);
                         label_caps(ui, "Plays files ending in");
                         ui.label(RichText::new(s.extensions.iter().map(|e| format!(".{e}")).collect::<Vec<_>>().join("  ")).color(TEXT_MUTED));

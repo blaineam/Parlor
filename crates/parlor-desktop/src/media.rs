@@ -60,8 +60,8 @@ fn triangulate(poly: &[Pos2]) -> Vec<[usize; 3]> {
         for i in 0..m {
             let (ia, ib, ic) = (idx[(i + m - 1) % m], idx[i], idx[(i + 1) % m]);
             let (a, b, c) = (poly[ia], poly[ib], poly[ic]);
-            if (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) <= 1e-6 {
-                continue; // reflex or degenerate
+            if (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < -1e-6 {
+                continue; // reflex (collinear points are clipped as flat triangles)
             }
             if idx.iter().any(|&k| k != ia && k != ib && k != ic && in_tri(poly[k], a, b, c)) {
                 continue;

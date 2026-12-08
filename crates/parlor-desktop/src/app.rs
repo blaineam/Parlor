@@ -6,7 +6,7 @@ use crate::pad::{Nav, Pads};
 use crate::prefs::Prefs;
 use crate::strings::Lang;
 use crate::theme;
-use eframe::egui::{self, Color32, Key, TextureHandle};
+use eframe::egui::{self, Key, TextureHandle};
 use parlor_import::library::{Game, Library, Paths};
 use parlor_import::starter::Catalog;
 use parlor_import::{import_paths, Progress, Report};
@@ -94,22 +94,18 @@ pub struct Playing {
     pub tex_filter: crate::prefs::Filter,
     pub opts: Vec<OptRow>,
     pub opts_rev: u64,
-    pub bare: bool,
 }
 
 #[derive(Clone)]
 pub struct OptRow {
     pub key: String,
     pub desc: String,
-    pub info: String,
     pub value: String,
-    pub default: String,
     pub values: Vec<(String, String)>,
 }
 
 pub struct App {
     pub opts: Options,
-    pub lang: Lang,
     pub paths: Paths,
     pub lib: Library,
     pub prefs: Prefs,
@@ -131,7 +127,6 @@ pub struct App {
     pub shot_requested: bool,
     pub shot_done: Arc<AtomicBool>,
     pub full: bool,
-    pub error: Option<String>,
 }
 
 pub fn core_dirs() -> Vec<PathBuf> {
@@ -141,6 +136,9 @@ pub fn core_dirs() -> Vec<PathBuf> {
     }
     if let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
         v.push(exe.join("cores"));
+        if let Some(up) = exe.parent() {
+            v.push(up.join("cores")); // <install>/bin/parlor.exe with <install>/cores
+        }
         v.push(exe.clone());
     }
     let os = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
@@ -179,7 +177,6 @@ impl App {
         let mut pads = Pads::new();
         pads.profiles = prefs.pad_profiles.clone();
         let mut a = App {
-            lang,
             paths,
             lib,
             prefs,
@@ -201,7 +198,6 @@ impl App {
             shot_requested: false,
             shot_done: Arc::new(AtomicBool::new(false)),
             full: false,
-            error: None,
             opts,
         };
         if !a.opts.core.is_empty() {
@@ -293,7 +289,6 @@ impl App {
     fn begin(&mut self, launch: Launch, id: String, title: String, system: String, ctx: &egui::Context) {
         self.finish_play();
         let c = ctx.clone();
-        let bare = id.is_empty();
         let handle = Handle::start(launch, move || c.request_repaint());
         self.menu = Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None };
         self.playing = Some(Playing {
@@ -310,13 +305,13 @@ impl App {
             tex_filter: self.prefs.filter,
             opts: vec![],
             opts_rev: 0,
-            bare,
         });
     }
 
     /// Stops the running game (the session saves its battery file and state on the way out) and books the time played.
     pub fn finish_play(&mut self) {
         let Some(p) = self.playing.take() else { return };
+        self.pads.stop_rumble();
         let secs = p.started.elapsed().as_secs_f64();
         let id = p.game_id.clone();
         drop(p); // joins the emulation thread, which writes the saves
@@ -535,8 +530,4 @@ fn status_text(s: &parlor_import::Status) -> String {
         Duplicate => "already in the library".into(),
         _ => String::new(),
     }
-}
-
-pub fn dim(c: Color32) -> Color32 {
-    theme::alpha(c, 0.55)
 }

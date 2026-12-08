@@ -109,6 +109,7 @@ pub const PHYSICAL: [(&str, Button); 17] = [
 pub fn physical_name(b: Button) -> Option<&'static str> {
     PHYSICAL.iter().find(|(_, x)| *x == b).map(|(n, _)| *n)
 }
+#[cfg(test)]
 pub fn physical_from(name: &str) -> Option<Button> {
     PHYSICAL.iter().find(|(n, _)| *n == name).map(|(_, b)| *b)
 }

@@ -25,14 +25,6 @@ impl Era {
             Era::Handheld => "Handheld",
         }
     }
-    pub fn span(self) -> &'static str {
-        match self {
-            Era::Bit8 => "1977\u{2013}1995",
-            Era::Bit16 => "1987\u{2013}2003",
-            Era::Bit3d => "1994\u{2013}2006",
-            Era::Handheld => "1989\u{2013}2014",
-        }
-    }
     pub fn blurb(self) -> &'static str {
         match self {
             Era::Bit8 => "Cartridges and cards, a few colours at a time.",
@@ -79,6 +71,7 @@ pub struct Shell {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[allow(dead_code)] // the table is shared with the other apps; this one reads what it draws
 pub struct Native {
     pub width: u32,
     pub height: u32,
@@ -90,6 +83,7 @@ fn one() -> u32 {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[allow(dead_code)]
 pub struct Look {
     pub id: String,
     pub era: Era,

@@ -28,7 +28,7 @@ fn keys_mask(i: &egui::InputState, map: &[(Key, u16)]) -> u16 {
 #[derive(Clone, Copy, PartialEq)]
 enum Act {
     Resume, Reset, Save, Load, Slot, JumpBack, Ff, Shot, Go(Panel), Exit, Back,
-    Filter, Integer, ResumeOpt, RewindOpt, Opt(usize), OptReset(usize), Remap(u16), ProfileReset, Disc, Device(usize), Info,
+    Filter, Integer, ResumeOpt, RewindOpt, Opt(usize), Remap(u16), ProfileReset, Disc, Device(usize), Info,
 }
 
 struct Item {
@@ -104,6 +104,9 @@ impl App {
             });
             if hot.esc {
                 menu_keys.push(Nav::Back);
+            }
+            if ui.input(|i| i.key_pressed(Key::Backspace)) {
+                menu_keys.push(Nav::Alt);
             }
         } else if hot.esc {
             self.open_menu();
@@ -408,6 +411,16 @@ impl App {
             Nav::Left => self.run(items[self.menu.idx].act, -1),
             Nav::Right => self.run(items[self.menu.idx].act, 1),
             Nav::Confirm => self.run(items[self.menu.idx].act, 1),
+            // Y on a core option puts it back to the core's own default.
+            Nav::Alt | Nav::Edit => {
+                if let Act::Opt(i) = items[self.menu.idx].act {
+                    if let Some(o) = self.playing.as_ref().and_then(|p| p.opts.get(i).cloned()) {
+                        if let Some(p) = &self.playing {
+                            p.handle.send(Cmd::ResetOption(o.key));
+                        }
+                    }
+                }
+            }
             Nav::Back | Nav::Menu => {
                 if self.menu.panel == Panel::Main {
                     self.close_menu();
@@ -496,11 +509,6 @@ impl App {
                 let next = &o.values[(cur + d).rem_euclid(o.values.len() as i32) as usize].0;
                 send(self, Cmd::SetOption(o.key.clone(), next.clone()));
             }
-            Act::OptReset(i) => {
-                if let Some(o) = self.playing.as_ref().and_then(|p| p.opts.get(i).cloned()) {
-                    send(self, Cmd::ResetOption(o.key));
-                }
-            }
             Act::Remap(bit) => {
                 if self.pads.connected() == 0 {
                     self.say("Connect a controller to change its layout.");
@@ -583,7 +591,7 @@ impl App {
                     }
                 });
                 ui.add_space(6.0);
-                ui.label(RichText::new(if self.pads.connected() > 0 { "A choose    B back    left / right change" } else { "Enter choose    Esc back    left / right change" }).small().color(TEXT_FAINT));
+                ui.label(RichText::new(if self.pads.connected() > 0 { "A choose    B back    left / right change    Y reset option" } else { "Enter choose    Esc back    left / right change    Backspace reset option" }).small().color(TEXT_FAINT));
             });
         });
         if let Some((i, d)) = clicked {
@@ -628,9 +636,7 @@ pub fn parse_options(json: &str) -> Vec<OptRow> {
                 .map(|o| OptRow {
                     key: s(o, "key"),
                     desc: s(o, "desc"),
-                    info: s(o, "info"),
                     value: s(o, "value"),
-                    default: s(o, "default"),
                     values: o.get("values").and_then(|x| x.as_array()).map(|a| a.iter().map(|x| (s(x, "value"), s(x, "label"))).collect()).unwrap_or_default(),
                 })
                 .collect()

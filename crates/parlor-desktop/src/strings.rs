@@ -33,6 +33,7 @@ pub const ALL: [Lang; 9] = [
 ];
 
 /// Every string the window can show. A language that leaves one out does not compile.
+#[allow(dead_code)] // the first three belong to the single-game window; the library has its own wording
 pub struct Strings {
     /// Title of the file dialog (Ctrl+O).
     pub open_title: &'static str,
