@@ -32,6 +32,7 @@ if [ -z "${CXX:-}" ]; then case "$CC" in clang*) CXX=clang++ ;; *) CXX=g++ ;; es
 export CC CXX
 export GIT_CEILING_DIRECTORIES="$ROOT/build"   # the build copies live inside this repo: no core may stamp OUR git state into its version string
 strip_tool() { case "$CC" in clang*) if command -v llvm-strip >/dev/null 2>&1; then llvm-strip "$@"; else strip "$@"; fi ;; *) strip "$@" ;; esac; }
+faillog() { grep -nE 'error|Error:|undefined reference|fatal|No such file|not found' "$1" | cut -c1-300 | head -40; echo '--- tail'; tail -12 "$1" | cut -c1-300; }
 finish() {
   strip_tool --strip-unneeded "$1" 2>/dev/null || strip_tool -S "$1" 2>/dev/null || true
   echo "built $1 ($(wc -c <"$1" | tr -d ' ') bytes, $OS-$ARCH${2:+, $2})"
@@ -120,10 +121,10 @@ case "$ID" in
       -DBUILD_LIBRETRO=ON -DSKIP_LIBRARY=ON -DBUILD_QT=OFF -DBUILD_SDL=OFF -DBUILD_GL=OFF -DBUILD_GLES2=OFF \
       -DBUILD_GLES3=OFF -DBUILD_SHARED=ON -DBUILD_STATIC=OFF -DUSE_LIBZIP=OFF -DUSE_MINIZIP=OFF -DUSE_PNG=OFF \
       -DUSE_ZLIB=OFF -DUSE_SQLITE3=OFF -DUSE_LZMA=OFF -DUSE_FFMPEG=OFF -DUSE_EPOXY=OFF -DUSE_DISCORD_RPC=OFF \
-      -DUSE_EDITLINE=OFF -DM_CORE_GBA=ON -DM_CORE_GB=ON -DENABLE_SCRIPTING=OFF >"$BUILD/configure.log" 2>&1 || { tail -60 "$BUILD/configure.log"; exit 1; }
-    cmake --build "$BUILD/b" -j"$JOBS" >"$BUILD/build.log" 2>&1 || { tail -80 "$BUILD/build.log"; exit 1; }
+      -DUSE_EDITLINE=OFF -DM_CORE_GBA=ON -DM_CORE_GB=ON -DENABLE_SCRIPTING=OFF >"$BUILD/configure.log" 2>&1 || { faillog "$BUILD/configure.log"; exit 1; }
+    cmake --build "$BUILD/b" -j"$JOBS" >"$BUILD/build.log" 2>&1 || { faillog "$BUILD/build.log"; exit 1; }
     LIB="$(find "$BUILD/b" -name "*mgba_libretro*.$EXT" -type f | head -1)"
-    [ -n "$LIB" ] || { echo "no library produced"; tail -30 "$BUILD/build.log"; exit 1; }
+    [ -n "$LIB" ] || { echo "no library produced"; faillog "$BUILD/build.log"; exit 1; }
     cp "$LIB" "$OUT/${ID}_libretro.$EXT"; finish "$OUT/${ID}_libretro.$EXT" "$SHA"; exit 0 ;;
   melonds_ds)
     # JesseTG/melonds-ds (GPL-3.0), CMake + FetchContent. Software renderer only, JIT off, no direct (libpcap) Wi-Fi: the same
@@ -136,11 +137,11 @@ case "$ID" in
       -DCMAKE_SHARED_LINKER_FLAGS="$LINKRT" -DCMAKE_C_FLAGS="-Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types" \
       -DBUILD_AS_SHARED_LIBRARY=ON -DENABLE_JIT=OFF -DENABLE_OPENGL=OFF -DENABLE_THREADED_RENDERER=ON -DBUILD_TESTING=OFF \
       -DMELONDS_REPOSITORY_TAG="$MELONDS_PIN" -DFETCHCONTENT_BASE_DIR="$BUILD/deps" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-      >"$BUILD/configure.log" 2>&1 || { tail -60 "$BUILD/configure.log"; exit 1; }
+      >"$BUILD/configure.log" 2>&1 || { faillog "$BUILD/configure.log"; exit 1; }
     "$ROOT/scripts/patches/melonds_ds.sh" melonds "$BUILD/deps/melonds-src"
-    cmake --build "$BUILD/b" -j"$JOBS" >"$BUILD/build.log" 2>&1 || { tail -80 "$BUILD/build.log"; exit 1; }
+    cmake --build "$BUILD/b" -j"$JOBS" >"$BUILD/build.log" 2>&1 || { faillog "$BUILD/build.log"; exit 1; }
     LIB="$(find "$BUILD/b" -name "*melondsds_libretro*.$EXT" -type f | head -1)"
-    [ -n "$LIB" ] || { echo "no library produced"; tail -30 "$BUILD/build.log"; exit 1; }
+    [ -n "$LIB" ] || { echo "no library produced"; faillog "$BUILD/build.log"; exit 1; }
     cp "$LIB" "$OUT/${ID}_libretro.$EXT"; finish "$OUT/${ID}_libretro.$EXT" "$SHA"; exit 0 ;;
 esac
 
@@ -149,9 +150,9 @@ cd "$BUILD/$SUBDIR"
 AR_TOOL=ar; case "$CC" in clang*) command -v llvm-ar >/dev/null 2>&1 && AR_TOOL=llvm-ar ;; esac
 MAKE=make; command -v make >/dev/null 2>&1 || MAKE=mingw32-make
 # shellcheck disable=SC2086
-$MAKE -f "$MAKEFILE" -j"$JOBS" platform=$PLAT CC="$SHIM/cc" CXX="$SHIM/cxx" AR="$AR_TOOL" $MAKEARGS $DARGS >"$BUILD/build.log" 2>&1 || { tail -80 "$BUILD/build.log"; exit 1; }
+$MAKE -f "$MAKEFILE" -j"$JOBS" platform=$PLAT CC="$SHIM/cc" CXX="$SHIM/cxx" AR="$AR_TOOL" $MAKEARGS $DARGS >"$BUILD/build.log" 2>&1 || { faillog "$BUILD/build.log"; exit 1; }
 LIB="$(find . -maxdepth 3 -name "*_libretro*.$EXT" -type f | head -1 || true)"
 [ -n "$LIB" ] || LIB="$(find . -maxdepth 3 -name "*.$EXT" -type f | head -1 || true)"
-[ -n "$LIB" ] || { echo "no library produced"; tail -30 "$BUILD/build.log"; exit 1; }
+[ -n "$LIB" ] || { echo "no library produced"; faillog "$BUILD/build.log"; exit 1; }
 cp "$LIB" "$OUT/${ID}_libretro.$EXT"
 finish "$OUT/${ID}_libretro.$EXT" "$SHA"
