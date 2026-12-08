@@ -216,8 +216,8 @@ page("games/index.html", f"Free games · {NAME}", f"The free games that come wit
 
 # ---------------------------------------------------------------- download
 D1 = card("APPLE", "iPhone, iPad, Mac and Apple TV: free on the <a href='" + STORE_URL + "'>App Store</a>.", "c1")
-D2 = card("WINDOWS", "Direct download from <a href='" + WIN_URL + "'>GitHub Releases</a>, as a signed installer package and a portable zip with checksums. The first public build is being prepared.", "c2")
-D3 = card("LINUX", "A tarball on the same <a href='" + WIN_URL + "'>GitHub Releases</a> page, with checksums, once the first public build is out.", "c3")
+D2 = card("WINDOWS", "Direct download from <a href='" + WIN_URL + "/latest'>GitHub Releases</a>: a portable zip for x64 and Arm64, plus installer packages, with checksums. Windows builds are not signed yet, so Windows may show a SmartScreen warning the first time you run one.", "c2")
+D3 = card("LINUX", "A tarball on the same <a href='" + WIN_URL + "/latest'>GitHub Releases</a> page, with checksums.", "c3")
 D4 = card("ANDROID", "Closed beta on Google Play: <a href='{UP}android/'>join the beta</a>.", "c4")
 download = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">DOWNLOAD</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">Get <em>Parlor</em> for your device.</h1>
 <p class="lede">Parlor is free and open source. There are no ads, no tracking and no accounts. Pick your platform below. Every download on GitHub Releases comes with a SHA-256 checksum file so you can verify it.</p></div>
