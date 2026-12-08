@@ -43,13 +43,14 @@ class LibraryState {
     var report by mutableStateOf<ImportReport?>(null)
     var message by mutableStateOf<String?>(null)
     var coreIds by mutableStateOf<Set<String>>(emptySet())   // systems that have a core in this build
+    var shelf by mutableStateOf(true)                         // media shelf (default) or cover grid
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     st: LibraryState, onPlay: (Game) -> Unit, onAddFiles: () -> Unit, onAddFolder: () -> Unit,
-    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit,
+    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, onLayout: (Boolean) -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Game?>(null) }
@@ -69,6 +70,8 @@ fun LibraryScreen(
                 }
             }
             Spacer(Modifier.width(8.dp))
+            Pill(if (st.shelf) "Grid" else "Shelf", Palette.panel, Modifier.testTag("layout")) { st.shelf = !st.shelf; onLayout(st.shelf) }
+            Spacer(Modifier.width(8.dp))
             Pill("About", Palette.panel, Modifier.testTag("about")) { onAbout() }
         }
         LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -83,6 +86,7 @@ fun LibraryScreen(
             }
         }
         st.message?.let { Text(it, color = Palette.coral, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+        if (st.shelf) MediaShelf(st, shown, recent, onPlay) { confirm = it } else
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (st.filter == null && recent.isNotEmpty()) {
@@ -116,6 +120,62 @@ fun LibraryScreen(
     }
 }
 
+/**
+ * The media shelf (docs/SYSTEMS-UX.md): games stand on planks grouped by era and system, each as its own media (cartridge, card, disc)
+ * with the title on the label. "Continue" rows come first.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun MediaShelf(st: LibraryState, shown: List<Game>, recent: List<Game>, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
+    val bySystem = shown.groupBy { it.systemId }
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().testTag("shelf"), contentPadding = PaddingValues(vertical = 12.dp)) {
+        if (st.games.isEmpty()) item { Text("Your shelf is empty. Add games you own with Add games.", color = Palette.dim, fontSize = 14.sp, modifier = Modifier.padding(16.dp)) }
+        if (st.filter == null && recent.isNotEmpty()) {
+            item { ShelfHeader("Continue", "") }
+            item { ShelfRow(recent.take(6), st.coreIds, onPlay, onLong) }
+        }
+        for ((era, heading) in Looks.eras) {
+            val systems = Systems.list.filter { (Looks.of(it.id)?.era ?: "handheld") == era && bySystem.containsKey(it.id) } +
+                (if (era == "bit8") listOfNotNull(Systems.byId("parlor")?.takeIf { bySystem.containsKey("parlor") }) else emptyList())
+            if (systems.isEmpty()) continue
+            item(key = "era-$era") { Text(heading, color = Palette.cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 2.dp)) }
+            for (s in systems) {
+                item(key = "sys-${s.id}") { ShelfHeader(s.name, Looks.of(s.id)?.years ?: "") }
+                item(key = "row-${s.id}") { ShelfRow(bySystem[s.id].orEmpty(), st.coreIds, onPlay, onLong) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShelfHeader(name: String, years: String) {
+    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp), verticalAlignment = Alignment.Bottom) {
+        Text(name, color = Palette.cream, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        if (years.isNotEmpty()) Text("  $years", color = Palette.dim, fontSize = 11.sp)
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ShelfRow(games: List<Game>, cores: Set<String>, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        // The plank the media rests on.
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(10.dp).background(Brush.verticalGradient(listOf(Color(0xFF3A2D66), Color(0xFF1B1438)))))
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(games, key = { it.id }) { g ->
+                val sys = Systems.byId(g.systemId); val ready = g.systemId in cores
+                Column(Modifier.width(112.dp).combinedClickable(onClick = { onPlay(g) }, onLongClick = { onLong(g) }).padding(bottom = 8.dp)
+                    .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
+                    MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF8E7CF0), g.title)
+                    Text(g.title, color = Palette.cream, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    if (!ready) Text("Not in this build", color = Palette.coral, fontSize = 9.sp)
+                    else if (sys?.experimental == true) Text("Experimental", color = Palette.dim, fontSize = 9.sp)
+                }
+            }
+        }
+    }
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun GameCard(g: Game, cores: Set<String>, onPlay: (Game) -> Unit, onLong: () -> Unit) {
@@ -127,7 +187,7 @@ private fun GameCard(g: Game, cores: Set<String>, onPlay: (Game) -> Unit, onLong
         .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
         Box(Modifier.fillMaxWidth().aspectRatio(1.4f).background(Brush.linearGradient(listOf(accent, Palette.ink))), contentAlignment = Alignment.Center) {
             Text(sys?.shortName ?: "?", color = Palette.cream, fontSize = 30.sp, fontWeight = FontWeight.Black)
-            if (!ready) Text("Core not in this beta", color = Palette.cream, fontSize = 10.sp,
+            if (!ready) Text("Core not in this build", color = Palette.cream, fontSize = 10.sp,
                 modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
         Column(Modifier.padding(10.dp)) {
@@ -158,7 +218,7 @@ private fun Chip(text: String, on: Boolean, accent: Color, onClick: () -> Unit) 
 }
 
 @Composable
-fun AboutScreen(version: String, onCredits: () -> Unit, onBack: () -> Unit) {
+fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Palette.ink).windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(20.dp)) {
         Pill("Back", Palette.panel) { onBack() }
         Spacer(Modifier.height(20.dp))
@@ -172,6 +232,8 @@ fun AboutScreen(version: String, onCredits: () -> Unit, onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text("Free and open source under AGPL-3.0-or-later. No ads, no accounts, no analytics. This beta does not use the network.", color = Palette.dim, fontSize = 14.sp)
         Spacer(Modifier.height(20.dp))
+        Pill("Controllers", Palette.panel, Modifier.testTag("controllers-settings")) { onControllers() }
+        Spacer(Modifier.height(12.dp))
         Pill("Credits and licences", Palette.violet, Modifier.testTag("credits")) { onCredits() }
     }
 }

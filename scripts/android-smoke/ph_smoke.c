@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Headless per-core smoke test through the Rust host's C ABI (same path as parlor_jni.c).
-// usage: ph_smoke <core.so> <rom|-> [frames]   prints one line: SMOKE core=.. fps=.. frames=.. ...
+// usage: ph_smoke <core.so> <rom|-> [frames] [system-and-save-dir]   prints one line: SMOKE core=.. fps=.. frames=.. ...
 // Exit 0 only when the core loads, runs, produces a non-blank frame and audio, and state round-trips.
 #include <dlfcn.h>
 #include <stdio.h>
@@ -15,7 +15,8 @@ int main(int argc, char **argv) {
   if (argc < 3) { fprintf(stderr, "usage: ph_smoke core.so rom|- [frames]\n"); return 2; }
   int frames = argc > 3 ? atoi(argv[3]) : 600;
   char err[512];
-  PHCore *c = ph_open(argv[1], "/data/local/tmp/parlor-smoke", "/data/local/tmp/parlor-smoke");
+  const char *dir = argc > 4 ? argv[4] : "/data/local/tmp/parlor-smoke";   // system + save dir (an empty one reproduces a fresh app install)
+  PHCore *c = ph_open(argv[1], dir, dir);
   if (!c) { ph_last_error(err, sizeof err); printf("SMOKE FAIL open: %s\n", err); return 1; }
   if (!strcmp(argv[2], "info")) { // core has no freely licensed content in the repo: prove dlopen + retro_init + core info only
     char n[128], e[128]; ph_core_info(c, n, sizeof n, e, sizeof e);

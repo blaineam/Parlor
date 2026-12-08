@@ -3,6 +3,8 @@
 // Kept as plain C on purpose for the spike; the shared UniFFI/cbindgen layer replaces it later (docs/ANDROID.md).
 #include <jni.h>
 #include <string.h>
+#include <stdio.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <android/log.h>
 #include "parlor_host.h"
@@ -13,6 +15,10 @@
 
 JNIEXPORT jlong JNICALL JNI(open)(JNIEnv *e, jclass c, jstring core, jstring sys, jstring save) {
   const char *a = (*e)->GetStringUTFChars(e, core, 0), *b = (*e)->GetStringUTFChars(e, sys, 0), *d = (*e)->GetStringUTFChars(e, save, 0);
+  {   // Debugging aid: `adb shell run-as <app> touch files/system/core-log` makes the host print core logs (stderr -> logcat via log.redirect-stdio).
+    char f[1024]; snprintf(f, sizeof f, "%s/core-log", b);
+    if (access(f, F_OK) == 0) setenv("PARLOR_CORE_LOG", "1", 1);
+  }
   PHCore *h = ph_open(a, b, d);
   (*e)->ReleaseStringUTFChars(e, core, a); (*e)->ReleaseStringUTFChars(e, sys, b); (*e)->ReleaseStringUTFChars(e, save, d);
   return (jlong)(intptr_t)h;
@@ -61,6 +67,7 @@ JNIEXPORT jint JNICALL JNI(audio)(JNIEnv *e, jclass c, jlong h, jshortArray out,
 JNIEXPORT void JNICALL JNI(input)(JNIEnv *e, jclass c, jlong h, jint port, jint mask, jint lx, jint ly, jint rx, jint ry) {
   ph_set_input(H(h), (uint32_t)port, (uint16_t)mask, (int16_t)lx, (int16_t)ly, (int16_t)rx, (int16_t)ry);
 }
+JNIEXPORT jint JNICALL JNI(rumble)(JNIEnv *e, jclass c, jlong h, jint port) { return (jint)ph_rumble(H(h), (uint32_t)port); }
 JNIEXPORT jbyteArray JNICALL JNI(saveState)(JNIEnv *e, jclass c, jlong h) {
   size_t n = ph_serialize_size(H(h)); if (!n) return NULL;
   uint8_t *buf = malloc(n); size_t w = ph_serialize(H(h), buf, n);

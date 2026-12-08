@@ -18,6 +18,8 @@ object Native {
     external fun frame(h: Long, lastSeq: Long, dst: ByteBuffer, dims: IntArray): Long
     external fun audio(h: Long, out: ShortArray, frames: Int): Int
     external fun input(h: Long, port: Int, mask: Int, lx: Int, ly: Int, rx: Int, ry: Int)
+    /** What the core wants the port's motors to do now: strong << 16 | weak (0 = off). */
+    external fun rumble(h: Long, port: Int): Int
     external fun saveState(h: Long): ByteArray?
     external fun loadState(h: Long, data: ByteArray): Int
     external fun sramRead(h: Long): ByteArray?
