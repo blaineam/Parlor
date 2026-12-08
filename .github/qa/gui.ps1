@@ -67,7 +67,7 @@ foreach ($c in $cases) {
 }
 
 # 4. Language switch (startup flag; the in-app picker is the system language).
-foreach ($l in 'de','ja','ko','zh-Hans','fr','es') {
+foreach ($l in 'de','ja','ko','zh-Hans','fr','es','it','pt-BR') {
   $p = Start-App $exe "--data `"$D`" --seed --lang $l" "04-lang-$l" 5000
   Focus $p | Out-Null; Shot "04-lang-$l"; Stop-App $p "04-lang-$l"
 }
@@ -89,9 +89,10 @@ Get-ChildItem $D2 -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object 
 # 5b. A clean cue/bin pair on its own.
 $I2 = Join-Path $env:RUNNER_TEMP 'imp2'; Remove-Item -Recurse -Force $I2 -ErrorAction SilentlyContinue; New-Item -ItemType Directory $I2 | Out-Null
 Copy-Item (Join-Path $roms 'psx/tidebeat.iso') "$I2/Tide Beat.bin"
+$lone = "$I2\Tide Beat.cue"
 Set-Content "$I2/Tide Beat.cue" "FILE `"Tide Beat.bin`" BINARY`r`n  TRACK 01 MODE1/2048`r`n    INDEX 01 00:00:00`r`n"
 $D3 = Join-Path $env:RUNNER_TEMP 'gui-data3'; Remove-Item -Recurse -Force $D3 -ErrorAction SilentlyContinue
-$p = Start-App $exe "--data `"$D3`" `"$I2\Tide Beat.cue`"" "05b-import-cue" 10000
+$p = Start-App $exe "--data `"$D3`" `"$I2\Tide Beat.cue`" `"$I2\Tide Beat.bin`"" "05b-import-cue" 10000
 Focus $p | Out-Null; Shot "05b-import-cue"; Stop-App $p "05b-import-cue"
 Get-ChildItem $D3 -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { Log "  cue imported: $($_.FullName.Substring($D3.Length)) $($_.Length)" }
 

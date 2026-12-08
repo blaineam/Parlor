@@ -14,5 +14,5 @@ $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
 $p = Start-Process (Join-Path $d 'parlor.exe') -ArgumentList "--smoke --core `"$Core`" --rom `"$Rom`"" -PassThru -Wait -WorkingDirectory $d -RedirectStandardError (Join-Path $script:Out 'vcrt.err.txt') -RedirectStandardOutput (Join-Path $script:Out 'vcrt.out.txt') -ErrorAction SilentlyContinue
 Log "with the VC++ runtime hidden: exit code $($p.ExitCode) (0xC0000135 = $(0xC0000135 -as [int]) means a DLL was not found)"
 Log ("exit hex: {0:X8}" -f [uint32]$p.ExitCode)
-foreach ($b in $bak) { Rename-Item $b.From $b.To }
+foreach ($b in $bak) { Move-Item -Force $b.From $b.To }
 Log "restored $($bak.Count) file(s)"

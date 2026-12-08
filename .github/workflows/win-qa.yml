@@ -107,14 +107,14 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: ./.github/qa/gui.ps1 -GlDir "$PWD/gl" -Repo "$PWD" -Arch ${{ matrix.arch }}
-      - name: Clean-PC check (runtime DLLs the program needs but Windows does not ship)
-        shell: pwsh
-        continue-on-error: true
-        run: ./.github/qa/vcrt.ps1 -Exe "$PWD/app/parlor.exe" -Core "$PWD/app/cores/bumperbash_libretro.dll" -Rom ""
       - name: MSIX install, URL scheme, uninstall
         shell: pwsh
         continue-on-error: true
         run: ./.github/qa/msix.ps1 -Msix "$PWD/dl/Parlor-0.1.1-${{ matrix.arch }}.msix" -Arch ${{ matrix.arch }} -MesaDir "$((Get-ChildItem mesa -Recurse -Filter opengl32.dll | Select-Object -First 1).DirectoryName)"
+      - name: Clean-PC check (runtime DLLs the program needs but Windows does not ship)
+        shell: pwsh
+        continue-on-error: true
+        run: ./.github/qa/vcrt.ps1 -Exe "$PWD/app/parlor.exe" -Core "$PWD/app/cores/bumperbash_libretro.dll" -Rom ""
       - uses: actions/upload-artifact@v7
         if: always()
         with:

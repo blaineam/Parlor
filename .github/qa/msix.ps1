@@ -46,8 +46,9 @@ using System; using System.Runtime.InteropServices;
 [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 public interface IApplicationActivationManager { int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint processId); }
 [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] public class ApplicationActivationManager { }
+public static class Act { public static string Go(string id) { try { var m = (IApplicationActivationManager)new ApplicationActivationManager(); uint p; int r = m.ActivateApplication(id, null, 0, out p); return "pid " + p + " hr " + r; } catch (Exception e) { return "FAILED " + e.Message; } } }
 "@
-function Activate($aumid) { try { $m = New-Object ApplicationActivationManager; [uint32]$pid2 = 0; $r = ([IApplicationActivationManager]$m).ActivateApplication($aumid, $null, 0, [ref]$pid2); Log "ActivateApplication $aumid -> pid $pid2"; return $pid2 } catch { Log "ActivateApplication FAILED: $($_.Exception.Message)"; return 0 } }
+function Activate($aumid) { Log "ActivateApplication $aumid -> $([Act]::Go($aumid))" }
 
 function Exercise($tag) {
   $pkg = Get-AppxPackage $name
