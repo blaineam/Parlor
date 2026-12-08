@@ -108,12 +108,125 @@
       "jitNote" : "Interpreter only.",
       "license" : "GPL-3.0-or-later",
       "name" : "Gearsystem",
-      "note" : "One core serves Master System and Game Gear.",
+      "note" : "One core serves Master System, Game Gear and SG-1000.",
       "systems" : [
         "sms",
-        "gg"
+        "gg",
+        "sg1000"
       ],
       "version" : "ffe0b1c1"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "jaxe",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "MIT",
+      "name" : "jaxe",
+      "note" : "CHIP-8, SUPER-CHIP and XO-CHIP. Parlor's build patches the RND instruction to a seeded generator that lives in the save state, so restored states replay exactly (scripts/patches/jaxe.sh).",
+      "systems" : [
+        "chip8"
+      ],
+      "version" : "c767afd"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "uzem",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "MIT",
+      "name" : "Uzem",
+      "note" : "Parlor's build completes the save state (timer, SPI and pad latches, EEPROM) so restored states replay exactly (scripts/patches/uzem.sh). gdbserver.cpp (GPL) is not compiled.",
+      "systems" : [
+        "uzebox"
+      ],
+      "version" : "d991ee9"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "mednafen_supergrafx",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "Beetle SuperGrafx",
+      "note" : "Switches to two video chips by the .sgx file extension.",
+      "systems" : [
+        "supergrafx"
+      ],
+      "version" : "9c11dcd"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "mednafen_ngp",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "Beetle NeoPop",
+      "note" : "Neo Geo Pocket and Color, no BIOS needed.",
+      "systems" : [
+        "ngpc"
+      ],
+      "version" : "a50d5ac"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "mednafen_wswan",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "Beetle WonderSwan",
+      "note" : "WonderSwan and Color, no boot ROM needed.",
+      "systems" : [
+        "wswan"
+      ],
+      "version" : "4b01295"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "mednafen_vb",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "Beetle VB",
+      "note" : "Red and black by default, like the real display.",
+      "systems" : [
+        "vb"
+      ],
+      "version" : "3d8052c"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "pokemini",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-3.0-or-later",
+      "name" : "PokeMini",
+      "note" : "Built-in free BIOS. Parlor uses the 3-shade LCD mode because the analogue ghosting buffer is not in the save state.",
+      "systems" : [
+        "pokemini"
+      ],
+      "version" : "132111b"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "virtualjaguar",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-3.0-or-later",
+      "name" : "Virtual Jaguar",
+      "note" : "Software renderer; about 3x real time on an Apple silicon Mac, so experimental on phones. 2.6 MB per saved state.",
+      "systems" : [
+        "jaguar"
+      ],
+      "version" : "941e0e3"
     },
     {
       "autoResume" : true,
@@ -143,6 +256,21 @@
         "genesis"
       ],
       "version" : "bd9ae56"
+    },
+    {
+      "autoResume" : true,
+      "bundled" : true,
+      "id" : "atari800",
+      "jit" : "none",
+      "jitNote" : "Interpreter only.",
+      "license" : "GPL-2.0-or-later",
+      "name" : "Atari800",
+      "note" : "One core serves the Atari 8-bit computers and the 5200, with built-in AltirraOS replacement firmware (permissive notice, no BIOS files needed).",
+      "systems" : [
+        "atari800",
+        "atari5200"
+      ],
+      "version" : "7.0.0 (87ed799)"
     },
     {
       "autoResume" : true,
@@ -538,6 +666,108 @@
       "summary" : "Sega's 8-bit console, served by the same core as Game Gear."
     },
     {
+      "accent" : "#D4527E",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "gearsystem",
+      "extensions" : [
+        "sg"
+      ],
+      "hashDatabase" : "Sega - SG-1000",
+      "id" : "sg1000",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "SG-1000",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "SG-1000",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "Sega's first console, served by the same core as the Master System."
+    },
+    {
+      "accent" : "#2FA595",
+      "alternates" : [
+
+      ],
+      "aspect" : 2,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "jaxe",
+      "extensions" : [
+        "ch8",
+        "sc8",
+        "xo8",
+        "hc8"
+      ],
+      "hashDatabase" : "CHIP-8",
+      "id" : "chip8",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "CHIP-8",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "CHIP-8",
+      "status" : "shipping",
+      "statusNote" : "Programs for the 16-key hex pad use the on-screen keys labelled with their hex digit; the D-pad sends 5, 7, 8 and 9.",
+      "summary" : "The tiny 1970s virtual machine behind hundreds of hobby games: CHIP-8, SUPER-CHIP, XO-CHIP and HP48 programs."
+    },
+    {
+      "accent" : "#4FA66B",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.40625,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "uzem",
+      "extensions" : [
+        "uze"
+      ],
+      "hashDatabase" : "Uzebox",
+      "id" : "uzebox",
+      "jit" : "none",
+      "jitNote" : "Plain AVR interpreter; JIT is irrelevant.",
+      "name" : "Uzebox",
+      "performance" : {
+        "appleTV" : "good",
+        "baseline" : "good",
+        "mac" : "good",
+        "newer" : "good"
+      },
+      "shortName" : "Uzebox",
+      "status" : "shipping",
+      "statusNote" : "An AVR microcontroller emulated cycle by cycle: it runs several times faster than real time on a phone, a little less comfortably than the other 8-bit systems.",
+      "summary" : "The open-source homebrew console built around an 8-bit AVR chip, with games packed as .uze files."
+    },
+    {
       "accent" : "#7BC043",
       "alternates" : [
 
@@ -602,6 +832,80 @@
       "status" : "shipping",
       "statusNote" : "",
       "summary" : "The original cartridge console."
+    },
+    {
+      "accent" : "#C9617F",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+          "5200.rom"
+        ],
+        "kind" : "optional",
+        "note" : "Runs on the built-in AltirraOS replacement firmware with no files. A real 5200.rom is optional; import your own dump."
+      },
+      "defaultCore" : "atari800",
+      "extensions" : [
+        "a52"
+      ],
+      "hashDatabase" : "Atari - 5200",
+      "id" : "atari5200",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Atari 5200",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "5200",
+      "status" : "shipping",
+      "statusNote" : "",
+      "summary" : "The 1982 console with the analog stick. Cartridges in .a52."
+    },
+    {
+      "accent" : "#6B8FB5",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+          "ATARIXL.ROM",
+          "ATARIOSB.ROM",
+          "ATARIBAS.ROM"
+        ],
+        "kind" : "optional",
+        "note" : "Runs on the built-in AltirraOS and BASIC replacement ROMs with no files. Real OS ROM dumps are optional; import your own."
+      },
+      "defaultCore" : "atari800",
+      "extensions" : [
+        "xex",
+        "atr",
+        "xfd",
+        "atx",
+        "cas",
+        "car",
+        "com"
+      ],
+      "hashDatabase" : "Atari - 8-bit Family",
+      "id" : "atari800",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Atari 8-bit Computers",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "A800",
+      "status" : "shipping",
+      "statusNote" : "Disk, cartridge and executable games that need only a joystick and the console keys. The keyboard is not on the touch controller yet, so programs that type (BASIC, text games) need a hardware keyboard.",
+      "summary" : "The 400, 800, XL and XE computers: disk images, cartridges and executables with joystick play."
     },
     {
       "accent" : "#34A7A0",
@@ -823,8 +1127,7 @@
       },
       "defaultCore" : "pce_fast",
       "extensions" : [
-        "pce",
-        "sgx"
+        "pce"
       ],
       "hashDatabase" : "NEC - PC Engine - TurboGrafx 16",
       "id" : "pce",
@@ -841,6 +1144,214 @@
       "status" : "shipping",
       "statusNote" : "",
       "summary" : "TurboGrafx-16 HuCards."
+    },
+    {
+      "accent" : "#E8627A",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "HuCards need no BIOS."
+      },
+      "defaultCore" : "mednafen_supergrafx",
+      "extensions" : [
+        "sgx"
+      ],
+      "hashDatabase" : "NEC - PC Engine SuperGrafx",
+      "id" : "supergrafx",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "PC Engine SuperGrafx",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "SGX",
+      "status" : "shipping",
+      "statusNote" : "Cards marked .sgx run with both video chips; ordinary .pce HuCards belong to the PC Engine system.",
+      "summary" : "NEC's 1989 upgrade of the PC Engine: two video chips, four layers of scrolling and a bigger work RAM."
+    },
+    {
+      "accent" : "#4C8FD6",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.0526316,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "mednafen_ngp",
+      "extensions" : [
+        "ngp",
+        "ngc",
+        "ngpc",
+        "npc"
+      ],
+      "hashDatabase" : "SNK - Neo Geo Pocket Color",
+      "id" : "ngpc",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Neo Geo Pocket",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "NGP",
+      "status" : "shipping",
+      "statusNote" : "Plays Neo Geo Pocket and Neo Geo Pocket Color cartridges. The Option button is Start.",
+      "summary" : "SNK's 1998 handheld with a clicky stick and a small colour screen."
+    },
+    {
+      "accent" : "#D9694A",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.5555556,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "mednafen_wswan",
+      "extensions" : [
+        "ws",
+        "wsc",
+        "pc2"
+      ],
+      "hashDatabase" : "Bandai - WonderSwan Color",
+      "id" : "wswan",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "WonderSwan",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "WS",
+      "status" : "shipping",
+      "statusNote" : "Plays WonderSwan and WonderSwan Color cartridges. Select turns the screen for games built for the upright grip.",
+      "summary" : "Bandai's 1999 handheld that can be held sideways or upright."
+    },
+    {
+      "accent" : "#D8344A",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.7142857,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed."
+      },
+      "defaultCore" : "mednafen_vb",
+      "extensions" : [
+        "vb",
+        "vboy"
+      ],
+      "hashDatabase" : "Nintendo - Virtual Boy",
+      "id" : "vb",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Virtual Boy",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "VB",
+      "status" : "shipping",
+      "statusNote" : "Shown red on black like the real display. Games that use the second D-pad read it from the four small buttons.",
+      "summary" : "The 1995 red-on-black headset console with two D-pads."
+    },
+    {
+      "accent" : "#5BA8D9",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.5,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed: PokeMini has a free replacement BIOS built in."
+      },
+      "defaultCore" : "pokemini",
+      "extensions" : [
+        "min"
+      ],
+      "hashDatabase" : "Nintendo - Pokemon Mini",
+      "id" : "pokemini",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Pokémon Mini",
+      "performance" : {
+        "appleTV" : "great",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "Mini",
+      "status" : "shipping",
+      "statusNote" : "Shake is a button on screen. Select is the Power button.",
+      "summary" : "Nintendo's 2001 matchbox-sized handheld with a 96 by 64 screen."
+    },
+    {
+      "accent" : "#D04A3A",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.3333334,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "No BIOS needed: Virtual Jaguar has a built-in boot."
+      },
+      "defaultCore" : "virtualjaguar",
+      "extensions" : [
+        "j64",
+        "jag",
+        "abs",
+        "cof",
+        "prg"
+      ],
+      "hashDatabase" : "Atari - Jaguar",
+      "id" : "jaguar",
+      "jit" : "none",
+      "jitNote" : "Plain interpreter core; JIT is irrelevant.",
+      "name" : "Atari Jaguar",
+      "performance" : {
+        "appleTV" : "experimental",
+        "baseline" : "experimental",
+        "mac" : "good",
+        "newer" : "experimental"
+      },
+      "shortName" : "Jaguar",
+      "status" : "experimental",
+      "statusNote" : "Heavy for a software emulator: about 3 times real time on an Apple silicon Mac, so phones and Apple TV may run below full speed. Rewind keeps few frames because each saved state is 2.6 MB. The keypad shows 1 to 4 only.",
+      "summary" : "Atari's 1993 64-bit console, played with a software renderer."
     }
   ]
 }

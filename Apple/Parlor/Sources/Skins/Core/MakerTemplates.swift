@@ -35,8 +35,8 @@ enum MakerFamily: String, CaseIterable, Identifiable {
     /// Parlor system ids the template suits. Some are not built yet; a skin may list systems ahead of their cores.
     var systems: [String] {
         switch self {
-        case .twoButton: ["nes", "gb", "gbc", "atari2600", "atari7800", "pce", "lynx"]
-        case .threeButton: ["genesis", "sms", "gg"]
+        case .twoButton: ["nes", "gb", "gbc", "atari2600", "atari7800", "atari5200", "atari800", "pce", "supergrafx", "lynx", "ngpc", "wswan", "pokemini"]
+        case .threeButton: ["genesis", "sms", "gg", "sg1000"]
         case .fourButton: ["snes"]
         case .shoulders: ["gba"]
         case .dualStick: ["psx"]

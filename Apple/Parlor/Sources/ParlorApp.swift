@@ -40,7 +40,7 @@ struct ParlorApp: App {
                 _ = await Importer.importInbox(into: container.mainContext)
             }
             .onContinueUserActivity(SyncService.activityType) { SyncService.shared.handleHandoff($0) }
-            #if DEBUG && os(macOS)
+            #if DEBUG
             .task { await DebugImport.runIfRequested(container.mainContext) }
             #endif
             .preferredColorScheme(.dark)
@@ -52,7 +52,7 @@ struct ParlorApp: App {
     }
 }
 
-#if DEBUG && os(macOS)
+#if DEBUG
 /// Debug builds only (they are not sandboxed): `Parlor --import-folder <path>` imports a folder without the picker and
 /// writes a per-entry status report to `--import-report <file>` (outside any repository; may name files).
 enum DebugImport {

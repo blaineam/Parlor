@@ -79,7 +79,16 @@ struct ControlStyle: Codable, Equatable, Sendable {
     var text: String = "#E8EAF0"
     /// Skip drawing (the background asset already shows the control).
     var hidden = false
+    /// How the control is drawn (`ControlLook` raw value). nil or unknown: the plain flat shape. Older apps ignore it.
+    var look: String?
+    /// Text printed on the shell under the control, instead of inside it (`label` stays the accessibility name).
+    var caption: String?
+    /// Colour of the caption; also the collar of a joystick.
+    var captionColor: String?
 }
+
+/// Drawing variants. Buttons: dome, rubber. D-pad: cross, split, square, joystick. Stick: thumb, nub, octagon, cButtons.
+enum ControlLook: String, Sendable { case dome, rubber, cross, split, square, joystick, thumb, nub, octagon, cButtons }
 
 struct SkinControl: Codable, Equatable, Sendable {
     var id: String
@@ -97,6 +106,23 @@ struct SkinControl: Codable, Equatable, Sendable {
     var mapsToDpad = false
     /// Stick only: use the right stick instead of the left.
     var rightStick = false
+    /// Rotation in degrees, clockwise, about the centre (drawing and hit testing). Older apps ignore it.
+    var angle: Double?
+    /// Stick only: eight-way, always fully deflected (N64 C buttons on the right stick).
+    var digital: Bool?
+}
+
+/// A plain shape of the controller's shell (a face plate, a groove, a speaker slot). Drawn behind the game picture and the
+/// controls, never over the picture, and never touchable. Older apps ignore it.
+struct SkinDecor: Codable, Equatable, Sendable {
+    var shape: ControlShape = .roundRect
+    var frame: SkinRect
+    var fill: String
+    /// Optional second colour: the shape fades from `fill` (top) to `fill2` (bottom).
+    var fill2: String?
+    var stroke: String?
+    var angle: Double?
+    var anchor = SkinAnchor(h: .center, v: .bottom)
 }
 
 struct SkinLayout: Codable, Equatable, Sendable {
@@ -111,6 +137,11 @@ struct SkinLayout: Codable, Equatable, Sendable {
     /// picture keeping to the skin's own screen frame. Skins with background art keep their frame unless the player asks otherwise.
     /// Older apps ignore it.
     var overlayControls: Bool?
+    var decor: [SkinDecor]?
+    /// Portrait: the lowest the picture may reach (mapping y, bottom anchored), so a strip of shell shows above the pad.
+    var pictureLimit: Double?
+    /// The screen frames are exact: the picture never grows past them (a half-open foldable keeps the picture above the hinge).
+    var pinnedPicture: Bool?
 }
 
 extension Skin {

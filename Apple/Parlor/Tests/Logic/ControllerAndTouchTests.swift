@@ -19,10 +19,12 @@ final class ControllerAndTouchTests: XCTestCase {
             "nes": [.a, .b, .start, .select], "snes": [.a, .b, .x, .y, .l, .r, .start, .select],
             "n64": [.b, .y, .l, .r, .l2, .start], "psx": [.a, .b, .x, .y, .l, .r, .l2, .r2, .start, .select],
             "psp": [.a, .b, .x, .y, .l, .r, .start, .select], "genesis": [.a, .b, .y, .start],
-            "sms": [.a, .b, .start], "gg": [.a, .b, .start], "atari2600": [.b, .start, .select],
-            "atari7800": [.a, .b, .start, .select], "lynx": [.a, .b, .l, .r, .start], "gb": [.a, .b, .start, .select],
+            "sms": [.a, .b, .start], "sg1000": [.a, .b, .start], "gg": [.a, .b, .start], "atari2600": [.b, .start, .select],
+            "atari7800": [.a, .b, .start, .select], "atari5200": [.a, .b, .start, .select], "uzebox": [.a, .b, .x, .y, .l, .r, .start, .select], "chip8": [.a, .b, .x, .y, .l, .r, .l2, .r2, .l3, .r3, .start, .select], "atari800": [.b, .start, .select], "lynx": [.a, .b, .l, .r, .start], "gb": [.a, .b, .start, .select],
             "gbc": [.a, .b, .start, .select], "gba": [.a, .b, .l, .r, .start, .select], "nds": [.a, .b, .x, .y, .l, .r, .start, .select],
-            "pce": [.a, .b, .start, .select],
+            "pce": [.a, .b, .start, .select], "supergrafx": [.a, .b, .start, .select],
+            "ngpc": [.a, .b, .start], "wswan": [.a, .b, .start, .select], "pokemini": [.a, .b, .l, .r, .select],
+            "vb": [.a, .b, .l, .r, .l2, .l3, .r2, .r3, .start, .select], "jaguar": [.a, .b, .y, .l, .r, .l2, .r2, .start, .select],
         ]
         let registry = Set(SystemRegistry.systems.map(\.id))
         XCTAssertTrue(registry.isSubset(of: Set(need.keys)), "a system without an entry here has no skin check: \(registry.subtracting(need.keys))")
@@ -41,7 +43,8 @@ final class ControllerAndTouchTests: XCTestCase {
     func testGenesisHasThreeAndSixButtonSkinsAndN64HasStickAndC() {
         let g = BuiltInSkins.skins(for: "genesis").map(\.id)
         XCTAssertTrue(g.contains("parlor.slate.genesis3") && g.contains("parlor.slate.genesis6"))
-        XCTAssertEqual(BuiltInSkins.defaultSkin(for: "genesis")?.id, "parlor.slate.genesis6")
+        XCTAssertEqual(BuiltInSkins.defaultSkin(for: "genesis")?.id, "parlor.classic.genesis6")
+        XCTAssertTrue(g.contains("parlor.classic.genesis3"))
         let six = pads(layout("parlor.slate.genesis6")), three = pads(layout("parlor.slate.genesis3"))
         XCTAssertTrue(six.isSuperset(of: [.y, .b, .a, .l, .x, .r]), "A B C X Y Z")
         XCTAssertFalse(three.contains(.x) || three.contains(.l))

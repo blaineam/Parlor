@@ -9,6 +9,12 @@ enum LibraryLayout: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var icon: String { switch self { case .wall: "square.grid.3x2.fill"; case .grid: "square.grid.2x2"; case .list: "list.bullet"; case .shelf: "books.vertical" } }
     var blurb: String { switch self { case .wall: "Cabinets"; case .grid: "Covers"; case .list: "List"; case .shelf: "Media shelf" } }
+    /// `--layout` launch argument: the case name or the menu title, in any case ("shelf" and "shelves" both mean `.shelf`).
+    init?(argument: String) {
+        let a = argument.lowercased()
+        guard let match = Self.allCases.first(where: { "\($0)" == a || $0.rawValue.lowercased() == a }) else { return nil }
+        self = match
+    }
 }
 enum LibrarySort: String, CaseIterable, Identifiable {
     case title = "Title", recent = "Recently played", added = "Recently added", system = "System"
@@ -68,13 +74,13 @@ struct LibraryView: View {
 
     /// The room the library has. An unfolded iPhone Duo is an iPhone with an iPad-sized inner screen, so the layout follows
     /// the width, not only the size class.
-    @State private var containerWidth: CGFloat = 0
+    @State private var containerSize = CGSize.zero
 
     private var usesSidebar: Bool {
         #if os(macOS)
         true
         #elseif os(iOS)
-        sizeClass == .regular || containerWidth >= 700
+        LibraryRoom.usesSidebar(containerSize, regularWidth: sizeClass == .regular)
         #else
         false
         #endif
@@ -117,7 +123,9 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: a Group hands the modifiers below to whichever shell is showing, so folding or unfolding an
+        // iPhone Duo (which swaps shells) would take the player and any open sheet down with it.
+        ZStack {
             #if os(tvOS)
             stackShell
             #else
@@ -127,7 +135,7 @@ struct LibraryView: View {
         .parlorScreen()
         .parlorToast($banner)
         #if os(iOS)
-        .background(GeometryReader { g in Color.clear.onAppear { containerWidth = g.size.width }.onChange(of: g.size.width) { _, w in containerWidth = w } })
+        .background(GeometryReader { g in Color.clear.onAppear { containerSize = g.size }.onChange(of: g.size) { _, n in containerSize = n } })
         #endif
         #if !os(tvOS)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .folder], allowsMultipleSelection: true) { r in
@@ -164,6 +172,13 @@ struct LibraryView: View {
             }
         }
         .task { ScreenshotHooks.apply(layout: $layout, showSettings: $showSettings, showJoin: $showJoin, editing: $editing, games: games, selection: $selection) }
+        #if DEBUG
+        // `--era bit8|bit16|bit3d|handheld`: opens with that era's shelves only (store screenshots of the Media shelf).
+        .task {
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "--era"), i + 1 < a.count, let e = Era(rawValue: a[i + 1]) { era = e }
+        }
+        #endif
         .sheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }
         .sheet(item: $identifyingGame) { g in IdentifySheet(game: g) { flash($0) }.parlorSheetStyle() }
         // A cover chosen on another device arrives with the library row; write its file here.
@@ -202,6 +217,8 @@ struct LibraryView: View {
                 if let k = sa.firstIndex(of: "--starter-only"), k + 1 < sa.count { picked = picked.filter { $0.collection == sa[k + 1] } }
                 if let k = sa.firstIndex(of: "--starter-ids"), k + 1 < sa.count { let ids = Set(sa[k + 1].split(separator: ",").map(String.init)); picked = picked.filter { ids.contains($0.id) } }
                 StarterPack.install(picked, into: context)
+                // `--seed-extra <dir>`: library rows (no ROM) for the freely licensed homebrew of systems the starter pack does not ship, with covers drawn by tools/capture/make_seed_covers.py.
+                if let k = sa.firstIndex(of: "--seed-extra"), k + 1 < sa.count { DebugSeedExtra.install(from: URL(fileURLWithPath: sa[k + 1]), into: context) }
                 #if !os(tvOS)
                 // `--remote-seat-auto "<title>"`: open the browser-seat invite for that bundled game (simulator checks, scratch library only).
                 let a = ProcessInfo.processInfo.arguments
@@ -486,6 +503,9 @@ struct LibraryView: View {
                 }
                 .padding(.vertical, 8)
             }
+            #if DEBUG
+            .modifier(DebugScrollOffset())
+            #endif
         }
     }
 

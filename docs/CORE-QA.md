@@ -242,6 +242,53 @@ Every core's own options are configurable in Parlor (Settings > Systems and core
 | melonDS 0.9.3 (not bundled) | `melonds_console_mode`, `melonds_dsi_sdcard`, `melonds_use_fw_settings` | DSi mode and firmware settings depend on console files Parlor's BIOS handling does not manage. |
 | melonDS 0.9.3 (not bundled) | `melonds_screen_layout`, `melonds_touch_mode` | Parlor sets both every launch from its Picture settings and its touch handling. |
 | PCSX-ReARMed | `pcsx_rearmed_bios` | BIOS selection belongs to Parlor's BIOS handling. |
+| Atari800 | `atari800_rdevice` | The R: serial patch (850 interface emulation) can open sockets to outside hosts. Parlor's remote play is the supported way. |
+| Atari800 | `atari800_cfg` | Makes the core read a legacy `.atari800.cfg` it finds on disk; Parlor owns the core's configuration. |
 | any core | key containing `opengl`, `vulkan`, `d3d`, `hw_render`, `dynarec`, `recompiler`, `_jit`, `-jit`, `_drc`, `-drc` | Renderer or code-generating CPU switches in a core nobody has reviewed yet are hidden by default. |
 
 Everything else a core declares is shown: resolutions, filtering, frameskip, audio, input, region, memory pak and so on (about 70 options for N64, 70 for PSP, 55 for PS1). A core can also hide options at run time through its own visibility calls; Parlor follows them. Host test: `cargo test -p parlor-host --test options` opens each built core headlessly, checks every declared catalog (unique keys, default among the allowed values) and drives mGBA through a change, a live detection and a reset (`PARLOR_DUMP_OPTIONS=<dir>` writes the catalogs as JSON). Not hidden but worth knowing: where a core's note says an option needs a game restart, the row says "Applies when the game starts".
+
+
+## Systems added after launch: SG-1000, Atari 5200, Atari 8-bit, CHIP-8, Uzebox (2026-12-07, `more-systems`)
+
+One homebrew title per system, run in the real core by `crates/parlor-host/tests/more_systems.rs` (`cargo test --release -p parlor-host --test more_systems -- --nocapture`; cores from `build/cores/macosx`). Per system the test asserts: the core loads and reports video timing; the final picture has the expected number of distinct colours; audio frames are produced; a save state serializes, and restoring it replays the next 60 frames bit-identically; the boot is deterministic across two cold runs; and the picture after the scripted pad differs from a run with no input (the game reads the pad). Speeds are frames per second of `retro_run` on an Apple-silicon Mac (release build, other builds were running, so treat as a floor); nothing was timed on a phone.
+
+| System | Core (pin) | Homebrew | Picture / fps | Colours | State size | Speed on the Mac |
+|---|---|---|---|---|---|---|
+| SG-1000 | Gearsystem (ffe0b1c1) | Dewdrop (original, WLA-DX) | 256x192 @59.92 | 7 | 169,134 B | 120x real time |
+| Atari 8-bit | Atari800 (87ed799) | Lane Run (original, ca65) | 336x240 @59.92 (NTSC) | 5 | 188,744 B | 171x |
+| Atari 5200 | Atari800 | Comet Lanes (original, same source) | 336x240 @59.92 | 5 | 131,433 B | 169x |
+| CHIP-8 | jaxe (c767afd) | Drop Catch (original, own assembler) | 128x64 @60.00 | 2 | 82,952 B | 1,766x |
+| Uzebox | Uzem (d991ee9) | Zombienator (Uzebox project, GPL-3.0-or-later; replaces the earlier Arkanoid fixture) | 720x224 @59.94 | 23 | 8,664 B | 7x |
+
+Findings, all fixed in Parlor's build recipes (`scripts/patches/`):
+
+- **jaxe** drew `RND` from libc `rand()` seeded from the clock, outside the save state: a restored state diverged from the run it was taken in. Now a xorshift generator held in the serialised struct (`scripts/patches/jaxe.sh`).
+- **Uzem** left timer 1's private counters, the interrupt-delay latches, cycle bookkeeping, SPI/SD transfer state, latched pad words and EEPROM out of the state, so a restore resumed a few cycles off. They are appended to the state (`scripts/patches/uzem.sh`); the 8 MHz-class AVR interpreter is the slowest core added here.
+- **Atari800** calls `system()` when a program closes the emulated printer and from its monitor, which iOS and tvOS refuse to compile and which no guest program should be able to trigger. All three call sites are compiled to failures (`scripts/patches/atari800.sh`). Its default region is PAL (49.86 fps); Parlor sets NTSC (`CoreDefaults`). Built-in AltirraOS replacement firmware means no BIOS files are needed for 400/800, XL/XE or the 5200. The keyboard is not on the touch controller (shown as a status note); a hardware keyboard works on the Mac.
+- Gearsystem serves the SG-1000 from the same build as the Master System and Game Gear.
+- TIC-80 builds cleanly (1.5 MB, Lua only, MIT) but its libretro core implements no save states at all (the Lua VM cannot be serialised), so it would ship with no save states, rewind, auto-resume or remote play. Not added; see CORES-LICENSING.md section 9.
+- Builds: macOS, iOS device and simulator, tvOS device and simulator for atari800, jaxe and uzem (all exit 0); Android arm64 .so for the same three (16 KB aligned, built but never run on a device or emulator). Stripped iOS sizes: atari800 871 KB, uzem 112 KB, jaxe 67 KB (about 1.05 MB added to the app; a full .app was not rebuilt, so `scripts/measure-bundle.sh` was not run).
+
+
+## Systems added in round 2: Neo Geo Pocket/Color, WonderSwan/Color, Virtual Boy, SuperGrafx, Pokemon Mini, Jaguar (2026-12-07, `more-systems2`)
+
+Same test file, same assertions (`cargo test --release -p parlor-host --test more_systems -- --nocapture --test-threads=1`). Speeds are measured on the Mac (Apple silicon, release build). **Nothing was timed on an iPhone, iPad or Apple TV**; the multiples below are a ceiling, not a device figure.
+
+| System | Core (pin) | Homebrew | Picture / fps | Colours | State size | Speed on the Mac |
+|---|---|---|---|---|---|---|
+| Neo Geo Pocket / Color | Beetle NeoPop (a50d5ac) | Pengu | 160x152 @60.25 | 11 | 31,743 B | 39x |
+| WonderSwan / Color | Beetle WonderSwan (4b01295) | Parallax | 224x144 @60.38 | 11 | 86,923 B | 335x |
+| Virtual Boy | Beetle VB (3d8052c) | VUEngine platformer demo | 384x224 @50.27 | 3 | 395,675 B | 46x |
+| SuperGrafx | Beetle SuperGrafx (9c11dcd) | Twin Layers (self-written, ca65/PCEAS) | 256x240 @59.82 | 3 | 171,744 B | 66x |
+| Pokemon Mini | PokeMini (132111b) | MapView, Sound Test | 384x256 @60.00 | 13 | 44,014 B | 146x |
+| Atari Jaguar | Virtual Jaguar (941e0e3) | Snake128 | 352x240 @60.05 | 1,764 | 2,621,440 B | 3x |
+
+Findings:
+
+- **SuperGrafx proof.** The core picks two-chip mode from the `.sgx` file extension, and the VPC priority nibble for window 0 must be 3 before the second chip shows. A test loads the same program as `.sgx` in the SuperGrafx core and as `.pce` in the PC Engine core and asserts that the second chip's layer appears only in the first.
+- **Pokemon Mini** keeps its LCD ghosting buffer outside the save state, so the replay test runs with `lcdmode=3shades`.
+- **Jaguar** runs at about 3x real time on the Mac; expect a phone to be marginal. Cartridge games only.
+- **Arduboy** (arduous) was built and runs, but its save state is incomplete, so a restored state diverges. Not shipped.
+- Visual pass on the iPhone simulator (Debug build): each shelf cartridge and each touch pad checked by screenshot; earlier fixes were the Virtual Boy right cross (off canvas in landscape and Duo) and the Pokemon Mini portrait Select pill.
+- Release bundle sizes (`scripts/measure-bundle.sh`, unsigned, cores copied from main were not rebuilt): iOS 89,256 KB on disk (zipped 26,834 KB, main binary 24,848 KB, cores 52,866 KB); tvOS 81,400 KB (zipped 25,504 KB, cores 53,174 KB); macOS 91,980 KB (zipped 27,855 KB, cores 53,753 KB). Round-2 cores on iOS: SuperGrafx 3,151 KB, Jaguar 2,288 KB, WonderSwan 1,024 KB, PokeMini 375 KB, NeoPop 275 KB, VB 175 KB.

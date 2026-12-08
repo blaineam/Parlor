@@ -36,6 +36,10 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     /// What is trimmed from the core's frame for the on-screen picture right now.
     private(set) var crop = CropInsets.zero
     private(set) var presentedFrames = 0
+    /// Set while the two DS screens are drawn apart (a half-open foldable). Capture keeps the whole frame.
+    private var regions: [ScreenRegion]?
+    func setRegions(_ r: [ScreenRegion]?) { lock.lock(); regions = r; lock.unlock() }
+
     /// Clean capture / external output (Sources/Capture). Taps the finished game texture; never sees any UI.
     var captureTap: CaptureRenderTap?
 
@@ -107,7 +111,7 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         self.queue = queue
         view.device = device
         view.colorPixelFormat = .bgra8Unorm
-        view.clearColor = MTLClearColor(red: 0.03, green: 0.02, blue: 0.08, alpha: 1)
+        view.clearColor = Self.surround
         view.preferredFramesPerSecond = 60
         view.framebufferOnly = true
         do {
@@ -185,6 +189,8 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     /// Maps a point in the game view (any unit, `size` is the view's size in the same unit) to a position inside the
     /// core's whole video frame, 0...1 on both axes, clamped to the frame. nil before the first frame.
     func framePoint(_ p: CGPoint, viewSize size: CGSize) -> CGPoint? {
+        lock.lock(); let split = regions; let tex = texture; lock.unlock()
+        if let split, let tex { return ScreenRegion.framePoint(p, regions: split, frameWidth: tex.width, frameHeight: tex.height, view: size) }
         guard let pl = currentPlacement(viewSize: size), pl.rect.width > 0, pl.rect.height > 0 else { return nil }
         let nx = (Float(p.x) - Float(pl.rect.minX)) / Float(pl.rect.width), ny = (Float(p.y) - Float(pl.rect.minY)) / Float(pl.rect.height)
         let k = pl.kept
@@ -193,6 +199,8 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
 
     /// Where a frame position (0...1) lands in a view of `size`; the inverse of `framePoint` (for drawing a cursor).
     func viewPoint(frame f: CGPoint, viewSize size: CGSize) -> CGPoint? {
+        lock.lock(); let split = regions; let tex = texture; lock.unlock()
+        if let split, let tex { return ScreenRegion.viewPoint(frame: f, regions: split, frameWidth: tex.width, frameHeight: tex.height, view: size) }
         guard let pl = currentPlacement(viewSize: size), pl.kept.sx > 0, pl.kept.sy > 0 else { return nil }
         let k = pl.kept
         let nx = (Float(f.x) - k.ox) / k.sx, ny = (Float(f.y) - k.oy) / k.sy
@@ -217,15 +225,38 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
 
     func draw(in view: MTKView) {
         let newFrame = flushPending()
-        lock.lock(); let s = settings; let aspect = aspect; let crop = texture.map { effectiveCrop(width: $0.width, height: $0.height) } ?? .zero; lock.unlock()
+        lock.lock(); let s = settings; let aspect = aspect; let split = regions; let crop = texture.map { effectiveCrop(width: $0.width, height: $0.height) } ?? .zero; lock.unlock()
         defer { if let tap = captureTap, let t = texture { tap.afterDraw(renderer: self, texture: t, newFrame: newFrame) } }
+        setSeeThrough(split != nil, view: view)
         guard let tex = texture, let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
               let cb = queue.makeCommandBuffer(), let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
-        encodeGame(enc, tex: tex, target: (Float(view.drawableSize.width), Float(view.drawableSize.height)), settings: s, aspect: aspect, crop: crop)
+        let target = (Float(view.drawableSize.width), Float(view.drawableSize.height))
+        if let split {
+            for region in split {
+                encodeRegion(enc, tex: tex, target: target, settings: s, region: region)
+            }
+        } else {
+            encodeGame(enc, tex: tex, target: target, settings: s, aspect: aspect, crop: crop)
+        }
         enc.endEncoding()
         cb.present(drawable)
         cb.commit()
     }
+
+    /// With the two screens placed apart the view spans both and whatever lies between them (the skin's shell, its buttons),
+    /// so everything outside the screens has to stay transparent. The stage draws the dark boxes behind the screens.
+    private func setSeeThrough(_ seeThrough: Bool, view: MTKView) {
+        let alpha: Double = seeThrough ? 0 : 1
+        guard view.clearColor.alpha != alpha else { return }
+        view.clearColor = seeThrough ? MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0) : Self.surround
+        #if !os(macOS)
+        view.isOpaque = !seeThrough
+        view.layer.isOpaque = !seeThrough
+        #endif
+    }
+
+    /// The colour around the picture.
+    static let surround = MTLClearColor(red: 0.03, green: 0.02, blue: 0.08, alpha: 1)
 
     /// The one draw call that puts the game picture on a target of `target` pixels (shared by the window and the debug snapshot).
     func encodeGame(_ enc: MTLRenderCommandEncoder, tex: MTLTexture, target: (Float, Float), settings s: DisplaySettings, aspect: Float, crop: CropInsets = .zero) {
@@ -233,10 +264,23 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         let tw = Float(tex.width), th = Float(tex.height)
         let pl = placement(view: target, frame: (tex.width, tex.height), settings: s, aspect: aspect, crop: crop)
         let k = pl.kept
-        let w = Float(pl.rect.width), h = Float(pl.rect.height)
-        let cx = Float(pl.rect.midX), cy = Float(pl.rect.midY)
-        var u = GameRenderer.Uniforms(scale: SIMD2(w / vw, h / vh), texSize: SIMD2(tw, th), outSize: SIMD2(w, h),
-                                      offset: SIMD2(cx / vw * 2 - 1, 1 - cy / vh * 2), cropOrigin: SIMD2(k.ox, k.oy), cropSize: SIMD2(k.sx, k.sy))
+        encodeQuad(enc, tex: tex, target: (vw, vh), settings: s, rect: pl.rect, origin: SIMD2(k.ox, k.oy), size: SIMD2(k.sx, k.sy), texSize: SIMD2(tw, th))
+    }
+
+    private func encodeRegion(_ enc: MTLRenderCommandEncoder, tex: MTLTexture, target: (Float, Float), settings s: DisplaySettings, region: ScreenRegion) {
+        let src = region.source(frameWidth: tex.width, frameHeight: tex.height)
+        let rect = region.rect(frameWidth: tex.width, frameHeight: tex.height, view: CGSize(width: Double(target.0), height: Double(target.1)))
+        encodeQuad(enc, tex: tex, target: target, settings: s, rect: rect, origin: SIMD2(Float(src.minX), Float(src.minY)),
+                   size: SIMD2(Float(src.width), Float(src.height)), texSize: SIMD2(Float(tex.width), Float(tex.height)))
+    }
+
+    private func encodeQuad(_ enc: MTLRenderCommandEncoder, tex: MTLTexture, target: (Float, Float), settings s: DisplaySettings, rect: CGRect,
+                            origin: SIMD2<Float>, size: SIMD2<Float>, texSize: SIMD2<Float>) {
+        let (vw, vh) = target
+        let w = Float(rect.width), h = Float(rect.height)
+        let cx = Float(rect.midX), cy = Float(rect.midY)
+        var u = GameRenderer.Uniforms(scale: SIMD2(w / vw, h / vh), texSize: texSize, outSize: SIMD2(w, h),
+                                      offset: SIMD2(cx / vw * 2 - 1, 1 - cy / vh * 2), cropOrigin: origin, cropSize: size)
         u.filter = s.filter == .sharp ? 0 : (s.filter == .bilinear ? 1 : 2)
         u.look = s.look == .clean ? 0 : (s.look == .crt ? 1 : 2)
         u.scanlines = Float(s.scanlineStrength); u.curvature = Float(s.curvature); u.mask = Float(s.maskStrength)

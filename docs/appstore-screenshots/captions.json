@@ -31,6 +31,14 @@
   "settings": [
    "Free, open source,",
    "no ads, no accounts"
+  ],
+  "skins": [
+   "Touch pads drawn",
+   "like the real console"
+  ],
+  "skins2": [
+   "Sticks, triggers,",
+   "every button where it belongs"
   ]
  },
  "ipad-13": {
@@ -65,6 +73,14 @@
   "settings": [
    "Free, open source,",
    "no ads, no accounts"
+  ],
+  "skins": [
+   "Touch pads drawn",
+   "like the real console"
+  ],
+  "skins2": [
+   "Sticks, triggers,",
+   "every button where it belongs"
   ]
  },
  "appletv": {

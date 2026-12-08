@@ -78,11 +78,18 @@ final class TouchRouter {
     /// Control whose hit area contains the point. Overlaps resolve to the nearest centre.
     func control(at p: CGPoint) -> Int? {
         var best: (Int, CGFloat)?
-        for c in controls where Self.contains(c.hitFrame, shape: c.control.shape, p, isDpad: c.control.kind != .button) {
+        for c in controls where Self.contains(c.hitFrame, shape: c.control.shape, Self.unrotate(p, c), isDpad: c.control.kind != .button) {
             let d = hypot(p.x - c.frame.midX, p.y - c.frame.midY)
             if best == nil || d < best!.1 { best = (c.index, d) }
         }
         return best?.0
+    }
+
+    /// The point as the control sees it: rotated back by the control's angle about its centre.
+    static func unrotate(_ p: CGPoint, _ c: SkinLayout.ResolvedControl) -> CGPoint {
+        guard let deg = c.control.angle, deg != 0 else { return p }
+        let a = -deg * .pi / 180, dx = p.x - c.frame.midX, dy = p.y - c.frame.midY
+        return CGPoint(x: c.frame.midX + dx * cos(a) - dy * sin(a), y: c.frame.midY + dx * sin(a) + dy * cos(a))
     }
 
     static func contains(_ r: CGRect, shape: ControlShape, _ p: CGPoint, isDpad: Bool = false) -> Bool {
@@ -126,7 +133,7 @@ final class TouchRouter {
             let c = controls[ci]
             switch c.control.kind {
             case .button:
-                if captured[id] != nil, !Self.contains(c.hitFrame, shape: c.control.shape, p) { continue }
+                if captured[id] != nil, !Self.contains(c.hitFrame, shape: c.control.shape, Self.unrotate(p, c)) { continue }
                 press(c.control.inputs, into: &out); out.pressedControls.insert(ci)
             case .dpad:
                 if captured[id] != nil, !c.hitFrame.insetBy(dx: -c.hitFrame.width * 0.5, dy: -c.hitFrame.height * 0.5).contains(p) { continue }
@@ -134,7 +141,11 @@ final class TouchRouter {
                 for d in dirs { out.mask |= d.bit }
                 if !dirs.isEmpty { out.pressedControls.insert(ci) }
             case .stick:
-                let v = Self.stickVector(at: p, in: c.frame, deadZone: settings.deadZone)
+                var v = Self.stickVector(at: p, in: c.frame, deadZone: settings.deadZone)
+                if c.control.digital == true {   // C buttons: eight directions, all the way
+                    let dirs = Self.dpadDirections(at: p, in: c.frame, deadZone: settings.deadZone)
+                    v = (dirs.contains(.right) ? 1 : dirs.contains(.left) ? -1 : 0, dirs.contains(.down) ? 1 : dirs.contains(.up) ? -1 : 0)
+                }
                 out.stickOffsets[ci] = CGPoint(x: v.x, y: v.y)
                 let ax = Int16(max(-1, min(1, v.x)) * 32767), ay = Int16(max(-1, min(1, v.y)) * 32767)
                 if c.control.rightStick { out.rx = ax; out.ry = ay } else { out.lx = ax; out.ly = ay }

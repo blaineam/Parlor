@@ -2,8 +2,11 @@
 
 <!-- en-US source of truth. Edit, then: rocket meta Parlor --locale all
      ASC name is "Neon Parlor" (the plain name was taken); the app's display name on the home screen stays "Parlor".
-     Copy rules: no third-party console or game trademarks anywhere; only generic words (retro, 8-bit, 16-bit,
-     handheld, emulator). Guideline 4.7 allows emulators; we ship no commercial games or BIOS.
+     Copy rules (owner, 2026-12-07): the DESCRIPTION may name the supported systems, in the "Supported systems" section only,
+     grouped by maker, listing exactly the systems marked shipping in data/systems.json, followed by the trademark and
+     no-affiliation line. Name, subtitle, keywords, promotional text, screenshot art and headlines stay free of console and
+     game trademarks (guideline 2.3.7); use generic words there (retro, 8-bit, 16-bit, handheld, emulator). Never name other
+     emulator apps, other platforms or commercial games. Guideline 4.7 allows emulators; we ship no commercial games or BIOS.
      Category: Games (primary), Entertainment (secondary). See docs/ASC-NOTES.md. -->
 
 ## name
@@ -18,6 +21,19 @@ Neon Parlor is a retro game player built for playing with friends. Bring the cla
 Your games, your library:
 
 Import game files you legally own, or that are freely distributable, from Files, iCloud Drive or a drag and drop. Neon Parlor keeps them in a tidy shelf, can look up cover art when you ask, and lets you edit any detail or add your own art. Nothing is included except freely licensed homebrew games and the original Parlor Arcade games, so you can start playing the moment you open the app.
+
+Supported systems:
+
+Nintendo: NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Virtual Boy, Pokémon Mini
+Sony: PlayStation, PSP
+Sega: Master System, Mega Drive / Genesis, Game Gear, SG-1000
+Atari: Atari 2600, Atari 5200, Atari 7800, Atari Jaguar, Atari 8-bit, Atari Lynx
+NEC: PC Engine / TurboGrafx-16, PC Engine SuperGrafx
+SNK: Neo Geo Pocket
+Bandai: WonderSwan
+Open-source and hobby systems: CHIP-8, Uzebox
+
+Product names are trademarks of their respective owners and are used only to describe compatibility. Neon Parlor is not affiliated with or endorsed by any of them.
 
 Made for the couch:
 
@@ -60,6 +76,8 @@ Neon Parlor is a free, open-source retro game player (App Review Guideline 4.7).
 HOW TO TEST WITHOUT ANY OF YOUR OWN FILES: the app includes a starter pack of freely licensed homebrew and original games (the original Parlor Arcade games plus open-source homebrew, each with its license listed in THIRD_PARTY_NOTICES.md in the repository). Open the app, choose a game from the shelf and tap Play. Touch controls appear on screen; on Mac and Apple TV any game controller or the keyboard works. Save states, auto-resume and cheats can be tried from the in-game menu.
 
 No account or login is required for anything.
+
+The description lists the supported systems only to tell players which of their own files will run. The names are trademarks of their owners; the app is not affiliated with or endorsed by any of them and uses no console logos.
 
 Optional online features, all off until the user chooses them: (1) RetroAchievements login for community achievements (the user creates a free account at retroachievements.org; the password is sent once to obtain a token that is kept in the Keychain); (2) play-with-friends invite links through a free relay that only forwards small game messages and logs nothing; (3) cover art and game-identification lookups and the cheat code database, fetched from public libretro community servers only when the user taps the matching button. No user content is uploaded, and there is no chat.
 

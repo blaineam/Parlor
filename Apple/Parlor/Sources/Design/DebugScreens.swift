@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import GameController
 import SwiftData
 import SwiftUI
 
 /// Launch arguments used by `scripts/ux-shots.sh` to open any screen directly with demo data:
-///   --screen onboarding|room|settings|controllers|touch|cheats|achievements|systems|editor|join|pause
+///   --screen onboarding|room|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause
+///   --virtual-pad (iPhone and iPad, debug builds): connect the system's on-screen virtual controller, for checks without hardware
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, settings, controllers, touch, cheats, achievements, systems, editor, join, pause, picture, capture
+    case onboarding, room, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -33,6 +35,50 @@ enum DebugSeed {
     }
 }
 
+#if DEBUG
+/// `--scroll-y <points>`: the library opens scrolled down by that much (store screenshots of long shelves).
+struct DebugScrollOffset: ViewModifier {
+    func body(content: Content) -> some View {
+        let a = ProcessInfo.processInfo.arguments
+        if #available(iOS 18, macOS 15, tvOS 18, *), let i = a.firstIndex(of: "--scroll-y"), i + 1 < a.count, let y = Double(a[i + 1]) {
+            content.modifier(Apply(y: y))
+        } else { content }
+    }
+    @available(iOS 18, macOS 15, tvOS 18, *)
+    private struct Apply: ViewModifier {
+        let y: Double
+        @State private var pos = ScrollPosition()
+        func body(content: Content) -> some View {
+            content.scrollPosition($pos).task { try? await Task.sleep(for: .seconds(4)); pos.scrollTo(y: y) }
+        }
+    }
+}
+
+/// Store-screenshot rows for systems whose homebrew is not in the starter pack: `<dir>/index.json` is a list of
+/// `{title, system, cover, author}` and the covers sit beside it. Rows have no ROM, so they only fill shelves.
+enum DebugSeedExtra {
+    private struct Row: Decodable { let title: String; let system: String; let cover: String; let author: String? }
+    @MainActor static func install(from dir: URL, into context: ModelContext) {
+        guard let data = try? Data(contentsOf: dir.appendingPathComponent("index.json")),
+              let rows = try? JSONDecoder().decode([Row].self, from: data) else { return }
+        try? FileManager.default.createDirectory(at: ArtworkService.coversDirectory(), withIntermediateDirectories: true)
+        for r in rows {
+            let g = Game(title: r.title, systemID: r.system, fileName: "")
+            let name = "seed-\(r.system)-\(r.cover)"
+            if let d = try? Data(contentsOf: dir.appendingPathComponent(r.cover)) {
+                try? d.write(to: ArtworkService.coversDirectory().appendingPathComponent(name), options: .atomic)
+                g.coverFileName = name
+                g.coverIsCustom = true
+            }
+            g.publisher = r.author ?? ""
+            g.identified = true
+            context.insert(g)
+        }
+        try? context.save()
+    }
+}
+#endif
+
 private struct DebugHost: View {
     let screen: DebugScreen
     @Environment(\.modelContext) private var context
@@ -45,6 +91,9 @@ private struct DebugHost: View {
             if games.isEmpty { Color.clear.onAppear { DebugSeed.insert(into: context) } }
             else { screenView }
         }
+        #if DEBUG && os(iOS)
+        .task { await DebugVirtualPad.connectIfRequested() }
+        #endif
     }
 
     private var game: Game { games.first { $0.systemID == "gb" } ?? games[0] }
@@ -67,6 +116,13 @@ private struct DebugHost: View {
         case .room: RoomView(state: .demo(), name: $name, couch: $couch).parlorScreen()
         case .settings: SettingsView()
         case .controllers: NavigationStack { ControllersView(systemID: nil, gameID: nil) }
+        case .remap: DebugRemap()
+        case .keyboard:
+            #if os(tvOS)
+            Text("No keyboard screen on Apple TV")
+            #else
+            NavigationStack { KeyboardSettingsView() }
+            #endif
         case .touch:
             #if os(iOS)
             NavigationStack { TouchControlsView(systemID: "gb", gameID: nil) }
@@ -85,11 +141,42 @@ private struct DebugHost: View {
     }
 }
 
+/// The first connected controller's own screen.
+private struct DebugRemap: View {
+    @State private var hub = ControllerHub.shared
+    var body: some View {
+        NavigationStack {
+            if let c = hub.controllers.first { RemapView(controllerKey: c.key, systemID: "psx", gameID: nil) } else { Text("Waiting for a controller") }
+        }
+    }
+}
+
+#if DEBUG && os(iOS)
+enum DebugVirtualPad {
+    @MainActor private static var pad: GCVirtualController?
+    @MainActor static func connectIfRequested() async {
+        guard pad == nil, ProcessInfo.processInfo.arguments.contains("--virtual-pad") else { return }
+        _ = ControllerHub.shared
+        let config = GCVirtualController.Configuration()
+        // The system allows one directional control per side: the left stick here.
+        config.elements = [GCInputButtonA, GCInputButtonB, GCInputButtonX, GCInputButtonY, GCInputLeftShoulder, GCInputRightShoulder,
+                           GCInputLeftTrigger, GCInputRightTrigger, GCInputLeftThumbstick, GCInputRightThumbstick]
+        let v = GCVirtualController(configuration: config)
+        pad = v
+        try? await v.connect()
+    }
+}
+#endif
+
 enum ScreenshotHooks {
     @MainActor static func apply(layout: Binding<LibraryLayout>, showSettings: Binding<Bool>, showJoin: Binding<Bool>, editing: Binding<Game?>, games: [Game], selection: Binding<SidebarItem?>) {
         let a = ProcessInfo.processInfo.arguments
         func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } }
-        if let l = arg("--layout"), let v = LibraryLayout.allCases.first(where: { $0.rawValue.lowercased().hasPrefix(l) }) { layout.wrappedValue = v }
+        if let l = arg("--layout") {
+            if let v = LibraryLayout(argument: l) { layout.wrappedValue = v }
+            // The layout is persisted, so an ignored value silently leaves the previous run's layout in a screenshot.
+            else { assertionFailure("unknown --layout \(l)") }
+        }
         if let f = arg("--filter") { selection.wrappedValue = f == "favorites" ? .favorites : .system(f) }
         switch arg("--sheet") {
         case "settings": showSettings.wrappedValue = true

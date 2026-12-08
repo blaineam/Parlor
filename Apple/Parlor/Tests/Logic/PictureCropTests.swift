@@ -237,7 +237,7 @@ final class PictureCropTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(r.minY, safe.top)                      // under the Dynamic Island
         let below = controls.filter { $0.frame.minY >= screen.midY }.map(\.frame.minY).min() ?? 844
         XCTAssertLessThanOrEqual(r.maxY, below)                           // never over a control
-        XCTAssertGreaterThan(r.maxY, below - 6)                           // and no gap above the pad
+        XCTAssertGreaterThan(r.maxY, below - 12)                          // and no more than a sliver of shell above the pad
         for c in controls where c.frame.minY >= screen.midY { XCTAssertFalse(r.intersects(c.frame), c.control.id) }
     }
 

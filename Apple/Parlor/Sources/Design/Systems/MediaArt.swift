@@ -46,6 +46,16 @@ enum MediaGeometry {
         case .gba: return (58.5, 35)
         case .genesis: return (108, 75)
         case .sms: return (54, 85.5)
+        case .sg1000: return (63, 70)
+        case .atari5200: return (110, 73)
+        case .floppy: return (133, 133)
+        case .hexcard: return (88, 56)
+        case .ngp: return (49, 56)
+        case .wswan: return (36, 56)
+        case .vb: return (90, 54)
+        case .minicart: return (26, 30)
+        case .jaguar: return (106, 76)
+        case .sdcard: return (24, 32)
         case .gg: return (70, 71)
         case .atari2600: return (82, 98)
         case .atari7800: return (81, 96)
@@ -97,6 +107,36 @@ enum MediaGeometry {
             return [MV(0, 0, 1.8), MV(70, 0, 1.8), MV(70, 71, 1.2), MV(0, 71, 1.2)]
         case .sms:
             return [MV(0, 0, 3.2), MV(54, 0, 3.2), MV(54, 85.5, 3.2), MV(0, 85.5, 3.2)]
+        case .atari5200:
+            // Wide shell with a narrower neck below the shoulders.
+            return [MV(0, 1.5, 2), MV(110, 1.5, 2), MV(110, 56, 0.8), MV(105, 58, 0.5), MV(105, 73, 1.5), MV(5, 73, 1.5), MV(5, 58, 0.5), MV(0, 56, 0.8)]
+        case .floppy:
+            // A square jacket with a small chamfer at the top left and rounded corners.
+            return [MV(0, 6, 1), MV(6, 0, 1), MV(133, 0, 3), MV(133, 133, 3), MV(0, 133, 3)]
+        case .ngp:
+            // Small cartridge with chamfered top corners and a squared foot.
+            return [MV(0, 5, 1.2), MV(5, 0, 1.2), MV(44, 0, 1.2), MV(49, 5, 1.2), MV(49, 56, 1.5), MV(0, 56, 1.5)]
+        case .wswan:
+            // Narrow upright cartridge, rounded at the top.
+            return [MV(0, 0, 3), MV(36, 0, 3), MV(36, 56, 1.5), MV(0, 56, 1.5)]
+        case .vb:
+            // Wide, flat cartridge with a shallow step at each shoulder.
+            return [MV(0, 0, 3), MV(90, 0, 3), MV(90, 40, 1), MV(86, 42, 0.6), MV(86, 54, 2), MV(4, 54, 2), MV(4, 42, 0.6), MV(0, 40, 1)]
+        case .minicart:
+            // Tiny cartridge with chamfered top corners.
+            return [MV(0, 3, 1.2), MV(3, 0, 1.2), MV(23, 0, 1.2), MV(26, 3, 1.2), MV(26, 30, 1.2), MV(0, 30, 1.2)]
+        case .jaguar:
+            // Large cartridge: wide shoulders over a narrower neck.
+            return [MV(0, 0, 4), MV(106, 0, 4), MV(106, 62, 1), MV(100, 64, 0.8), MV(100, 76, 2), MV(6, 76, 2), MV(6, 64, 0.8), MV(0, 62, 1)]
+        case .hexcard:
+            // A small rectangular program card with one clipped corner.
+            return [MV(0, 0, 1.5), MV(80, 0, 1.5), MV(88, 8, 1), MV(88, 56, 2), MV(0, 56, 2)]
+        case .sdcard:
+            // A small memory card with the clipped corner at the top right.
+            return [MV(0, 0, 0.8), MV(18, 0, 0.8), MV(24, 6, 0.8), MV(24, 32, 1), MV(0, 32, 1)]
+        case .sg1000:
+            // Squarish shell with chamfered top corners and a narrower neck over the last 13 mm.
+            return [MV(0, 4, 0.8), MV(4, 0, 0.8), MV(59, 0, 0.8), MV(63, 4, 0.8), MV(63, 56, 0.6), MV(60, 57, 0.4), MV(60, 70, 1.2), MV(3, 70, 1.2), MV(3, 57, 0.4), MV(0, 56, 0.6)]
         case .atari2600:
             return [MV(1.8, 0, 5), MV(80.2, 0, 5), MV(80.2, 84.5, 0.5), MV(82, 85.5, 0.5), MV(82, 98, 1.5), MV(0, 98, 1.5), MV(0, 85.5, 0.5), MV(1.8, 84.5, 0.5)]
         case .atari7800:
@@ -294,6 +334,57 @@ enum MediaDetails {
             for i in 0..<9 { p.groove(p.R(0.32 + 0.045 * Double(i), 0.033, 0.014, 0.012), radius: p.u * 0.002) }
             bay(pad * 0.4)
             p.capsule(p.R(0.30, 0.845, 0.40, 0.095))
+        case .atari5200:
+            // Five vertical grip ribs on each shoulder, the label bay, and a step under the shoulders.
+            for i in 0..<5 { p.groove(p.R(0.03 + 0.016 * Double(i), 0.10, 0.007, 0.34), radius: p.u * 0.002); p.groove(p.R(0.91 + 0.016 * Double(i), 0.10, 0.007, 0.34), radius: p.u * 0.002) }
+            p.hline(0.0, 0.05, 0.77, dark: 0.4); p.hline(0.95, 1.0, 0.77, dark: 0.4)
+            bay(pad * 0.5)
+            p.tri(0.46, 0.54, 0.76, 0.84)
+        case .floppy:
+            // Jacket: label bay up top, the centre hub ring, the oval head slot below it, the write-protect notch on the right edge.
+            bay(pad * 0.4)
+            p.hole(0.5, 0.56, 0.11)
+            p.groove(p.R(0.435, 0.72, 0.13, 0.20), radius: p.u * 0.06)
+            p.groove(p.R(0.965, 0.34, 0.035, 0.085), radius: 0)
+        case .ngp:
+            // Label bay, two grip ribs low in each flank, a step at the foot.
+            for i in 0..<2 { p.groove(p.R(0.02, 0.60 + 0.05 * Double(i), 0.09, 0.014), radius: p.u * 0.003); p.groove(p.R(0.89, 0.60 + 0.05 * Double(i), 0.09, 0.014), radius: p.u * 0.003) }
+            bay(pad * 0.5)
+            p.hline(0.16, 0.84, 0.90, dark: 0.4)
+        case .wswan:
+            // A shallow ridge band at the top, the label bay, and a groove across the foot.
+            for i in 0..<3 { p.groove(p.R(0.18, 0.035 + 0.025 * Double(i), 0.64, 0.01), radius: p.u * 0.003) }
+            bay(pad * 0.5)
+            p.groove(p.R(0.12, 0.88, 0.76, 0.02), radius: p.u * 0.004)
+        case .vb:
+            // Grip ribs on both shoulders and a long label bay; a step under the shoulders.
+            for i in 0..<4 { p.groove(p.R(0.02 + 0.016 * Double(i), 0.08, 0.007, 0.5), radius: p.u * 0.002); p.groove(p.R(0.90 + 0.016 * Double(i), 0.08, 0.007, 0.5), radius: p.u * 0.002) }
+            p.hline(0.0, 0.05, 0.75, dark: 0.4); p.hline(0.95, 1.0, 0.75, dark: 0.4)
+            bay(pad * 0.5)
+        case .minicart:
+            // Label bay and a single groove above the contact edge.
+            bay(pad * 0.5)
+            p.groove(p.R(0.22, 0.78, 0.56, 0.05), radius: p.u * 0.01)
+        case .jaguar:
+            // Ribbed top band, the label bay, a step under the shoulders and the small insertion arrow.
+            for i in 0..<5 { p.groove(p.R(0.30, 0.035 + 0.02 * Double(i), 0.40, 0.008), radius: p.u * 0.002) }
+            p.hline(0.0, 0.06, 0.80, dark: 0.4); p.hline(0.94, 1.0, 0.80, dark: 0.4)
+            bay(pad * 0.5)
+            p.tri(0.46, 0.54, 0.84, 0.93)
+        case .hexcard:
+            // Label bay over two rows of small punched holes, like the hex keys it is read with.
+            bay(pad * 0.5)
+            for r in 0..<2 { for c in 0..<8 { p.hole(0.12 + 0.108 * Double(c), 0.66 + 0.16 * Double(r), 0.022) } }
+        case .sdcard:
+            // Label bay above a row of contact pads along the foot.
+            bay(pad * 0.5)
+            for i in 0..<6 { p.groove(p.R(0.10 + 0.13 * Double(i), 0.80, 0.07, 0.15), radius: p.u * 0.002) }
+        case .sg1000:
+            // Label bay, two short grip ribs in each shoulder, a step under the shoulders and the small insertion arrow at the foot.
+            for i in 0..<2 { p.groove(p.R(0.03, 0.12 + 0.05 * Double(i), 0.07, 0.014), radius: p.u * 0.003); p.groove(p.R(0.90, 0.12 + 0.05 * Double(i), 0.07, 0.014), radius: p.u * 0.003) }
+            p.hline(0.0, 0.05, 0.80, dark: 0.4); p.hline(0.95, 1.0, 0.80, dark: 0.4)
+            bay(pad * 0.5)
+            p.tri(0.45, 0.55, 0.74, 0.82)
         case .sms:
             // Sega Card: dark pin window across the foot with two rows of contacts, light bevel line above it.
             p.hline(0.0, 1.0, 0.715, dark: 0.35)

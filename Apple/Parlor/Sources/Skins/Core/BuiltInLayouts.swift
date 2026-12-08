@@ -14,6 +14,21 @@ extension BuiltInSkins {
         return Skin(id: "parlor.\(p.key).\(f.rawValue)", name: p.name + f.suffix, author: "Parlor", systems: f.systems, translucent: true, layouts: layouts, origin: .builtIn)
     }
 
+    /// Any built-in skin generated at a given size (foldables use the room they really have).
+    static func layout(skinID: String, width: Double, height: Double, unit: Double, orientation: SkinOrientation, thumbLine: Double = 0.5) -> SkinLayout? {
+        let device: SkinDevice = min(width, height) >= 600 ? .pad : .phone
+        if let c = Classic.allCases.first(where: { $0.id == skinID }) {
+            return classicLayout(c, W: width, H: height, u: unit, device: device, orientation: orientation, thumbLine: thumbLine)
+        }
+        for p in palettes {
+            for f in Family.allCases where "parlor.\(p.key).\(f.rawValue)" == skinID {
+                return orientation == .portrait ? portrait(p, f, W: width, H: height, u: unit, device: device)
+                    : landscape(p, f, W: width, H: height, u: unit, device: device, thumbLine: thumbLine)
+            }
+        }
+        return nil
+    }
+
     // MARK: Controls
 
     static func style(_ p: Palette, _ label: String?, fill: String? = nil) -> ControlStyle {
@@ -79,7 +94,35 @@ extension BuiltInSkins {
         case .dualStick:
             s.rowA = lr; s.rowB = lr2; s.leftStick = true; s.rightStick = true
             s.face = diamond(["△", "✕", "□", "○"], d: 54, r: 44); s.dpadSize = 120
-        case .pce: s.face = two("Ⅰ", "Ⅱ"); s.start = "Run"
+        case .keypad:
+            // The 16-key hex pad over a RetroPad: the D-pad is 5/7/8/9, Start 1, Select 3, the four shoulders 4, A, B, D and the faces the rest.
+            s.rowA = [Shoulder(id: "l", pad: .l, label: "4", right: false), Shoulder(id: "r", pad: .r, label: "A", right: true)]
+            s.rowB = [Shoulder(id: "l2", pad: .l2, label: "B", right: false), Shoulder(id: "r2", pad: .r2, label: "D", right: true)]
+            s.face = [Face(id: "y", pad: .y, label: "2", dx: -54, dy: -34, d: 50), Face(id: "x", pad: .x, label: "C", dx: 0, dy: -34, d: 50), Face(id: "l3", pad: .l3, label: "E", dx: 54, dy: -34, d: 50),
+                      Face(id: "b", pad: .b, label: "0", dx: -54, dy: 24, d: 50), Face(id: "a", pad: .a, label: "6", dx: 0, dy: 24, d: 50), Face(id: "r3", pad: .r3, label: "F", dx: 54, dy: 24, d: 50)]
+            s.select = "3"; s.start = "1"
+        case .ngp:
+            // Two buttons and an Option button; the stick is the D-pad.
+            s.face = two("B", "A"); s.select = nil; s.start = "Option"; s.aspect = 160.0 / 152.0
+        case .wswan:
+            // The core has one D-pad that works as the X or the Y cross, whichever way the game is held; Select turns the picture.
+            s.face = two("B", "A"); s.select = "Turn"; s.aspect = 224.0 / 144.0
+        case .vb:
+            // Left D-pad is the D-pad; the right D-pad is the four small keys above the A and B buttons.
+            s.rowA = lr; s.aspect = 384.0 / 224.0
+            s.face = [Face(id: "b", pad: .b, label: "B", dx: -6, dy: 46, d: 54), Face(id: "a", pad: .a, label: "A", dx: 46, dy: 16, d: 54),
+                      Face(id: "l2", pad: .l2, label: "▲", dx: -6, dy: -62, d: 32), Face(id: "l3", pad: .l3, label: "▼", dx: -6, dy: -6, d: 32),
+                      Face(id: "r2", pad: .r2, label: "◀", dx: -40, dy: -34, d: 32), Face(id: "r3", pad: .r3, label: "▶", dx: 28, dy: -34, d: 32)]
+        case .pokemini:
+            s.face = two("B", "A"); s.select = "Power"; s.start = nil; s.aspect = 1.5
+            s.rowA = [Shoulder(id: "l", pad: .l, label: "Shake", right: false), Shoulder(id: "r", pad: .r, label: "C", right: true)]
+        case .jaguar:
+            // The three lettered buttons in a slanted column; the numbered keys are four shoulder keys (1 to 4).
+            s.face = [Face(id: "y", pad: .y, label: "C", dx: 30, dy: -52, d: 52), Face(id: "b", pad: .b, label: "B", dx: 0, dy: 2, d: 52), Face(id: "a", pad: .a, label: "A", dx: -30, dy: 56, d: 52)]
+            s.rowA = [Shoulder(id: "l", pad: .l, label: "1", right: false), Shoulder(id: "r", pad: .r, label: "2", right: true)]
+            s.rowB = [Shoulder(id: "l2", pad: .l2, label: "3", right: false), Shoulder(id: "r2", pad: .r2, label: "4", right: true)]
+            s.select = "Pause"; s.start = "Option"
+        case .pce: s.face = two("Ⅱ", "Ⅰ"); s.start = "Run"   // the pad has II left, I right; RetroPad A is button I
         case .master: s.face = two("1", "2"); s.select = nil
         case .atari7800: s.face = two("1", "2"); s.start = "Pause"
         case .atari2600:
@@ -153,11 +196,15 @@ extension BuiltInSkins {
             c.append(pill("start", .pad(.start), x: W / 2 + 8 * u, y: H - 72 * u, w: pw, h: 34 * u, label: st, p: p, anchor: bottom))
         } else if let st = s.start {
             c.append(pill("start", .pad(.start), x: W / 2 - pw / 2, y: H - 72 * u, w: pw, h: 34 * u, label: st, p: p, anchor: bottom))
+        } else if let sel = s.select {
+            c.append(pill("select", .pad(.select), x: W / 2 - pw / 2, y: H - 72 * u, w: pw, h: 34 * u, label: sel, p: p, anchor: bottom))
         }
         return SkinLayout(device: device, orientation: .portrait, mappingSize: SkinSize(w: W, h: H), fit: .safeArea, background: background(p), screens: [screen], controls: c)
     }
 
-    static func landscape(_ p: Palette, _ f: Family, W: Double, H: Double, u: Double, device: SkinDevice) -> SkinLayout {
+    /// `thumbLine` (0...1 of the height) is where the D-pad and face buttons are centred when there are no sticks. With
+    /// sticks, a line below the middle moves the D-pad and face buttons down to sit just above them, within thumb reach.
+    static func landscape(_ p: Palette, _ f: Family, W: Double, H: Double, u: Double, device: SkinDevice, thumbLine: Double = 0.5) -> SkinLayout {
         let s = spec(f)
         let lead = SkinAnchor(h: .leading, v: .center), trail = SkinAnchor(h: .trailing, v: .center)
         let gutter = 176 * u
@@ -178,13 +225,15 @@ extension BuiltInSkins {
         let faceCX: Double, faceCY: Double
         if s.sticksBand {
             let top = s.rowB.isEmpty ? 70.0 : 106.0
-            c.append(dpad(x: 36 * u, y: top * u, d: min(s.dpadSize, 104) * u, p: p, anchor: lead))
+            let low = thumbLine > 0.5
+            c.append(dpad(x: 36 * u, y: low ? max(top * u, H - 270 * u) : top * u, d: min(s.dpadSize, 104) * u, p: p, anchor: lead))
             if s.leftStick { c.append(stick("lstick", right: false, label: nil, mapsToDpad: s.sticksMapToDpad, cx: 88 * u, cy: H - 112 * u, d: 88 * u, p: p, anchor: lead)) }
             if s.rightStick { c.append(stick("rstick", right: true, label: s.rightStickLabel, mapsToDpad: false, cx: W - 90 * u, cy: H - 96 * u, d: 76 * u, p: p, anchor: trail)) }
-            faceCX = W - 90 * u; faceCY = (s.rowA.isEmpty ? 120 : s.rowB.isEmpty ? 170 : 180) * u
+            let high = (s.rowA.isEmpty ? 120.0 : s.rowB.isEmpty ? 170 : 180) * u
+            faceCX = W - 90 * u; faceCY = low ? max(high, H - 214 * u) : high
         } else {
-            c.append(dpad(x: 18 * u, y: H / 2 - 62 * u, d: 140 * u, p: p, anchor: lead))
-            faceCX = W - (s.face.count > 4 ? 86 : 90) * u; faceCY = H / 2 - 4 * u
+            c.append(dpad(x: 18 * u, y: H * thumbLine - 62 * u, d: 140 * u, p: p, anchor: lead))
+            faceCX = W - (s.face.count > 4 ? 86 : 90) * u; faceCY = H * thumbLine - 4 * u
         }
         c.append(contentsOf: faces(s, p, cx: faceCX, cy: faceCY, u: u, anchor: trail))
         if let sel = s.select { c.append(pill("select", .pad(.select), x: 20 * u, y: H - 46 * u, w: 88 * u, h: 32 * u, label: sel, p: p, anchor: lead)) }

@@ -93,6 +93,7 @@ struct PlayerView: View {
                 SkinStage(skin: skin, settings: touchSettings, input: session.input, suspended: showMenu, attach: { session.attach(view: $0) }, session: session.hasTouchScreen ? session : nil, display: session.display)
             } else {
                 plainPicture
+                .modifier(KeepsAboveFold())
                 .overlay {
                     // A controller is in use: the picture has the screen, and only controls the pad lacks float over it.
                     if let skin = controllerSkin, let pad = controllerPad {
@@ -135,6 +136,15 @@ struct PlayerView: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showMenu, onDismiss: { session.resume() }) { PauseMenu(session: session, onQuit: { showMenu = false; close() }).parlorSheetStyle() }
         .onChange(of: session.menuRequests) { _, _ in if !showMenu { openMenu() } }
+        .onChange(of: hub.lostSerial) { _, _ in
+            // A player's controller dropped out: stop the game rather than let them stand still. Shared games carry on.
+            guard netplay == nil, !showMenu, !session.isLoading else { return }
+            #if !os(tvOS)
+            guard remoteSeat == nil else { return }
+            #endif
+            session.message = "Player \(hub.lostPort + 1)'s controller disconnected"
+            openMenu()
+        }
         .animation(.easeOut(duration: 0.25), value: session.isLoading)
         .onAppear {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.start() }

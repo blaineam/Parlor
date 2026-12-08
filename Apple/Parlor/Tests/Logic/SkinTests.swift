@@ -21,8 +21,9 @@ final class SkinTests: XCTestCase {
         }
         for skin in BuiltInSkins.all {
             for l in skin.layouts {
-                var colors = [l.background.color]
-                for c in l.controls { colors += [c.style.fill, c.style.pressedFill, c.style.text] }
+                var colors = [l.background.color] + [l.background.color2].compactMap { $0 }
+                for c in l.controls { colors += [c.style.fill, c.style.pressedFill, c.style.text] + [c.style.stroke, c.style.captionColor].compactMap { $0 } }
+                for d in l.decor ?? [] { colors += [d.fill] + [d.fill2, d.stroke].compactMap { $0 } }
                 for c in colors { if let h = hue(c) { XCTAssertFalse((40...70).contains(h), "\(skin.id) uses yellow/gold \(c)") } }
                 for c in l.controls { XCTAssertFalse((c.style.label ?? "").lowercased().contains("nintendo")) }
             }
@@ -52,7 +53,8 @@ final class SkinTests: XCTestCase {
                 } }
                 // Every pad button the system needs is reachable.
                 let pads = Set(l.controls.flatMap(\.inputs).compactMap { i -> PadID? in if case .pad(let p) = i { p } else { nil } })
-                XCTAssertTrue(pads.isSuperset(of: [.b, .start]), skin.id)
+                // The Pokemon Mini has no Start button (its Select is the Power key), so there the buttons are B and Select.
+                XCTAssertTrue(pads.isSuperset(of: skin.systems == ["pokemini"] ? [.b, .select] : [.b, .start]), skin.id)
                 XCTAssertTrue(l.controls.contains { $0.kind == .dpad })
                 XCTAssertTrue(l.controls.contains { $0.inputs.contains(.action(.menu)) }, "menu reachable on touch")
             }

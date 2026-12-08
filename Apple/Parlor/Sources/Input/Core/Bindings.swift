@@ -10,6 +10,10 @@ enum PhysicalButton: String, Codable, CaseIterable, Sendable {
     case select                            // View / Create / Share / -
     case home                              // Guide / PS / Home
     case stickUp, stickDown, stickLeft, stickRight   // left stick as digital
+    // Extras only some controllers report; unbound until the player gives them something to do.
+    case paddle1, paddle2, paddle3, paddle4          // back buttons / paddles
+    case share                                       // Share / Capture
+    case touchpad                                    // touchpad click
 
     var title: String {
         switch self {
@@ -18,10 +22,17 @@ enum PhysicalButton: String, Codable, CaseIterable, Sendable {
         case .dpadUp: "D-pad up"; case .dpadDown: "D-pad down"; case .dpadLeft: "D-pad left"; case .dpadRight: "D-pad right"
         case .start: "Start / Menu"; case .select: "Select / View"; case .home: "Home / Guide"
         case .stickUp: "Stick up"; case .stickDown: "Stick down"; case .stickLeft: "Stick left"; case .stickRight: "Stick right"
+        case .paddle1: "Back button 1"; case .paddle2: "Back button 2"; case .paddle3: "Back button 3"; case .paddle4: "Back button 4"
+        case .share: "Share / Capture"; case .touchpad: "Touchpad click"
         }
     }
     /// Buttons the user can remap (digital stick directions follow the D-pad by default).
     static var remappable: [PhysicalButton] { allCases.filter { $0 != .home } }
+    var isStickDirection: Bool { [.stickUp, .stickDown, .stickLeft, .stickRight].contains(self) }
+    var isExtra: Bool { [.paddle1, .paddle2, .paddle3, .paddle4, .share, .touchpad].contains(self) }
+    /// What an extended gamepad always has. Everything else is reported per controller.
+    static let basic: Set<PhysicalButton> = [.south, .east, .west, .north, .l1, .r1, .l2, .r2, .dpadUp, .dpadDown, .dpadLeft, .dpadRight,
+                                            .start, .stickUp, .stickDown, .stickLeft, .stickRight]
 }
 
 /// Sparse physical -> RetroPad map. A physical button that is absent does nothing in the game.
@@ -36,6 +47,14 @@ struct ButtonMap: Codable, Equatable, Sendable {
         .start: .start, .select: .select,
         .stickUp: .up, .stickDown: .down, .stickLeft: .left, .stickRight: .right,
     ])
+
+    /// The starting map for a controller. A small pad with no right-hand (east) button gets A on its second button, so two-button
+    /// games can be played on it.
+    static func base(available: Set<PhysicalButton>?) -> ButtonMap {
+        var m = standard
+        if let available, !available.contains(.east), available.contains(.west) { m.map[.west] = .a }
+        return m
+    }
 
     func pad(for b: PhysicalButton) -> PadID? { map[b] }
 
@@ -121,8 +140,8 @@ final class BindingStore {
         store.set(o.isEmpty ? nil : try? JSONEncoder().encode(o), forKey: scope.storageKey)
     }
 
-    func resolve(model: String, system: String?, game: String?) -> ButtonMap {
-        var m = ButtonMap.standard
+    func resolve(model: String, system: String?, game: String?, available: Set<PhysicalButton>? = nil) -> ButtonMap {
+        var m = ButtonMap.base(available: available)
         m = override(.controllerModel(model)).apply(to: m)
         if let system { m = override(.system(model: model, system: system)).apply(to: m) }
         if let game { m = override(.game(model: model, game: game)).apply(to: m) }

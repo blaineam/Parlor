@@ -13,6 +13,7 @@ enum SkinPictureRegion {
         let hasArt = layout.background.asset != nil
         let landscape = container.width > container.height
         let whole = CGRect(x: safe.left, y: safe.top, width: max(1, container.width - safe.left - safe.right), height: max(1, container.height - safe.top - safe.bottom))
+        if layout.pinnedPicture == true { return skinScreen }   // a half-open foldable: nothing crosses the hinge
         switch placement {
         case .skinFrame: return skinScreen
         case .overPicture:
@@ -27,7 +28,9 @@ enum SkinPictureRegion {
         let top = (strip.map { $0 + 2 * g.scale }) ?? whole.minY
         // The picture stops where the first control below it starts.
         let below = controls.filter { $0.frame.minY >= skinScreen.midY }.map(\.frame.minY).min()
-        let bottom = (below.map { $0 - 2 * g.scale }) ?? whole.maxY
+        var bottom = (below.map { $0 - 2 * g.scale }) ?? whole.maxY
+        // A skin with a shell keeps a margin of it between the picture and the pad.
+        if let limit = layout.pictureLimit { bottom = min(bottom, g.rect(SkinRect(x: 0, y: limit, w: 1, h: 1), anchor: SkinAnchor(h: .center, v: .bottom)).minY) }
         guard bottom - top > 40 else { return skinScreen }
         return CGRect(x: whole.minX, y: max(top, whole.minY), width: whole.width, height: bottom - max(top, whole.minY))
     }

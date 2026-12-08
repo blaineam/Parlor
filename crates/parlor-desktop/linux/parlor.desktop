@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Neon Parlor
+GenericName=Retro game player
+Comment=Retro games, together: a free, open-source retro game player
+Exec=parlor %U
+Icon=parlor
+Terminal=false
+Categories=Game;Emulator;
+# Opens neonparlor:// links (remote-seat invites) and game files.
+MimeType=x-scheme-handler/neonparlor;

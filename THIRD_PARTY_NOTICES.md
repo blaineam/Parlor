@@ -46,3 +46,30 @@ Mupen64Plus-Next (GPL-2.0-only as built: GLideN64 is "GPL version 2"; mupen64plu
 ## Remote seat (browser guests), Rust crates in `crates/parlor-remote`
 
 str0m (WebRTC, sans-IO), str0m-proto, str0m-apple-crypto, str0m-rust-crypto, dimpl (DTLS), sctp-proto and `is` (ICE): each MIT OR Apache-2.0, used under the MIT terms. No OpenSSL or BoringSSL is linked on Apple platforms (str0m's `apple-crypto` backend uses the system Security framework). The browser page (`crates/parlor-remote/web/index.html`) is original Parlor work (AGPL-3.0-or-later) and loads no third-party scripts. See `docs/REMOTE-SEAT.md`.
+
+
+## Added after launch (2026-12-07)
+
+- Atari800 (GPL-2.0-or-later, libretro-atari800): Atari 8-bit computers and Atari 5200. Includes the AltirraOS and Altirra 5200 replacement ROMs and Altirra BASIC by Avery Lee, "copying and distribution permitted in any medium" (see the notice in the core's `.info`/source). Parlor's build removes the host shell-command call sites.
+- jaxe (MIT, kurtjd): CHIP-8, SUPER-CHIP and XO-CHIP. Parlor's build gives `RND` a seeded generator inside the save state.
+- Uzem (MIT, libretro-uzem, from the Uzebox project's Uzem emulator): Uzebox. Parlor's build completes the save state.
+- Gearsystem (GPL-3.0-or-later) now also serves the SG-1000.
+- Homebrew used to test them: Dewdrop, Lane Run, Comet Lanes and Drop Catch are original Parlor work (AGPL-3.0-or-later; `Homebrew/`). `Homebrew/uzebox/zombienator.uze` is "Zombienator" by Peter Hedman, Copyright (C) 2009, GPL-3.0-or-later ("either version 3 of the License, or (at your option) any later version", header of demos/Zombienator/Zombienator.c), built unchanged from https://github.com/Uzebox/uzebox at commit 3e720fcce13f413d9114eed332ab54a0f5382d08 (`Homebrew/uzebox/build.sh`); it is a test fixture and is not bundled in the app.
+
+## Added after launch, second round (2026-12-07)
+
+Cores (all compiled into the app, each with its own licence; the source of each is the pinned commit in `scripts/core-recipes.sh`):
+
+- Beetle SuperGrafx, Beetle NeoPop (Neo Geo Pocket), Beetle WonderSwan and Beetle VB (GPL-2.0-or-later, Mednafen by the Mednafen Team, libretro ports): PC Engine SuperGrafx, Neo Geo Pocket and Color, WonderSwan and Color, Virtual Boy.
+- PokeMini (GPL-3.0-or-later, Copyright (C) 2009-2014 JustBurn and contributors): Pokemon Mini, with its free replacement BIOS.
+- Virtual Jaguar (GPL-3.0, from the Virtual Jaguar project, libretro port): Atari Jaguar.
+
+Homebrew used to test them (none is bundled in the app; each is kept in `Homebrew/` with its licence reproduced here):
+
+- Twin Layers (`Homebrew/sgx/`): original Parlor work, AGPL-3.0-or-later.
+- PENGU (`Homebrew/ngpc/pengu.ngp`), from https://github.com/underscore42/pengu (`releases/pengu.ngp`). MIT License, Copyright (c) 2026 Steven MacDonald / gandalf @ studioNOTsnk. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the above copyright notice and this permission notice being included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+- wsc-parallax (`Homebrew/wswan/parallax.wsc`), from https://github.com/joffb/wsc-parallax (release 1). MIT License, Copyright (c) 2024 Joe Kennedy; the same permission notice as above applies.
+- VUEngine Platformer Demo (`Homebrew/vb/vuengine-platformer-demo.vb`), from https://github.com/VUEngine/VUEngine-Platformer-Demo (release v20180905, "Release" build). MIT License, Copyright Jorge Eremiev and Christian Radke: "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software."
+- mapview and sound_tst (`Homebrew/pokemini/`), the example programs of https://github.com/pokemon-mini/pokemini (`dev-misc/examples/`), distributed in a repository licensed GNU GPL version 3 or later ("PokeMini - Pokemon-Mini Emulator, Copyright (C) 2014 JustBurn": "either version 3 of the License, or (at your option) any later version").
+- snake128 (`Homebrew/jaguar/snake128.j64`), by 42Bastian, from https://github.com/42Bastian/JaguarDemos (`128/snake128`). The repository LICENSE reads: "This is free and unencumbered software released into the public domain. Anyone is free to copy, modify, publish, use, compile, sell, or distribute this software, either in source code form or as a compiled binary, for any purpose, commercial or non-commercial, and by any means. Any use of the source in whole or in part shall be credited." It is credited here.
+- Arduboy3D (MIT, James Howard) was fetched, run and removed again, because the Arduboy core cannot restore a save state (docs/CORES-LICENSING.md section 9).

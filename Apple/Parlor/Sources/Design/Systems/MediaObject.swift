@@ -325,7 +325,7 @@ struct SystemIcon: View {
                 switch spec.grip {
                 case .ridges: VStack(spacing: size * 0.05) { ForEach(0..<2, id: \.self) { _ in Rectangle().fill(plate).frame(width: w * 0.6, height: max(1, size * 0.04)) } }.offset(y: -h * 0.36)
                 case .lip: Rectangle().fill(plate.opacity(0.7)).frame(width: w * 0.9, height: h * 0.1).offset(y: -h * 0.4)
-                case .grooves: HStack { Rectangle().fill(plate).frame(width: max(1, size * 0.07)); Spacer(); Rectangle().fill(plate).frame(width: max(1, size * 0.07)) }.frame(width: w * 0.86, height: h * 0.45).offset(y: -h * 0.02)
+                case .grooves: HStack(spacing: 0) { Rectangle().fill(plate).frame(width: max(1, size * 0.07)); Spacer(minLength: 0); Rectangle().fill(plate).frame(width: max(1, size * 0.07)) }.frame(width: w * 0.86, height: h * 0.45).offset(y: -h * 0.02)
                 case .none: EmptyView()
                 }
             }

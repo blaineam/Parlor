@@ -2,7 +2,7 @@
 
 <!-- ko · hand-translated for Neon Parlor.
      Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
-     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=1398610eda58 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=46300efaa935 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
 
 ## name
 Neon Parlor
@@ -16,6 +16,19 @@ Neon Parlor는 친구와 함께 즐기기 위한 레트로 게임 플레이어�
 내 게임, 내 라이브러리:
 
 합법적으로 소유하고 있거나 자유롭게 배포할 수 있는 게임 파일을 파일 앱, iCloud Drive 또는 드래그 앤 드롭으로 가져올 수 있습니다. Neon Parlor는 게임을 깔끔한 선반에 정리하고, 원할 때 커버 이미지를 찾아 주며, 모든 정보를 수정하거나 나만의 이미지를 추가할 수 있게 해 줍니다. 자유 라이선스 홈브류 게임과 Parlor Arcade 오리지널 게임 외에는 아무것도 포함되어 있지 않으니, 앱을 열자마자 바로 플레이할 수 있습니다.
+
+지원 시스템:
+
+Nintendo: NES, Super Nintendo, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Virtual Boy, Pokémon Mini
+Sony: PlayStation, PSP
+Sega: Master System, Mega Drive / Genesis, Game Gear, SG-1000
+Atari: Atari 2600, Atari 5200, Atari 7800, Atari Jaguar, Atari 8-bit, Atari Lynx
+NEC: PC Engine / TurboGrafx-16, PC Engine SuperGrafx
+SNK: Neo Geo Pocket
+Bandai: WonderSwan
+오픈 플랫폼: CHIP-8, Uzebox
+
+제품명은 각 소유자의 상표이며 호환성을 설명하기 위해서만 사용됩니다. Neon Parlor는 해당 업체들과 제휴 관계가 없으며 보증을 받지 않았습니다.
 
 거실을 위해 만들었어요:
 

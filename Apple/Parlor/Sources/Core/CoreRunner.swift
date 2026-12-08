@@ -59,6 +59,21 @@ final class CoreRunner: @unchecked Sendable {
         if let c = core { ph_set_input(c, UInt32(port), mask, lx, ly, rx, ry) }
     }
 
+    /// What the core wants the motors on `port` to do: strong << 16 | weak (0 = still).
+    func rumble(port: Int) -> UInt32 { core.map { ph_rumble($0, UInt32(port)) } ?? 0 }
+
+    /// The controller types the core declares for a port.
+    func controllerTypes(port: Int = 0) -> [(name: String, id: UInt32)] {
+        guard let c = core, let p = ph_controller_types(c, UInt32(port)) else { return [] }
+        defer { ph_string_free(p) }
+        let json = try? JSONSerialization.jsonObject(with: Data(String(cString: p).utf8)) as? [[String: Any]]
+        return (json ?? []).compactMap { d in
+            guard let n = d["name"] as? String, let i = d["id"] as? NSNumber else { return nil }
+            return (n, i.uint32Value)
+        }
+    }
+    func setPortDevice(port: Int, device: UInt32) { if let c = core { _ = ph_set_port_device(c, UInt32(port), device) } }
+
     /// Absolute pointer / touch for touch-screen cores: `x`, `y` are 0...1 across the whole video frame.
     func setPointer(x: Double, y: Double, pressed: Bool) {
         guard let c = core else { return }

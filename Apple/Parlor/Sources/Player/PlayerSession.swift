@@ -110,6 +110,7 @@ final class PlayerSession: @unchecked Sendable {
         renderer?.captureTap = capture.tap
         capture.renderer = renderer
         ExternalOutput.shared.bind(capture.tap)
+        renderer?.setRegions(screenRegions)
         apply()
     }
 
@@ -146,9 +147,20 @@ final class PlayerSession: @unchecked Sendable {
         applyDSLayout()
     }
 
+    /// Set while the stage draws the two DS screens in separate places (a half-open foldable, or a two-screen skin). The core
+    /// then keeps them stacked; nil goes back to the player's arrangement.
+    func setScreenRegions(_ regions: [ScreenRegion]?) {
+        guard hasTouchScreen, regions != screenRegions else { return }
+        screenRegions = regions
+        renderer?.setRegions(regions)
+        applyDSLayout()
+    }
+    @ObservationIgnored private var screenRegions: [ScreenRegion]?
+    private var wantsSideBySide: Bool { screenRegions == nil && DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize) }
+
     private func applyDSLayout() {
         guard hasTouchScreen else { return }
-        let side = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
+        let side = wantsSideBySide
         if side == dsSideBySide && dsLayoutSent { return }
         dsSideBySide = side
         if let r = runner { for (k, v) in DSScreens.layoutOptions(core: runningCore?.id ?? "", sideBySide: side) { r.setOption(k, v) }; dsLayoutSent = true } else { dsLayoutSent = false }
@@ -204,7 +216,7 @@ final class PlayerSession: @unchecked Sendable {
             // seed) BEFORE the game loads; some cores read these once at load.
             if netplay != nil { r.enterNetplayMode() }
             if hasTouchScreen {
-                dsSideBySide = DSScreens.useSideBySide(display.dsLayout, viewSize: viewSize)
+                dsSideBySide = wantsSideBySide
                 for (k, v) in DSScreens.layoutOptions(core: info.id, sideBySide: dsSideBySide) { r.setOption(k, v) }
                 dsLayoutSent = true
             }
@@ -234,6 +246,9 @@ final class PlayerSession: @unchecked Sendable {
         apply()
         if netplay == nil, let sram = try? Data(contentsOf: srmURL) { r.setSRAM(sram) }
         runningCore = info
+        appliedPadKind = .standard
+        rumbleSent = [UInt32](repeating: 0, count: InputManager.maxPorts)
+        applyPadKind(r)
         // Some cores (melonDS DS) declare their options only after a game is loaded, so Settings > Core settings, which opens the core
         // without a game, reads this saved copy.
         if let d = r.optionsJSON(), let c = CoreOptionCatalog.parse(d), !c.options.isEmpty { CoreOptionCache.save(d, core: info.id, in: CoreOptionProbe.cacheDir) }
@@ -268,6 +283,7 @@ final class PlayerSession: @unchecked Sendable {
         audio.start(sampleRate: r.av.sampleRate, runner: r)
         capture.configure(CaptureSource(width: r.av.width, height: r.av.height, aspect: Double(r.av.aspect), fps: r.av.fps, sampleRate: r.av.sampleRate, title: gameTitle))
         state = .running
+        ControllerHub.shared.claimSystemButtons(system: system?.id, game: game.id.uuidString)
         SyncHooks.sessionStarted(syncMeta) { [weak self] in self?.writeAutosave(); self?.writeSRAM() }
         sessionStart = Date()
         stopFlag = false
@@ -281,8 +297,9 @@ final class PlayerSession: @unchecked Sendable {
             var totalFrames = 0
             var windowStart = next
             while let self, !self.stopFlag {
-                if self.pauseFlag { self.coreLock.lock(); RAService.shared.idle(); self.coreLock.unlock(); Thread.sleep(forTimeInterval: 0.02); next = DispatchTime.now().uptimeNanoseconds; windowStart = next; frames = 0; continue }
+                if self.pauseFlag { self.stopRumble(); self.coreLock.lock(); RAService.shared.idle(); self.coreLock.unlock(); Thread.sleep(forTimeInterval: 0.02); next = DispatchTime.now().uptimeNanoseconds; windowStart = next; frames = 0; continue }
                 if self.stepRewindIfHeld(r) {
+                    self.stopRumble()
                     frames += 1
                     next += frameNs
                     let now = DispatchTime.now().uptimeNanoseconds
@@ -305,7 +322,37 @@ final class PlayerSession: @unchecked Sendable {
                     if AutosavePolicy.sramDue(lastSave: self.lastSRAMSave) { self.lastSRAMSave = Date(); self.writeSRAM() }
                 }
             }
+            RumbleDriver.shared.stopAll()
         }
+    }
+
+    // MARK: controllers (Sources/Input)
+
+    @ObservationIgnored private var rumbleSent = [UInt32](repeating: 0, count: InputManager.maxPorts)
+    @ObservationIgnored private var appliedPadKind = PadKind.standard
+
+    /// Emulation thread, after a frame: pass on changes in what the core wants the motors to do. `corePort` and `player` differ
+    /// only in remote play, where this device's first player may sit in any of the core's seats.
+    private func driveRumble(_ r: CoreRunner, corePort: Int, player: Int) {
+        guard rumbleSent.indices.contains(player) else { return }
+        let v = r.rumble(port: corePort)
+        if v != rumbleSent[player] { rumbleSent[player] = v; RumbleDriver.shared.set(port: player, value: v) }
+    }
+
+    /// Emulation thread: still while paused or rewinding.
+    private func stopRumble() {
+        guard rumbleSent.contains(where: { $0 != 0 }) else { return }
+        rumbleSent = [UInt32](repeating: 0, count: InputManager.maxPorts)
+        RumbleDriver.shared.stopAll()
+    }
+
+    /// PlayStation: plug in the kind of pad the player chose. Remote play keeps the standard pad so both ends match.
+    private func applyPadKind(_ r: CoreRunner) {
+        guard system?.id == "psx" else { return }
+        let kind = netplay != nil ? .standard : ControllerHub.shared.padKinds.kind(system: system?.id, game: game.id.uuidString)
+        guard kind != appliedPadKind, let device = PadKindChoices.device(for: kind, in: r.controllerTypes()) else { return }
+        for port in 0..<InputManager.maxPorts { r.setPortDevice(port: port, device: device) }
+        appliedPadKind = kind
     }
 
     private func stepOnce(_ r: CoreRunner) {
@@ -313,6 +360,7 @@ final class PlayerSession: @unchecked Sendable {
         if let np = netplay, let h = r.handle {
             let masks = np.localSlots.enumerated().map { input.state(port: $0.offset).mask }
             if np.tick(core: h, masks: masks) == 1 {
+                for (player, slot) in np.localSlots.enumerated() { driveRumble(r, corePort: slot, player: player) }
                 let renderer = self.renderer
                 _ = r.withFrame(after: lastSeq) { px, f in lastSeq = f.seq; renderer?.submit(px, width: f.width, height: f.height) }
             }
@@ -329,6 +377,7 @@ final class PlayerSession: @unchecked Sendable {
             if port == 0 && hasTouchScreen { pollPointer(r, pad: s) }
         }
         r.run()
+        for port in 0..<InputManager.maxPorts where remoteSeat?.isSeated(port) != true { driveRumble(r, corePort: port, player: port) }
         RAService.shared.frame()
         let renderer = self.renderer
         _ = r.withFrame(after: lastSeq) { px, f in
@@ -478,7 +527,12 @@ final class PlayerSession: @unchecked Sendable {
     }
 
     func pause() { if netplay != nil { return }; pauseFlag = true; if case .running = state { state = .paused }; ResumeGuard.survived(autoStateURL); writeAutosave(); writeSRAM() }
-    func resume() { pauseFlag = false; if case .paused = state { state = .running } }
+    func resume() {
+        // The pause menu is where controller choices change: take them up before the game runs again.
+        coreLock.lock(); if let r = runner { applyPadKind(r) }; coreLock.unlock()
+        ControllerHub.shared.claimSystemButtons(system: system?.id, game: game.id.uuidString)
+        pauseFlag = false; if case .paused = state { state = .running }
+    }
 
     /// Multi-disc games: number of discs, the current one, and a swap that keeps the shared memory card.
     var discCount: Int { coreLock.lock(); defer { coreLock.unlock() }; return runner?.discCount ?? 0 }
@@ -604,6 +658,8 @@ final class PlayerSession: @unchecked Sendable {
         if let o = memoryObserver { NotificationCenter.default.removeObserver(o); memoryObserver = nil }
         rewinding = false
         audio.stop()
+        RumbleDriver.shared.stopAll()
+        ControllerHub.shared.releaseSystemButtons()
         coreLock.lock(); RAService.shared.end(); runner = nil; coreLock.unlock()   // deinit closes the core
         SyncHooks.sessionEnded(syncMeta)
         state = .idle

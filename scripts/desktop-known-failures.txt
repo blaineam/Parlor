@@ -1,0 +1,7 @@
+# Cores that build but do not yet pass the headless boot test on a target. The boot job reports them as KNOWN FAIL instead of
+# failing the run, and the packaging jobs leave them out of that target's package, so a core that crashes never ships.
+# Format: <target> <core id> <reason>. Remove a line when the core passes.
+win-arm64 bsnes Crashes in the coroutine stack switch on Windows on Arm (Windows exception dispatch rejects a stack that is not the thread's own; fibres cannot be used because bsnes needs serialisable coroutines).
+win-arm64 ppsspp Crashes in MIPSInterpret_RunUntil/RunUntilDowncountZeroFast reading a PSP address (0x08804204) as a host pointer: the memory arena is not mapped on Windows arm64.
+linux-x64 mednafen_supergrafx Null dereference in PCEFast_PSG::UpdateOutput_Off (PSG blip synth not set up on Linux; passes on Windows).
+linux-x64 uzem The picture does not react to the pad on Linux (boots, audio and save states pass; passes on Windows).

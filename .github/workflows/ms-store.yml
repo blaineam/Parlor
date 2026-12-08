@@ -1,16 +1,13 @@
-# Microsoft Store submit (msstore CLI), standalone: takes the MSIX that desktop.yml already built (artifact parlor-msix-windows) and
+# RETIRED, SWITCHED OFF. Parlor is no longer distributed through the Microsoft Store: Store policy 10.13.10 bans game-system emulators
+# on every device family, and the full app (all emulator cores) ships directly instead (docs/WINDOWS-DISTRIBUTION.md). desktop.yml no
+# longer calls this workflow and the job below is gated by `if: false`, so it cannot run even by hand. The file is kept only as the
+# record of how the Store route worked; delete it, or remove the gate on purpose, never by accident.
+#
+# (Old description) Microsoft Store submit (msstore CLI), standalone: takes the MSIX that desktop.yml already built (artifact parlor-msix-windows) and
 # sends it to the Store, so Store iteration never rebuilds the desktop matrix. Needs the repo secrets STORE_TENANT_ID, STORE_CLIENT_ID,
 # STORE_CLIENT_SECRET, STORE_SELLER_ID (the Partner Center account's, the same values Haven uses) and the repo variable STORE_APP_ID.
 name: ms-store
 on:
-  workflow_call:   # desktop.yml, on a release tag
-    inputs:
-      msix_run_id:
-        type: string
-        required: true
-      mode:
-        type: string
-        default: "submit"
   workflow_dispatch:
     inputs:
       msix_run_id:
@@ -27,6 +24,7 @@ permissions:
 
 jobs:
   submit:
+    if: false   # retired, see the comment at the top
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

@@ -1,0 +1,13 @@
+[package]
+name = "parlor-import"
+description = "Parlor's game importer, library model and starter pack: the Rust port of the Apple importer (docs/IMPORT.md), shared by the desktop shell"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+sha1 = "0.10"

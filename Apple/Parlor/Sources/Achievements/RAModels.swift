@@ -2,7 +2,8 @@
 import Foundation
 
 extension GameSystem {
-    /// RetroAchievements console id (rcheevos rc_consoles.h), nil if RA has no set for this system here.
+    /// RetroAchievements console id (rcheevos include/rc_consoles.h, checked against the file on the develop branch), nil if RA has no set for this system here.
+    /// RA has no console for the Atari 8-bit computers or CHIP-8. SuperGrafx games sit under PC Engine (8), both Neo Geo Pocket models under 14, both WonderSwans under 53.
     var raConsoleID: UInt32? {
         switch id {
         case "nes": 7
@@ -12,10 +13,19 @@ extension GameSystem {
         case "gba": 5
         case "atari2600": 25
         case "atari7800": 51
+        case "atari5200": 50
         case "lynx": 13
         case "pce": 8
+        case "supergrafx": 8
+        case "ngpc": 14
+        case "wswan": 53
+        case "vb": 28
+        case "pokemini": 24
+        case "jaguar": 17
+        case "uzebox": 80
         case "psx": 12
         case "genesis": 1
+        case "sg1000": 33
         case "n64": 2
         case "ds": 18
         case "psp": 41

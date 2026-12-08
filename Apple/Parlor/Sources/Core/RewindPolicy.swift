@@ -61,6 +61,8 @@ enum RewindPolicy {
         case "nds": return Profile(fineEvery: 0, coarseSeconds: 4, defaultLevel: .off, finePercent: 0)
         case "n64": return Profile(fineEvery: 0, coarseSeconds: 5, defaultLevel: .off, finePercent: 0)
         case "psp": return Profile(fineEvery: 0, coarseSeconds: 6, defaultLevel: .off, finePercent: 0)
+        // Jaguar: 2.6 MB per state and a software renderer that only just keeps up, so no per-frame captures.
+        case "jaguar": return Profile(fineEvery: 0, coarseSeconds: 6, defaultLevel: .off, finePercent: 0)
         // Everything else (NES, SNES, Genesis, SMS, GG, 2600, 7800, Lynx, GB, GBC, GBA, PCE and Parlor's own arcade cores): a state per frame.
         default: return Profile(fineEvery: 1, coarseSeconds: 2, defaultLevel: .short, finePercent: 35)
         }

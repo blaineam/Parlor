@@ -165,6 +165,9 @@ enum SkinEditing {
         out.device = device; out.orientation = orientation; out.mappingSize = size
         out.screens = l.screens.map { var s = $0; s.frame = f($0.frame); s.anchor = autoAnchor(s.frame, mapping: size, orientation: orientation); return s }
         out.controls = l.controls.map { var c = $0; c.frame = f($0.frame); c.anchor = autoAnchor(c.frame, mapping: size, orientation: orientation); return c }
+        // Shell shapes follow the same scaling; a picture limit means nothing on another canvas.
+        out.decor = l.decor?.map { var d = $0; d.frame = f($0.frame); d.anchor = autoAnchor(d.frame, mapping: size, orientation: orientation); return d }
+        out.pictureLimit = nil
         return out
     }
 

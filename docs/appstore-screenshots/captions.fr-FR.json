@@ -31,6 +31,14 @@
   "settings": [
    "Gratuit, open source,",
    "sans pub, sans compte"
+  ],
+  "skins": [
+   "Des manettes tactiles",
+   "comme sur la vraie console"
+  ],
+  "skins2": [
+   "Sticks, gâchettes,",
+   "chaque bouton à sa place"
   ]
  },
  "ipad-13": {
@@ -65,6 +73,14 @@
   "settings": [
    "Gratuit, open source,",
    "sans pub, sans compte"
+  ],
+  "skins": [
+   "Des manettes tactiles",
+   "comme sur la vraie console"
+  ],
+  "skins2": [
+   "Sticks, gâchettes,",
+   "chaque bouton à sa place"
   ]
  },
  "appletv": {
