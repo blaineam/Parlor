@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! C ABI additions: memory access for rcheevos, and the cheat manager. Declared in include/parlor_host.h.
-use crate::cheats::{self, Plan};
+use crate::cheats;
 use crate::ffi::PHCore;
 use libc::{c_char, c_int, c_uint, c_void, size_t};
 use std::ffi::{CStr, CString};
@@ -71,28 +71,7 @@ pub extern "C" fn ph_cheat_analyze(core: *mut PHCore, system: *const c_char, cod
 
 fn cheat_set_impl(core: *mut PHCore, index: c_uint, enabled: c_int, system: *const c_char, code: *const c_char, force_poke: bool) -> c_int {
     let Some(c) = (unsafe { core.as_mut() }) else { return 0 };
-    let system = s(system);
-    c.cheats.remove(index);
-    if enabled == 0 {
-        // Native cores have no per-slot "forget"; disabling is the documented way.
-        c.host.native_cheat_set(index, false, &s(code));
-        return 0;
-    }
-    let name = if force_poke { String::new() } else { c.host.name.clone() };
-    match cheats::plan(&name, &system, &s(code)) {
-        Plan::Native(code) => {
-            if c.host.native_cheat_set(index, true, &code) {
-                1
-            } else {
-                0
-            }
-        }
-        Plan::Poke(p) => {
-            c.cheats.set(index, p, cheats::system_ram_base(&system));
-            2
-        }
-        Plan::Unsupported(_) => 0,
-    }
+    c_int::from(cheats::set_slot(&mut c.cheats, &c.host, index, enabled != 0, &s(system), &s(code), force_poke))
 }
 
 /// Enables/disables cheat slot `index`. Returns 1 if the core applies it, 2 if we poke memory every
@@ -113,7 +92,6 @@ pub extern "C" fn ph_cheat_set_poke(core: *mut PHCore, index: c_uint, enabled: c
 #[no_mangle]
 pub extern "C" fn ph_cheat_clear(core: *mut PHCore) {
     if let Some(c) = unsafe { core.as_mut() } {
-        c.cheats.clear();
-        c.host.native_cheat_reset();
+        cheats::clear_all(&mut c.cheats, &c.host);
     }
 }

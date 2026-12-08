@@ -29,6 +29,7 @@ fn keys_mask(i: &egui::InputState, map: &[(Key, u16)]) -> u16 {
 enum Act {
     Resume, Reset, Save, Load, Slot, JumpBack, Ff, Shot, Go(Panel), Exit, Back,
     Filter, Integer, ResumeOpt, RewindOpt, Opt(usize), Remap(u16), ProfileReset, Disc, Device(usize), Info,
+    Cheat(usize), CheatAdd, CheatFind,
 }
 
 struct Item {
@@ -61,9 +62,11 @@ impl App {
     }
 
     pub fn player_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, navs: &[Nav]) {
+        let typing = self.cheat_sheets(ctx);
+        let navs: &[Nav] = if typing { &[] } else { navs };
         let menu_open = self.menu.open;
         // Keyboard: a seat of its own in Parlor's party games, else it doubles player 1; the second block plays seat 2.
-        let (k1, k2, hot) = ui.input(|i| {
+        let (k1, k2, mut hot) = ui.input(|i| {
             let hot = Hot {
                 esc: i.key_pressed(Key::Escape),
                 save: i.key_pressed(Key::F5),
@@ -92,9 +95,12 @@ impl App {
             state = Default::default();
         }
 
+        if typing {
+            hot = Hot { esc: false, save: false, load: false, next_slot: false, prev_slot: false, shot: false, ff_hold: false, rw_hold: false, jump: false, ff_toggle: false, shift: false };
+        }
         // Hotkeys and the menu's own keys.
         let mut menu_keys: Vec<Nav> = navs.to_vec();
-        if menu_open {
+        if menu_open && !typing {
             ui.input(|i| {
                 for (k, n) in [(Key::ArrowUp, Nav::Up), (Key::ArrowDown, Nav::Down), (Key::ArrowLeft, Nav::Left), (Key::ArrowRight, Nav::Right), (Key::Enter, Nav::Confirm)] {
                     if i.key_pressed(k) {
@@ -336,6 +342,10 @@ impl App {
                     v.push(item("Change disc", format!("{} of {}", g.disc_index + 1, g.disc_count), Act::Disc));
                 }
                 v.push(item("Screenshot", "", Act::Shot));
+                if let Some(c) = &self.cheats {
+                    let on = c.store.cheats.iter().filter(|x| x.enabled).count();
+                    v.push(item("Cheats", if on > 0 { format!("{on} on") } else { String::new() }, Act::Go(Panel::Cheats)));
+                }
                 v.push(item("Core options", if p.opts.is_empty() { "none".to_string() } else { format!("{}", p.opts.len()) }, Act::Go(Panel::Options)));
                 v.push(item("Controllers", format!("{} connected", self.pads.connected()), Act::Go(Panel::Controllers)));
                 v.push(item("Display and play", "", Act::Go(Panel::Display)));
@@ -347,6 +357,19 @@ impl App {
                 for (i, o) in p.opts.iter().enumerate() {
                     let shown = o.values.iter().find(|(val, _)| *val == o.value).map(|(_, l)| if l.is_empty() { o.value.clone() } else { l.clone() }).unwrap_or(o.value.clone());
                     v.push(item(&o.desc, shown, Act::Opt(i)));
+                }
+                v
+            }
+            Panel::Cheats => {
+                let mut v = vec![item("Back", "", Act::Back)];
+                if let Some(c) = &self.cheats {
+                    for (i, ch) in c.store.cheats.iter().enumerate() {
+                        let mode = g.cheat_modes.get(i).copied().unwrap_or(0);
+                        let value = if ch.enabled { format!("on \u{b7} {}", crate::cheat::mode_label(mode)) } else { "off".to_string() };
+                        v.push(item(&ch.desc, value, Act::Cheat(i)));
+                    }
+                    v.push(item("Add a code", "", Act::CheatAdd));
+                    v.push(item("Find codes online", if c.job.is_some() { "looking\u{2026}".to_string() } else { c.status.clone() }, Act::CheatFind));
                 }
                 v
             }
@@ -413,6 +436,13 @@ impl App {
             Nav::Confirm => self.run(items[self.menu.idx].act, 1),
             // Y on a core option puts it back to the core's own default.
             Nav::Alt | Nav::Edit => {
+                if let Act::Cheat(i) = items[self.menu.idx].act {
+                    if let Some(c) = &mut self.cheats {
+                        c.store.remove(i);
+                    }
+                    self.push_cheats();
+                    return;
+                }
                 if let Act::Opt(i) = items[self.menu.idx].act {
                     if let Some(o) = self.playing.as_ref().and_then(|p| p.opts.get(i).cloned()) {
                         if let Some(p) = &self.playing {
@@ -430,6 +460,92 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// Sends the current cheat list to the emulation thread.
+    fn push_cheats(&mut self) {
+        if let (Some(c), Some(p)) = (&self.cheats, &self.playing) {
+            p.handle.send(Cmd::Cheats(c.store.slots()));
+        }
+    }
+
+    fn find_cheats(&mut self) {
+        let Some(c) = &mut self.cheats else { return };
+        if c.job.is_some() {
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (system, names) = (c.system.clone(), c.names.clone());
+        std::thread::spawn(move || {
+            let r = crate::cheat::find(&system, &names).and_then(|files| {
+                let file = files.first().cloned().unwrap_or_default();
+                crate::cheat::download(&system, &file).map(|e| (file, e))
+            });
+            let _ = tx.send(r);
+        });
+        c.job = Some(rx);
+        c.status = String::new();
+    }
+
+    /// Collects a finished online lookup and draws the add-a-code sheet. Returns true while the sheet has the keyboard.
+    pub fn cheat_sheets(&mut self, ctx: &egui::Context) -> bool {
+        let mut done = None;
+        if let Some(c) = &mut self.cheats {
+            if let Some(rx) = &c.job {
+                if let Ok(r) = rx.try_recv() {
+                    done = Some(r);
+                } else {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(200));
+                }
+            }
+        }
+        if let Some(r) = done {
+            if let Some(c) = &mut self.cheats {
+                c.job = None;
+                c.status = match r {
+                    Ok((file, entries)) => format!("added {} from {}", c.store.add_downloaded(&entries, crate::cheat::LICENSE), file.trim_end_matches(".cht")),
+                    Err(e) => e,
+                };
+            }
+        }
+        let Some(c) = &mut self.cheats else { return false };
+        let Some((desc, code, err)) = &mut c.add else { return false };
+        let (mut save, mut cancel) = (false, false);
+        egui::Window::new("Add a cheat code").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).order(egui::Order::Tooltip).show(ctx, |ui| {
+            ui.set_width(400.0);
+            label_caps(ui, "Name");
+            ui.add(egui::TextEdit::singleline(desc).desired_width(f32::INFINITY).hint_text("Infinite lives"));
+            label_caps(ui, "Code");
+            ui.add(egui::TextEdit::singleline(code).desired_width(f32::INFINITY).hint_text("GameShark, Action Replay or Game Genie"));
+            ui.label(RichText::new("Several lines can be joined with +.").small().color(TEXT_FAINT));
+            if !err.is_empty() {
+                ui.label(RichText::new(err.as_str()).color(RED));
+            }
+            ui.horizontal(|ui| {
+                if ui.add(primary_button("Add")).clicked() {
+                    save = true;
+                }
+                if ui.button("Cancel").clicked() {
+                    cancel = true;
+                }
+            });
+        });
+        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+            cancel = true;
+        }
+        if save {
+            match crate::cheat::check(&c.system, code.trim()) {
+                Ok(()) => {
+                    let name = if desc.trim().is_empty() { "Cheat".to_string() } else { desc.trim().to_string() };
+                    c.store.add(&name, code.trim(), "custom");
+                    c.add = None;
+                }
+                Err(e) => *err = e,
+            }
+        } else if cancel {
+            c.add = None;
+        }
+        true
     }
 
     fn go(&mut self, p: Panel) {
@@ -535,6 +651,18 @@ impl App {
                     send(self, Cmd::SetPortDevice(port as u32, id));
                 }
             }
+            Act::Cheat(i) => {
+                if let Some(c) = &mut self.cheats {
+                    c.store.toggle(i);
+                }
+                self.push_cheats();
+            }
+            Act::CheatAdd => {
+                if let Some(c) = &mut self.cheats {
+                    c.add = Some((String::new(), String::new(), String::new()));
+                }
+            }
+            Act::CheatFind => self.find_cheats(),
             Act::Info => {}
         }
     }
@@ -552,6 +680,7 @@ impl App {
             Panel::Options => "Core options",
             Panel::Controllers => "Controllers",
             Panel::Display => "Display and play",
+            Panel::Cheats => "Cheats",
             Panel::Remap => "Button layout",
         };
         let mut clicked: Option<(usize, i32)> = None;

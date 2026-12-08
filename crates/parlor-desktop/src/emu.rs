@@ -23,6 +23,7 @@ pub struct Session {
     mixed: Vec<f32>,
     pub seq: u64,
     pub rewind: Rewind,
+    pub cheats: parlor_host::cheats::Engine,
 }
 
 /// Why a game did not start. The window shows it in the player's language; `Display` is the English text for logs and the smoke test.
@@ -76,7 +77,16 @@ impl Session {
             mixed: Vec::new(),
             seq: 0,
             rewind: Rewind::new(),
+            cheats: Default::default(),
         })
+    }
+    /// Replaces every active cheat. `list` is (code, enabled) per slot; returns how each was applied (0 none, 1 core, 2 memory).
+    pub fn set_cheats(&mut self, system: &str, list: &[(String, bool)]) -> Vec<u8> {
+        parlor_host::cheats::clear_all(&mut self.cheats, &self.host);
+        list.iter()
+            .enumerate()
+            .map(|(i, (code, on))| if *on { parlor_host::cheats::set_slot(&mut self.cheats, &self.host, i as u32, true, system, code, false) } else { 0 })
+            .collect()
     }
     pub fn set_pads(&self, pads: &[PadState; PORTS]) {
         for (i, p) in pads.iter().enumerate() {
@@ -86,6 +96,9 @@ impl Session {
     /// Run one frame; copy the picture into `frame` when new; push audio to `out` (or just drain it).
     pub fn step(&mut self, frame: &mut Frame, out: Option<&Output>) -> bool {
         self.host.run_frame();
+        if !self.cheats.is_empty() {
+            self.cheats.apply(&self.host);
+        }
         if self.rewind.enabled() {
             let host = &self.host;
             self.rewind.after_frame(|buf| host.serialize_into(buf));
@@ -114,6 +127,9 @@ impl Session {
         self.host.set_audio_muted(true);
         for _ in 1..n.max(1) {
             self.host.run_frame();
+            if !self.cheats.is_empty() {
+                self.cheats.apply(&self.host);
+            }
             if self.rewind.enabled() {
                 let host = &self.host;
                 self.rewind.after_frame(|buf| host.serialize_into(buf));
@@ -253,6 +269,9 @@ pub struct Shared {
     pub disc_index: u32,
     pub rumble: [(u16, u16); PORTS],
     pub controller_types: Vec<Vec<(String, u32)>>,
+    /// How each cheat slot was applied by the last `Cmd::Cheats` (0 not applied, 1 by the core, 2 by memory writes).
+    pub cheat_modes: Vec<u8>,
+    pub cheat_rev: u64,
     /// The game was running long enough for a last frame to exist.
     pub started: bool,
 }
@@ -271,6 +290,8 @@ pub enum Cmd {
     SetDisc(u32),
     SetPortDevice(u32, u32),
     Screenshot(PathBuf),
+    /// Replace the active cheats: (code, enabled) per slot.
+    Cheats(Vec<(String, bool)>),
 }
 
 /// Everything the thread needs to start a game.
@@ -531,6 +552,12 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
                         std::mem::swap(&mut g.frame, &mut frame);
                         g.fresh = true;
                     }
+                }
+                Cmd::Cheats(list) => {
+                    let modes = s.set_cheats(&l.system_id, &list);
+                    let mut g = shared.lock().unwrap();
+                    g.cheat_modes = modes;
+                    g.cheat_rev += 1;
                 }
                 Cmd::SetOption(k, v) => {
                     s.host.set_option(&k, &v);

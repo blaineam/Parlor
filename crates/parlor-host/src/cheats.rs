@@ -461,6 +461,41 @@ impl Engine {
     }
 }
 
+// ---------------------------------------------------------------- applying to an open core
+
+/// Enables or disables cheat slot `index` on an open core, the way `ph_cheat_set` does for the C ABI (the desktop app
+/// calls this directly). Returns 1 when the core applies the code itself, 2 when the engine pokes memory every frame
+/// (call `Engine::apply` after each frame), 0 when it cannot be applied or when disabling.
+/// `force_poke` never uses the core's own cheat interface.
+pub fn set_slot(engine: &mut Engine, host: &crate::host::Host, index: u32, enabled: bool, system: &str, code: &str, force_poke: bool) -> u8 {
+    engine.remove(index);
+    if !enabled {
+        // Native cores have no per-slot "forget"; disabling is the documented way.
+        host.native_cheat_set(index, false, code);
+        return 0;
+    }
+    let name = if force_poke { String::new() } else { host.name.clone() };
+    match plan(&name, system, code) {
+        Plan::Native(c) => u8::from(host.native_cheat_set(index, true, &c)),
+        Plan::Poke(p) => {
+            engine.set(index, p, system_ram_base(system));
+            2
+        }
+        Plan::Unsupported(_) => 0,
+    }
+}
+
+/// Removes every cheat, native and poked.
+pub fn clear_all(engine: &mut Engine, host: &crate::host::Host) {
+    engine.clear();
+    host.native_cheat_reset();
+}
+
+/// The system ids the cheat tools understand (the same set the Apple app offers cheats for).
+pub fn supported_system(system: &str) -> bool {
+    matches!(system, "nes" | "snes" | "gb" | "gbc" | "gba" | "genesis" | "psx" | "n64")
+}
+
 // ---------------------------------------------------------------- JSON for the C ABI
 
 fn esc(s: &str) -> String {

@@ -6,6 +6,8 @@
 //!   parlor --smoke --core C --rom R [--png out.png]       headless boot check (CI)
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod app;
+mod cheat;
+mod http;
 mod audio;
 mod emu;
 mod fonts;

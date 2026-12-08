@@ -71,6 +71,7 @@ pub enum Panel {
     Controllers,
     Display,
     Remap,
+    Cheats,
 }
 
 pub struct Menu {
@@ -104,6 +105,18 @@ pub struct OptRow {
     pub values: Vec<(String, String)>,
 }
 
+/// The open game's cheat list and the sheets and jobs around it.
+pub struct CheatUi {
+    pub store: crate::cheat::Store,
+    pub system: String,
+    /// Names to look for in the community database (the identified title, then the shown one).
+    pub names: Vec<String>,
+    pub job: Option<std::sync::mpsc::Receiver<Result<(String, Vec<parlor_host::cheats::ChtEntry>), String>>>,
+    /// The add-a-code sheet: description, code, last error.
+    pub add: Option<(String, String, String)>,
+    pub status: String,
+}
+
 pub struct App {
     pub opts: Options,
     pub paths: Paths,
@@ -112,6 +125,7 @@ pub struct App {
     pub pads: Pads,
     pub catalog: Option<Catalog>,
     pub playing: Option<Playing>,
+    pub cheats: Option<CheatUi>,
     pub menu: Menu,
     pub covers: HashMap<String, Option<TextureHandle>>,
     pub query: String,
@@ -183,6 +197,7 @@ impl App {
             pads,
             catalog,
             playing: None,
+            cheats: None,
             menu: Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None },
             covers: HashMap::new(),
             query: String::new(),
@@ -289,7 +304,17 @@ impl App {
     fn begin(&mut self, launch: Launch, id: String, title: String, system: String, ctx: &egui::Context) {
         self.finish_play();
         let c = ctx.clone();
+        let cheat_system = launch.system_id.clone();
         let handle = Handle::start(launch, move || c.request_repaint());
+        self.cheats = None;
+        if !id.is_empty() && crate::cheat::folder_for(&cheat_system).is_some() {
+            let store = crate::cheat::Store::load(&self.paths, &id);
+            if store.any_enabled() {
+                handle.send(crate::emu::Cmd::Cheats(store.slots()));
+            }
+            let names: Vec<String> = self.lib.get(&id).map(|g| vec![g.database_title.clone(), g.title.clone()]).unwrap_or_default();
+            self.cheats = Some(CheatUi { store, system: cheat_system, names, job: None, add: None, status: String::new() });
+        }
         self.menu = Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None };
         self.playing = Some(Playing {
             handle,
@@ -311,6 +336,7 @@ impl App {
     /// Stops the running game (the session saves its battery file and state on the way out) and books the time played.
     pub fn finish_play(&mut self) {
         let Some(p) = self.playing.take() else { return };
+        self.cheats = None;
         self.pads.stop_rumble();
         let secs = p.started.elapsed().as_secs_f64();
         let id = p.game_id.clone();

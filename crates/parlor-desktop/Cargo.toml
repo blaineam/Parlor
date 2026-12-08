@@ -11,6 +11,8 @@ name = "parlor"
 path = "src/main.rs"
 
 [dependencies]
+# HTTPS for the cheat database and RetroAchievements: the system TLS (schannel on Windows, OpenSSL on Linux), no C toolchain needed.
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
 parlor-host = { path = "../parlor-host" }
 parlor-import = { path = "../parlor-import" }
 # glow (OpenGL), not wgpu: the N64/PSP cores render with OpenGL, so the window's GL context is also where they will draw.
