@@ -209,7 +209,7 @@ class Controllers(private val ctx: Context, private val emu: Emulator) : InputMa
     private fun phoneBuzz(level: Float) {
         if (!phoneRumble) return
         val v = phoneVibrator() ?: return
-        if (level <= 0f) { v.cancel(); return }
+        if (level <= 0f) { try { v.cancel() } catch (_: Exception) {}; return }
         val now = System.nanoTime(); if (now - phoneBuzzAt < 30_000_000) return; phoneBuzzAt = now
         val amp = (level * phoneStrength * 255).toInt().coerceIn(1, 255)
         try { v.vibrate(if (v.hasAmplitudeControl()) VibrationEffect.createOneShot(40, amp) else VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)) } catch (_: Exception) {}
@@ -222,6 +222,6 @@ class Controllers(private val ctx: Context, private val emu: Emulator) : InputMa
 
     private fun stopVibration() {
         for (id in seats.filterNotNull()) try { InputDevice.getDevice(id)?.let { if (Build.VERSION.SDK_INT >= 31) it.vibratorManager.cancel() else @Suppress("DEPRECATION") it.vibrator.cancel() } } catch (_: Exception) {}
-        phoneVibrator()?.cancel()
+        try { phoneVibrator()?.cancel() } catch (_: Exception) {}
     }
 }
