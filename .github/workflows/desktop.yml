@@ -291,7 +291,9 @@ jobs:
             tail -25 "logs/$id.log"
             echo "::endgroup::"
             detail="$(grep -E "^$id: |panicked|not built|assertion|picture|audio|diverged" "logs/$id.log" | head -3 | tr '\n' ' ' | tr '|' '/' || true)"
-            if [ $rc -eq 0 ]; then res=PASS; else res="FAIL ($rc)"; fail=1; echo "::error::$id failed on ${{ matrix.target }}"; fi
+            if [ $rc -eq 0 ]; then res=PASS
+            elif grep -qE "^${{ matrix.target }} $id " scripts/desktop-known-failures.txt; then res="KNOWN FAIL ($rc)"; echo "::warning::$id is a known failure on ${{ matrix.target }} (scripts/desktop-known-failures.txt)"
+            else res="FAIL ($rc)"; fail=1; echo "::error::$id failed on ${{ matrix.target }}"; fi
             echo "| $id | $res | $detail |" >> "$GITHUB_STEP_SUMMARY"
           done
           exit $fail
@@ -461,6 +463,8 @@ jobs:
             id="$(basename "$f")"; id="${id%_libretro.so}"
             grep -qx "$id" shippable.txt || { echo "core $id is not in scripts/shippable-cores.txt"; exit 1; }
           done
+          # Cores listed as known failures for this target stay out of the package.
+          for id in $(grep -E '^linux-x64 ' scripts/desktop-known-failures.txt | awk '{print $2}'); do rm -f "in/cores/${id}_libretro.so"; IDS="$(echo " $IDS " | sed "s/ $id / /")"; done
           for id in $IDS; do test -f "in/cores/${id}_libretro.so" || { echo "missing core $id"; exit 1; }; done
           mkdir -p Parlor-linux-x64/cores
           cp in/app/target/release/parlor Parlor-linux-x64/ && chmod +x Parlor-linux-x64/parlor
@@ -510,8 +514,14 @@ jobs:
           # A release tag sets the package version; other builds use the version in Cargo.toml.
           $tag = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '' }
           foreach ($arch in 'x64', 'arm64') {
+            # Cores listed as known failures for this target stay out of its package.
+            $ids = $env:IDS -split '\s+' | Where-Object { $_ }
+            foreach ($line in Get-Content scripts/desktop-known-failures.txt) {
+              $f = $line -split '\s+'
+              if ($f.Length -ge 2 -and $f[0] -eq "win-$arch") { Remove-Item -ErrorAction SilentlyContinue "in/cores-$arch/$($f[1])_libretro.dll"; $ids = $ids | Where-Object { $_ -ne $f[1] } }
+            }
             # pack.ps1 fails on a core that is not in scripts/shippable-cores.txt, on a stray file in cores/, and (-Expect) on a missing one.
-            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/exe/parlor-exe-windows-$arch" -CoresDir "in/cores-$arch" -OutDir msix-out -Version $tag -Expect $env:IDS
+            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/exe/parlor-exe-windows-$arch" -CoresDir "in/cores-$arch" -OutDir msix-out -Version $tag -Expect ($ids -join ' ')
           }
           $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
           $makeappx = Get-ChildItem "$kits\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
