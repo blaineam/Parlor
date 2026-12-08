@@ -99,6 +99,51 @@ fn hash(f: &parlor_host::Frame) -> u64 {
     f.bgra.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x100000001b3))
 }
 
+/// Windows: print where an access violation happened (module, offset, fault address, and the callers' return addresses by
+/// walking the frame chain), so a crash inside a core can be fixed from the CI log.
+#[cfg(windows)]
+mod crash {
+    use std::ffi::c_void;
+    #[repr(C)] struct ExceptionRecord { code: u32, flags: u32, record: *mut c_void, address: *mut c_void, n: u32, info: [usize; 15] }
+    #[repr(C)] struct ExceptionPointers { record: *mut ExceptionRecord, context: *mut u8 }
+    extern "system" {
+        fn SetUnhandledExceptionFilter(f: Option<unsafe extern "system" fn(*const ExceptionPointers) -> i32>) -> *mut c_void;
+        fn GetModuleHandleExA(flags: u32, addr: *const c_void, out: *mut *mut c_void) -> i32;
+        fn GetModuleFileNameA(m: *mut c_void, buf: *mut u8, n: u32) -> u32;
+    }
+    unsafe fn where_is(a: usize) -> String {
+        let mut m: *mut c_void = std::ptr::null_mut();
+        if GetModuleHandleExA(4 | 2, a as *const c_void, &mut m) == 0 { return format!("{a:#x} (unknown)"); }
+        let mut b = [0u8; 260];
+        let n = GetModuleFileNameA(m, b.as_mut_ptr(), 260) as usize;
+        format!("{}+{:#x}", String::from_utf8_lossy(&b[..n]).rsplit('\\').next().unwrap_or(""), a - m as usize)
+    }
+    unsafe extern "system" fn filter(p: *const ExceptionPointers) -> i32 {
+        let r = &*(*p).record;
+        eprintln!("CRASH code {:#x} at {} accessing {:#x} (info0 {})", r.code, where_is(r.address as usize), r.info[1], r.info[0]);
+        let ctx = (*p).context;
+        // Windows ARM64 CONTEXT: x0..x28 at 8.., fp(x29) at 0x108, lr at 0x110, sp at 0x118, pc at 0x120. x86-64: skip.
+        #[cfg(target_arch = "aarch64")]
+        {
+            let rd = |o: usize| *(ctx.add(o) as *const usize);
+            eprintln!("  pc {}  lr {}", where_is(rd(0x120)), where_is(rd(0x110)));
+            let mut fp = rd(0x108);
+            for _ in 0..12 {
+                if fp == 0 || fp % 8 != 0 { break; }
+                let lr = *((fp + 8) as *const usize);
+                eprintln!("  from {}", where_is(lr));
+                fp = *(fp as *const usize);
+            }
+        }
+        #[cfg(not(target_arch = "aarch64"))]
+        { let _ = ctx; }
+        0 // EXCEPTION_CONTINUE_SEARCH
+    }
+    pub fn install() { unsafe { SetUnhandledExceptionFilter(Some(filter)); } }
+}
+#[cfg(not(windows))]
+mod crash { pub fn install() {} }
+
 fn cores_dir() -> PathBuf {
     if let Ok(d) = std::env::var("PARLOR_TEST_CORES_DIR") { return PathBuf::from(d); }
     let os = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macosx" } else { "linux" };
@@ -150,6 +195,7 @@ fn play(path: &str, c: &Case, pad: Pad, frames: u32, check_state: bool) -> Run {
 
 fn run_case(id: &str) {
     let _g = ONE_CORE.lock().unwrap_or_else(|e| e.into_inner());
+    crash::install();
     let c = CASES.iter().find(|c| c.core == id).expect("case");
     let ext = std::env::consts::DLL_EXTENSION;
     let path = cores_dir().join(format!("{}_libretro.{ext}", c.core));
