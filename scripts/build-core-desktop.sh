@@ -14,7 +14,7 @@
 set -euo pipefail
 ID="${1:?usage: build-core-desktop.sh <core-id> <linux|windows> [outdir]}"; OS="${2:-linux}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${3:-$ROOT/build/cores/$OS}"; mkdir -p "$OUT"
+OUT="${3:-$ROOT/build/cores/$OS}"; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"   # absolute: the build changes directory
 case "$OS" in linux) EXT=so ;; windows) EXT=dll ;; *) echo "os: linux|windows" >&2; exit 2 ;; esac
 grep -qx "$ID" <(grep -v '^#' "$ROOT/scripts/shippable-cores.txt") || { echo "$ID is not in scripts/shippable-cores.txt: it must not be built for a package" >&2; exit 2; }
 # shellcheck disable=SC1091
