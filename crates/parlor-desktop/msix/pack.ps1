@@ -1,14 +1,19 @@
-# Lays out and packs Parlor's Microsoft Store package for one architecture.
-#   msix/pack.ps1 -Arch x64 -BinDir ../../target/release -CoresDir ../../build/cores/windows -OutDir msix-out [-Version 0.1.0]
+# Lays out and packs Parlor's Windows MSIX for one architecture (direct download; the Microsoft Store channel is retired,
+# see docs/WINDOWS-DISTRIBUTION.md).
+#   msix/pack.ps1 -Arch x64 -BinDir ../../target/release -CoresDir ../../build/cores/windows -OutDir msix-out [-Version 0.1.0] [-Revision 0]
 # Writes <OutDir>/layout-<arch>/ (installable for testing with Add-AppxPackage -Register) and <OutDir>/Parlor-<version>-<arch>.msix.
-# The package is unsigned: the Store signs what it publishes. PARLOR_MSIX_NAME, PARLOR_MSIX_PUBLISHER and PARLOR_MSIX_PUBLISHER_DISPLAY
-# carry the Partner Center identity. Only cores listed in scripts/shippable-cores.txt may be packaged.
+# The package is unsigned unless PARLOR_SIGN_PFX (path to a .pfx) and PARLOR_SIGN_PFX_PASSWORD are set (the self-signed / own-certificate
+# fallback). CI signs through SignPath instead, after packing. PARLOR_MSIX_NAME, PARLOR_MSIX_PUBLISHER and PARLOR_MSIX_PUBLISHER_DISPLAY
+# carry the package identity; PARLOR_MSIX_PUBLISHER must equal the signing certificate's subject exactly or Windows refuses to install.
+# Only cores listed in scripts/shippable-cores.txt may be packaged.
 param(
     [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][string]$Arch,
     [Parameter(Mandatory)][string]$BinDir,
     [Parameter(Mandatory)][string]$CoresDir,
     [Parameter(Mandatory)][string]$OutDir,
-    [string]$Version
+    [string]$Version,
+    # The fourth version number (a release candidate's N). A final release leaves it 0.
+    [ValidateRange(0, 65535)][int]$Revision = 0
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -16,7 +21,7 @@ $here = $PSScriptRoot
 if (-not $Version) {
     $Version = (Select-String -Path "$here/../../../Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
 }
-if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "the Store needs X.Y.Z, not '$Version'" }
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "an MSIX version needs X.Y.Z, not '$Version'" }
 
 function Setting($name, $default) {
     $value = [Environment]::GetEnvironmentVariable($name)
@@ -26,8 +31,7 @@ $values = @{
     IdentityName         = Setting 'PARLOR_MSIX_NAME' 'BlaineMiller.Parlor.Dev'
     Publisher            = Setting 'PARLOR_MSIX_PUBLISHER' 'CN=Parlor Development'
     PublisherDisplayName = Setting 'PARLOR_MSIX_PUBLISHER_DISPLAY' 'Blaine Miller'
-    # The Store keeps the fourth number for itself: it must be 0.
-    Version              = "$Version.0"
+    Version              = "$Version.$Revision"
     Arch                 = $Arch
 }
 
@@ -61,3 +65,13 @@ $package = Join-Path $OutDir "Parlor-$Version-$Arch.msix"
 & $makeappx.FullName pack /o /d $layout /p $package
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed ($LASTEXITCODE)" }
 Write-Host "packed $package as $($values.IdentityName) $($values.Version)"
+
+# Optional signing with a certificate file (self-signed or purchased). Without PARLOR_SIGN_PFX the package stays unsigned.
+$pfx = [Environment]::GetEnvironmentVariable('PARLOR_SIGN_PFX')
+if ($pfx) {
+    $signtool = Get-ChildItem "$kits\10.*\x64\signtool.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+    if (-not $signtool) { throw "signtool.exe not found under $kits (install the Windows SDK)" }
+    & $signtool.FullName sign /fd SHA256 /f $pfx /p ([Environment]::GetEnvironmentVariable('PARLOR_SIGN_PFX_PASSWORD')) /tr http://timestamp.digicert.com /td SHA256 $package
+    if ($LASTEXITCODE -ne 0) { throw "signtool failed ($LASTEXITCODE)" }
+    Write-Host "signed $package with $pfx"
+}

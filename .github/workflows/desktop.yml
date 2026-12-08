@@ -2,12 +2,14 @@ name: desktop
 
 # Parlor for Windows and Linux (spike, see docs/DESKTOP.md): builds the egui shell on GitHub runners only,
 # builds libretro cores as .so/.dll, boots them headlessly (picture, audio path, input) and launches the window.
-# Never runs on the Mac. A release tag vX.Y.Z packages that version and submits it to the Microsoft Store (ms-store.yml).
+# Never runs on the Mac. A release tag desktop-vX.Y.Z (or desktop-vX.Y.Z-rc.N, a prerelease) packages that version, signs it when the
+# signing secrets exist (docs/WINDOWS-DISTRIBUTION.md) and drafts a GitHub Release with the MSIX, the portable zip, the Linux tarball,
+# SHA256SUMS and the winget and Scoop manifests. The Microsoft Store is no longer a channel (ms-store.yml is switched off).
 
 on:
   push:
     branches: [main, claude/parlor-desktop]
-    tags: ["v*.*.*"]   # path filters do not apply to tags
+    tags: ["desktop-v*"]   # path filters do not apply to tags; Apple v* and android-v* tags never match
     paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/virtual-pad.py", "scripts/core-recipes.sh", ".github/workflows/desktop.yml"]
   pull_request:
     paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/virtual-pad.py", ".github/workflows/desktop.yml"]
@@ -92,6 +94,24 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-linux.png --shot-after 60
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-linux.png --shot-after 60
           test -s library-linux.png && test -s menu-linux.png
+
+      - name: Stage the Linux program and cores for the release tarball
+        run: |
+          mkdir -p stage-linux/cores stage-linux/starter
+          cp target/release/parlor stage-linux/
+          while read -r id; do
+            case "$id" in ''|'#'*) continue ;; esac
+            if [ -f "build/cores/linux/${id}_libretro.so" ]; then cp "build/cores/linux/${id}_libretro.so" stage-linux/cores/; fi
+          done < scripts/shippable-cores.txt
+          test -f stage-linux/cores/bumperbash_libretro.so
+          cp -R Apple/Parlor/Resources/StarterPack/. stage-linux/starter/
+          cp LICENSE THIRD_PARTY_NOTICES.md stage-linux/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parlor-linux-x64
+          path: stage-linux
+          retention-days: 30
 
       - uses: actions/upload-artifact@v7
         with:
@@ -234,54 +254,160 @@ jobs:
             window-windows-*.png
           retention-days: 14
 
-  # One Store package per architecture, bundled: the Store hands each PC the build that fits it (x64 or Arm).
-  # Unsigned: the Store signs what it publishes. makeappx comes with the Windows SDK on this runner.
+  # One MSIX per architecture (no Store bundle any more). Signed only when the owner has set the signing secrets (see
+  # docs/WINDOWS-DISTRIBUTION.md); otherwise the package and the release stay unsigned and everything else works as before.
   package:
     needs: windows
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read   # SignPath fetches the uploaded artifact with the job token
+    env:
+      # Both are true only when the secrets/variables exist (secrets cannot be read in an `if`, so they are reduced to flags here).
+      SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && startsWith(github.ref, 'refs/tags/desktop-v') }}
+      PFX: ${{ secrets.PARLOR_SIGN_PFX_BASE64 != '' }}
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      prerelease: ${{ steps.ver.outputs.prerelease }}
+      signed: ${{ steps.collect.outputs.signed }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           pattern: parlor-windows-*
           path: in
-      - name: Pack both packages and bundle them
+      - name: Version from the tag (desktop-v0.1.0, desktop-v0.1.0-rc.2) or Cargo.toml
+        id: ver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REF -like 'refs/tags/desktop-v*') { $v = $env:GITHUB_REF_NAME.Substring('desktop-v'.Length) }
+          else { $v = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value }
+          if ($v -notmatch '^(\d+\.\d+\.\d+)(?:-rc\.(\d+))?$') { throw "tag version must be X.Y.Z or X.Y.Z-rc.N, got '$v'" }
+          $rev = if ($Matches[2]) { $Matches[2] } else { '0' }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "base=$($Matches[1])" >> $env:GITHUB_OUTPUT
+          "revision=$rev" >> $env:GITHUB_OUTPUT
+          "prerelease=$(if ($Matches[2]) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
+      - name: Certificate file for the own-certificate fallback (only when PARLOR_SIGN_PFX_BASE64 is set)
+        if: env.PFX == 'true'
+        shell: pwsh
+        env:
+          PFX_B64: ${{ secrets.PARLOR_SIGN_PFX_BASE64 }}
+        run: |
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\parlor-sign.pfx", [Convert]::FromBase64String($env:PFX_B64))
+          "PARLOR_SIGN_PFX=$env:RUNNER_TEMP\parlor-sign.pfx" >> $env:GITHUB_ENV
+      - name: Pack one MSIX per architecture
         shell: pwsh
         env:
           PARLOR_MSIX_NAME: ${{ vars.PARLOR_MSIX_NAME }}
           PARLOR_MSIX_PUBLISHER: ${{ vars.PARLOR_MSIX_PUBLISHER }}
           PARLOR_MSIX_PUBLISHER_DISPLAY: ${{ vars.PARLOR_MSIX_PUBLISHER_DISPLAY }}
+          PARLOR_SIGN_PFX_PASSWORD: ${{ secrets.PARLOR_SIGN_PFX_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
-          # A release tag sets the package version; other builds use the version in Cargo.toml.
-          $tag = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '' }
           foreach ($arch in 'x64', 'arm64') {
-            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/parlor-windows-$arch/bin" -CoresDir "in/parlor-windows-$arch/cores" -OutDir msix-out -Version $tag
+            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/parlor-windows-$arch/bin" -CoresDir "in/parlor-windows-$arch/cores" -OutDir msix-out -Version '${{ steps.ver.outputs.base }}' -Revision ${{ steps.ver.outputs.revision }}
           }
-          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
-          $makeappx = Get-ChildItem "$kits\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
-          $first = (Get-ChildItem msix-out/*.msix)[0].BaseName
-          $version = [regex]::Match($first, '\d+\.\d+\.\d+').Value
-          New-Item -ItemType Directory -Force packages, bundle | Out-Null
-          Copy-Item msix-out/*.msix packages/
-          & $makeappx.FullName bundle /o /bv "$version.0" /d packages /p "bundle/Parlor-$version.msixbundle"
-          if ($LASTEXITCODE -ne 0) { throw "makeappx bundle failed ($LASTEXITCODE)" }
+          # Release asset names carry the full tag version (rc included).
+          New-Item -ItemType Directory -Force to-sign | Out-Null
+          foreach ($arch in 'x64', 'arm64') {
+            Copy-Item (Get-ChildItem "msix-out/Parlor-*-$arch.msix")[0] "to-sign/Parlor-${{ steps.ver.outputs.version }}-$arch.msix"
+            New-Item -ItemType Directory -Force "to-sign/$arch" | Out-Null
+            Copy-Item "in/parlor-windows-$arch/bin/parlor.exe" "to-sign/$arch/parlor.exe"
+          }
+
+      # SignPath Foundation (free for open source). Release tags only. The signed files come back in signed/.
+      - name: Upload the files to sign
+        if: env.SIGNPATH == 'true'
+        id: tosign
+        uses: actions/upload-artifact@v7
+        with:
+          name: parlor-to-sign
+          path: to-sign
+          retention-days: 7
+      - name: Sign with SignPath
+        if: env.SIGNPATH == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'initial' }}
+          github-artifact-id: ${{ steps.tosign.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: Collect the release files (signed ones when signing ran)
+        id: collect
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = if ('${{ env.SIGNPATH }}' -eq 'true') { 'signed' } else { 'to-sign' }
+          New-Item -ItemType Directory -Force release-win | Out-Null
+          Copy-Item "$src/Parlor-*.msix" release-win/
+          # Portable zip: parlor.exe (signed when available) at the root, the cores and the starter pack beside it.
+          $z = 'zip-root'
+          New-Item -ItemType Directory -Force "$z/cores", "$z/starter" | Out-Null
+          Copy-Item "$src/x64/parlor.exe" $z
+          Copy-Item "in/parlor-windows-x64/cores/*" "$z/cores"
+          Copy-Item -Recurse "in/parlor-windows-x64/starter/*" "$z/starter"
+          Copy-Item LICENSE, THIRD_PARTY_NOTICES.md $z
+          Compress-Archive -Path "$z/*" -DestinationPath "release-win/Parlor-${{ steps.ver.outputs.version }}-windows-x64.zip"
+          $signed = (Get-AuthenticodeSignature (Get-ChildItem release-win/*x64.msix)[0]).Status
+          Write-Host "x64 msix signature: $signed"
+          "signed=$(if ($signed -eq 'Valid' -or $signed -eq 'UnknownError') { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v7
         with:
-          name: parlor-msix-windows
-          path: bundle/*.msixbundle
+          name: parlor-release-windows
+          path: release-win/*
           retention-days: 30
 
-  # Release tags only: send the bundle to the Store through its API and commit it for certification.
-  store:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: package
+  # Release tags only: a DRAFT GitHub Release (the owner reads it and presses Publish). Never touches any store.
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: [linux, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/ms-store.yml
-    with:
-      msix_run_id: ${{ github.run_id }}
-      mode: submit
-    secrets: inherit
+      contents: write
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: parlor-release-windows
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: parlor-linux-x64
+          path: linux-stage
+      - name: Linux tarball
+        run: |
+          set -euo pipefail
+          chmod +x linux-stage/parlor
+          mv linux-stage "Parlor-$VERSION-linux-x64"
+          tar -cJf "dist/Parlor-$VERSION-linux-x64.tar.xz" "Parlor-$VERSION-linux-x64"
+      - name: winget and Scoop manifests, App Installer files, checksums
+        env:
+          PUBLISHER: ${{ vars.PARLOR_MSIX_PUBLISHER }}
+          IDENTITY: ${{ vars.PARLOR_MSIX_NAME }}
+        run: |
+          set -euo pipefail
+          # Signed MSIX only when the package job found a signature on it; otherwise the portable zip is the winget installer.
+          KIND=portable
+          if [ "${{ needs.package.outputs.signed }}" = "true" ] && [ -n "${PUBLISHER:-}" ]; then KIND=msix; fi
+          python3 -I scripts/release-manifests.py --version "$VERSION" --dist dist --repo "$GITHUB_REPOSITORY" --installer "$KIND" \
+            --publisher-cn "${PUBLISHER:-}" --identity "${IDENTITY:-BlaineMiller.Parlor.Dev}"
+          if [ -d packaging/winget/manifests ]; then (cd packaging/winget && zip -qr "../../dist/parlor-winget-manifests-$VERSION.zip" manifests); fi
+          cp packaging/scoop/parlor.json "dist/parlor-scoop-$VERSION.json"
+          (cd dist && sha256sum Parlor-* parlor-* > SHA256SUMS && cat SHA256SUMS)
+      - name: Draft the release
+        run: |
+          set -euo pipefail
+          PRE=""; [ "${{ needs.package.outputs.prerelease }}" = "true" ] && PRE="--prerelease"
+          gh release create "$GITHUB_REF_NAME" dist/* --draft $PRE --title "Parlor for Windows and Linux $VERSION" \
+            --notes "Direct downloads. Windows: the signed MSIX (double-click, or winget) or the portable zip. Linux: the tarball. Check SHA256SUMS. See docs/WINDOWS-DISTRIBUTION.md."
