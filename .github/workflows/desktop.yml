@@ -86,6 +86,9 @@ jobs:
           export PARLOR_CORES="$PWD/build/cores/linux"
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --shot library-linux.png --shot-after 40
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --open menu --shot menu-linux.png --shot-after 60
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --open account --shot account-linux.png --shot-after 40
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --open join --shot join-linux.png --shot-after 40
+          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --open room --shot room-linux.png --shot-after 300
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-linux.png --shot-after 60
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-linux.png --shot-after 60
           test -s library-linux.png && test -s menu-linux.png
@@ -99,6 +102,9 @@ jobs:
             library-linux.png
             menu-linux.png
             crt-linux.png
+            account-linux.png
+            join-linux.png
+            room-linux.png
             lcd-linux.png
             target/release/parlor
           retention-days: 14
@@ -185,6 +191,9 @@ jobs:
           fi
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --shot library-windows-${{ matrix.arch }}.png --shot-after 40
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --open menu --shot menu-windows-${{ matrix.arch }}.png --shot-after 60
+          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --open account --shot account-windows-${{ matrix.arch }}.png --shot-after 40
+          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --open join --shot join-windows-${{ matrix.arch }}.png --shot-after 40
+          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --open room --shot room-windows-${{ matrix.arch }}.png --shot-after 300
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-windows-${{ matrix.arch }}.png --shot-after 60
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-windows-${{ matrix.arch }}.png --shot-after 60
 
@@ -197,6 +206,9 @@ jobs:
             library-windows-*.png
             menu-windows-*.png
             crt-windows-*.png
+            account-windows-*.png
+            join-windows-*.png
+            room-windows-*.png
             lcd-windows-*.png
           if-no-files-found: ignore
 

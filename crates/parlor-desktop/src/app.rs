@@ -255,6 +255,13 @@ impl App {
         }
         match a.opts.open.clone().as_deref() {
             Some("starter") => a.open_starter(),
+            Some("account") => a.sheet = Sheet::Account,
+            Some("join") => a.sheet = Sheet::Room,
+            Some("room") => {
+                if let Some(id) = a.lib.games.iter().find(|g| g.core_id() == "bumperbash").map(|g| g.id.clone()) {
+                    a.host_friends(&id);
+                }
+            }
             Some("info") => a.sheet = Sheet::Info(a.lib.games.first().map(|g| g.system_id.clone()).unwrap_or_else(|| "nes".into())),
             Some("edit") => {
                 if let Some(g) = a.lib.games.first().cloned() {
