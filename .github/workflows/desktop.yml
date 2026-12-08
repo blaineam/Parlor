@@ -110,7 +110,7 @@ jobs:
           msystem: CLANGARM64
           update: false
           cache: false
-      - name: Toolchain packages (arm64: refresh the signing keyring first, with retries)
+      - name: Toolchain packages (arm64, keyring refreshed first, with retries)
         if: steps.cache.outputs.cache-hit != 'true' && matrix.target == 'win-arm64'
         shell: msys2 {0}
         run: |
