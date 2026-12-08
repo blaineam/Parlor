@@ -551,12 +551,11 @@ mod tests {
             assert!(t0.elapsed() < Duration::from_secs(40), "stuck at {} / {}", host.played, guest.played);
             for (i, p) in [&mut host, &mut guest].into_iter().enumerate() {
                 pump(p, &find);
-                if p.played < 300 {
-                    let inputs = parlor_netplay::golden_inputs(p.played, 2);
-                    let t = p.net.as_mut().unwrap().tick_sim(&mut p.sim, &[inputs[i]]);
-                    if matches!(t, parlor_netplay::Tick::Advanced { .. }) {
-                        p.played += 1;
-                    }
+                // A peer that is already past 300 keeps playing: stopping would leave its last inputs unsent and stall the other.
+                let inputs = parlor_netplay::golden_inputs(p.played, 2);
+                let t = p.net.as_mut().unwrap().tick_sim(&mut p.sim, &[inputs[i]]);
+                if matches!(t, parlor_netplay::Tick::Advanced { .. }) {
+                    p.played += 1;
                 }
             }
             stage += 1;
