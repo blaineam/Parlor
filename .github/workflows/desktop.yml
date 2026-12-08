@@ -128,7 +128,7 @@ jobs:
           PARLOR_REQUIRE_PIN: "1"
         run: ./scripts/build-core-desktop.sh "${{ matrix.core }}" linux out
 
-      - name: What the core links (Windows: system DLLs only)
+      - name: What the core links (Windows, system DLLs only)
         if: matrix.os == 'windows' && steps.cache.outputs.cache-hit != 'true'
         shell: msys2 {0}
         run: ./scripts/check-core-imports.sh out/${{ matrix.core }}_libretro.dll
@@ -419,17 +419,18 @@ jobs:
           IDS: "bumperbash sliceshowdown pizzapuck toppingpanic ${{ needs.plan.outputs.ids }}"
         run: |
           set -euo pipefail
+          grep -v '^#' scripts/shippable-cores.txt > shippable.txt
           for f in in/cores/*; do
             case "$f" in *_libretro.so) ;; *) echo "stray file $f in cores"; exit 1 ;; esac
             id="$(basename "$f")"; id="${id%_libretro.so}"
-            grep -v '^#' scripts/shippable-cores.txt | grep -qx "$id" || { echo "core $id is not in scripts/shippable-cores.txt"; exit 1; }
+            grep -qx "$id" shippable.txt || { echo "core $id is not in scripts/shippable-cores.txt"; exit 1; }
           done
           for id in $IDS; do test -f "in/cores/${id}_libretro.so" || { echo "missing core $id"; exit 1; }; done
           mkdir -p Parlor-linux-x64/cores
           cp in/app/target/release/parlor Parlor-linux-x64/ && chmod +x Parlor-linux-x64/parlor
           cp in/cores/*_libretro.so Parlor-linux-x64/cores/
           cp LICENSE THIRD_PARTY_NOTICES.md Parlor-linux-x64/
-          echo "$(ls Parlor-linux-x64/cores | wc -l) cores"
+          echo "$(find Parlor-linux-x64/cores -type f | wc -l) cores"
           tar -cJf Parlor-linux-x64.tar.xz Parlor-linux-x64
       - uses: actions/upload-artifact@v7
         with:
