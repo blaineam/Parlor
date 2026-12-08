@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The Microsoft Store package. pack.ps1 fills in the {...} values. The identity comes from Partner Center (Product identity);
-  the defaults only suit local and CI installs. It opens into the library (docs/DESKTOP.md); the starter pack ships in starter/.
+  The Windows MSIX (direct download from GitHub Releases and winget; the Store channel is retired). pack.ps1 fills in the {...} values.
+  Publisher must equal the signing certificate's subject; the defaults only suit local and CI installs. It opens into the library (docs/DESKTOP.md); the starter pack ships in starter/.
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -12,7 +12,7 @@
   <Identity Name="{IdentityName}" Publisher="{Publisher}" Version="{Version}" ProcessorArchitecture="{Arch}" />
 
   <Properties>
-    <!-- The name reserved in Partner Center (the Store refuses any other). -->
+    <!-- The name Windows shows for the app. -->
     <DisplayName>Neon Parlor</DisplayName>
     <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
