@@ -1,0 +1,115 @@
+name: win-qa
+# Throwaway release-readiness QA of the Windows build from desktop run 47985052651 (artifacts downloaded, nothing rebuilt).
+on:
+  push:
+    branches: [claude/win-qa]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  RUN_ID: "47985052651"
+  MESA_VERSION: "26.3.1"
+  MESA_SHA256_X64: "08145a3717e0c1be0d97b74b53070f14eb39cb2f7de22f84fe20d1a581299c12"
+  MESA_SHA256_ARM64: "c74c960c0416f3fa7f55dd877c34bbb1408f097cdf20a5638cd10ac1c90ae3c5"
+jobs:
+  qa:
+    name: win-qa (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      QA_OUT: ${{ github.workspace }}/qa-out
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the release artifacts of the run under test
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p dl qa-out
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n parlor-release-windows -D dl
+          ls -l dl
+          mkdir app && cd app && 7z x -y "../dl/Parlor-0.1.1-windows-${{ matrix.arch }}.zip" >/dev/null && ls
+          sha256sum parlor.exe | tee ../qa-out/exe.sha256
+      - name: Package audit (cores, architecture, imports)
+        shell: bash
+        continue-on-error: true
+        run: |
+          python -m pip install -q pefile
+          python .github/qa/audit.py "dl/Parlor-0.1.1-windows-${{ matrix.arch }}.zip" scripts/shippable-cores.txt ${{ matrix.arch }} qa-out/audit-zip.json
+          python .github/qa/audit.py "dl/Parlor-0.1.1-${{ matrix.arch }}.msix" scripts/shippable-cores.txt ${{ matrix.arch }} qa-out/audit-msix.json || true
+      - name: Signature and version info
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          foreach ($f in 'app/parlor.exe', "dl/Parlor-0.1.1-${{ matrix.arch }}.msix") {
+            $s = Get-AuthenticodeSignature $f; "$f : $($s.Status) / signer: $($s.SignerCertificate.Subject)" | Tee-Object -Append qa-out/log.txt
+          }
+          $v = (Get-Item app/parlor.exe).VersionInfo; "VersionInfo: $($v.ProductName) | $($v.FileDescription) | $($v.FileVersion) | $($v.CompanyName) | $($v.LegalCopyright)" | Tee-Object -Append qa-out/log.txt
+          # Mark of the Web, as a browser download would leave it: Windows would show SmartScreen for an unsigned file with no reputation.
+          Get-Content app/parlor.exe -Stream Zone.Identifier -ErrorAction SilentlyContinue
+      - name: Mesa software OpenGL beside a COPY of the portable build (a runner has no GPU)
+        shell: bash
+        run: |
+          if [ "${{ matrix.arch }}" = x64 ]; then sha="$MESA_SHA256_X64"; else sha="$MESA_SHA256_ARM64"; fi
+          curl -fsSL -o mesa.7z "https://github.com/mmozeiko/build-mesa/releases/download/$MESA_VERSION/mesa-llvmpipe-${{ matrix.arch }}-$MESA_VERSION.7z"
+          echo "$sha  mesa.7z" | sha256sum -c -
+          7z x -y -omesa mesa.7z >/dev/null
+          cp -r app gl
+          dir="$(dirname "$(find mesa -name opengl32.dll | head -1)")"; cp "$dir"/*.dll gl/
+          ls gl | head -30
+      - name: Headless smoke per system (shipped exe, shipped cores, shipped starter ROMs where possible)
+        shell: bash
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          MESA_GL_VERSION_OVERRIDE: "3.3"
+          MESA_GLSL_VERSION_OVERRIDE: "330"
+        run: |
+          fail=0
+          run() { # name core rom
+            n="$1"; core="gl/cores/$2_libretro.dll"; rom="Showcase/roms/$3"
+            if [ ! -f "$core" ]; then echo "SKIP $n: core $2 not in this package"; echo "$n SKIP" >> qa-out/smoke-summary.txt; return; fi
+            echo "::group::smoke $n"
+            ( cd gl && timeout 300 ./parlor.exe --smoke --core "$PWD/cores/$2_libretro.dll" --rom "$GITHUB_WORKSPACE/$rom" --png "$GITHUB_WORKSPACE/qa-out/smoke-$n.png" ) > "qa-out/smoke-$n.txt" 2>&1; rc=$?
+            cat "qa-out/smoke-$n.txt"; echo "::endgroup::"
+            echo "$n rc=$rc" >> qa-out/smoke-summary.txt; [ $rc -eq 0 ] || fail=1
+          }
+          run nes     fceumm            nes/robotfindskitten.nes
+          run snes    bsnes             snes/gothicvania.sfc
+          run gba     mgba              gba/grimlight.gba
+          run genesis clownmdemu        genesis/FIREBRAWL.bin
+          run psx     pcsx_rearmed      psx/tidebeat.iso
+          run n64     mupen64plus_next  n64/moonlap.z64
+          run psp     ppsspp            psp/dimmer.PBP
+          run gb      mgba              gb/big2small.gb
+          run nds     melonds_ds        nds/fizzpop.nds
+          run sms     gearsystem        sms/balloon-master.sms
+          run a2600   stella            atari2600/cyloid.a26
+          run pce     pce_fast          nes/robotfindskitten.nes
+          cat qa-out/smoke-summary.txt; exit $fail
+      - name: Remote play self-test (two processes through the deployed relay)
+        shell: bash
+        continue-on-error: true
+        run: |
+          timeout 600 bash scripts/ci-netplay-selftest.sh "$PWD/app/parlor.exe" "$PWD/app/cores/bumperbash_libretro.dll" 900 2>&1 | tee qa-out/netplay.txt
+          exit ${PIPESTATUS[0]}
+      - name: Real window scenarios (library, play, save/load/rewind/full screen, languages, import, links)
+        shell: pwsh
+        continue-on-error: true
+        run: ./.github/qa/gui.ps1 -GlDir "$PWD/gl" -Repo "$PWD" -Arch ${{ matrix.arch }}
+      - name: MSIX install, URL scheme, uninstall
+        shell: pwsh
+        continue-on-error: true
+        run: ./.github/qa/msix.ps1 -Msix "$PWD/dl/Parlor-0.1.1-${{ matrix.arch }}.msix" -Arch ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: winqa-${{ matrix.arch }}
+          path: qa-out

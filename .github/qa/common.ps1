@@ -1,0 +1,79 @@
+# Shared helpers for the Windows QA run (OS-level screenshots and synthetic keys against the real window).
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+Add-Type @"
+using System; using System.Runtime.InteropServices; using System.Text;
+public class W {
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint type);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr p);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+  public delegate bool EnumProc(IntPtr h, IntPtr p);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  public static IntPtr FindFor(uint pid) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, p) => { uint x; GetWindowThreadProcessId(h, out x); if (x == pid && IsWindowVisible(h)) { var sb = new StringBuilder(256); GetWindowText(h, sb, 256); if (sb.Length > 0) { found = h; return false; } } return true; }, IntPtr.Zero);
+    return found;
+  }
+}
+"@
+$script:Out = if ($env:QA_OUT) { $env:QA_OUT } else { Join-Path (Get-Location) 'qa-out' }
+New-Item -ItemType Directory -Force $script:Out | Out-Null
+
+function Log($m) { $l = "[{0}] {1}" -f (Get-Date -Format HH:mm:ss), $m; Write-Host $l; Add-Content -Path (Join-Path $script:Out 'log.txt') -Value $l }
+
+function Shot($name) {
+  try {
+    $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+    $p = Join-Path $script:Out "$name.png"
+    $bmp.Save($p, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
+    Log "screenshot $name ($($b.Width)x$($b.Height))"
+  } catch { Log "screenshot $name FAILED: $_" }
+}
+
+function Focus($proc) {
+  $h = [W]::FindFor([uint32]$proc.Id)
+  if ($h -eq [IntPtr]::Zero) { return [IntPtr]::Zero }
+  [W]::ShowWindow($h, 9) | Out-Null
+  [W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)   # the Alt tap that lets SetForegroundWindow through
+  [W]::SetForegroundWindow($h) | Out-Null
+  Start-Sleep -Milliseconds 300
+  return $h
+}
+function Rect($h) { $r = New-Object W+RECT; [W]::GetWindowRect($h, [ref]$r) | Out-Null; return "{0},{1} {2}x{3}" -f $r.L, $r.T, ($r.R - $r.L), ($r.B - $r.T) }
+
+# Press (and hold for $ms) a virtual key as real keyboard input.
+function Key($vk, $ms = 80) {
+  $sc = [byte][W]::MapVirtualKey([uint32]$vk, 0)
+  $ext = if ($vk -in 0x25,0x26,0x27,0x28) { 1 } else { 0 }
+  [W]::keybd_event([byte]$vk, $sc, $ext, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds $ms
+  [W]::keybd_event([byte]$vk, $sc, ($ext -bor 2), [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 120
+}
+
+# Start the program, wait for its window, return the process. Standard error goes to <name>.err.txt.
+function Start-App($exe, $argList, $name, $waitMs = 6000) {
+  $err = Join-Path $script:Out "$name.err.txt"; $o = Join-Path $script:Out "$name.out.txt"
+  $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru -RedirectStandardError $err -RedirectStandardOutput $o -WorkingDirectory (Split-Path $exe)
+  $deadline = (Get-Date).AddMilliseconds(30000); $h = [IntPtr]::Zero
+  while ((Get-Date) -lt $deadline -and -not $p.HasExited) { $h = [W]::FindFor([uint32]$p.Id); if ($h -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 300 }
+  Start-Sleep -Milliseconds $waitMs
+  $state = if ($p.HasExited) { "EXITED code $($p.ExitCode)" } elseif ($h -ne [IntPtr]::Zero) { "window up" } else { "running, NO WINDOW" }
+  Log "$name : $state ($exe $argList)"
+  return $p
+}
+function Stop-App($p, $name) {
+  if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } 
+  Start-Sleep -Milliseconds 400
+  $e = Join-Path $script:Out "$name.err.txt"
+  if (Test-Path $e) { $t = (Get-Content $e -TotalCount 12) -join ' | '; if ($t) { Log "$name stderr: $t" } }
+}
