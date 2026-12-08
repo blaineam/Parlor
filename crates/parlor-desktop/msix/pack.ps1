@@ -1,14 +1,16 @@
 # Lays out and packs Parlor's Microsoft Store package for one architecture.
-#   msix/pack.ps1 -Arch x64 -BinDir ../../target/release -CoresDir ../../build/cores/windows -OutDir msix-out [-Version 0.1.0]
+#   msix/pack.ps1 -Arch x64 -BinDir ../../target/release -CoresDir ../../build/cores/windows -OutDir msix-out [-Version 0.1.0] [-Expect "mgba,fceumm,..."]
 # Writes <OutDir>/layout-<arch>/ (installable for testing with Add-AppxPackage -Register) and <OutDir>/Parlor-<version>-<arch>.msix.
 # The package is unsigned: the Store signs what it publishes. PARLOR_MSIX_NAME, PARLOR_MSIX_PUBLISHER and PARLOR_MSIX_PUBLISHER_DISPLAY
-# carry the Partner Center identity. Only cores listed in scripts/shippable-cores.txt may be packaged.
+# carry the Partner Center identity. Only cores listed in scripts/shippable-cores.txt may be packaged, nothing else may sit in the
+# cores folder (a stray DLL fails the pack), and with -Expect every listed id must be present (the build's full core set).
 param(
     [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][string]$Arch,
     [Parameter(Mandatory)][string]$BinDir,
     [Parameter(Mandatory)][string]$CoresDir,
     [Parameter(Mandatory)][string]$OutDir,
-    [string]$Version
+    [string]$Version,
+    [string]$Expect
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -37,11 +39,18 @@ $layout = Join-Path $OutDir "layout-$Arch"
 if (Test-Path $layout) { Remove-Item -Recurse -Force $layout }
 New-Item -ItemType Directory -Force $layout, (Join-Path $layout 'cores') | Out-Null
 Copy-Item (Join-Path $BinDir 'parlor.exe') $layout
-foreach ($dll in Get-ChildItem $CoresDir -Filter '*_libretro.dll') {
-    $id = $dll.BaseName -replace '_libretro$', ''
+foreach ($file in Get-ChildItem $CoresDir -File) {
+    if ($file.Name -notlike '*_libretro.dll') { throw "'$($file.Name)' is not a core: the cores folder holds only <id>_libretro.dll files" }
+    $id = $file.BaseName -replace '_libretro$', ''
     if ($shippable -notcontains $id) { throw "core '$id' is not in scripts/shippable-cores.txt; it must not be packaged" }
-    Copy-Item $dll.FullName (Join-Path $layout 'cores')
+    Copy-Item $file.FullName (Join-Path $layout 'cores')
 }
+if ($Expect) {
+    $missing = @($Expect -split '[,\s]+' | Where-Object { $_ } | Where-Object { -not (Test-Path (Join-Path $layout "cores/$($_)_libretro.dll")) })
+    if ($missing.Count) { throw "cores missing from the $Arch package: $($missing -join ', ')" }
+}
+$count = (Get-ChildItem (Join-Path $layout 'cores') -Filter '*_libretro.dll').Count
+Write-Host "$Arch package carries $count cores"
 if (-not (Test-Path (Join-Path $layout 'cores/bumperbash_libretro.dll'))) { throw 'the default core (bumperbash) is missing from the package' }
 Copy-Item -Recurse "$here/Assets" $layout
 Copy-Item "$here/../../../LICENSE", "$here/../../../THIRD_PARTY_NOTICES.md" $layout

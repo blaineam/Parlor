@@ -2,8 +2,10 @@
 # Source patches applied to the out-of-tree copy of Mupen64Plus-Next before building (usage: $0 <build-dir>).
 set -euo pipefail
 B="$1"
+# BSD sed (macOS) wants -i '', GNU sed (Linux, MSYS2) wants -i alone.
+sedi() { if sed --version >/dev/null 2>&1; then sed -i "$@"; else sed -i "" "$@"; fi; }
 # Bundled libpng treats every Apple target as classic MacOS (TARGET_OS_MAC is always defined) and includes <fp.h>.
-sed -i '' 's/ || defined(TARGET_OS_MAC)$//; s/defined(THINK_C) || defined(__SC__) || defined(TARGET_OS_MAC)/defined(THINK_C) || defined(__SC__)/' "$B/custom/dependencies/libpng/pngpriv.h"
+sedi 's/ || defined(TARGET_OS_MAC)$//; s/defined(THINK_C) || defined(__SC__) || defined(TARGET_OS_MAC)/defined(THINK_C) || defined(__SC__)/' "$B/custom/dependencies/libpng/pngpriv.h"
 # libretro-common's aarch64 libco does not save the callee-saved SIMD registers d8-d15 (AAPCS64), so values the
 # compiler keeps in them across co_switch() are corrupted when the emulation coroutine runs. Save and restore them
 # in the otherwise unused words 22..29 of the context buffer.
