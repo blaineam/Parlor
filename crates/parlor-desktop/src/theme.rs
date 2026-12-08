@@ -77,7 +77,10 @@ pub fn install(ctx: &egui::Context, extra: Option<FontDefinitions>) {
     w.active.bg_stroke = Stroke::new(1.5, PINK);
     w.noninteractive.bg_stroke = Stroke::new(1.0, LINE);
     w.noninteractive.fg_stroke = Stroke::new(1.0, CREAM);
-    ctx.set_visuals(v);
+    // Parlor is always the dark neon room, whatever the system theme says (a light Windows used to turn the chrome white).
+    ctx.options_mut(|o| o.theme_preference = egui::ThemePreference::Dark);
+    ctx.set_visuals_of(egui::Theme::Dark, v.clone());
+    ctx.set_visuals_of(egui::Theme::Light, v);
     ctx.all_styles_mut(|s| {
         s.spacing.item_spacing = egui::vec2(10.0, 8.0);
         s.spacing.button_padding = egui::vec2(14.0, 7.0);
