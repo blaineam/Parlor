@@ -41,6 +41,7 @@ finish() {
 
 # ---- our own original cores -------------------------------------------------------------------------------------------
 case "$ID" in
+  mupen64plus_next) CDEFS="-DNO_ASM" ;;   # interpreter: no dynarec linkage (dyna_jump and friends)
   bumperbash|sliceshowdown|pizzapuck|toppingpanic)
     if [ "$OS" = windows ]; then
       $CC -std=c99 -O2 -Wall -Wextra -shared -static -static-libgcc -DRETRO_API='__declspec(dllexport)' "$ROOT/Cores/$ID/$ID.c" -o "$OUT/${ID}_libretro.$EXT" -lm
@@ -76,7 +77,7 @@ mkdir -p "$BUILD"
 # libco picks its aarch64 context switch (mmap, mprotect) before it looks at _WIN32, so Windows on Arm would not build: take the fibre version there.
 if [ "$OS" = windows ]; then
   find "$BUILD" -name libco.c -print0 | while IFS= read -r -d '' f; do
-    sed -i.bak -E 's/^(#[[:space:]]*elif[[:space:]]+defined\(__aarch64__\))[[:space:]]*$/\1 \&\& !defined(_WIN32)/; s/^(#[[:space:]]*elif[[:space:]]+defined\(__aarch64__\)[[:space:]]*\|\|)/\1/' "$f" && rm -f "$f.bak"
+    sed -i.bak -E 's/^([[:space:]]*#[[:space:]]*elif[[:space:]]+defined\(__aarch64__\))[[:space:]]*$/\1 \&\& !defined(_WIN32)/' "$f" && rm -f "$f.bak"
   done
 fi
 if [ "$ID" != melonds_ds ] && [ -x "$ROOT/scripts/patches/$ID.sh" ]; then "$ROOT/scripts/patches/$ID.sh" "$BUILD"; fi
@@ -85,6 +86,7 @@ if [ "$ID" != melonds_ds ] && [ -x "$ROOT/scripts/patches/$ID.sh" ]; then "$ROOT
 # The Apple recipe in core-recipes.sh targets arm64 Macs and iOS; desktop picks the matching switches here.
 DARGS=""
 case "$ID" in
+  mupen64plus_next) CDEFS="-DNO_ASM" ;;   # interpreter: no dynarec linkage (dyna_jump and friends)
   # Windows arm64: the arm64 GTE/LZMA assembler is Mach-O/ELF only, so ARCH=generic selects the C versions (the same GPU, "unai", as everywhere).
   pcsx_rearmed) DARGS="HAVE_CHD=1"; [ "$OS" = windows ] && [ "$ARCH" = arm64 ] && DARGS="$DARGS ARCH=generic" ;;
   virtualjaguar) [ "$ARCH" = arm64 ] && DARGS="BLITTER_SIMD=neon" ;;
@@ -92,18 +94,19 @@ case "$ID" in
     # Interpreters only (the host answers GET_JIT_CAPABLE=false and scripts/patches/ppsspp.sh forces the IR interpreter), so
     # the architecture is the machine's own; the recompiler sources still build because the architecture's code links them.
     MAKEARGS=""
-    if [ "$ARCH" = arm64 ]; then DARGS="TARGET_ARCH=arm64 WITH_DYNAREC=1"; CDEFS="-DPNG_ARM_NEON_OPT=0"; else DARGS="TARGET_ARCH=x86_64 WITH_DYNAREC=1"; fi ;;
+    if [ "$ARCH" = arm64 ]; then DARGS="TARGET_ARCH=arm64 WITH_DYNAREC=1"; CDEFS="-DPNG_ARM_NEON_OPT=0 -DZSTD_DISABLE_ASM=1"; else DARGS="TARGET_ARCH=x86_64 WITH_DYNAREC=1"; CDEFS="-DZSTD_DISABLE_ASM=1"; fi ;;
 esac
 PLAT=unix; [ "$OS" = windows ] && PLAT=win
 
 # ---- the compiler shim -------------------------------------------------------------------------------------------------
 # Strips what a PE linker rejects, adds the waivers modern compilers need for old C, and links the runtime statically into
 # the DLL (no libgcc / libstdc++ / libwinpthread / libc++ DLLs to ship or to miss).
-SHIM="$ROOT/build/shims/$OS-$ARCH"; mkdir -p "$SHIM"
-case "$OS" in windows) LINKRT="-static -static-libgcc -static-libstdc++" ;; *) LINKRT="-static-libgcc -static-libstdc++" ;; esac
+SHIM="$ROOT/build/shims/$OS-$ARCH"; mkdir -p "$SHIM/inc"
+: > "$SHIM/inc/arm64intr.h"   # clang's <arm64intr.h> forwards to a header only MSVC ships; MinGW-clang needs none of it
+case "$OS" in windows) LINKRT="-static -static-libgcc -static-libstdc++ -lversion -liphlpapi -lws2_32 -lwinmm"; case "$CC" in clang*) LINKRT="$LINKRT -lwinpthread" ;; esac ;; *) LINKRT="-static-libgcc -static-libstdc++" ;; esac
 for tool in cc cxx; do
   real="$CC"; EXTRA="-std=gnu17 -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-implicit-int -Wno-error $CDEFS"
-  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring -include cstdlib -Wno-invalid-specialization -Wno-mismatched-tags" ;; esac; }   # libc++ includes less than libstdc++ did
+  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring -include cstdlib -Wno-invalid-specialization -Wno-mismatched-tags -I$SHIM/inc" ;; esac; }   # libc++ includes less than libstdc++ did
   cat > "$SHIM/$tool" <<SH
 #!/bin/bash
 args=(); shared=0
