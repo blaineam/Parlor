@@ -40,8 +40,10 @@ esac
 
 # Android-only make args per core (the Apple recipe stays untouched).
 ANDROID_MAKEARGS=""
+ANDROID_LIBS=""   # extra libraries for the final shared-library link only
 case "$ID" in
   pcsx_rearmed) ANDROID_MAKEARGS="HAVE_CHD=1" ;;
+  atari800) ANDROID_LIBS="-llog" ;;   # the core logs through __android_log_write (it picks the Android log backend itself)
 esac
 PIN_FILE="$ROOT/scripts/android-core-pins.txt"
 pin="$(grep -E "^$ID " "$PIN_FILE" 2>/dev/null | awk '{print $2}' || true)"
@@ -87,7 +89,8 @@ for a in "\$@"; do
     *) args+=("\$a") ;;
   esac
 done
-exec "$real" $EXTRA $PAGE -static-libstdc++ -Wno-unused-command-line-argument "\${args[@]}"
+link=""; for a in "\${args[@]}"; do [ "\$a" = "-shared" ] && link="$ANDROID_LIBS"; done
+exec "$real" $EXTRA $PAGE -static-libstdc++ -Wno-unused-command-line-argument "\${args[@]}" \$link
 SH
   chmod +x "$SHIM/$tool"
 done
