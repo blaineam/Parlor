@@ -63,7 +63,6 @@ pub struct Room {
     last_couch: usize,
     joined_after_start: bool,
     link: Option<Link>,
-    started_at: Option<Instant>,
 }
 
 struct Link {
@@ -109,7 +108,6 @@ impl Room {
             last_couch: 1,
             joined_after_start: false,
             link: None,
-            started_at: None,
         }
     }
 
@@ -186,11 +184,6 @@ impl Room {
         self.link.as_ref().map(|l| l.shared.status())
     }
 
-    /// Frames this peer has played, for the headless runner.
-    pub fn started_for(&self) -> Option<Duration> {
-        self.started_at.map(|t| t.elapsed())
-    }
-
     pub fn set_ready(&mut self, on: bool) {
         self.ready = on;
         if self.is_host {
@@ -239,7 +232,12 @@ impl Room {
     /// Call every frame (or every 50 ms headless). `find` looks the room's game up in this player's library.
     pub fn poll(&mut self, find: &dyn Fn(&str, &str, &str) -> Option<GameInfo>) -> Option<Action> {
         if let Some(rx) = &self.pending_code {
-            if let Ok(res) = rx.try_recv() {
+            let got = match rx.try_recv() {
+                Ok(res) => Some(res),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => Some(Err("the request failed".to_string())),
+                Err(_) => None,
+            };
+            if let Some(res) = got {
                 self.pending_code = None;
                 match res {
                     Ok(code) => self.connect(&code),
@@ -463,7 +461,6 @@ impl Room {
         let shared = Arc::new(NetShared { cfg, inbox: Mutex::new(Some(in_rx)), outbox: out_tx, status: Mutex::new(NetStatus::default()) });
         self.link = Some(Link { shared: shared.clone(), to_engine: in_tx, from_engine: out_rx });
         self.phase = Phase::Playing;
-        self.started_at = Some(Instant::now());
         Some(Action::Start(game, shared))
     }
 }

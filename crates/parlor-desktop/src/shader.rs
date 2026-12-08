@@ -68,7 +68,6 @@ struct Objs {
 struct State {
     objs: Option<Objs>,
     failed: bool,
-    drawn: u64,
 }
 
 #[derive(Clone, Default)]
@@ -125,11 +124,6 @@ impl Chain {
         self.st.lock().unwrap_or_else(|e| e.into_inner()).failed
     }
 
-    /// How many frames the shader has drawn (the screenshot run reads it to prove the pass ran).
-    pub fn drawn(&self) -> u64 {
-        self.st.lock().unwrap_or_else(|e| e.into_inner()).drawn
-    }
-
     /// The paint callback that draws `tex` (a texture egui owns, `tex_size` pixels) over `rect`. `mode` 0 = CRT, 1 = LCD.
     pub fn callback(&self, rect: Rect, tex: egui::TextureId, tex_size: [f32; 2], mode: i32) -> egui::PaintCallback {
         let st = self.st.clone();
@@ -167,7 +161,6 @@ impl Chain {
                     gl.bind_vertex_array(None);
                     gl.use_program(None);
                 }
-                s.drawn += 1;
             })),
         }
     }

@@ -43,6 +43,7 @@ fn arg(a: &[String], name: &str) -> Option<String> {
 }
 
 fn main() {
+    relay::install_tls();
     let a: Vec<String> = std::env::args().collect();
     let core = arg(&a, "--core").unwrap_or_default();
     let rom = arg(&a, "--rom").unwrap_or_default();

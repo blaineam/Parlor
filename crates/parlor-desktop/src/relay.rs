@@ -10,6 +10,12 @@ use tungstenite::{stream::MaybeTlsStream, Message};
 
 pub const DEFAULT_RELAY: &str = "https://tether-relay.wemiller.workers.dev";
 
+/// Both TLS users in the app (the relay socket and `ureq`) are rustls, and the crate features leave two crypto providers to choose
+/// from, so the process picks ring once, before anything connects.
+pub fn install_tls() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 /// The relay to use: `PARLOR_RELAY` for a self-hosted one, else the shared Worker.
 pub fn base() -> String {
     std::env::var("PARLOR_RELAY").ok().filter(|s| s.starts_with("http")).unwrap_or_else(|| DEFAULT_RELAY.to_string())
