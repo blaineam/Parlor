@@ -15,6 +15,11 @@ path = "src/main.rs"
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
 parlor-host = { path = "../parlor-host" }
 parlor-import = { path = "../parlor-import" }
+parlor-netplay = { path = "../parlor-netplay" }
+# Netplay rooms: a WebSocket to the Tether relay, TLS by rustls (ring) so one Linux binary runs on any distro, and the invite QR.
+tungstenite = { version = "0.26", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+qrcode = { version = "0.14", default-features = false }
 # glow (OpenGL), not wgpu: the N64/PSP cores render with OpenGL, so the window's GL context is also where they will draw.
 eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts"] }
 cpal = "0.18"

@@ -56,8 +56,11 @@ impl From<Failure> for String {
 }
 
 impl Session {
-    pub fn open(core: &str, rom: &str, system_dir: &str, save_dir: &str) -> Result<Session, Failure> {
+    pub fn open(core: &str, rom: &str, system_dir: &str, save_dir: &str, netplay: bool) -> Result<Session, Failure> {
         let mut host = Host::open(core, system_dir, save_dir).map_err(|e| Failure::Core(format!("{e:?}")))?;
+        if netplay {
+            host.enter_netplay_mode(); // the deterministic options go in before the game loads
+        }
         let mut data = if rom.is_empty() { Vec::new() } else { std::fs::read(rom).map_err(|e| Failure::File(rom.to_string(), e.to_string()))? };
         // Interleaved Super Magic Drive dumps are de-interleaved in memory, so every core sees the plain image.
         if rom.to_lowercase().ends_with(".smd") {
@@ -109,6 +112,19 @@ impl Session {
             let host = &self.host;
             self.rewind.after_frame(|buf| host.serialize_into(buf));
         }
+        self.finish_frame(frame, out)
+    }
+    /// One remote-play frame: the netcode decides whether the core steps (it may stall, or roll back and replay first).
+    /// Returns (advanced, new picture). Pads are read per local slot, in controller order.
+    pub fn step_net(&mut self, net: &mut crate::netcode::Net, pads: &[PadState; PORTS], frame: &mut Frame, out: Option<&Output>) -> (bool, bool) {
+        let masks: Vec<u16> = (0..net.local_count()).map(|i| pads[i.min(PORTS - 1)].mask).collect();
+        match net.tick(&mut self.host, &masks) {
+            parlor_netplay::Tick::Advanced { .. } => (true, self.finish_frame(frame, out)),
+            _ => (false, false),
+        }
+    }
+    /// Audio out and the picture, after a frame ran.
+    fn finish_frame(&mut self, frame: &mut Frame, out: Option<&Output>) -> bool {
         loop {
             let n = self.host.read_audio(&mut self.scratch);
             if n == 0 {
@@ -320,12 +336,14 @@ pub struct Launch {
     pub rewind: RewindLevel,
     /// RetroAchievements console id when the player is signed in and the system has a set.
     pub ra_console: Option<u32>,
+    /// A remote-play match: the netcode steps the core, and saves, rewind, fast forward, cheats and pause are off.
+    pub net: Option<Arc<crate::netcode::NetShared>>,
 }
 
 impl Launch {
     /// A bare core and file for development: nothing is read from or written to a library.
     pub fn bare(core: &str, rom: &str, paths: Paths) -> Launch {
-        Launch { core: core.into(), rom: rom.into(), game_id: String::new(), system_id: String::new(), core_id: String::new(), title: String::new(), paths, resume: false, core_can_resume: false, rewind: RewindLevel::Off, ra_console: None }
+        Launch { core: core.into(), rom: rom.into(), game_id: String::new(), system_id: String::new(), core_id: String::new(), title: String::new(), paths, resume: false, core_can_resume: false, rewind: RewindLevel::Off, ra_console: None, net: None }
     }
 }
 
@@ -405,7 +423,7 @@ pub fn write_last_frame(path: &Path, f: &Frame) {
 fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>>, rx: std::sync::mpsc::Receiver<Cmd>, repaint: impl Fn()) {
     let sys_dir = l.paths.system().to_string_lossy().into_owned();
     let save_dir = l.paths.saves().to_string_lossy().into_owned();
-    let mut s = match Session::open(&l.core, &l.rom, &sys_dir, &save_dir) {
+    let mut s = match Session::open(&l.core, &l.rom, &sys_dir, &save_dir, l.net.is_some()) {
         Ok(s) => s,
         Err(e) => {
             shared.lock().unwrap().error = Some(e);
@@ -461,6 +479,15 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
         s.rewind.configure(cfg);
     }
 
+    let mut net = match l.net.clone().map(crate::netcode::Net::new) {
+        Some(Ok(n)) => Some(n),
+        Some(Err(m)) => {
+            shared.lock().unwrap().error = Some(Failure::Load(m));
+            repaint();
+            return;
+        }
+        None => None,
+    };
     let period = Duration::from_secs_f64(1.0 / s.fps);
     // Keep about 80 ms of audio queued: the audio device is the clock when there is one.
     let target = (out.rate * out.channels as f64 * 0.08) as usize;
@@ -509,6 +536,9 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
     loop {
         while let Ok(c) = rx.try_recv() {
             match c {
+                Cmd::Pause(_) if net.is_some() => {} // nobody freezes the table
+                // A match keeps every peer on the same frames: nothing that moves one player's game alone.
+                Cmd::SaveSlot(_) | Cmd::LoadSlot(_) | Cmd::Rewind(true) | Cmd::JumpBack(_) | Cmd::FastForward(true) | Cmd::Cheats(_) | Cmd::Reset if net.is_some() => notify(&shared, crate::i18n::tr("Not available during remote play")),
                 Cmd::Quit => {
                     if let Some(h) = s.ra.take() {
                         h.unload_game();
@@ -633,8 +663,19 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
             next = Instant::now(); // fell behind: do not burst
         }
         let p = *pads.lock().unwrap();
-        s.set_pads(&p);
-        let fresh = if rewinding {
+        let fresh = if let Some(n) = net.as_mut() {
+            let (advanced, fresh) = s.step_net(n, &p, &mut frame, Some(&out));
+            if advanced {
+                let scale = n.time_scale();
+                if scale > 1.0 {
+                    next += period.mul_f64(scale - 1.0); // a peer that runs ahead eases off
+                }
+            } else {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            fresh
+        } else if rewinding {
+            s.set_pads(&p);
             let ok = s.rewind_tick(if s.rewind.config().fine_interval <= 1 { 2 } else { 1 }, &mut frame);
             if !s.rewind.can_rewind() {
                 rewinding = false;
@@ -642,8 +683,10 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
             }
             ok
         } else if ff {
+            s.set_pads(&p);
             s.step_fast(4, &mut frame)
         } else {
+            s.set_pads(&p);
             s.step(&mut frame, Some(&out))
         };
         if fresh {

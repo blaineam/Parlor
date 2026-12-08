@@ -70,6 +70,10 @@ jobs:
           PARLOR_PAD_EXPECT=1 ./target/release/parlor --smoke --core build/cores/linux/bumperbash_libretro.so
           wait
 
+      - name: Remote play, two peers through the deployed Tether relay (original Bumper Bash, a process each)
+        continue-on-error: true
+        run: bash scripts/ci-netplay-selftest.sh ./target/release/parlor build/cores/linux/bumperbash_libretro.so
+
       - name: Window under Xvfb (software GL), audio on a PulseAudio null sink, screenshot of the window
         run: |
           pulseaudio --start --exit-idle-time=-1 || true
@@ -140,6 +144,11 @@ jobs:
       - name: Smoke - original core, no ROM (picture, audio path, input)
         shell: bash
         run: ./target/release/parlor.exe --smoke --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --png smoke-bumperbash-${{ matrix.arch }}.png
+
+      - name: Remote play, two peers through the deployed Tether relay (original Bumper Bash, a process each)
+        shell: bash
+        continue-on-error: true
+        run: bash scripts/ci-netplay-selftest.sh ./target/release/parlor.exe "$PWD/build/cores/windows/bumperbash_libretro.dll"
 
       - name: Window launch (a runner may have no GPU, so a renderer failure is reported and tolerated)
         shell: bash

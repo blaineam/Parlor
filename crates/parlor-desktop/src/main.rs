@@ -12,19 +12,27 @@ mod http;
 mod i18n;
 mod audio;
 mod emu;
+mod friends;
 mod fonts;
 mod library;
 mod link;
 mod looks;
 mod media;
 mod media_geom;
+mod netcode;
+mod netsmoke;
 mod pad;
 mod ra;
+mod relay;
+mod room;
+mod roster;
 mod player;
 mod prefs;
 mod smoke;
 mod strings;
 mod theme;
+#[cfg(test)]
+mod testrelay;
 
 fn arg(a: &[String], name: &str) -> Option<String> {
     a.iter()
@@ -37,6 +45,9 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     let core = arg(&a, "--core").unwrap_or_default();
     let rom = arg(&a, "--rom").unwrap_or_default();
+    if a.iter().any(|x| x == "--net-selftest") {
+        std::process::exit(netsmoke::run(&a));
+    }
     if a.iter().any(|x| x == "--smoke") {
         std::process::exit(smoke::run(&core, &rom, arg(&a, "--png").as_deref()));
     }

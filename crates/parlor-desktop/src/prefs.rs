@@ -68,6 +68,8 @@ pub struct Prefs {
     pub ra_user: String,
     pub ra_enabled: bool,
     pub ra_hardcore: bool,
+    /// The name shown to friends in a room.
+    pub net_name: String,
     pub slot: u8,
     pub pad_profiles: BTreeMap<String, Profile>,
     /// System ids the player collapsed on the shelves.
@@ -87,6 +89,7 @@ impl Default for Prefs {
             ra_user: String::new(),
             ra_enabled: true,
             ra_hardcore: false,
+            net_name: String::new(),
             slot: 1,
             pad_profiles: BTreeMap::new(),
             collapsed: vec![],

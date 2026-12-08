@@ -53,6 +53,8 @@ pub enum Sheet {
     Info(String),
     Delete(String),
     Account,
+    /// The join entry, or the room once there is one.
+    Room,
 }
 
 pub struct EditState {
@@ -134,6 +136,8 @@ pub struct App {
     pub playing: Option<Playing>,
     pub cheats: Option<CheatUi>,
     pub ra: crate::achievements::RaState,
+    pub room: Option<crate::room::Room>,
+    pub friends: crate::friends::FriendsUi,
     pub menu: Menu,
     pub covers: HashMap<String, Option<TextureHandle>>,
     pub query: String,
@@ -188,6 +192,7 @@ impl App {
         let paths = Paths::new(root);
         let mut lib = Library::load(paths.clone());
         let mut prefs = Prefs::load(&paths);
+        let net_name = if prefs.net_name.is_empty() { crate::i18n::tr("Player").to_string() } else { prefs.net_name.clone() };
         let catalog = Catalog::locate();
         if opts.seed {
             if let Some(c) = &catalog {
@@ -208,6 +213,8 @@ impl App {
             playing: None,
             cheats: None,
             ra: crate::achievements::RaState::new(),
+            room: None,
+            friends: crate::friends::FriendsUi::new(&net_name),
             menu: Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None },
             covers: HashMap::new(),
             query: String::new(),
@@ -260,7 +267,8 @@ impl App {
                     crate::link::open_in_browser(&url);
                     a.say(crate::i18n::tr("Opening the seat in your browser."));
                 }
-                Some(crate::link::Link::Unsupported) => a.say(crate::i18n::tr("Joining netplay rooms from a link isn't available in this version yet.")),
+                Some(crate::link::Link::Room(code)) => a.join_friends(&code),
+                Some(crate::link::Link::Unsupported) => a.say(crate::i18n::tr("This link is not one this version of Parlor understands.")),
                 None => {}
             }
         }
@@ -302,6 +310,12 @@ impl App {
 
     /// Starts a library game: picks the core the system (or the game) names, and says so plainly when it is not installed.
     pub fn play(&mut self, id: &str, ctx: &egui::Context) {
+        self.play_with(id, ctx, None);
+    }
+
+    /// `play`, or a remote-play match when `net` is given: the netcode steps the core, and nothing is read from or written to the
+    /// player's saves (a shared match starts from the same empty state on every device).
+    pub fn play_with(&mut self, id: &str, ctx: &egui::Context, net: Option<std::sync::Arc<crate::netcode::NetShared>>) {
         let Some(g) = self.lib.get(id).cloned() else { return };
         let core_id = g.core_id();
         let Some(core) = core_file(&core_id) else {
@@ -314,15 +328,16 @@ impl App {
         let launch = Launch {
             core: core.to_string_lossy().into_owned(),
             rom,
-            game_id: g.id.clone(),
+            game_id: if net.is_some() { String::new() } else { g.id.clone() },
             system_id: g.system_id.clone(),
             core_id,
             title: g.title.clone(),
             paths: self.paths.clone(),
-            resume: self.prefs.resume && !self.ra_hardcore_likely(),
+            resume: self.prefs.resume && !self.ra_hardcore_likely() && net.is_none(),
             core_can_resume: can_resume,
-            rewind: if self.ra_hardcore_likely() { crate::emu::RewindLevel::Off } else { self.prefs.rewind_level() },
-            ra_console: if self.ra_wanted() { crate::ra::console_id(&g.system_id) } else { None },
+            rewind: if self.ra_hardcore_likely() || net.is_some() { crate::emu::RewindLevel::Off } else { self.prefs.rewind_level() },
+            ra_console: if self.ra_wanted() && net.is_none() { crate::ra::console_id(&g.system_id) } else { None },
+            net,
         };
         self.begin(launch, g.id.clone(), g.title.clone(), g.system_id.clone(), ctx);
     }
@@ -362,6 +377,12 @@ impl App {
     /// Stops the running game (the session saves its battery file and state on the way out) and books the time played.
     pub fn finish_play(&mut self) {
         let Some(p) = self.playing.take() else { return };
+        if p.handle.launch.net.is_some() {
+            if let Some(r) = &mut self.room {
+                r.leave(); // leaving the match leaves the room
+            }
+            self.room = None;
+        }
         self.cheats = None;
         self.pads.stop_rumble();
         let secs = p.started.elapsed().as_secs_f64();
@@ -460,6 +481,7 @@ impl eframe::App for App {
         let navs = self.pads.take_nav();
         self.poll_import();
         self.ra_poll(&ctx);
+        self.room_poll(&ctx);
         if ui.input(|i| i.key_pressed(Key::F11)) {
             self.full = !self.full;
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.full));
@@ -506,6 +528,7 @@ impl App {
             }
         }
         self.ra_toasts_ui(ctx);
+        self.room_hud(ctx);
         self.import_sheet(ctx);
     }
 

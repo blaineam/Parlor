@@ -238,6 +238,9 @@ impl App {
                 if ui.button(crate::i18n::tr("Account")).clicked() {
                     self.sheet = Sheet::Account;
                 }
+                if ui.button(crate::i18n::tr("Join a friend's game")).clicked() {
+                    self.sheet = Sheet::Room;
+                }
                 for (l, name) in [(Layout::List, crate::i18n::tr("List")), (Layout::Grid, crate::i18n::tr("Grid")), (Layout::Shelf, crate::i18n::tr("Shelf"))] {
                     if ui.selectable_label(self.prefs.layout == l, name).clicked() {
                         self.prefs.layout = l;
@@ -395,6 +398,17 @@ impl App {
                 *act = Some(LibAct::Play(g.id.clone()));
                 ui.close();
             }
+            match crate::room::available(&g.core_id(), &g.system_id) {
+                Ok(()) => {
+                    if ui.button(crate::i18n::tr("Play with friends")).clicked() {
+                        *act = Some(LibAct::Friends(g.id.clone()));
+                        ui.close();
+                    }
+                }
+                Err(why) => {
+                    ui.add_enabled(false, egui::Button::new(crate::i18n::tr("Play with friends: not available"))).on_disabled_hover_text(why);
+                }
+            }
             if ui.button(if g.is_favorite { crate::i18n::tr("Remove from favorites") } else { crate::i18n::tr("Add to favorites") }).clicked() {
                 *act = Some(LibAct::Fav(g.id.clone()));
                 ui.close();
@@ -468,6 +482,7 @@ impl App {
         match &mut self.sheet {
             Sheet::None => {}
             Sheet::Account => self.ra_sheet(ctx),
+            Sheet::Room => self.room_sheet(ctx),
             Sheet::Starter(sel) => {
                 let Some(cat) = &self.catalog else { return };
                 let have = Catalog::installed_ids(&self.lib);
@@ -693,6 +708,7 @@ impl App {
     fn apply(&mut self, a: LibAct, ctx: &egui::Context) {
         match a {
             LibAct::Play(id) => self.play(&id, ctx),
+            LibAct::Friends(id) => self.host_friends(&id),
             LibAct::Fav(id) => {
                 if let Some(g) = self.lib.get_mut(&id) {
                     g.is_favorite = !g.is_favorite;
@@ -708,6 +724,7 @@ impl App {
 
 enum LibAct {
     Play(String),
+    Friends(String),
     Fav(String),
     Edit(String),
     Delete(String),

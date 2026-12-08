@@ -31,11 +31,27 @@ pub fn seat_url(link: &str, relay: &str) -> Option<String> {
     Some(if secret.is_empty() { format!("{base}/seat/?c={code}") } else { format!("{base}/seat/?c={code}#s={secret}") })
 }
 
+/// The room code in a `neonparlor://room?c=CODE` link (4 to 8 letters and digits), or None.
+pub fn room_code(link: &str) -> Option<String> {
+    let rest = link.trim().get(SCHEME.len() + 3..)?;
+    if !link.trim().to_lowercase().starts_with(&format!("{SCHEME}://")) {
+        return None;
+    }
+    let (host, q) = rest.split_once('?')?;
+    if !matches!(host.trim_end_matches('/').to_lowercase().as_str(), "room" | "join") {
+        return None;
+    }
+    let code = query(q, "c").to_uppercase();
+    ((4..=8).contains(&code.len()) && plain(&code)).then_some(code)
+}
+
 /// What a link asks for.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Link {
     Seat(String),
-    /// A scheme link this build cannot act on (netplay rooms).
+    /// `neonparlor://room?c=CODE` (or `join`): a friend's netplay room; the code goes to the join screen.
+    Room(String),
+    /// A scheme link this build does not know.
     Unsupported,
 }
 
@@ -44,6 +60,9 @@ pub fn parse(link: &str) -> Option<Link> {
         return None;
     }
     let relay = std::env::var("PARLOR_RELAY").unwrap_or_else(|_| DEFAULT_RELAY.into());
+    if let Some(code) = room_code(link) {
+        return Some(Link::Room(code));
+    }
     Some(seat_url(link, &relay).map(Link::Seat).unwrap_or(Link::Unsupported))
 }
 
@@ -77,8 +96,15 @@ mod tests {
         }
     }
     #[test]
+    fn room_links_carry_a_code_and_nothing_else() {
+        assert_eq!(parse("neonparlor://room?c=abcd2"), Some(Link::Room("ABCD2".into())));
+        assert_eq!(parse("neonparlor://join?c=ABCD"), Some(Link::Room("ABCD".into())));
+        assert_eq!(parse("neonparlor://room?c=AB/CD"), Some(Link::Unsupported));
+        assert_eq!(parse("neonparlor://room?c=AB"), Some(Link::Unsupported));
+    }
+    #[test]
     fn other_neonparlor_links_are_recognised_but_not_acted_on() {
-        assert_eq!(parse("neonparlor://join?c=ABCD"), Some(Link::Unsupported));
+        assert_eq!(parse("neonparlor://elsewhere?c=ABCD"), Some(Link::Unsupported));
         assert_eq!(parse("/some/file.nes"), None);
     }
 }
