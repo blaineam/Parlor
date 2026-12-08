@@ -33,7 +33,7 @@ if [ -z "${CXX:-}" ]; then case "$CC" in clang*) CXX=clang++ ;; *) CXX=g++ ;; es
 export CC CXX
 export GIT_CEILING_DIRECTORIES="$ROOT/build"   # the build copies live inside this repo: no core may stamp OUR git state into its version string
 strip_tool() { case "$CC" in clang*) if command -v llvm-strip >/dev/null 2>&1; then llvm-strip "$@"; else strip "$@"; fi ;; *) strip "$@" ;; esac; }
-faillog() { grep -nE 'error|Error:|undefined reference|fatal|No such file|not found' "$1" | cut -c1-300 | head -40; echo '--- tail'; tail -12 "$1" | cut -c1-300; }
+faillog() { grep -nE ' error:|ld.lld: error|Error:|undefined (reference|symbol)|fatal error|No such file|\*\*\*' "$1" | cut -c1-300 | head -40; echo '--- tail'; tail -12 "$1" | cut -c1-300; }
 finish() {
   strip_tool --strip-unneeded "$1" 2>/dev/null || strip_tool -S "$1" 2>/dev/null || true
   echo "built $1 ($(wc -c <"$1" | tr -d ' ') bytes, $OS-$ARCH${2:+, $2})"
@@ -97,7 +97,7 @@ SHIM="$ROOT/build/shims/$OS-$ARCH"; mkdir -p "$SHIM"
 case "$OS" in windows) LINKRT="-static -static-libgcc -static-libstdc++" ;; *) LINKRT="-static-libgcc -static-libstdc++" ;; esac
 for tool in cc cxx; do
   real="$CC"; EXTRA="-std=gnu17 -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-return-type -Wno-implicit-int -Wno-error $CDEFS"
-  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring -Wno-invalid-specialization" ;; esac; }   # libc++ includes less than libstdc++ did
+  [ "$tool" = cxx ] && { real="$CXX"; EXTRA="-Wno-deprecated-declarations -Wno-error -Wno-narrowing -Wno-c++11-narrowing $CDEFS"; [ "$OS" = windows ] && EXTRA="$EXTRA -fpermissive"; case "$CXX" in clang*) EXTRA="$EXTRA -include algorithm -include cstdint -include cstring -include cstdlib -Wno-invalid-specialization -Wno-mismatched-tags" ;; esac; }   # libc++ includes less than libstdc++ did
   cat > "$SHIM/$tool" <<SH
 #!/bin/bash
 args=(); shared=0
@@ -115,7 +115,7 @@ SH
 done
 
 # ---- CMake cores ----------------------------------------------------------------------------------------------------------------
-CMXX=""; case "$CXX" in clang*) CMXX="-include algorithm -include cstdint -include cstring -Wno-invalid-specialization" ;; esac
+CMXX=""; case "$CXX" in clang*) CMXX="-include algorithm -include cstdint -include cstring -include cstdlib -Wno-invalid-specialization -Wno-mismatched-tags" ;; esac
 GEN=Ninja; command -v ninja >/dev/null 2>&1 || GEN="Unix Makefiles"
 case "$ID" in
   mgba)

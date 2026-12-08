@@ -217,8 +217,11 @@ jobs:
           set -euo pipefail
           dir="$(dirname "$(find mesa -name opengl32.dll | head -1)")"
           echo "using Mesa from $dir"
-          cp "$dir"/*.dll target/release/deps/
-          ls target/release/deps/*.dll
+          # A DLL next to the exe wins over System32's opengl32.dll; the test programs land in build/parlor-host/<hash>/out.
+          for exe in $(find target/release -name 'gl_bridge-*.exe' -o -name 'desktop_cores-*.exe'); do
+            cp "$dir"/*.dll "$(dirname "$exe")/"
+            echo "Mesa -> $(dirname "$exe")"
+          done
       - name: GL bridge (context, FBO, clear, read-back, hand-over between threads)
         if: contains(needs.plan.outputs.targets, matrix.target)
         shell: bash
@@ -254,7 +257,7 @@ jobs:
             set -e
             tail -25 "logs/$id.log"
             echo "::endgroup::"
-            detail="$(grep -E "^$id: |panicked|not built|assertion|picture|audio|diverged" "logs/$id.log" | head -3 | tr '\n' ' ' | tr '|' '/')"
+            detail="$(grep -E "^$id: |panicked|not built|assertion|picture|audio|diverged" "logs/$id.log" | head -3 | tr '\n' ' ' | tr '|' '/' || true)"
             if [ $rc -eq 0 ]; then res=PASS; else res="FAIL ($rc)"; fail=1; echo "::error::$id failed on ${{ matrix.target }}"; fi
             echo "| $id | $res | $detail |" >> "$GITHUB_STEP_SUMMARY"
           done
