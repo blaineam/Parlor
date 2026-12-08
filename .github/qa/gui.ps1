@@ -1,6 +1,13 @@
 # Real-window scenarios against the shipped portable build with software OpenGL (Mesa) beside the exe in a COPY (the shipped zip is untouched).
-param([string]$GlDir, [string]$Repo, [string]$Arch)
+param([string]$GlDir, [string]$Repo, [string]$Arch, [string]$PlainDir)
 . "$PSScriptRoot/common.ps1"
+# 0. No GPU driver (a runner has only Windows' OpenGL 1.1): what does a person see?
+$plain = Join-Path $PlainDir 'parlor.exe'
+$pp = Start-Process $plain -ArgumentList "--data `"$env:RUNNER_TEMP
+ogl`" --seed" -PassThru -WorkingDirectory $PlainDir -RedirectStandardError (Join-Path $script:Out '00-nogl.err.txt') -RedirectStandardOutput (Join-Path $script:Out '00-nogl.out.txt')
+Start-Sleep 8; Shot "00-nogl"
+if ($pp.HasExited) { Log ("no-GPU launch: exited with code {0} after under 8 s" -f $pp.ExitCode) } else { Log "no-GPU launch: still running, window: $([W]::FindFor([uint32]$pp.Id) -ne [IntPtr]::Zero)"; Stop-Process -Id $pp.Id -Force }
+Log "no-GPU stderr: $((Get-Content (Join-Path $script:Out '00-nogl.err.txt') -TotalCount 6) -join ' | ')"
 $exe = Join-Path $GlDir 'parlor.exe'
 $env:LIBGL_ALWAYS_SOFTWARE = '1'; $env:GALLIUM_DRIVER = 'llvmpipe'; $env:MESA_GL_VERSION_OVERRIDE = '3.3'; $env:MESA_GLSL_VERSION_OVERRIDE = '330'
 $roms = Join-Path $Repo 'Showcase/roms'

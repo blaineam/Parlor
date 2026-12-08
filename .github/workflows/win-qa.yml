@@ -106,7 +106,7 @@ jobs:
       - name: Real window scenarios (library, play, save/load/rewind/full screen, languages, import, links)
         shell: pwsh
         continue-on-error: true
-        run: ./.github/qa/gui.ps1 -GlDir "$PWD/gl" -Repo "$PWD" -Arch ${{ matrix.arch }}
+        run: ./.github/qa/gui.ps1 -GlDir "$PWD/gl" -Repo "$PWD" -Arch ${{ matrix.arch }} -PlainDir "$PWD/app"
       - name: MSIX install, URL scheme, uninstall
         shell: pwsh
         continue-on-error: true

@@ -20,6 +20,8 @@ public class W {
     uint pid; uint fg = GetWindowThreadProcessId(GetForegroundWindow(), out pid); uint me = GetCurrentThreadId();
     AttachThreadInput(me, fg, true); SetForegroundWindow(h); AttachThreadInput(me, fg, false);
   }
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   public delegate bool EnumProc(IntPtr h, IntPtr p);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
@@ -52,6 +54,9 @@ function Focus($proc) {
   if ($h -eq [IntPtr]::Zero) { return [IntPtr]::Zero }
   [W]::ShowWindow($h, 9) | Out-Null
   [W]::Force($h)
+  $r = New-Object W+RECT; [W]::GetWindowRect($h, [ref]$r) | Out-Null
+  [W]::SetCursorPos([Math]::Max(5, $r.L + 200), [Math]::Max(5, $r.T + 12)) | Out-Null   # a click on the title bar closes a stray Start menu and takes focus
+  [W]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
   [W]::SetForegroundWindow($h) | Out-Null
   [W]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0043) | Out-Null   # topmost, no move, no size: keeps first-run overlays (OOBE) from covering it
   Start-Sleep -Milliseconds 300
