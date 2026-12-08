@@ -88,6 +88,13 @@ fn main() {
         Box::new(|cc| Ok(Box::new(app::App::new(cc, opts)))),
     ) {
         eprintln!("parlor: {e}");
+        // A windowed launch with no usable OpenGL (a VM, Remote Desktop, the basic display adapter)
+        // would otherwise exit silently; say what to do. Headless modes never reach here.
+        rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Error)
+            .set_title("Parlor cannot open its window")
+            .set_description(format!("Parlor needs a graphics driver with OpenGL 2.0 or newer. Install your graphics card's driver, or run Parlor on a computer with a graphics card, then try again.\n\n{e}"))
+            .show();
         std::process::exit(1);
     }
 }
