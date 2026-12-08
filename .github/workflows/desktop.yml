@@ -255,6 +255,13 @@ jobs:
             timeout 1500 cargo test --release --locked -p parlor-host --test desktop_cores -- --exact "$id" --nocapture > "logs/$id.log" 2>&1
             rc=$?
             set -e
+            if [ $rc -eq 139 ] && [ "${{ matrix.os }}" = linux ]; then
+              # A crash inside a core: get the stack so it can be fixed from the log.
+              command -v gdb >/dev/null || sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+              exe="$(ls -t target/release/build/parlor-host/*/out/desktop_cores-* | grep -v '\.d$' | head -1)"
+              gdb -batch -ex run -ex bt -ex "info sharedlibrary" --args "$exe" --exact "$id" > "logs/$id.gdb" 2>&1 || true
+              grep -A25 "SIGSEGV" "logs/$id.gdb" | cut -c1-220 | head -40
+            fi
             tail -25 "logs/$id.log"
             echo "::endgroup::"
             detail="$(grep -E "^$id: |panicked|not built|assertion|picture|audio|diverged" "logs/$id.log" | head -3 | tr '\n' ' ' | tr '|' '/' || true)"

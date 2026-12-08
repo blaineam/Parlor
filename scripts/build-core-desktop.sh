@@ -73,6 +73,12 @@ BUILD="$ROOT/build/core-build/$OS-$ARCH/$ID"
 mkdir -p "$BUILD"
 # Out-of-tree copy without .git: the pinned checkout stays pristine, patches apply to the copy, and a core never stamps OUR repo state.
 ( cd "$SRC" && tar --exclude=.git -cf - . ) | ( cd "$BUILD" && tar -xf - )
+# libco picks its aarch64 context switch (mmap, mprotect) before it looks at _WIN32, so Windows on Arm would not build: take the fibre version there.
+if [ "$OS" = windows ]; then
+  find "$BUILD" -name libco.c -print0 | while IFS= read -r -d '' f; do
+    sed -i.bak -E 's/^(#[[:space:]]*elif[[:space:]]+defined\(__aarch64__\))[[:space:]]*$/\1 \&\& !defined(_WIN32)/; s/^(#[[:space:]]*elif[[:space:]]+defined\(__aarch64__\)[[:space:]]*\|\|)/\1/' "$f" && rm -f "$f.bak"
+  done
+fi
 if [ "$ID" != melonds_ds ] && [ -x "$ROOT/scripts/patches/$ID.sh" ]; then "$ROOT/scripts/patches/$ID.sh" "$BUILD"; fi
 
 # ---- per-core desktop arguments ----------------------------------------------------------------------------------------------------------
