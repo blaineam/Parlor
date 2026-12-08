@@ -93,6 +93,8 @@ p=sys.argv[1]; s=open(p).read()
 s=s.replace("#ifdef LIBCO_MPROTECT\n  #include <unistd.h>\n  #include <sys/mman.h>\n#endif","#if defined(LIBCO_MPROTECT) && !defined(_WIN32)\n  #include <unistd.h>\n  #include <sys/mman.h>\n#endif",1)
 s=s.replace("#ifdef LIBCO_MPROTECT\n  alignas(4096)\n#else\n  section(text)\n#endif","#if defined(_WIN32)\n  __attribute__((section(\".text\")))\n#elif defined(LIBCO_MPROTECT)\n  alignas(4096)\n#else\n  section(text)\n#endif",1)
 s=s.replace("static void co_init() {\n  #ifdef LIBCO_MPROTECT","static void co_init() {\n  #if defined(LIBCO_MPROTECT) && !defined(_WIN32)",1)
+s=s.replace("#include \"settings.h\"\n","#include \"settings.h\"\n#ifdef _WIN32\n  #include <windows.h>\n#endif\n",1)
+s=s.replace("static void co_init() {\n","static void co_init() {\n  #ifdef _WIN32\n  { DWORD old; VirtualProtect((void*)co_swap_function, sizeof co_swap_function, PAGE_EXECUTE_READ, &old); FlushInstructionCache(GetCurrentProcess(), (void*)co_swap_function, sizeof co_swap_function); }\n  #endif\n",1)
 assert "defined(_WIN32)" in s and s.count("_WIN32")>=3
 open(p,'w').write(s)
 PY

@@ -279,6 +279,15 @@ jobs:
                 grep -B2 -A18 "Invalid\|uninitialised" "logs/$id.valgrind" | cut -c1-200 | head -60 || true
               fi
             fi
+            if [ $rc -ne 0 ] && [ "${{ matrix.os }}" = windows ] && grep -q "^CRASH" "logs/$id.log"; then
+              # Name the crash site from the core's own symbols when the core was kept unstripped and LLVM is on the runner.
+              sym="$(command -v llvm-symbolizer || ls /c/Program\ Files/LLVM/bin/llvm-symbolizer.exe 2>/dev/null || true)"
+              if [ -n "$sym" ]; then
+                for off in $(grep -o "${id}_libretro.dll+0x[0-9a-f]*" "logs/$id.log" | sed 's/.*+//' | sort -u | head -6); do
+                  echo "symbolize $off:"; "$sym" --relative-address --obj="build/cores/windows/${id}_libretro.dll" "$off" | head -8 || true
+                done
+              else echo "no llvm-symbolizer on this runner"; fi
+            fi
             tail -25 "logs/$id.log"
             echo "::endgroup::"
             detail="$(grep -E "^$id: |panicked|not built|assertion|picture|audio|diverged" "logs/$id.log" | head -3 | tr '\n' ' ' | tr '|' '/' || true)"
