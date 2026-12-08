@@ -11,8 +11,9 @@ name = "parlor"
 path = "src/main.rs"
 
 [dependencies]
-# HTTPS for the cheat database and RetroAchievements: the system TLS (schannel on Windows, OpenSSL on Linux), no C toolchain needed.
-ureq = { version = "3", default-features = false, features = ["native-tls"] }
+# HTTPS for the cheat database, RetroAchievements and the relay: rustls with the bundled web roots, the same TLS as the relay socket, so one Linux
+# binary runs on any distro and the Windows runner (whose Schannel could not verify the relay) needs nothing from the system store.
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 parlor-host = { path = "../parlor-host" }
 parlor-import = { path = "../parlor-import" }
 parlor-netplay = { path = "../parlor-netplay" }

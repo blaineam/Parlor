@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Blocking HTTPS for the few things the app asks the internet for, always on a worker thread and always because the player
-//! asked (cheat database lookups, RetroAchievements). The system's TLS stack does the encryption.
+//! asked (cheat database lookups, RetroAchievements). TLS is rustls with the bundled web roots.
 use std::time::Duration;
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
-        .tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).build())
+        .tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::Rustls).build())
         .timeout_global(Some(Duration::from_secs(15)))
         .http_status_as_error(false)
         .build()
