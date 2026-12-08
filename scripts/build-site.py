@@ -9,10 +9,11 @@ NAME = "Parlor"
 STORE_NAME = "Neon Parlor"          # the App Store name; the home-screen name is Parlor
 STORE_URL = "https://apps.apple.com/us/app/neon-parlor/id6842304681"   # the App Store listing
 REPO = "https://github.com/blaineam/Parlor"
+WIN_URL = REPO + "/releases"   # Windows and Linux builds: GitHub Releases
 MS_STORE_URL = "https://apps.microsoft.com/detail/9NRDGWL77KZH"   # Microsoft Store listing (name reserved 2026-12-05; the link works once the Windows version is live)
 
 NAV = [("", "Overview", "home"), ("features/", "Features", "features"), ("systems/", "Systems", "systems"),
-       ("couch/", "Couch play", "couch"), ("games/", "Games", "games"), ("faq/", "FAQ", "faq")]
+       ("couch/", "Couch play", "couch"), ("games/", "Games", "games"), ("download/", "Download", "download"), ("faq/", "FAQ", "faq")]
 
 def store_button(up, big=True):
     if STORE_URL:
@@ -213,6 +214,20 @@ games = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">GAM
 <section><div class="wrap"><p class="kicker c2 px">COMMUNITY HOMEBREW</p><h2 class="px">Made by people who love these systems.</h2><p class="sub">Freely licensed games from the homebrew scene. Games appear under their real console.</p>{SHELF}</div></section>{CLOSING}"""
 page("games/index.html", f"Free games · {NAME}", f"The free games that come with {NAME}'s optional starter pack, with credits and licenses.", games, "games", 1)
 
+
+# ---------------------------------------------------------------- download
+D1 = card("APPLE", "iPhone, iPad, Mac and Apple TV: free on the <a href='" + STORE_URL + "'>App Store</a>.", "c1")
+D2 = card("WINDOWS", "Direct download from <a href='" + WIN_URL + "'>GitHub Releases</a>, as a signed installer package and a portable zip with checksums. The first public build is being prepared.", "c2")
+D3 = card("LINUX", "A tarball on the same <a href='" + WIN_URL + "'>GitHub Releases</a> page, with checksums, once the first public build is out.", "c3")
+D4 = card("ANDROID", "Closed beta on Google Play: <a href='{UP}android/'>join the beta</a>.", "c4")
+download = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">DOWNLOAD</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">Get <em>Parlor</em> for your device.</h1>
+<p class="lede">Parlor is free and open source. There are no ads, no tracking and no accounts. Pick your platform below. Every download on GitHub Releases comes with a SHA-256 checksum file so you can verify it.</p></div>
+<section><div class="wrap"><p class="kicker c2 px">PICK YOUR PLATFORM</p><div class="grid">{D1}{D2}{D3}{D4}</div>
+<h2 class="px" style="margin-top:40px;font-size:clamp(16px,2.4vw,24px)">Code signing</h2>
+<p class="sub">Free code signing for the Windows builds is provided by <a href="https://signpath.io">SignPath.io</a>, with a certificate from the <a href="https://signpath.org">SignPath Foundation</a>. Windows packages are signed only in an automated build from the public source code, and a signature means the file was built from that code. Parlor does not collect or send any personal data in order to be installed or signed. If a download is not signed, treat it as unofficial.</p>
+<p class="sub" style="margin-top:16px">Parlor includes no commercial games. You bring your own game files, or add the optional starter pack of free, freely licensed games. Source code and issues are on <a href="{REPO}">GitHub</a>.</p></div></section>
+{CLOSING}"""
+page("download/index.html", f"Download · {NAME}", "Download Parlor for iPhone, iPad, Mac, Apple TV, Windows, Linux and Android. Free and open source; Windows builds are code signed through the SignPath Foundation.", download, "download", 1)
 
 # ---------------------------------------------------------------- android beta
 GROUP_URL = "https://groups.google.com/g/appsbyblaine-testers"
