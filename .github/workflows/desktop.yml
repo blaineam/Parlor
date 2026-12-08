@@ -146,13 +146,32 @@ jobs:
         continue-on-error: true
         run: timeout 60 ./target/release/parlor.exe --core "$PWD/build/cores/windows/bumperbash_libretro.dll" --shot window-windows-${{ matrix.arch }}.png --shot-after 90
 
+      # A runner has no GPU and Windows' own OpenGL is 1.1, so the window cannot open. MSYS2's Mesa ships a software opengl32.dll
+      # (llvmpipe); dropped beside parlor.exe it gives the window a real renderer, for screenshots only (never packaged).
+      - name: Software OpenGL for the screenshots (x64)
+        if: matrix.arch == 'x64'
+        id: mesa
+        continue-on-error: true
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-mesa
       - name: Library and pause menu (seeded with the starter pack; tolerated like the window launch)
         shell: bash
         continue-on-error: true
         run: |
           export PARLOR_CORES="$PWD/build/cores/windows"
-          timeout 90 ./target/release/parlor.exe --data "$RUNNER_TEMP/lib" --seed --shot library-windows-${{ matrix.arch }}.png --shot-after 40
-          timeout 90 ./target/release/parlor.exe --data "$RUNNER_TEMP/lib" --play bumperbash --open menu --shot menu-windows-${{ matrix.arch }}.png --shot-after 60
+          if [ -n "${{ steps.mesa.outputs.msys2-location }}" ]; then
+            MESA="$(cygpath -u '${{ steps.mesa.outputs.msys2-location }}')/mingw64/bin"
+            mkdir -p shots-gl && cp target/release/parlor.exe shots-gl/ && cp "$MESA/opengl32.dll" shots-gl/ && ls "$MESA" | grep -i "gallium\|opengl32" || true
+            export PATH="$MESA:$PATH" GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330
+            EXE=./shots-gl/parlor.exe
+          else
+            EXE=./target/release/parlor.exe
+          fi
+          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --shot library-windows-${{ matrix.arch }}.png --shot-after 40
+          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --open menu --shot menu-windows-${{ matrix.arch }}.png --shot-after 60
 
       - uses: actions/upload-artifact@v7
         if: always()
