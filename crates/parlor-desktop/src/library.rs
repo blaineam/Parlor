@@ -153,13 +153,13 @@ impl App {
         egui::Panel::bottom("hints").frame(egui::Frame::new().fill(INK).inner_margin(egui::Margin::symmetric(18, 6))).show(ui, |ui| {
             ui.horizontal(|ui| {
                 let hint = if self.pads.connected() > 0 {
-                    "A play    X edit    Y favorite    LB / RB switch shelf"
+                    crate::i18n::tr("A play    X edit    Y favorite    LB / RB switch shelf")
                 } else {
-                    "Enter play    F2 edit    Space favorite    Esc back    drop files to add"
+                    crate::i18n::tr("Enter play    F2 edit    Space favorite    Esc back    drop files to add")
                 };
                 ui.label(RichText::new(hint).small().color(TEXT_FAINT));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{} games", self.lib.games.len())).small().color(TEXT_FAINT));
+                    ui.label(RichText::new(crate::i18n::fill("{n} games", &[("n", &self.lib.games.len().to_string())])).small().color(TEXT_FAINT));
                 });
             });
         });
@@ -168,7 +168,7 @@ impl App {
                 self.empty_state(ui, &mut act);
             } else if order.is_empty() {
                 ui.add_space(60.0);
-                ui.vertical_centered(|ui| ui.label(RichText::new("Nothing matches. Try another search or shelf.").color(TEXT_MUTED).size(17.0)));
+                ui.vertical_centered(|ui| ui.label(RichText::new(crate::i18n::tr("Nothing matches. Try another search or shelf.")).color(TEXT_MUTED).size(17.0)));
             } else {
                 match self.prefs.layout {
                     Layout::Shelf => self.shelves(ui, ctx, &mut act),
@@ -181,7 +181,7 @@ impl App {
         if hovering {
             egui::Area::new(egui::Id::NULL.with("drop")).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).order(egui::Order::Foreground).show(ctx, |ui| {
                 egui::Frame::new().fill(alpha(INK, 0.9)).stroke(Stroke::new(2.0, PINK)).corner_radius(CornerRadius::same(22)).inner_margin(egui::Margin::symmetric(40, 28)).show(ui, |ui| {
-                    ui.label(RichText::new("Drop to add to your library").size(22.0).color(CREAM));
+                    ui.label(RichText::new(crate::i18n::tr("Drop to add to your library")).size(22.0).color(CREAM));
                 });
             });
         }
@@ -210,32 +210,32 @@ impl App {
         ui.horizontal(|ui| {
             neon_text(ui, "Parlor", 40.0, PINK);
             ui.add_space(8.0);
-            let search = egui::TextEdit::singleline(&mut self.query).hint_text("Search your games").desired_width(240.0).margin(vec2(10.0, 6.0));
+            let search = egui::TextEdit::singleline(&mut self.query).hint_text(crate::i18n::tr("Search your games")).desired_width(240.0).margin(vec2(10.0, 6.0));
             if ui.add(search).changed() {
                 self.focus = 0;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.menu_button("Add", |ui| {
-                    if ui.button("Game files").clicked() {
+                ui.menu_button(crate::i18n::tr("Add"), |ui| {
+                    if ui.button(crate::i18n::tr("Game files")).clicked() {
                         let exts = parlor_import::systems::importable_extensions();
                         let ext: Vec<&str> = exts.iter().map(|s| s.as_str()).chain(["zip"]).collect();
-                        if let Some(f) = rfd::FileDialog::new().set_title("Add games").add_filter("Games and archives", &ext).pick_files() {
+                        if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add games")).add_filter(crate::i18n::tr("Games and archives"), &ext).pick_files() {
                             *act = Some(LibAct::Import(f));
                         }
                         ui.close();
                     }
-                    if ui.button("A folder of games").clicked() {
-                        if let Some(f) = rfd::FileDialog::new().set_title("Add a folder of games").pick_folder() {
+                    if ui.button(crate::i18n::tr("A folder of games")).clicked() {
+                        if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add a folder of games")).pick_folder() {
                             *act = Some(LibAct::Import(vec![f]));
                         }
                         ui.close();
                     }
-                    if self.catalog.is_some() && ui.button("Starter pack").clicked() {
+                    if self.catalog.is_some() && ui.button(crate::i18n::tr("Starter pack")).clicked() {
                         self.open_starter();
                         ui.close();
                     }
                 });
-                for (l, name) in [(Layout::List, "List"), (Layout::Grid, "Grid"), (Layout::Shelf, "Shelf")] {
+                for (l, name) in [(Layout::List, crate::i18n::tr("List")), (Layout::Grid, crate::i18n::tr("Grid")), (Layout::Shelf, crate::i18n::tr("Shelf"))] {
                     if ui.selectable_label(self.prefs.layout == l, name).clicked() {
                         self.prefs.layout = l;
                         self.focus = 0;
@@ -263,18 +263,18 @@ impl App {
                         s.focus = 0;
                     }
                 };
-                chip(ui, self, "All", Scope::All, PINK);
-                chip(ui, self, "Favorites", Scope::Favorites, PINK);
-                chip(ui, self, "Recent", Scope::Recent, CYAN);
+                chip(ui, self, crate::i18n::tr("All"), Scope::All, PINK);
+                chip(ui, self, crate::i18n::tr("Favorites"), Scope::Favorites, PINK);
+                chip(ui, self, crate::i18n::tr("Recent"), Scope::Recent, CYAN);
                 if self.lib.games.iter().any(|g| g.is_native()) {
-                    chip(ui, self, "Arcade", Scope::Arcade, VIOLET);
+                    chip(ui, self, crate::i18n::tr("Arcade"), Scope::Arcade, VIOLET);
                 }
                 for id in self.present_systems() {
                     let (name, accent) = parlor_import::systems::system(&id).map(|s| (s.short_name.clone(), hex(&s.accent))).unwrap_or((id.clone(), CYAN));
                     chip(ui, self, &name, Scope::System(id), accent);
                 }
                 if let Scope::System(id) = self.scope.clone() {
-                    if ui.small_button("About this system").clicked() {
+                    if ui.small_button(crate::i18n::tr("About this system")).clicked() {
                         self.sheet = Sheet::Info(id);
                     }
                 }
@@ -285,29 +285,29 @@ impl App {
     fn empty_state(&mut self, ui: &mut egui::Ui, act: &mut Option<LibAct>) {
         ui.add_space(ui.available_height() * 0.18);
         ui.vertical_centered(|ui| {
-            neon_text(ui, "Your parlor is empty", 54.0, CYAN);
-            ui.label(RichText::new("Add games you own, or start with the free starter pack.").size(17.0).color(TEXT_MUTED));
+            neon_text(ui, crate::i18n::tr("Your parlor is empty"), 54.0, CYAN);
+            ui.label(RichText::new(crate::i18n::tr("Add games you own, or start with the free starter pack.")).size(17.0).color(TEXT_MUTED));
             ui.add_space(14.0);
             ui.horizontal(|ui| {
                 ui.add_space((ui.available_width() - 470.0).max(0.0) / 2.0);
-                if ui.add(primary_button("Add game files")).clicked() {
+                if ui.add(primary_button(crate::i18n::tr("Add game files"))).clicked() {
                     let exts = parlor_import::systems::importable_extensions();
                     let ext: Vec<&str> = exts.iter().map(|s| s.as_str()).chain(["zip"]).collect();
-                    if let Some(f) = rfd::FileDialog::new().set_title("Add games").add_filter("Games and archives", &ext).pick_files() {
+                    if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add games")).add_filter(crate::i18n::tr("Games and archives"), &ext).pick_files() {
                         *act = Some(LibAct::Import(f));
                     }
                 }
-                if ui.button("Add a folder").clicked() {
-                    if let Some(f) = rfd::FileDialog::new().set_title("Add a folder of games").pick_folder() {
+                if ui.button(crate::i18n::tr("Add a folder")).clicked() {
+                    if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add a folder of games")).pick_folder() {
                         *act = Some(LibAct::Import(vec![f]));
                     }
                 }
-                if self.catalog.is_some() && ui.button("Starter pack").clicked() {
+                if self.catalog.is_some() && ui.button(crate::i18n::tr("Starter pack")).clicked() {
                     self.open_starter();
                 }
             });
             ui.add_space(10.0);
-            ui.label(RichText::new("You can also drop files or folders onto this window.").small().color(TEXT_FAINT));
+            ui.label(RichText::new(crate::i18n::tr("You can also drop files or folders onto this window.")).small().color(TEXT_FAINT));
         });
     }
 
@@ -320,7 +320,7 @@ impl App {
             cont.sort_by_key(|&i| std::cmp::Reverse(self.lib.games[i].last_played_at));
             cont.truncate(8);
             if self.scope == Scope::All && self.query.is_empty() && !cont.is_empty() {
-                shelf_head(ui, "Continue", "Pick up where you left off.", CYAN);
+                shelf_head(ui, crate::i18n::tr("Continue"), crate::i18n::tr("Pick up where you left off."), CYAN);
                 ui.horizontal(|ui| {
                     for &i in &cont {
                         let g = self.lib.games[i].clone();
@@ -332,8 +332,8 @@ impl App {
             for row in &rows {
                 let sys = &self.lib.games[row[0]].system_id;
                 let (title, sub, accent) = match parlor_import::systems::system(sys) {
-                    Some(s) => (s.name.clone(), format!("{} \u{b7} {}", looks::look(sys).era.title(), looks::look(sys).years), hex(&s.accent)),
-                    None => ("Parlor Arcade".to_string(), "Original games that ship with Parlor.".to_string(), PINK),
+                    Some(s) => (s.name.clone(), format!("{} \u{b7} {}", crate::i18n::tr(looks::look(sys).era.title()), looks::look(sys).years), hex(&s.accent)),
+                    None => (crate::i18n::tr("Parlor Arcade").to_string(), crate::i18n::tr("Original games that ship with Parlor.").to_string(), PINK),
                 };
                 shelf_head(ui, &title, &sub, accent);
                 egui::ScrollArea::horizontal().id_salt(format!("shelf-{sys}")).auto_shrink([false, true]).show(ui, |ui| {
@@ -388,19 +388,19 @@ impl App {
 
     fn context_menu(&self, resp: egui::Response, g: &Game, act: &mut Option<LibAct>) {
         resp.context_menu(|ui| {
-            if ui.button("Play").clicked() {
+            if ui.button(crate::i18n::tr("Play")).clicked() {
                 *act = Some(LibAct::Play(g.id.clone()));
                 ui.close();
             }
-            if ui.button(if g.is_favorite { "Remove from favorites" } else { "Add to favorites" }).clicked() {
+            if ui.button(if g.is_favorite { crate::i18n::tr("Remove from favorites") } else { crate::i18n::tr("Add to favorites") }).clicked() {
                 *act = Some(LibAct::Fav(g.id.clone()));
                 ui.close();
             }
-            if ui.button("Edit").clicked() {
+            if ui.button(crate::i18n::tr("Edit")).clicked() {
                 *act = Some(LibAct::Edit(g.id.clone()));
                 ui.close();
             }
-            if ui.button("Delete").clicked() {
+            if ui.button(crate::i18n::tr("Delete")).clicked() {
                 *act = Some(LibAct::Delete(g.id.clone()));
                 ui.close();
             }
@@ -443,7 +443,7 @@ impl App {
                 let look = looks::look(&g.system_id);
                 media::paint_icon(p, egui::pos2(rect.min.x + 28.0, rect.center().y), 28.0, look, look_tint(&g));
                 p.text(egui::pos2(rect.min.x + 60.0, rect.center().y), Align2::LEFT_CENTER, &g.title, FontId::proportional(16.0), CREAM);
-                let sys = parlor_import::systems::system(&g.system_id).map(|s| s.name.clone()).unwrap_or_else(|| "Parlor Arcade".into());
+                let sys = parlor_import::systems::system(&g.system_id).map(|s| s.name.clone()).unwrap_or_else(|| crate::i18n::tr("Parlor Arcade").into());
                 p.text(egui::pos2(rect.max.x - 260.0, rect.center().y), Align2::LEFT_CENTER, sys, FontId::proportional(14.0), TEXT_MUTED);
                 let played = if g.play_seconds >= 60.0 { format!("{} min", (g.play_seconds / 60.0).round() as u64) } else { String::new() };
                 p.text(egui::pos2(rect.max.x - 50.0, rect.center().y), Align2::RIGHT_CENTER, played, FontId::proportional(13.0), TEXT_FAINT);
@@ -469,9 +469,9 @@ impl App {
                 let have = Catalog::installed_ids(&self.lib);
                 let mut go = false;
                 let mut skip = false;
-                egui::Window::new("Starter pack").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                egui::Window::new(crate::i18n::tr("Starter pack")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
                     ui.set_width(520.0);
-                    ui.label(RichText::new("Free and open games to start with, from their authors. Pick the ones you want.").color(TEXT_MUTED));
+                    ui.label(RichText::new(crate::i18n::tr("Free and open games to start with, from their authors. Pick the ones you want.")).color(TEXT_MUTED));
                     ui.add_space(6.0);
                     egui::ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
                         for (i, e) in cat.entries.iter().enumerate() {
@@ -480,17 +480,17 @@ impl App {
                                 ui.add_enabled(!installed, egui::Checkbox::new(&mut sel[i], ""));
                                 ui.label(RichText::new(&e.title).color(CREAM));
                                 let sys = parlor_import::systems::system(&e.system_id).map(|s| s.short_name.clone()).unwrap_or_else(|| "Parlor".into());
-                                ui.label(RichText::new(if installed { format!("{sys}  \u{b7}  added") } else { sys }).small().color(TEXT_FAINT));
+                                ui.label(RichText::new(if installed { format!("{sys}  \u{b7}  {}", crate::i18n::tr("added")) } else { sys }).small().color(TEXT_FAINT));
                             });
                         }
                     });
                     ui.add_space(8.0);
                     ui.horizontal(|ui| {
                         let n = sel.iter().filter(|s| **s).count();
-                        if ui.add_enabled(n > 0, primary_button(format!("Add {n}"))).clicked() {
+                        if ui.add_enabled(n > 0, primary_button(crate::i18n::fill("Add {n}", &[("n", &n.to_string())]))).clicked() {
                             go = true;
                         }
-                        if ui.button("Not now").clicked() {
+                        if ui.button(crate::i18n::tr("Not now")).clicked() {
                             skip = true;
                         }
                     });
@@ -502,7 +502,7 @@ impl App {
                     self.prefs.first_run_done = true;
                     self.save_prefs();
                     self.sheet = Sheet::None;
-                    self.say(format!("Added {n} games."));
+                    self.say(crate::i18n::fill("Added {n} games.", &[("n", &n.to_string())]));
                 } else if skip {
                     self.prefs.first_run_done = true;
                     self.save_prefs();
@@ -518,35 +518,35 @@ impl App {
                 let mut cancel = false;
                 let mut del = false;
                 let cores = parlor_import::systems::cores_for(&g.system_id);
-                egui::Window::new("Edit game").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                egui::Window::new(crate::i18n::tr("Edit game")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
                     ui.set_width(420.0);
-                    label_caps(ui, "Title");
+                    label_caps(ui, crate::i18n::tr("Title"));
                     ui.add(egui::TextEdit::singleline(&mut e.title).desired_width(f32::INFINITY));
                     ui.add_space(6.0);
-                    label_caps(ui, "Cover");
+                    label_caps(ui, crate::i18n::tr("Cover"));
                     ui.horizontal(|ui| {
-                        if ui.button("Choose a picture").clicked() {
-                            if let Some(p) = rfd::FileDialog::new().add_filter("Images", &["png", "jpg", "jpeg"]).pick_file() {
+                        if ui.button(crate::i18n::tr("Choose a picture")).clicked() {
+                            if let Some(p) = rfd::FileDialog::new().add_filter(crate::i18n::tr("Images"), &["png", "jpg", "jpeg"]).pick_file() {
                                 e.cover = Some(p);
                                 e.reset_cover = false;
                             }
                         }
-                        if ui.button("Use the original art").clicked() {
+                        if ui.button(crate::i18n::tr("Use the original art")).clicked() {
                             e.cover = None;
                             e.reset_cover = true;
                         }
                         let note = match (&e.cover, e.reset_cover) {
                             (Some(p), _) => p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-                            (None, true) => "will use the original art".into(),
+                            (None, true) => crate::i18n::tr("will use the original art").into(),
                             _ => String::new(),
                         };
                         ui.label(RichText::new(note).small().color(TEXT_MUTED));
                     });
                     if cores.len() > 1 && !g.is_native() {
                         ui.add_space(6.0);
-                        label_caps(ui, "Core");
-                        egui::ComboBox::from_id_salt("core").selected_text(if e.core.is_empty() { "System default".to_string() } else { e.core.clone() }).show_ui(ui, |ui| {
-                            ui.selectable_value(&mut e.core, String::new(), "System default");
+                        label_caps(ui, crate::i18n::tr("Core"));
+                        egui::ComboBox::from_id_salt("core").selected_text(if e.core.is_empty() { crate::i18n::tr("System default").to_string() } else { e.core.clone() }).show_ui(ui, |ui| {
+                            ui.selectable_value(&mut e.core, String::new(), crate::i18n::tr("System default"));
                             for c in &cores {
                                 ui.selectable_value(&mut e.core, c.id.clone(), c.name.clone());
                             }
@@ -554,14 +554,14 @@ impl App {
                     }
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
-                        if ui.add(primary_button("Save")).clicked() {
+                        if ui.add(primary_button(crate::i18n::tr("Save"))).clicked() {
                             save = true;
                         }
-                        if ui.button("Cancel").clicked() {
+                        if ui.button(crate::i18n::tr("Cancel")).clicked() {
                             cancel = true;
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.add(egui::Button::new(RichText::new("Delete").color(RED))).clicked() {
+                            if ui.add(egui::Button::new(RichText::new(crate::i18n::tr("Delete")).color(RED))).clicked() {
                                 del = true;
                             }
                         });
@@ -582,16 +582,16 @@ impl App {
                 let title = self.lib.get(&id).map(|g| g.title.clone()).unwrap_or_default();
                 let mut yes = false;
                 let mut no = false;
-                egui::Window::new("Delete game").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                egui::Window::new(crate::i18n::tr("Delete game")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
                     ui.set_width(380.0);
-                    ui.label(RichText::new(format!("Delete {title} from this computer?")).size(17.0).color(CREAM));
-                    ui.label(RichText::new("Its file, saves and save states are removed. This cannot be undone.").color(TEXT_MUTED));
+                    ui.label(RichText::new(crate::i18n::fill("Delete {title} from this computer?", &[("title", &title)])).size(17.0).color(CREAM));
+                    ui.label(RichText::new(crate::i18n::tr("Its file, saves and save states are removed. This cannot be undone.")).color(TEXT_MUTED));
                     ui.add_space(8.0);
                     ui.horizontal(|ui| {
-                        if ui.add(egui::Button::new(RichText::new("Delete").color(INK).strong()).fill(RED)).clicked() {
+                        if ui.add(egui::Button::new(RichText::new(crate::i18n::tr("Delete")).color(INK).strong()).fill(RED)).clicked() {
                             yes = true;
                         }
-                        if ui.button("Keep it").clicked() {
+                        if ui.button(crate::i18n::tr("Keep it")).clicked() {
                             no = true;
                         }
                     });
@@ -600,7 +600,7 @@ impl App {
                     self.lib.delete(&id);
                     self.covers.clear();
                     self.sheet = Sheet::None;
-                    self.say(format!("Deleted {title}."));
+                    self.say(crate::i18n::fill("Deleted {title}.", &[("title", &title)]));
                 } else if no {
                     self.sheet = Sheet::None;
                 }
@@ -609,7 +609,7 @@ impl App {
                 let sys = sys.clone();
                 let mut close = false;
                 let count = self.lib.games.iter().filter(|g| g.system_id == sys).count();
-                egui::Window::new("About this system").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                egui::Window::new(crate::i18n::tr("About this system")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
                     ui.set_width(480.0);
                     if let Some(s) = parlor_import::systems::system(&sys) {
                         let look = looks::look(&sys);
@@ -619,19 +619,19 @@ impl App {
                             media::paint_media(ui.painter(), Rect::from_center_size(r.center(), size), look, None, &s.short_name);
                             ui.vertical(|ui| {
                                 ui.label(RichText::new(&s.name).size(22.0).color(hex(&s.accent)));
-                                ui.label(RichText::new(format!("{}  \u{b7}  {}", look.era.title(), look.years)).small().color(TEXT_MUTED));
-                                ui.label(RichText::new(format!("{count} in your library")).small().color(TEXT_FAINT));
+                                ui.label(RichText::new(format!("{}  \u{b7}  {}", crate::i18n::tr(look.era.title()), look.years)).small().color(TEXT_MUTED));
+                                ui.label(RichText::new(crate::i18n::fill("{n} in your library", &[("n", &count.to_string())])).small().color(TEXT_FAINT));
                             });
                         });
                         ui.add_space(6.0);
                         ui.label(RichText::new(&s.summary).color(CREAM));
-                        ui.label(RichText::new(look.era.blurb()).small().color(TEXT_MUTED));
+                        ui.label(RichText::new(crate::i18n::tr(look.era.blurb())).small().color(TEXT_MUTED));
                         ui.add_space(4.0);
-                        label_caps(ui, "Plays files ending in");
+                        label_caps(ui, crate::i18n::tr("Plays files ending in"));
                         ui.label(RichText::new(s.extensions.iter().map(|e| format!(".{e}")).collect::<Vec<_>>().join("  ")).color(TEXT_MUTED));
                         if !s.bios.note.is_empty() {
                             ui.add_space(4.0);
-                            label_caps(ui, "System files");
+                            label_caps(ui, crate::i18n::tr("System files"));
                             ui.label(RichText::new(&s.bios.note).color(TEXT_MUTED));
                         }
                         if !s.status_note.is_empty() {
@@ -640,7 +640,7 @@ impl App {
                         }
                     }
                     ui.add_space(8.0);
-                    if ui.add(primary_button("Done")).clicked() {
+                    if ui.add(primary_button(crate::i18n::tr("Done"))).clicked() {
                         close = true;
                     }
                 });

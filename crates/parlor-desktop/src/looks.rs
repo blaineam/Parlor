@@ -19,18 +19,18 @@ impl Era {
     pub const ALL: [Era; 4] = [Era::Bit8, Era::Bit16, Era::Bit3d, Era::Handheld];
     pub fn title(self) -> &'static str {
         match self {
-            Era::Bit8 => "8-bit",
-            Era::Bit16 => "16-bit",
-            Era::Bit3d => "32/64-bit",
-            Era::Handheld => "Handheld",
+            Era::Bit8 => crate::i18n::tr("8-bit"),
+            Era::Bit16 => crate::i18n::tr("16-bit"),
+            Era::Bit3d => crate::i18n::tr("32/64-bit"),
+            Era::Handheld => crate::i18n::tr("Handheld"),
         }
     }
     pub fn blurb(self) -> &'static str {
         match self {
-            Era::Bit8 => "Cartridges and cards, a few colours at a time.",
-            Era::Bit16 => "Wider cartridges, richer sound, the arcade at home.",
-            Era::Bit3d => "The jump to 3D, on discs and cartridges.",
-            Era::Handheld => "Games in your pocket, from four shades to two screens.",
+            Era::Bit8 => crate::i18n::tr("Cartridges and cards, a few colours at a time."),
+            Era::Bit16 => crate::i18n::tr("Wider cartridges, richer sound, the arcade at home."),
+            Era::Bit3d => crate::i18n::tr("The jump to 3D, on discs and cartridges."),
+            Era::Handheld => crate::i18n::tr("Games in your pocket, from four shades to two screens."),
         }
     }
 }

@@ -8,6 +8,7 @@
 mod app;
 mod cheat;
 mod http;
+mod i18n;
 mod audio;
 mod emu;
 mod fonts;

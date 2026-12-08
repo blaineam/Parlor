@@ -17,8 +17,20 @@ pub const P1: [(Key, u16); 12] = [
 /// Player 2 (shared keyboard): the right-hand block.
 pub const P2: [(Key, u16); 12] = [
     (Key::I, pad::UP), (Key::K, pad::DOWN), (Key::J, pad::LEFT), (Key::L, pad::RIGHT),
-    (Key::M, pad::A), (Key::N, pad::B), (Key::H, pad::X), (Key::G, pad::Y),
+    (Key::M, pad::A), (Key::N, pad::B), (Key::Comma, pad::X), (Key::Period, pad::Y),
     (Key::U, pad::L), (Key::O, pad::R), (Key::Y, pad::SELECT), (Key::P, pad::START),
+];
+/// Player 3: T F G H with V C D and the digits 1 to 3.
+pub const P3: [(Key, u16); 10] = [
+    (Key::T, pad::UP), (Key::G, pad::DOWN), (Key::F, pad::LEFT), (Key::H, pad::RIGHT),
+    (Key::V, pad::A), (Key::C, pad::B), (Key::D, pad::X), (Key::Num3, pad::Y),
+    (Key::Num2, pad::SELECT), (Key::Num1, pad::START),
+];
+/// Player 4: the digits 8 5 4 6 as a d-pad, with 9 7 0 and the keys beside 0.
+pub const P4: [(Key, u16); 10] = [
+    (Key::Num8, pad::UP), (Key::Num5, pad::DOWN), (Key::Num4, pad::LEFT), (Key::Num6, pad::RIGHT),
+    (Key::Num9, pad::A), (Key::Num7, pad::B), (Key::Num0, pad::X), (Key::Minus, pad::Y),
+    (Key::Backtick, pad::SELECT), (Key::Equals, pad::START),
 ];
 
 fn keys_mask(i: &egui::InputState, map: &[(Key, u16)]) -> u16 {
@@ -28,8 +40,8 @@ fn keys_mask(i: &egui::InputState, map: &[(Key, u16)]) -> u16 {
 #[derive(Clone, Copy, PartialEq)]
 enum Act {
     Resume, Reset, Save, Load, Slot, JumpBack, Ff, Shot, Go(Panel), Exit, Back,
-    Filter, Integer, ResumeOpt, RewindOpt, Opt(usize), Remap(u16), ProfileReset, Disc, Device(usize), Info,
-    Cheat(usize), CheatAdd, CheatFind,
+    Filter, Integer, ResumeOpt, RewindOpt, Opt(usize), Remap(u16), ProfileReset, Device(usize), Info,
+    Cheat(usize), CheatAdd, CheatFind, DiscPick(u32),
 }
 
 struct Item {
@@ -66,7 +78,7 @@ impl App {
         let navs: &[Nav] = if typing { &[] } else { navs };
         let menu_open = self.menu.open;
         // Keyboard: a seat of its own in Parlor's party games, else it doubles player 1; the second block plays seat 2.
-        let (k1, k2, mut hot) = ui.input(|i| {
+        let (k1, k2, k3, k4, mut hot) = ui.input(|i| {
             let hot = Hot {
                 esc: i.key_pressed(Key::Escape),
                 save: i.key_pressed(Key::F5),
@@ -80,16 +92,18 @@ impl App {
                 ff_toggle: i.key_pressed(Key::F),
                 shift: i.modifiers.shift,
             };
-            (keys_mask(i, &P1) | if hot.shift { pad::SELECT } else { 0 } | if i.key_pressed(Key::Enter) || i.key_down(Key::Enter) { pad::START } else { 0 }, keys_mask(i, &P2), hot)
+            (keys_mask(i, &P1) | if hot.shift { pad::SELECT } else { 0 } | if i.key_pressed(Key::Enter) || i.key_down(Key::Enter) { pad::START } else { 0 }, keys_mask(i, &P2), keys_mask(i, &P3), keys_mask(i, &P4), hot)
         });
         let native = self.playing.as_ref().map(|p| p.system_id == parlor_import::library::NATIVE_SYSTEM).unwrap_or(false);
         let mut state = self.pads.state;
         if !menu_open {
-            let seat = if native { self.pads.keyboard_seat(k1) } else { 0 };
-            state[seat].mask |= k1;
             if native {
-                let s2 = if seat == 0 { 1 } else { 0 };
-                state[s2].mask |= k2;
+                // Each keyboard block is a player of its own, seated at the next seat no controller holds.
+                for (seat, m) in self.pads.free_seats().into_iter().zip([k1, k2, k3, k4]) {
+                    state[seat].mask |= m;
+                }
+            } else {
+                state[0].mask |= k1;
             }
         } else {
             state = Default::default();
@@ -128,7 +142,7 @@ impl App {
             prof.insert(phys.into(), bit);
             self.menu.remap_bit = None;
             self.save_prefs();
-            self.say(format!("{} is now {}", bit_name(bit), pad::physical_label(phys)));
+            self.say(crate::i18n::fill("{button} is now {key}", &[("button", bit_name(bit)), ("key", &pad::physical_label(phys))]));
         }
         let slot = self.prefs.slot;
         let mut commands: Vec<Cmd> = vec![];
@@ -152,7 +166,7 @@ impl App {
             }
             if ns != self.prefs.slot {
                 self.prefs.slot = ns;
-                toast = Some(format!("State slot {ns}"));
+                toast = Some(crate::i18n::fill("State slot {n}", &[("n", &ns.to_string())]));
             }
             if hot.shot {
                 commands.push(Cmd::Screenshot(self.paths.root.join("Screenshots").join(format!("parlor-{}.png", parlor_import::library::now_ms()))));
@@ -307,7 +321,7 @@ impl App {
                 ui.painter().galley(pos, galley.clone(), CREAM);
                 if error.is_some() {
                     let br = Rect::from_center_size(avail.center() + vec2(0.0, galley.size().y / 2.0 + 36.0), vec2(160.0, 36.0));
-                    if ui.put(br, primary_button("Back to library")).clicked() {
+                    if ui.put(br, primary_button(crate::i18n::tr("Back to library"))).clicked() {
                         back = true;
                     }
                 }
@@ -328,89 +342,96 @@ impl App {
         match self.menu.panel {
             Panel::Main => {
                 let mut v = vec![
-                    item("Resume", "", Act::Resume),
-                    item("Reset game", "", Act::Reset),
-                    item("Save state", format!("slot {slot}"), Act::Save),
-                    item("Load state", format!("slot {slot}"), Act::Load),
-                    item("State slot", format!("{slot}"), Act::Slot),
+                    item(crate::i18n::tr("Resume"), "", Act::Resume),
+                    item(crate::i18n::tr("Reset game"), "", Act::Reset),
+                    item(crate::i18n::tr("Save state"), crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]), Act::Save),
+                    item(crate::i18n::tr("Load state"), crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]), Act::Load),
+                    item(crate::i18n::tr("State slot"), format!("{slot}"), Act::Slot),
                 ];
                 if g.can_rewind {
-                    v.push(item("Rewind 10 seconds", "", Act::JumpBack));
+                    v.push(item(crate::i18n::tr("Rewind 10 seconds"), "", Act::JumpBack));
                 }
-                v.push(item("Fast forward", if p.ff_toggle { "on" } else { "off" }, Act::Ff));
+                v.push(item(crate::i18n::tr("Fast forward"), if p.ff_toggle { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::Ff));
                 if g.disc_count > 1 {
-                    v.push(item("Change disc", format!("{} of {}", g.disc_index + 1, g.disc_count), Act::Disc));
+                    v.push(item(crate::i18n::tr("Change disc"), format!("{} / {}", g.disc_index + 1, g.disc_count), Act::Go(Panel::Discs)));
                 }
-                v.push(item("Screenshot", "", Act::Shot));
+                v.push(item(crate::i18n::tr("Screenshot"), "", Act::Shot));
                 if let Some(c) = &self.cheats {
                     let on = c.store.cheats.iter().filter(|x| x.enabled).count();
-                    v.push(item("Cheats", if on > 0 { format!("{on} on") } else { String::new() }, Act::Go(Panel::Cheats)));
+                    v.push(item(crate::i18n::tr("Cheats"), if on > 0 { format!("{on} {}", crate::i18n::tr("on")) } else { String::new() }, Act::Go(Panel::Cheats)));
                 }
-                v.push(item("Core options", if p.opts.is_empty() { "none".to_string() } else { format!("{}", p.opts.len()) }, Act::Go(Panel::Options)));
-                v.push(item("Controllers", format!("{} connected", self.pads.connected()), Act::Go(Panel::Controllers)));
-                v.push(item("Display and play", "", Act::Go(Panel::Display)));
-                v.push(item("Exit to library", "", Act::Exit));
+                v.push(item(crate::i18n::tr("Core options"), if p.opts.is_empty() { crate::i18n::tr("none").to_string() } else { format!("{}", p.opts.len()) }, Act::Go(Panel::Options)));
+                v.push(item(crate::i18n::tr("Controllers"), crate::i18n::fill("{n} connected", &[("n", &self.pads.connected().to_string())]), Act::Go(Panel::Controllers)));
+                v.push(item(crate::i18n::tr("Display and play"), "", Act::Go(Panel::Display)));
+                v.push(item(crate::i18n::tr("Exit to library"), "", Act::Exit));
                 v
             }
             Panel::Options => {
-                let mut v = vec![item("Back", "", Act::Back)];
+                let mut v = vec![item(crate::i18n::tr("Back"), "", Act::Back)];
                 for (i, o) in p.opts.iter().enumerate() {
                     let shown = o.values.iter().find(|(val, _)| *val == o.value).map(|(_, l)| if l.is_empty() { o.value.clone() } else { l.clone() }).unwrap_or(o.value.clone());
                     v.push(item(&o.desc, shown, Act::Opt(i)));
                 }
                 v
             }
+            Panel::Discs => {
+                let mut v = vec![item(crate::i18n::tr("Back"), "", Act::Back)];
+                for i in 0..g.disc_count {
+                    v.push(item(&crate::i18n::fill("Disc {n}", &[("n", &(i + 1).to_string())]), if i == g.disc_index { crate::i18n::tr("in the drive") } else { "" }, Act::DiscPick(i)));
+                }
+                v
+            }
             Panel::Cheats => {
-                let mut v = vec![item("Back", "", Act::Back)];
+                let mut v = vec![item(crate::i18n::tr("Back"), "", Act::Back)];
                 if let Some(c) = &self.cheats {
                     for (i, ch) in c.store.cheats.iter().enumerate() {
                         let mode = g.cheat_modes.get(i).copied().unwrap_or(0);
-                        let value = if ch.enabled { format!("on \u{b7} {}", crate::cheat::mode_label(mode)) } else { "off".to_string() };
+                        let value = if ch.enabled { format!("{} \u{b7} {}", crate::i18n::tr("on"), crate::cheat::mode_label(mode)) } else { crate::i18n::tr("off").to_string() };
                         v.push(item(&ch.desc, value, Act::Cheat(i)));
                     }
-                    v.push(item("Add a code", "", Act::CheatAdd));
-                    v.push(item("Find codes online", if c.job.is_some() { "looking\u{2026}".to_string() } else { c.status.clone() }, Act::CheatFind));
+                    v.push(item(crate::i18n::tr("Add a code"), "", Act::CheatAdd));
+                    v.push(item(crate::i18n::tr("Find codes online"), if c.job.is_some() { "looking\u{2026}".to_string() } else { c.status.clone() }, Act::CheatFind));
                 }
                 v
             }
             Panel::Display => vec![
-                item("Back", "", Act::Back),
-                item("Picture", self.prefs.filter.label(), Act::Filter),
-                item("Whole-number scaling", if self.prefs.integer_scale { "on" } else { "off" }, Act::Integer),
-                item("Resume where I left off", if self.prefs.resume { "on" } else { "off" }, Act::ResumeOpt),
-                item("Rewind", rewind_label(&self.prefs.rewind), Act::RewindOpt),
+                item(crate::i18n::tr("Back"), "", Act::Back),
+                item(crate::i18n::tr("Picture"), self.prefs.filter.label(), Act::Filter),
+                item(crate::i18n::tr("Whole-number scaling"), if self.prefs.integer_scale { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::Integer),
+                item(crate::i18n::tr("Resume where I left off"), if self.prefs.resume { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::ResumeOpt),
+                item(crate::i18n::tr("Rewind"), rewind_label(&self.prefs.rewind), Act::RewindOpt),
             ],
             Panel::Controllers => {
-                let mut v = vec![item("Back", "", Act::Back)];
+                let mut v = vec![item(crate::i18n::tr("Back"), "", Act::Back)];
                 let roster = self.pads.roster();
                 for (port, name) in &roster {
-                    v.push(item(&format!("Player {}", port + 1), name.clone(), Act::Info));
+                    v.push(item(&crate::i18n::fill("Player {n}", &[("n", &(port + 1).to_string())]), name.clone(), Act::Info));
                 }
                 if roster.is_empty() {
-                    v.push(item("No controller connected", "plug one in", Act::Info));
+                    v.push(item(crate::i18n::tr("No controller connected"), crate::i18n::tr("plug one in"), Act::Info));
                 } else {
-                    v.push(item("Change button layout", "", Act::Go(Panel::Remap)));
-                    v.push(item("Reset button layout", "", Act::ProfileReset));
+                    v.push(item(crate::i18n::tr("Change button layout"), "", Act::Go(Panel::Remap)));
+                    v.push(item(crate::i18n::tr("Reset button layout"), "", Act::ProfileReset));
                 }
                 for port in 0..2usize {
                     if let Some(types) = g.controller_types.get(port) {
                         if types.len() > 1 {
-                            v.push(item(&format!("Port {} device", port + 1), types.first().map(|t| t.0.clone()).unwrap_or_default(), Act::Device(port)));
+                            v.push(item(&crate::i18n::fill("Port {n} device", &[("n", &(port + 1).to_string())]), types.first().map(|t| t.0.clone()).unwrap_or_default(), Act::Device(port)));
                         }
                     }
                 }
-                v.push(item("Keyboard", "arrows, Z X, A S, Q W, Enter, Shift. Player 2: I J K L", Act::Info));
+                v.push(item(crate::i18n::tr("Keyboard"), "P1 arrows Z X A S, P2 I J K L, P3 T F G H, P4 digits", Act::Info));
                 v
             }
             Panel::Remap => {
                 let name = self.pads.roster().first().map(|(_, n)| n.clone()).unwrap_or_default();
-                let mut v = vec![item("Back", "", Act::Back)];
+                let mut v = vec![item(crate::i18n::tr("Back"), "", Act::Back)];
                 for (label, bit) in REMAPPABLE {
                     let cur = pad::PHYSICAL
                         .iter()
                         .find(|(_, b)| self.pads.bit_for(&name, *b) == Some(bit))
                         .map(|(n, _)| pad::physical_label(n).to_string())
-                        .unwrap_or_else(|| "unassigned".into());
+                        .unwrap_or_else(|| crate::i18n::tr("unassigned").into());
                     let shown = if self.menu.remap_bit == Some(bit) { "press a button\u{2026}".to_string() } else { cur };
                     v.push(item(label, shown, Act::Remap(bit)));
                 }
@@ -503,7 +524,7 @@ impl App {
             if let Some(c) = &mut self.cheats {
                 c.job = None;
                 c.status = match r {
-                    Ok((file, entries)) => format!("added {} from {}", c.store.add_downloaded(&entries, crate::cheat::LICENSE), file.trim_end_matches(".cht")),
+                    Ok((file, entries)) => crate::i18n::fill("added {n} from {file}", &[("n", &c.store.add_downloaded(&entries, crate::cheat::LICENSE).to_string()), ("file", file.trim_end_matches(".cht"))]),
                     Err(e) => e,
                 };
             }
@@ -511,21 +532,21 @@ impl App {
         let Some(c) = &mut self.cheats else { return false };
         let Some((desc, code, err)) = &mut c.add else { return false };
         let (mut save, mut cancel) = (false, false);
-        egui::Window::new("Add a cheat code").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).order(egui::Order::Tooltip).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("Add a cheat code")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).order(egui::Order::Tooltip).show(ctx, |ui| {
             ui.set_width(400.0);
-            label_caps(ui, "Name");
-            ui.add(egui::TextEdit::singleline(desc).desired_width(f32::INFINITY).hint_text("Infinite lives"));
-            label_caps(ui, "Code");
-            ui.add(egui::TextEdit::singleline(code).desired_width(f32::INFINITY).hint_text("GameShark, Action Replay or Game Genie"));
-            ui.label(RichText::new("Several lines can be joined with +.").small().color(TEXT_FAINT));
+            label_caps(ui, crate::i18n::tr("Name"));
+            ui.add(egui::TextEdit::singleline(desc).desired_width(f32::INFINITY).hint_text(crate::i18n::tr("Infinite lives")));
+            label_caps(ui, crate::i18n::tr("Code"));
+            ui.add(egui::TextEdit::singleline(code).desired_width(f32::INFINITY).hint_text(crate::i18n::tr("GameShark, Action Replay or Game Genie")));
+            ui.label(RichText::new(crate::i18n::tr("Several lines can be joined with +.")).small().color(TEXT_FAINT));
             if !err.is_empty() {
                 ui.label(RichText::new(err.as_str()).color(RED));
             }
             ui.horizontal(|ui| {
-                if ui.add(primary_button("Add")).clicked() {
+                if ui.add(primary_button(crate::i18n::tr("Add"))).clicked() {
                     save = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(crate::i18n::tr("Cancel")).clicked() {
                     cancel = true;
                 }
             });
@@ -536,7 +557,7 @@ impl App {
         if save {
             match crate::cheat::check(&c.system, code.trim()) {
                 Ok(()) => {
-                    let name = if desc.trim().is_empty() { "Cheat".to_string() } else { desc.trim().to_string() };
+                    let name = if desc.trim().is_empty() { crate::i18n::tr("Cheat").to_string() } else { desc.trim().to_string() };
                     c.store.add(&name, code.trim(), "custom");
                     c.add = None;
                 }
@@ -607,14 +628,14 @@ impl App {
             Act::ResumeOpt => {
                 self.prefs.resume = !self.prefs.resume;
                 self.save_prefs();
-                self.say("Applies the next time a game starts.");
+                self.say(crate::i18n::tr("Applies the next time a game starts."));
             }
             Act::RewindOpt => {
                 let order = ["off", "short", "long"];
                 let i = order.iter().position(|o| *o == self.prefs.rewind).unwrap_or(1) as i32;
                 self.prefs.rewind = order[(i + d).rem_euclid(3) as usize].into();
                 self.save_prefs();
-                self.say("Applies the next time a game starts.");
+                self.say(crate::i18n::tr("Applies the next time a game starts."));
             }
             Act::Opt(i) => {
                 let Some(o) = self.playing.as_ref().and_then(|p| p.opts.get(i).cloned()) else { return };
@@ -627,7 +648,7 @@ impl App {
             }
             Act::Remap(bit) => {
                 if self.pads.connected() == 0 {
-                    self.say("Connect a controller to change its layout.");
+                    self.say(crate::i18n::tr("Connect a controller to change its layout."));
                 } else {
                     self.menu.remap_bit = Some(bit);
                     self.pads.capture = true;
@@ -637,12 +658,8 @@ impl App {
                 if let Some((_, name)) = self.pads.roster().first() {
                     self.pads.profiles.remove(name);
                     self.save_prefs();
-                    self.say("Button layout reset.");
+                    self.say(crate::i18n::tr("Button layout reset."));
                 }
-            }
-            Act::Disc => {
-                let (n, i) = self.playing.as_ref().map(|p| { let g = p.handle.shared.lock().unwrap(); (g.disc_count.max(1), g.disc_index) }).unwrap_or((1, 0));
-                send(self, Cmd::SetDisc(((i as i32 + d).rem_euclid(n as i32)) as u32));
             }
             Act::Device(port) => {
                 let types = self.playing.as_ref().and_then(|p| p.handle.shared.lock().unwrap().controller_types.get(port).cloned()).unwrap_or_default();
@@ -663,6 +680,10 @@ impl App {
                 }
             }
             Act::CheatFind => self.find_cheats(),
+            Act::DiscPick(i) => {
+                send(self, Cmd::SetDisc(i));
+                self.close_menu();
+            }
             Act::Info => {}
         }
     }
@@ -676,12 +697,13 @@ impl App {
         let items = self.items();
         let title = self.playing.as_ref().map(|p| if p.title.is_empty() { "Parlor".to_string() } else { p.title.clone() }).unwrap_or_default();
         let sub = match self.menu.panel {
-            Panel::Main => "Paused",
-            Panel::Options => "Core options",
-            Panel::Controllers => "Controllers",
-            Panel::Display => "Display and play",
-            Panel::Cheats => "Cheats",
-            Panel::Remap => "Button layout",
+            Panel::Main => crate::i18n::tr("Paused"),
+            Panel::Options => crate::i18n::tr("Core options"),
+            Panel::Controllers => crate::i18n::tr("Controllers"),
+            Panel::Display => crate::i18n::tr("Display and play"),
+            Panel::Cheats => crate::i18n::tr("Cheats"),
+            Panel::Discs => crate::i18n::tr("Change disc"),
+            Panel::Remap => crate::i18n::tr("Button layout"),
         };
         let mut clicked: Option<(usize, i32)> = None;
         self.menu.idx = self.menu.idx.min(items.len().saturating_sub(1));
@@ -707,7 +729,7 @@ impl App {
                         let ink = if matches!(it.act, Act::Info) { TEXT_MUTED } else { CREAM };
                         ui.painter().text(r.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, ellipsis(&it.label, 40), FontId::proportional(16.0), ink);
                         if !it.value.is_empty() {
-                            let arrows = matches!(it.act, Act::Opt(_) | Act::Slot | Act::Filter | Act::RewindOpt | Act::Disc);
+                            let arrows = matches!(it.act, Act::Opt(_) | Act::Slot | Act::Filter | Act::RewindOpt);
                             let v = if arrows && on { format!("\u{25c0}  {}  \u{25b6}", it.value) } else { it.value.clone() };
                             ui.painter().text(r.right_center() - vec2(12.0, 0.0), Align2::RIGHT_CENTER, ellipsis(&v, 46), FontId::proportional(14.5), if on { CYAN } else { TEXT_MUTED });
                         }
@@ -743,9 +765,9 @@ fn ellipsis(s: &str, n: usize) -> String {
 
 fn rewind_label(s: &str) -> &'static str {
     match s {
-        "off" => "off",
-        "long" => "long",
-        _ => "short",
+        "off" => crate::i18n::tr("off"),
+        "long" => crate::i18n::tr("long"),
+        _ => crate::i18n::tr("short"),
     }
 }
 
@@ -789,6 +811,16 @@ mod tests {
     fn the_two_keyboard_blocks_do_not_share_a_key() {
         for (k, _) in P1 {
             assert!(!P2.iter().any(|(k2, _)| *k2 == k), "{k:?}");
+        }
+        let blocks: [Vec<Key>; 4] = [P1.iter().map(|x| x.0).collect(), P2.iter().map(|x| x.0).collect(), P3.iter().map(|x| x.0).collect(), P4.iter().map(|x| x.0).collect()];
+        for i in 0..4 {
+            for j in i + 1..4 {
+                assert!(!blocks[i].iter().any(|k| blocks[j].contains(k)), "blocks {i} and {j} share a key");
+            }
+        }
+        // none of them take a hotkey
+        for k in [Key::Escape, Key::F, Key::B, Key::Tab, Key::Backspace, Key::Enter] {
+            assert!(!blocks.iter().any(|b| b.contains(&k)), "{k:?} is a hotkey");
         }
     }
 }

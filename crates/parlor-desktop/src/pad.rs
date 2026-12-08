@@ -116,11 +116,11 @@ pub fn physical_from(name: &str) -> Option<Button> {
 /// Friendly names for the remap screen (positional, never a maker's labels).
 pub fn physical_label(name: &str) -> &'static str {
     match name {
-        "South" => "Bottom button", "East" => "Right button", "West" => "Left button", "North" => "Top button",
-        "LeftTrigger" => "Left bumper", "RightTrigger" => "Right bumper", "LeftTrigger2" => "Left trigger", "RightTrigger2" => "Right trigger",
-        "Select" => "Back / Select", "Start" => "Start", "LeftThumb" => "Left stick press", "RightThumb" => "Right stick press",
-        "DPadUp" => "D-pad up", "DPadDown" => "D-pad down", "DPadLeft" => "D-pad left", "DPadRight" => "D-pad right", "Mode" => "Guide",
-        _ => "Button",
+        "South" => crate::i18n::tr("Bottom button"), "East" => crate::i18n::tr("Right button"), "West" => crate::i18n::tr("Left button"), "North" => crate::i18n::tr("Top button"),
+        "LeftTrigger" => crate::i18n::tr("Left bumper"), "RightTrigger" => crate::i18n::tr("Right bumper"), "LeftTrigger2" => crate::i18n::tr("Left trigger"), "RightTrigger2" => crate::i18n::tr("Right trigger"),
+        "Select" => crate::i18n::tr("Back / Select"), "Start" => crate::i18n::tr("Start"), "LeftThumb" => crate::i18n::tr("Left stick press"), "RightThumb" => crate::i18n::tr("Right stick press"),
+        "DPadUp" => crate::i18n::tr("D-pad up"), "DPadDown" => crate::i18n::tr("D-pad down"), "DPadLeft" => crate::i18n::tr("D-pad left"), "DPadRight" => crate::i18n::tr("D-pad right"), "Mode" => crate::i18n::tr("Guide"),
+        _ => crate::i18n::tr("Button"),
     }
 }
 
@@ -193,13 +193,9 @@ impl Pads {
     fn taken(&self) -> [bool; PORTS] {
         std::array::from_fn(|i| self.slots[i].is_some())
     }
-    /// The keyboard as a player of its own: it takes the first free seat on its first key and stays there,
-    /// so a keyboard and one controller are two players. With every seat taken it shares the first.
-    pub fn keyboard_seat(&mut self, mask: u16) -> usize {
-        if self.keyboard.is_none() && mask != 0 {
-            self.keyboard = free_seat(&self.taken(), None);
-        }
-        self.keyboard.unwrap_or(0)
+    /// Seats no controller holds, lowest first: shared-keyboard players sit in these.
+    pub fn free_seats(&self) -> Vec<usize> {
+        (0..PORTS).filter(|i| self.slots[*i].is_none()).collect()
     }
     pub fn connected(&self) -> usize {
         self.slots.iter().flatten().count()

@@ -27,10 +27,10 @@ impl Sort {
     pub const ALL: [Sort; 4] = [Sort::Title, Sort::Recent, Sort::Added, Sort::Played];
     pub fn label(self) -> &'static str {
         match self {
-            Sort::Title => "Title",
-            Sort::Recent => "Recently played",
-            Sort::Added => "Recently added",
-            Sort::Played => "Most played",
+            Sort::Title => crate::i18n::tr("Title"),
+            Sort::Recent => crate::i18n::tr("Recently played"),
+            Sort::Added => crate::i18n::tr("Recently added"),
+            Sort::Played => crate::i18n::tr("Most played"),
         }
     }
 }
@@ -47,9 +47,9 @@ impl Filter {
     pub const ALL: [Filter; 3] = [Filter::Sharp, Filter::Crt, Filter::Lcd];
     pub fn label(self) -> &'static str {
         match self {
-            Filter::Sharp => "Sharp pixels",
-            Filter::Crt => "CRT glow",
-            Filter::Lcd => "LCD grid",
+            Filter::Sharp => crate::i18n::tr("Sharp pixels"),
+            Filter::Crt => crate::i18n::tr("CRT glow"),
+            Filter::Lcd => crate::i18n::tr("LCD grid"),
         }
     }
 }

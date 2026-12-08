@@ -72,6 +72,7 @@ pub enum Panel {
     Display,
     Remap,
     Cheats,
+    Discs,
 }
 
 pub struct Menu {
@@ -170,6 +171,7 @@ pub fn core_file(core_id: &str) -> Option<PathBuf> {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, opts: Options) -> App {
         let lang = opts.lang;
+        crate::i18n::set_lang(lang);
         let (fonts, used) = crate::fonts::definitions(lang);
         if let Some(font) = used {
             eprintln!("parlor: {} text uses {}", lang.tag(), font.display());
@@ -281,7 +283,7 @@ impl App {
         let core_id = g.core_id();
         let Some(core) = core_file(&core_id) else {
             let name = parlor_import::systems::core(&core_id).map(|c| c.name.clone()).unwrap_or(core_id.clone());
-            self.say(format!("The {name} core is not installed, so {} cannot start yet.", g.title));
+            self.say(crate::i18n::fill("The {name} core is not installed, so {game} cannot start yet.", &[("name", &name), ("game", &g.title)]));
             return;
         };
         let rom = g.rom_path(&self.paths).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
@@ -487,21 +489,21 @@ impl App {
         let finished = job.report.is_some();
         let mut close = false;
         let mut cancel = false;
-        egui::Window::new("Adding games").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0)).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("Adding games")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0)).show(ctx, |ui| {
             ui.set_width(420.0);
             if !finished {
-                ui.label(egui::RichText::new(if snap.phase.is_empty() { "Reading files".to_string() } else { snap.phase.clone() }).color(theme::CREAM));
+                ui.label(egui::RichText::new(if snap.phase.is_empty() { crate::i18n::tr("Reading files").to_string() } else { snap.phase.clone() }).color(theme::CREAM));
                 ui.add(egui::ProgressBar::new(snap.fraction()).fill(theme::PINK).desired_height(10.0));
                 ui.label(egui::RichText::new(&snap.current).small().color(theme::TEXT_MUTED));
-                if ui.button("Cancel").clicked() {
+                if ui.button(crate::i18n::tr("Cancel")).clicked() {
                     cancel = true;
                 }
             } else {
                 let added = job.report.as_ref().map(|r| r.added.len()).unwrap_or(0);
                 let dup = job.report.as_ref().map(|r| r.duplicates).unwrap_or(0);
-                ui.label(egui::RichText::new(format!("{added} added")).size(18.0).color(theme::MINT));
+                ui.label(egui::RichText::new(crate::i18n::fill("{n} added", &[("n", &added.to_string())])).size(18.0).color(theme::MINT));
                 if dup > 0 {
-                    ui.label(egui::RichText::new(format!("{dup} already in the library")).color(theme::TEXT_MUTED));
+                    ui.label(egui::RichText::new(crate::i18n::fill("{n} already in the library", &[("n", &dup.to_string())])).color(theme::TEXT_MUTED));
                 }
                 if let Some(r) = &job.report {
                     for (name, why) in r.unsupported.iter().take(8) {
@@ -511,7 +513,7 @@ impl App {
                 for it in snap.problems().into_iter().take(8) {
                     ui.label(egui::RichText::new(format!("{}: {}", it.name, status_text(&it.status))).small().color(theme::LILAC));
                 }
-                if ui.add(theme::primary_button("Done")).clicked() {
+                if ui.add(theme::primary_button(crate::i18n::tr("Done"))).clicked() {
                     close = true;
                 }
             }
@@ -553,7 +555,7 @@ fn status_text(s: &parlor_import::Status) -> String {
     use parlor_import::Status::*;
     match s {
         Unsupported(w) | Failed(w) => w.clone(),
-        Duplicate => "already in the library".into(),
+        Duplicate => crate::i18n::tr("already in the library").into(),
         _ => String::new(),
     }
 }

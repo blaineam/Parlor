@@ -44,7 +44,7 @@ pub struct Store {
 
 impl Store {
     pub fn load(paths: &Paths, game_id: &str) -> Store {
-        let path = paths.dir("Cheats").join(format!("{game_id}.json"));
+        let path = paths.dir(crate::i18n::tr("Cheats")).join(format!("{game_id}.json"));
         let f: File = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Store { path, cheats: f.cheats, attribution: f.attribution }
     }
@@ -121,7 +121,7 @@ pub fn score(want: &[String], file: &str) -> f64 {
 
 /// Candidate files for a game: the exact database name first, then close matches (best eight at 0.5 or better).
 pub fn find(system_id: &str, names: &[String]) -> Result<Vec<String>, String> {
-    let folder = folder_for(system_id).ok_or("Cheats aren't available for this system.")?;
+    let folder = folder_for(system_id).ok_or(crate::i18n::tr("Cheats aren't available for this system."))?;
     for n in names.iter().filter(|n| !n.is_empty()) {
         let (status, _) = http::get(&format!("{RAW}/{}/{}.cht", http::encode(&folder), http::encode(n)), UA).map_err(|_| offline())?;
         if status == 200 {
@@ -129,7 +129,7 @@ pub fn find(system_id: &str, names: &[String]) -> Result<Vec<String>, String> {
         }
     }
     let (status, body) = http::get(&format!("{API}{}", http::encode(&folder)), UA).map_err(|_| offline())?;
-    let none = || "No community codes found for this game.".to_string();
+    let none = || crate::i18n::tr("No community codes found for this game.").to_string();
     if status != 200 {
         return Err(none());
     }
@@ -148,19 +148,19 @@ pub fn find(system_id: &str, names: &[String]) -> Result<Vec<String>, String> {
 }
 
 fn offline() -> String {
-    "Couldn't reach the cheat database. Check your connection.".into()
+    crate::i18n::tr("Couldn't reach the cheat database. Check your connection.").into()
 }
 
 pub fn download(system_id: &str, file: &str) -> Result<Vec<host::ChtEntry>, String> {
-    let folder = folder_for(system_id).ok_or("Cheats aren't available for this system.")?;
+    let folder = folder_for(system_id).ok_or(crate::i18n::tr("Cheats aren't available for this system."))?;
     let (status, body) = http::get(&format!("{RAW}/{}/{}", http::encode(&folder), http::encode(file)), UA).map_err(|_| offline())?;
     if status != 200 {
-        return Err("No community codes found for this game.".into());
+        return Err(crate::i18n::tr("No community codes found for this game.").into());
     }
     let text = String::from_utf8(body.clone()).unwrap_or_else(|_| body.iter().map(|&b| b as char).collect());
     let parsed = host::parse_cht(&text);
     if parsed.is_empty() {
-        return Err("No community codes found for this game.".into());
+        return Err(crate::i18n::tr("No community codes found for this game.").into());
     }
     Ok(parsed)
 }
@@ -172,16 +172,16 @@ pub fn check(system_id: &str, code: &str) -> Result<(), String> {
         Ok(())
     } else {
         let e = v["error"].as_str().unwrap_or("");
-        Err(if e.is_empty() { "That code is not valid for this system.".into() } else { e.to_string() })
+        Err(if e.is_empty() { crate::i18n::tr("That code is not valid for this system.").into() } else { e.to_string() })
     }
 }
 
 /// One-line label for how a cheat is being applied.
 pub fn mode_label(mode: u8) -> &'static str {
     match mode {
-        1 => "core",
-        2 => "memory",
-        _ => "can't apply",
+        1 => crate::i18n::tr("core"),
+        2 => crate::i18n::tr("memory"),
+        _ => crate::i18n::tr("can't apply"),
     }
 }
 
@@ -206,7 +206,7 @@ mod tests {
         let d = std::env::temp_dir().join(format!("parlor-cheat-{}", std::process::id()));
         let p = Paths::new(&d);
         let mut s = Store::load(&p, "ABC");
-        s.add("Infinite lives", "010203", "custom");
+        s.add(crate::i18n::tr("Infinite lives"), "010203", "custom");
         let e = host::ChtEntry { desc: "dup".into(), code: "010203".into(), enabled: false };
         let f = host::ChtEntry { desc: "new".into(), code: "AABBCC".into(), enabled: false };
         assert_eq!(s.add_downloaded(&[e, f], LICENSE), 1);
