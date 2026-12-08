@@ -231,6 +231,8 @@ pub const TABLE: &[(&str, [&str; 8])] = &[
     ("Achievements", ["Erfolge", "Logros", "Succès", "Obiettivi", "実績", "업적", "Conquistas", "成就"]),
     ("unlocked", ["freigeschaltet", "desbloqueado", "débloqué", "sbloccato", "解除済み", "달성", "desbloqueado", "已解锁"]),
     ("Not allowed in hardcore mode", ["Im Hardcore-Modus nicht erlaubt", "No permitido en modo hardcore", "Interdit en mode hardcore", "Non consentito in modalità hardcore", "ハードコアモードでは使えません", "하드코어 모드에서는 사용할 수 없습니다", "Não permitido no modo hardcore", "硬核模式下不可用"]),
+    ("{n} of {total} points", ["{n} von {total} Punkten", "{n} de {total} puntos", "{n} points sur {total}", "{n} di {total} punti", "{n}/{total} ポイント", "{n}/{total}점", "{n} de {total} pontos", "{n}/{total} 分"]),
+    ("Now", ["Jetzt", "Ahora", "En ce moment", "Adesso", "現在", "지금", "Agora", "当前"]),
 ];
 
 #[cfg(test)]

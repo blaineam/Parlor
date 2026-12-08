@@ -269,6 +269,19 @@ impl App {
     /// Pause menu rows for the current game's achievements.
     pub fn ra_rows(&self) -> Vec<(String, String, bool)> {
         let Some(h) = ra::client() else { return vec![] };
-        h.achievements().into_iter().map(|a| (a.title, if a.unlocked { fill("{n} points", &[("n", &a.points.to_string())]) } else if a.progress.is_empty() { fill("{n} points", &[("n", &a.points.to_string())]) } else { a.progress }, a.unlocked)).collect()
+        let mut v = vec![];
+        if let Some(s) = h.summary() {
+            v.push((s.title.clone(), fill("{n} of {total} points", &[("n", &s.points.to_string()), ("total", &s.points_total.to_string())]).to_string(), false));
+        }
+        let rp = h.rich_presence();
+        if !rp.is_empty() {
+            v.push((tr("Now").to_string(), rp, false));
+        }
+        for a in h.achievements() {
+            let pts = fill("{n} points", &[("n", &a.points.to_string())]);
+            let detail = if a.unlocked || a.progress.is_empty() { format!("{} \u{b7} {pts}", a.description) } else { format!("{} \u{b7} {}", a.description, a.progress) };
+            v.push((a.title, detail, a.unlocked));
+        }
+        v
     }
 }

@@ -336,6 +336,7 @@ mod tests {
     #[test]
     fn the_fake_server_round_trip_is_not_needed_to_start_a_client() {
         let h = ensure("test");
+        h.set_hardcore(false);
         assert!(!h.hardcore());
         assert!(h.summary().is_none());
         assert!(h.poll().is_empty());

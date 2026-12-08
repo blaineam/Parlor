@@ -20,13 +20,6 @@ pub fn get(url: &str, user_agent: &str) -> Result<(u16, Vec<u8>), String> {
     Ok((status, body))
 }
 
-pub fn post_form(url: &str, user_agent: &str, fields: &[(&str, &str)]) -> Result<(u16, Vec<u8>), String> {
-    let mut r = agent().post(url).header("User-Agent", user_agent).send_form(fields.iter().copied()).map_err(|e| e.to_string())?;
-    let status = r.status().as_u16();
-    let body = r.body_mut().with_config().limit(8 << 20).read_to_vec().map_err(|e| e.to_string())?;
-    Ok((status, body))
-}
-
 /// POSTs an already form-encoded body (RetroAchievements' own request strings).
 pub fn post_raw(url: &str, user_agent: &str, body: &str) -> Result<(u16, Vec<u8>), String> {
     let mut r = agent().post(url).header("User-Agent", user_agent).header("Content-Type", "application/x-www-form-urlencoded").send(body).map_err(|e| e.to_string())?;
