@@ -20,10 +20,10 @@ pub const P2: [(Key, u16); 12] = [
     (Key::M, pad::A), (Key::N, pad::B), (Key::Comma, pad::X), (Key::Period, pad::Y),
     (Key::U, pad::L), (Key::O, pad::R), (Key::Y, pad::SELECT), (Key::P, pad::START),
 ];
-/// Player 3: T F G H with V C D and the digits 1 to 3.
+/// Player 3: T D G H with V C ; and the digits 1 to 3.
 pub const P3: [(Key, u16); 10] = [
-    (Key::T, pad::UP), (Key::G, pad::DOWN), (Key::F, pad::LEFT), (Key::H, pad::RIGHT),
-    (Key::V, pad::A), (Key::C, pad::B), (Key::D, pad::X), (Key::Num3, pad::Y),
+    (Key::T, pad::UP), (Key::G, pad::DOWN), (Key::D, pad::LEFT), (Key::H, pad::RIGHT),
+    (Key::V, pad::A), (Key::C, pad::B), (Key::Semicolon, pad::X), (Key::Num3, pad::Y),
     (Key::Num2, pad::SELECT), (Key::Num1, pad::START),
 ];
 /// Player 4: the digits 8 5 4 6 as a d-pad, with 9 7 0 and the keys beside 0.
@@ -420,7 +420,7 @@ impl App {
                         }
                     }
                 }
-                v.push(item(crate::i18n::tr("Keyboard"), "P1 arrows Z X A S, P2 I J K L, P3 T F G H, P4 digits", Act::Info));
+                v.push(item(crate::i18n::tr("Keyboard"), "P1 arrows Z X A S, P2 I J K L, P3 T D G H, P4 digits", Act::Info));
                 v
             }
             Panel::Remap => {

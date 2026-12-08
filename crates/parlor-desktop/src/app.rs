@@ -31,6 +31,10 @@ pub struct Options {
     pub play: Option<String>,
     /// Open this sheet or panel on launch, for screenshots: info, edit, starter, menu, options, controls, display.
     pub open: Option<String>,
+    /// A `neonparlor://` link the program was started with.
+    pub link: Option<String>,
+    /// Game files or folders passed on the command line (Open with, drag onto the icon): added to the library.
+    pub files: Vec<PathBuf>,
 }
 
 #[derive(PartialEq, Clone)]
@@ -245,7 +249,21 @@ impl App {
             }
             _ => {}
         }
-        if a.playing.is_none() && a.lib.games.is_empty() && !a.prefs.first_run_done && a.sheet_is_none() {
+        if let Some(l) = a.opts.link.clone() {
+            match crate::link::parse(&l) {
+                Some(crate::link::Link::Seat(url)) => {
+                    crate::link::open_in_browser(&url);
+                    a.say(crate::i18n::tr("Opening the seat in your browser."));
+                }
+                Some(crate::link::Link::Unsupported) => a.say(crate::i18n::tr("Joining netplay rooms from a link isn't available in this version yet.")),
+                None => {}
+            }
+        }
+        if !a.opts.files.is_empty() {
+            let f = a.opts.files.clone();
+            a.start_import(f);
+        }
+        if a.playing.is_none() && a.lib.games.is_empty() && !a.prefs.first_run_done && a.sheet_is_none() && a.opts.files.is_empty() {
             a.open_starter();
         }
         a

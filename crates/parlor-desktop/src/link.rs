@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! `neonparlor://` links, the same ones the Apple app opens. Windows hands the link to the program as its first argument
+//! (the package registers the scheme); on Linux the .desktop file does.
+//!   neonparlor://seat?c=CODE&s=SECRET   join a friend's remote seat: the seat page opens in the browser, always from the relay.
+
+pub const SCHEME: &str = "neonparlor";
+/// The relay that serves the seat page (override with PARLOR_RELAY for a self-hosted one).
+pub const DEFAULT_RELAY: &str = "https://tether-relay.wemiller.workers.dev";
+
+fn plain(s: &str) -> bool {
+    s.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+fn query(q: &str, name: &str) -> String {
+    q.split('&').filter_map(|kv| kv.split_once('=')).find(|(k, _)| *k == name).map(|(_, v)| v.to_string()).unwrap_or_default()
+}
+
+/// The seat page for a `neonparlor://seat?c=CODE&s=SECRET` link. Nothing in the link can point the app anywhere but `relay`.
+pub fn seat_url(link: &str, relay: &str) -> Option<String> {
+    let rest = link.trim().strip_prefix(&format!("{SCHEME}://")).or_else(|| link.trim().strip_prefix(&format!("{}://", SCHEME.to_uppercase())))?;
+    let (host, q) = rest.split_once('?').unwrap_or((rest, ""));
+    if host.trim_end_matches('/').to_lowercase() != "seat" {
+        return None;
+    }
+    let code = query(q, "c").to_uppercase();
+    let secret = query(q, "s");
+    if !(4..=8).contains(&code.len()) || !plain(&code) || secret.len() > 32 || !plain(&secret) {
+        return None;
+    }
+    let base = relay.trim_end_matches('/');
+    Some(if secret.is_empty() { format!("{base}/seat/?c={code}") } else { format!("{base}/seat/?c={code}#s={secret}") })
+}
+
+/// What a link asks for.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Link {
+    Seat(String),
+    /// A scheme link this build cannot act on (netplay rooms).
+    Unsupported,
+}
+
+pub fn parse(link: &str) -> Option<Link> {
+    if !link.trim().to_lowercase().starts_with(&format!("{SCHEME}://")) {
+        return None;
+    }
+    let relay = std::env::var("PARLOR_RELAY").unwrap_or_else(|_| DEFAULT_RELAY.into());
+    Some(seat_url(link, &relay).map(Link::Seat).unwrap_or(Link::Unsupported))
+}
+
+/// Opens an https page in the default browser.
+pub fn open_in_browser(url: &str) {
+    if !url.starts_with("https://") {
+        return;
+    }
+    let _ = if cfg!(windows) {
+        std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn()
+    } else if cfg!(target_os = "macos") {
+        std::process::Command::new("open").arg(url).spawn()
+    } else {
+        std::process::Command::new("xdg-open").arg(url).spawn()
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const R: &str = "https://relay.example";
+    #[test]
+    fn a_seat_link_becomes_the_relays_seat_page() {
+        assert_eq!(seat_url("neonparlor://seat?c=abcd&s=SECRET9", R).unwrap(), "https://relay.example/seat/?c=ABCD#s=SECRET9");
+        assert_eq!(seat_url("neonparlor://seat?c=ABCD", R).unwrap(), "https://relay.example/seat/?c=ABCD");
+    }
+    #[test]
+    fn nothing_in_a_link_can_redirect_or_inject() {
+        for bad in ["neonparlor://seat?c=ABC", "neonparlor://seat?c=ABCDEFGHI", "neonparlor://seat?c=AB%2FCD", "neonparlor://seat?c=ABCD&s=a/b", "neonparlor://other?c=ABCD", "https://evil.example/seat?c=ABCD", "neonparlor://seat?c=ABCD&s=0123456789012345678901234567890123"] {
+            assert!(seat_url(bad, R).is_none(), "{bad}");
+        }
+    }
+    #[test]
+    fn other_neonparlor_links_are_recognised_but_not_acted_on() {
+        assert_eq!(parse("neonparlor://join?c=ABCD"), Some(Link::Unsupported));
+        assert_eq!(parse("/some/file.nes"), None);
+    }
+}

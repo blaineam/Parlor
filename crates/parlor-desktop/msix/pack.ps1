@@ -44,6 +44,8 @@ foreach ($dll in Get-ChildItem $CoresDir -Filter '*_libretro.dll') {
 }
 if (-not (Test-Path (Join-Path $layout 'cores/bumperbash_libretro.dll'))) { throw 'the default core (bumperbash) is missing from the package' }
 Copy-Item -Recurse "$here/Assets" $layout
+# The starter pack (free games and their covers) the library offers on first run: beside parlor.exe.
+Copy-Item -Recurse "$here/../../../Apple/Parlor/Resources/StarterPack" (Join-Path $layout 'starter')
 Copy-Item "$here/../../../LICENSE", "$here/../../../THIRD_PARTY_NOTICES.md" $layout
 
 $manifest = Get-Content -Raw -Encoding utf8 "$here/AppxManifest.xml"
