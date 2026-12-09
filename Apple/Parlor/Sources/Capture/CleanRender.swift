@@ -15,6 +15,7 @@ final class CaptureRenderTap: @unchecked Sendable {
     private var includeShaders = false
     private var canvas = (w: 0, h: 0)
     private var lastEmit = 0.0
+    private var keepAlive = CaptureCadence.recordKeepAlive
     private var overlay: CGImage?
     private var mirrors: [MTKView] = []
     private var mirrorInteger = false
@@ -27,6 +28,9 @@ final class CaptureRenderTap: @unchecked Sendable {
         lastEmit = 0; lock.unlock()
     }
 
+    /// Longest the capture may go without a picture when the game gives no new one (see `CaptureCadence`).
+    func setKeepAlive(_ seconds: Double) { lock.lock(); keepAlive = seconds; lock.unlock() }
+
     /// A small capture-safe banner (no names, no avatars) drawn into the capture only, or nil.
     func setOverlay(_ image: CGImage?) { lock.lock(); overlay = image; lock.unlock() }
 
@@ -36,13 +40,14 @@ final class CaptureRenderTap: @unchecked Sendable {
 
     /// Called by the renderer at the end of each on-screen draw (main thread).
     func afterDraw(renderer: GameRenderer, texture: MTLTexture, newFrame: Bool) {
-        lock.lock(); let ms = mirrors; let p = pipeline; let integer = integerScale; let shaders = includeShaders; let cv = canvas; let ov = overlay; let mi = mirrorInteger; lock.unlock()
+        lock.lock(); let ms = mirrors; let p = pipeline; let integer = integerScale; let shaders = includeShaders; let cv = canvas; let ov = overlay; let mi = mirrorInteger; let alive = keepAlive; lock.unlock()
         for m in ms { Self.drawMirror(renderer: renderer, texture: texture, into: m, integer: mi) }
         guard let p else { return }
         let now = CapturePipeline.now
         lock.lock(); let since = now - lastEmit; lock.unlock()
-        // At the core's frame rate (never faster), plus a slow keep-alive so a paused game still streams.
-        guard (newFrame && since >= 0.85 / p.config.fps) || since > 0.5 else { return }
+        // At the core's frame rate (never faster), plus a keep-alive so a still picture keeps streaming, and an immediate picture when a
+        // keyframe is wanted (see CaptureCadence).
+        guard CaptureCadence.shouldEmit(newFrame: newFrame, since: since, fps: p.config.fps, keepAlive: alive, keyframePending: p.keyframePending) else { return }
         guard let pb = p.nextBuffer() else { return }            // encoder is behind: this capture frame is dropped
         lock.lock(); lastEmit = now; lock.unlock()
         let g = CaptureGeometry.fit(canvasWidth: cv.w, canvasHeight: cv.h, texHeight: texture.height, aspect: Double(renderer.aspect), integerScale: integer)

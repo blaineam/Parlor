@@ -227,6 +227,16 @@ pub trait Sink: Send + 'static {
     fn audio(&self, opus: &[u8], pts_us: u64);
 }
 
+/// How long a picture may sit still before it is sent again, and how soon a wanted keyframe is cut from the last picture. A game that
+/// gives no new frame (a still screen, a paused game) used to leave the guest's page with nothing to show until a button was pressed.
+pub const HEARTBEAT: Duration = Duration::from_millis(500);
+
+/// True when the last picture should be encoded again now: a keyframe is wanted and nothing new is coming, or the picture has been
+/// static for `HEARTBEAT`.
+pub fn heartbeat_due(idle: Duration, key_wanted: bool, have_picture: bool) -> bool {
+    have_picture && (key_wanted || idle >= HEARTBEAT)
+}
+
 pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<AtomicBool>) {
     let start = Instant::now();
     let mut video: Option<Video> = None;
@@ -236,15 +246,24 @@ pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<Ato
     // No encoder on this machine: say so once, and look again every few seconds (the player may have just installed it).
     let mut retry_at = Instant::now();
     let mut told = false;
+    let mut last_pic: Option<(u32, u32, Vec<u8>)> = None;
     while !stop.load(Ordering::Relaxed) {
+        let mut replay = false;
         let m = match rx.recv_timeout(Duration::from_millis(100)) {
             Ok(m) => m,
-            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Timeout) => {
+                if !heartbeat_due(last_video.elapsed(), ctl.key.load(Ordering::Relaxed), last_pic.is_some()) {
+                    continue;
+                }
+                let (w, h, bgra) = last_pic.take().unwrap();
+                replay = true;
+                Media::Video { w, h, bgra }
+            }
             Err(RecvTimeoutError::Disconnected) => return,
         };
         match m {
             Media::Video { w, h, bgra } => {
-                ctl.seen.fetch_add(1, Ordering::Relaxed);
+                if !replay { ctl.seen.fetch_add(1, Ordering::Relaxed); }
                 let (kbps, fps, max_h) = (ctl.kbps.load(Ordering::Relaxed), ctl.fps.load(Ordering::Relaxed).max(1), ctl.height.load(Ordering::Relaxed).max(2));
                 // 30 fps from a 60 fps core: every other picture. The check leaves a little slack for jitter.
                 if last_video.elapsed() < Duration::from_secs_f64(0.85 / fps as f64) {
@@ -294,6 +313,7 @@ pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<Ato
                         ctl.dropped.fetch_add(1, Ordering::Relaxed);
                     }
                 }
+                last_pic = Some((w, h, bgra));
             }
             Media::Audio { rate, pcm } => {
                 let Some(a) = audio.as_mut() else { continue };
@@ -324,6 +344,17 @@ mod tests {
             }
         }
         v
+    }
+
+    #[test]
+    fn a_static_picture_is_sent_again_and_a_wanted_keyframe_is_not_left_waiting() {
+        let ms = Duration::from_millis;
+        // The old loop waited for the next picture whatever happened: with a still screen the guest saw nothing, and a keyframe it asked
+        // for after a lost packet waited for the game to move.
+        assert!(!heartbeat_due(ms(100), false, true), "a picture that just went out is not repeated");
+        assert!(heartbeat_due(ms(500), false, true), "static for half a second: send it again");
+        assert!(heartbeat_due(ms(30), true, true), "a wanted keyframe is cut from the last picture at once");
+        assert!(!heartbeat_due(ms(900), true, false), "nothing to repeat before the first picture");
     }
 
     #[test]

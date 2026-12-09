@@ -129,6 +129,8 @@ pub struct TableConfig {
     pub secret: String,
     pub title: String,
     pub layout: String,
+    /// The running system's id; the page draws that system's own controller. Empty when unknown.
+    pub sys: String,
     pub core_ports: usize,
     pub host_players: usize,
     pub max_guests: usize,
@@ -138,11 +140,12 @@ pub struct TableConfig {
 }
 
 impl TableConfig {
-    pub fn new(title: &str, layout: &str, core_ports: usize) -> TableConfig {
+    pub fn new(title: &str, layout: &str, sys: &str, core_ports: usize) -> TableConfig {
         TableConfig {
             secret: policy::make_secret(),
             title: title.into(),
             layout: layout.into(),
+            sys: sys.into(),
             core_ports,
             host_players: 1,
             max_guests: policy::Device::Desktop.max_guests(),
@@ -343,7 +346,11 @@ impl Table {
         let seat = self.guests.get(&id).and_then(|g| g.seat).map(|s| s as i64).unwrap_or(-1);
         // `pad` (the system's own buttons) and `lib` (the host's game list) are additive: the page falls back to the layout name and
         // hides browsing. The desktop shares no game list (docs/DESKTOP.md), so `lib` is false.
-        Fx::Ctl(Some(id), json!({"t": "seat", "seat": seat, "layout": self.cfg.layout, "title": self.cfg.title, "lib": false}))
+        let mut m = json!({"t": "seat", "seat": seat, "layout": self.cfg.layout, "title": self.cfg.title, "lib": false});
+        if !self.cfg.sys.is_empty() {
+            m["sys"] = json!(self.cfg.sys);
+        }
+        Fx::Ctl(Some(id), m)
     }
 
     fn drop_guest(&mut self, id: u32, notify: bool, after_ms: u64) -> Vec<Fx> {
@@ -426,6 +433,8 @@ impl Table {
                 self.tap.input(seat, mask, analog);
                 vec![]
             }
+            // The page's stall watchdog: it has shown no picture for a while and wants a fresh keyframe.
+            Some("key") => vec![Fx::Keyframe],
             Some("ping") => match m.get("ts") {
                 Some(ts) => vec![Fx::Ctl(Some(g), json!({"t": "pong", "ts": ts}))],
                 None => vec![],
@@ -519,13 +528,14 @@ pub struct SeatHost {
 pub struct GameCfg {
     pub title: String,
     pub layout: String,
+    pub sys: String,
     pub core_ports: usize,
 }
 
 impl SeatHost {
     /// Starts hosting: the room code comes from the relay in the background; the engine and the encoder start at once.
     pub fn start(tap: Arc<Tap>, base: &str, game: GameCfg, loopback: bool) -> SeatHost {
-        let cfg = TableConfig::new(&game.title, &game.layout, game.core_ports);
+        let cfg = TableConfig::new(&game.title, &game.layout, &game.sys, game.core_ports);
         let plan = policy::plan(policy::Quality::Auto, 0, None, 0.0, 0, false, policy::Device::Desktop, policy::Network::Wired, None);
         let ctl = EncCtl::new(plan.kbps, plan.height, plan.fps);
         let stop = Arc::new(AtomicBool::new(false));
@@ -814,7 +824,7 @@ mod tests {
     use str0m::{Candidate, Event, Input, Output, Rtc};
 
     fn table() -> Table {
-        let mut c = TableConfig::new("Game", "nes", 2);
+        let mut c = TableConfig::new("Game", "nes", "nes", 2);
         c.secret = "SECRETSECRET1234".into();
         Table::new(c, Tap::new())
     }
@@ -1126,7 +1136,7 @@ mod tests {
         let base = std::env::var("PARLOR_SEAT_TEST_RELAY").ok().filter(|s| s.starts_with("http")).unwrap_or_else(crate::testrelay::start);
         relay::install_tls(); // an https relay needs the provider main() installs
         let tap = Tap::new();
-        let mut host = SeatHost::start(tap.clone(), &base, GameCfg { title: "Test Game".into(), layout: "nes".into(), core_ports: 2 }, true);
+        let mut host = SeatHost::start(tap.clone(), &base, GameCfg { title: "Test Game".into(), layout: "nes".into(), sys: "nes".into(), core_ports: 2 }, true);
         let t0 = Instant::now();
         while host.status == Status::Connecting && t0.elapsed() < Duration::from_secs(10) {
             host.poll();

@@ -48,7 +48,7 @@ private final class SeatCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         #if os(iOS)
-        if Feedback.hapticsOn { generator.impactOccurred(intensity: 0.8) }
+        if RemoteSeatPolicy.hapticsAllowed(global: Feedback.hapticsOn, touch: TouchPrefs().resolve(system: nil, game: nil).settings.haptics) { generator.impactOccurred(intensity: 0.8) }
         #endif
     }
 
@@ -61,7 +61,9 @@ private final class SeatCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         // Tells the page it is inside Parlor (no "open in the app" offer) and hands it the player's name.
         let name = UserDefaults.standard.string(forKey: "netplay.playerName") ?? ""
         let quoted = (try? JSONSerialization.data(withJSONObject: [name])).flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
-        c.userContentController.addUserScript(WKUserScript(source: "window.__inParlor = true; try { const n = \(quoted)[0]; if (n) localStorage.setItem('seat.name', n); } catch (e) {}", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // The page's Haptics button follows the app's own settings (Settings > Haptics, and the touch controls' Haptics).
+        let haptics = RemoteSeatPolicy.hapticsAllowed(global: Feedback.hapticsOn, touch: TouchPrefs().resolve(system: nil, game: nil).settings.haptics)
+        c.userContentController.addUserScript(WKUserScript(source: "window.__inParlor = true; window.__parlorHaptics = \(haptics); try { const n = \(quoted)[0]; if (n) localStorage.setItem('seat.name', n); } catch (e) {}", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         c.userContentController.add(self, name: "parlorHaptic")
         let v = WKWebView(frame: .zero, configuration: c)
         v.navigationDelegate = self
