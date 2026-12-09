@@ -1,0 +1,233 @@
+# Parlor for Mac, direct download: a Developer ID signed, notarised, stapled DMG (docs/MACOS-DISTRIBUTION.md).
+#
+#   workflow_dispatch (dry_run defaults to true): builds the whole app the way the App Store build does (Rust host, every shippable
+#     core, Release config) and packages an AD HOC signed DMG that is verified but not notarised. Needs no secrets.
+#   tag macos-v<version>: the same build, Developer ID signed with hardened runtime, notarised with the App Store Connect API key,
+#     stapled, verified, then a DRAFT GitHub Release holding Parlor-<version>-macos.dmg and SHA256SUMS. Never published automatically.
+#   workflow_dispatch with dry_run=false: the signed and notarised build, uploaded as a workflow artifact only (no release).
+#
+# Secrets (non-dry runs only, checked up front with a clear error): MACOS_DEVELOPER_ID_P12_BASE64, MACOS_DEVELOPER_ID_P12_PASSWORD,
+# MACOS_DEVELOPER_ID_IDENTITY, ASC_KEY_P8_BASE64, ASC_KEY_ID, ASC_ISSUER_ID, APPLE_TEAM_ID.
+name: release-macos
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Ad hoc signed, no notarisation, no secrets (true) or the full Developer ID, notarised build (false)"
+        type: boolean
+        default: true
+  push:
+    tags: ["macos-v*"]
+    branches: ["claude/macos-dmg"]   # TEMPORARY: proves the dry run before this workflow exists on main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  dmg:
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      # Only a tag push, or a manual run with dry_run=false, is a real build. Everything else is a dry run.
+      DRY_RUN: ${{ (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) && 'false' || 'true' }}
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Version and mode
+        id: ver
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" = tag ]; then
+            v="${REF_NAME#macos-v}"
+            [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]] || { echo "::error::tag $REF_NAME is not macos-v<major>.<minor>.<patch>"; exit 1; }
+            echo "version=$v" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=" >> "$GITHUB_OUTPUT"   # dry run: the build uses MARKETING_VERSION from project.yml
+          fi
+          echo "dry_run=$DRY_RUN" >> "$GITHUB_OUTPUT"
+          echo "Mode: dry_run=$DRY_RUN"
+
+      - name: Check the signing and notarisation secrets (real runs only)
+        if: ${{ env.DRY_RUN != 'true' }}
+        env:
+          S_P12: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
+          S_P12_PW: ${{ secrets.MACOS_DEVELOPER_ID_P12_PASSWORD }}
+          S_ID: ${{ secrets.MACOS_DEVELOPER_ID_IDENTITY }}
+          S_KEY: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          S_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          S_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=""
+          [ -n "$S_P12" ] || missing="$missing MACOS_DEVELOPER_ID_P12_BASE64"
+          [ -n "$S_P12_PW" ] || missing="$missing MACOS_DEVELOPER_ID_P12_PASSWORD"
+          [ -n "$S_ID" ] || missing="$missing MACOS_DEVELOPER_ID_IDENTITY"
+          [ -n "$S_KEY" ] || missing="$missing ASC_KEY_P8_BASE64"
+          [ -n "$S_KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$S_ISSUER" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$S_TEAM" ] || missing="$missing APPLE_TEAM_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Repository secrets not set:$missing. Set them on this repository, or run the workflow with dry_run=true."
+            exit 1
+          fi
+
+      - name: Tools
+        run: brew install xcodegen cmake ninja
+
+      # project.yml links the Tether relay client from ../../../Tether/swift/TetherKit, a private checkout this runner cannot reach.
+      # A library-only copy of its sources lives in the repo (packaging/macos/TetherKit); put it where project.yml expects it.
+      - name: Provide TetherKit
+        run: |
+          set -euo pipefail
+          # Apple/Parlor/../../../Tether resolves to <workspace>/../Tether
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"
+          rm -rf "$dest/TetherKit"
+          cp -R packaging/macos/TetherKit "$dest/TetherKit"
+          ls "$dest/TetherKit/Sources/TetherKit"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the Rust libretro host (macOS)
+        run: scripts/build-host.sh macosx
+
+      # The shippable cores are built from pinned sources, exactly as for the App Store build (scripts/build-all-cores.sh), and
+      # embedded by scripts/embed-cores.sh. They are cached on everything that can change them. A cold build is long.
+      - name: Cache the built cores
+        id: cores-cache
+        uses: actions/cache@v4
+        with:
+          path: build/cores/macosx
+          key: parlor-cores-macosx-${{ runner.arch }}-${{ hashFiles('scripts/core-recipes.sh', 'scripts/cores.lock', 'scripts/shippable-cores.txt', 'scripts/build-core*.sh', 'scripts/patches/**', 'Cores/**') }}
+
+      - name: Build the bundled cores (macOS)
+        if: steps.cores-cache.outputs.cache-hit != 'true'
+        run: scripts/build-all-cores.sh macosx
+
+      - name: Check the bundled cores
+        run: |
+          set -euo pipefail
+          want=$(grep -v '^#' scripts/shippable-cores.txt | grep -c .)
+          have=0
+          while read -r c; do
+            if [ -f "build/cores/macosx/${c}_libretro.dylib" ]; then have=$((have+1)); else echo "::error::core $c did not build"; fi
+          done < <(grep -v '^#' scripts/shippable-cores.txt | grep .)
+          echo "cores built: $have of $want"
+          [ "$have" -eq "$want" ]
+
+      - name: Dry run (ad hoc signed, not notarised)
+        if: ${{ env.DRY_RUN == 'true' }}
+        run: |
+          set -euo pipefail
+          packaging/macos/build-dmg.sh --out "$RUNNER_TEMP/out"
+          packaging/macos/verify-dmg.sh "$RUNNER_TEMP"/out/Parlor-*-macos-adhoc.dmg
+
+      - name: Import the Developer ID certificate
+        if: ${{ env.DRY_RUN != 'true' }}
+        env:
+          CERT_P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          kc="$RUNNER_TEMP/build.keychain-db"; pw=$(uuidgen)
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          umask 077
+          echo "$CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" login.keychain-db
+          rm -f "$RUNNER_TEMP/cert.p12"
+
+      - name: Build, sign, notarise, staple
+        if: ${{ env.DRY_RUN != 'true' }}
+        env:
+          SIGN_IDENTITY: ${{ secrets.MACOS_DEVELOPER_ID_IDENTITY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export NOTARY_KEY_PATH="$RUNNER_TEMP/asc.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$NOTARY_KEY_PATH"
+          trap 'rm -f "$NOTARY_KEY_PATH"' EXIT
+          args=(--out "$RUNNER_TEMP/out" --notarize)
+          [ -z "$VERSION" ] || args+=(--version "$VERSION")
+          packaging/macos/build-dmg.sh "${args[@]}"
+          PARLOR_EXPECT_NOTARIZED=1 packaging/macos/verify-dmg.sh "$RUNNER_TEMP"/out/Parlor-*-macos.dmg
+
+      - name: Collect the DMG and checksum
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rel"
+          cp "$RUNNER_TEMP"/out/Parlor-*-macos*.dmg "$RUNNER_TEMP/rel/"
+          cd "$RUNNER_TEMP/rel"
+          shasum -a 256 -- *.dmg | tee SHA256SUMS
+          ls -l
+
+      - name: Remove the signing keychain
+        if: ${{ always() && env.DRY_RUN != 'true' }}
+        run: security delete-keychain "$RUNNER_TEMP/build.keychain-db" 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parlor-macos-dmg
+          path: ${{ runner.temp }}/rel/*
+          if-no-files-found: error
+
+  release:
+    # Only a macos-v* tag drafts a release, and always as a draft: publishing it is the owner's click.
+    if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'macos-v') }}
+    needs: dmg
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: parlor-macos-dmg
+          path: rel
+      - name: Draft the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.dmg.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd rel
+          [ -f "Parlor-$VERSION-macos.dmg" ] || { echo "::error::Parlor-$VERSION-macos.dmg missing from the build artifact"; ls; exit 1; }
+          cat > notes.md <<EOF
+          Parlor $VERSION for Mac (Apple silicon, macOS 14 or later), signed with a Developer ID certificate, notarised by Apple and stapled.
+
+          Open the DMG and drag Parlor to Applications. Verify the download with the SHA-256 line below.
+
+          \`\`\`
+          $(grep "Parlor-$VERSION-macos.dmg" SHA256SUMS)
+          \`\`\`
+
+          This direct build does not sync through iCloud (that needs the App Store build); everything else is the same app.
+          EOF
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Parlor $VERSION for Mac" --notes-file notes.md \
+            "Parlor-$VERSION-macos.dmg" SHA256SUMS
