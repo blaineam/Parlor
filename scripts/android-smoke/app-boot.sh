@@ -58,7 +58,7 @@ for cs in "${CASES[@]}"; do
   bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/${core}-${b}${BOOT_TAG:+-$BOOT_TAG}.png"
   # Menu -> Save state -> Menu -> Load state
   state=0
-  mxy="$(find_node "Control menu:" <<<"$ui")"
+  mxy="$(find_node "|Menu" <<<"$ui")"
   if [ -n "$mxy" ]; then
     read -r x y <<<"$mxy"; adb shell input tap "$x" "$y"; sleep 1
     ui2="$(dump)"; sxy="$(find_node "Save state" <<<"$ui2")"
