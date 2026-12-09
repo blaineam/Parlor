@@ -40,6 +40,12 @@ struct NetplayFlow: View {
             model.rename(name)
             if case .host(let game) = entry { Task { await model.host(game: game) } }
             if let c = NetplayLaunch.pendingCode { NetplayLaunch.pendingCode = nil; code = c }
+            #if DEBUG
+            if case .join = entry, let i = ProcessInfo.processInfo.arguments.firstIndex(of: "--netplay-code"), i + 1 < ProcessInfo.processInfo.arguments.count {
+                let c = ProcessInfo.processInfo.arguments[i + 1]
+                Task { await model.join(code: c) }
+            }
+            #endif
         }
         .onDisappear { model.leave() }
     }
