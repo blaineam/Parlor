@@ -67,17 +67,9 @@ final class FlashTests: XCTestCase {
 
     // MARK: importing
 
-    func testASwfWithTheRightSignatureIsFlashAndOneWithoutIsNot() {
-        XCTAssertEqual(Importer.detectSystem(fileName: "game.swf", data: movie(signature: "FWS"))?.id, "flash")
-        XCTAssertEqual(Importer.detectSystem(fileName: "GAME.SWF", data: movie(signature: "CWS"))?.id, "flash")
-        XCTAssertNil(Importer.detectSystem(fileName: "page.swf", data: Data("<html>".utf8)), "an .swf that is a web page is not imported")
-        XCTAssertNil(Importer.detectSystem(fileName: "empty.swf", data: Data()))
-        XCTAssertEqual(GameSystem.byExtension("swf")?.id, "flash")
-    }
-
     func testAFolderOfMoviesBecomesOneGamePerMovieAndSkipsTheRest() {
         let plan = ImportPlanner.plan(files: ["Arcade/one.swf", "Arcade/Two.SWF", "Arcade/readme.txt", "Arcade/data.xml", "Arcade/loader.flv"],
-                                      romExtensions: Set(GameSystem.importableExtensions), readText: { _ in nil })
+                                      romExtensions: Set(SystemRegistry.systems.flatMap(\.extensions)), readText: { _ in nil })
         XCTAssertEqual(plan.bundles.map(\.title).sorted(), ["Two", "one"])
         XCTAssertTrue(plan.bundles.allSatisfy { $0.kind == .rom })
         XCTAssertEqual(plan.skipped.map(\.path), ["Arcade/loader.flv"], "text and xml ride along quietly; an unknown video format is reported")

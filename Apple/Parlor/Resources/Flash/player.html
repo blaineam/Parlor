@@ -322,6 +322,8 @@ window.parlorPlayer = {
   },
   pointerButton(down) {
     if (pointer.down === !!down) return;
+    // Ruffle takes the position a movie sees (_xmouse, hitTest) from the last move, not from the press, so always move first.
+    placePointer("pointermove");
     pointer.down = !!down;
     placePointer(down ? "pointerdown" : "pointerup");
   },

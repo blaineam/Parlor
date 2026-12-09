@@ -95,6 +95,9 @@ struct CoreEntry: Codable, Hashable, Sendable, Identifiable {
     /// Upstream version or pinned commit when known; empty = unpinned (tracks upstream at build time).
     var version: String
     var note: String
+    /// "web" = not a libretro core but a web runtime (Ruffle). Only the Apple app can run it: Android and the desktop
+    /// app leave out every system whose default core has a runtime, until they have their own player for it.
+    var runtime: String? = nil
 }
 
 // MARK: - The data
@@ -341,7 +344,7 @@ enum SystemRegistry {
         CoreEntry(id: "mednafen_vb", name: "Beetle VB", license: "GPL-2.0-or-later", systems: ["vb"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: true, version: "3d8052c", note: "Red and black by default, like the real display."),
         CoreEntry(id: "pokemini", name: "PokeMini", license: "GPL-3.0-or-later", systems: ["pokemini"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: true, version: "132111b", note: "Built-in free BIOS. Parlor uses the 3-shade LCD mode because the analogue ghosting buffer is not in the save state."),
         CoreEntry(id: "virtualjaguar", name: "Virtual Jaguar", license: "GPL-3.0-or-later", systems: ["jaguar"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: true, version: "941e0e3", note: "Software renderer; about 3x real time on an Apple silicon Mac, so experimental on phones. 2.6 MB per saved state."),
-        CoreEntry(id: "ruffle", name: "Ruffle", license: "MIT", systems: ["flash"], jit: .none, jitNote: "WebAssembly in the system web view.", bundled: true, autoResume: false, version: "0.6.0", note: "Not a libretro core: Ruffle's own web build (dual-licensed MIT OR Apache-2.0, taken under MIT) is bundled and runs in a web view with no network. iPhone, iPad and Mac only. See docs/FLASH.md."),
+        CoreEntry(id: "ruffle", name: "Ruffle", license: "MIT", systems: ["flash"], jit: .none, jitNote: "WebAssembly in the system web view.", bundled: true, autoResume: false, version: "0.6.0", note: "Not a libretro core: Ruffle's own web build (dual-licensed MIT OR Apache-2.0, taken under MIT) is bundled and runs in a web view with no network. iPhone, iPad and Mac only. See docs/FLASH.md.", runtime: "web"),
         CoreEntry(id: "blastem", name: "BlastEm", license: "GPL-3.0-or-later", systems: ["genesis", "sms"], jit: .none, jitNote: "Runs as an interpreter on ARM64.", bundled: false, autoResume: true, version: "1935a96", note: "Buildable alternate, not bundled: 22 MB of code (about 28x ClownMDEmu) for the same cartridge games. Choose it if auto-resume matters more than size."),
         CoreEntry(id: "clownmdemu", name: "ClownMDEmu", license: "AGPL-3.0-or-later", systems: ["genesis"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: false, version: "bd9ae56", note: "Default for Genesis: 0.8 MB, same license as Parlor. Its save states do not restore into a fresh process, so it keeps manual slots only (no auto-resume)."),
         CoreEntry(id: "atari800", name: "Atari800", license: "GPL-2.0-or-later", systems: ["atari800", "atari5200"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: true, version: "7.0.0 (87ed799)", note: "One core serves the Atari 8-bit computers and the 5200, with built-in AltirraOS replacement firmware (permissive notice, no BIOS files needed)."),

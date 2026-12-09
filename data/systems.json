@@ -237,6 +237,7 @@
       "license" : "MIT",
       "name" : "Ruffle",
       "note" : "Not a libretro core: Ruffle's own web build (dual-licensed MIT OR Apache-2.0, taken under MIT) is bundled and runs in a web view with no network. iPhone, iPad and Mac only. See docs/FLASH.md.",
+      "runtime" : "web",
       "systems" : [
         "flash"
       ],

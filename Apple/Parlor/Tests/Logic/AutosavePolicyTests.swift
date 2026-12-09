@@ -79,6 +79,7 @@ final class AutosavePolicyTests: XCTestCase {
     /// means adding it here on purpose; flipping one to resume means removing it after proving a fresh-process restore.
     static let knownCannotResume: [String: String] = [
         "clownmdemu": "save states do not restore into a fresh process (picture stays black)",
+        "ruffle": "a web runtime has no save state; the movie's own saves (SharedObject) are kept and restored per game instead (docs/FLASH.md)",
     ]
 
     func testEveryCoreResumesUnlessDocumented() {

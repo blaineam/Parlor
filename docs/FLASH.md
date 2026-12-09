@@ -2,7 +2,7 @@
 
 Parlor plays `.swf` files as a system of their own ("Flash Games", short name "SWF") on iPhone, iPad and Mac, with the
 [Ruffle](https://ruffle.rs) web runtime bundled in the app. It is not a libretro core: there is no frame buffer to pull, so the
-player is a sealed web view inside Parlor's usual player chrome. Apple TV, Android and Windows do not have it yet (sections 9 and 10).
+player is a sealed web view inside Parlor's usual player chrome. Apple TV, Android and Windows do not have it yet (sections 8 to 11).
 
 ## 1. What ships
 
@@ -136,6 +136,49 @@ headline mentions Flash, Adobe or Macromedia. The trademark and no-affiliation l
 changed: add the line when a release that contains the feature is cut. The Apple TV listing shares the description, and
 Flash is not on Apple TV, so the line should be dropped from the tvOS listing if the store lets the two differ.
 
-## 11. tvOS native-core feasibility (evidence)
+## 11. Native Ruffle (ruffle_core + ruffle_render_wgpu): spike
 
-See the section appended below by the tvOS check.
+Question: can Ruffle be embedded as a native Parlor core (wgpu on Metal) instead of the web view, to give hardware rendering,
+Parlor-owned audio and input, and Flash on Apple TV, Windows and Android? Spike run 2026-12-09 against Ruffle master
+`f2d2d4d9` (not the 0.6.0 web build; the `ruffle_core` API moves between releases, so a native build would pin a commit).
+
+| Check | Result |
+|---|---|
+| `cargo check -p ruffle_core -p ruffle_render_wgpu` (features `audio`, `mp3`, `aac`), `aarch64-apple-ios` | Clean, 27 s |
+| Same, `aarch64-apple-tvos` | Clean, 36 s. The rustup toolchain carries a prebuilt tvOS std, so no nightly or `-Zbuild-std` was needed here. |
+| Offscreen render through wgpu on Metal | Works. Ruffle's own `exporter` (a `PlayerBuilder` with `WgpuRenderBackend<TextureTarget>`, `run_frame`, `render`, `capture_frame`) rendered Burrow Pop correctly on the host Mac: text, vector shapes, colours match the web player. |
+| Size: spike static library for tvOS (a Player, a wgpu Metal device, an offscreen target, one captured frame), release, LTO, `opt-level=s`, stripped | 18.3 MB `.a`; the linked and dead-stripped contribution is expected to be around 10 to 14 MB (not measured: it needs the Xcode link step). The web build's wasm is 14.2 MB (5.0 MB compressed), for comparison. Builds in 1 min 38 s. |
+| Windows `x86_64-pc-windows-msvc`, Android `aarch64-linux-android` | Not run on the host. `flash-verify.yml` (workflow_dispatch) checks both on GitHub runners. Ruffle's own desktop build already ships on Windows, and `ruffle_render_wgpu` supports Vulkan, which Android has, so no blocker is expected. |
+
+What a native core is made of (the exporter is the template): a wgpu `Instance`, adapter and device; `TextureTarget` as the render
+target; `PlayerBuilder` with the movie; `run_frame` at the movie's frame rate, `render`, then `capture_frame` (a GPU readback
+to RGBA); input through `Player::handle_event` (mouse, key); audio through a small `AudioBackend` of our own (ruffle_core's
+`audio` feature has the mixer; the desktop frontend feeds it from cpal, we would feed Parlor's audio queue instead); a null
+navigator (network sealed by construction), a memory or file storage backend for the SharedObject saves; the null UI backend.
+The core is then a libretro-shaped wrapper: `retro_run` ticks the player and hands the frame to the same video path as every other
+core. That is the attraction: the player chrome, skins, capture, pause and controllers need no Flash-specific code.
+
+Blockers and costs, honestly:
+
+- **Not libretro, not a core we build from a recipe**: it is a new Rust crate in this repo that pins a Ruffle commit (edition 2024,
+  about 450 crates, Rust 1.85+), new CI, and a patch policy. Ruffle's native frontends are less exercised than its web build.
+- **Frame path**: readback per frame costs a GPU to CPU copy (550x400 is trivial; large stages less so). A zero-copy path
+  (a `CAMetalLayer` surface) is possible with wgpu but means a second video path in Parlor.
+- **Audio and A/V sync, video (FLV, VP6, H.263), fonts**: the web build gets the browser's audio stack, `MediaRecorder` and text
+  rendering for free; native needs our own audio backend and the `default_font` or device fonts.
+- **Save states and rewind**: still not possible (the AVM state is not serialisable), so the same hidden UI applies.
+- **Verification**: tvOS cannot be run on the host Mac (owner rule); it needs a GitHub runner or a Hank/Tart guest, plus a real Apple TV
+  for performance (Apple TV 4K GPU is strong; CPU is the limit for heavy AS3 movies, since there is no JIT in Ruffle anyway).
+- **Binary and licence**: about 10 to 14 MB per app; MIT OR Apache-2.0, the same notices.
+
+Recommendation: keep the web runtime as the product on iPhone, iPad and Mac now (it is built, small, and Safari's
+WebAssembly is fast). Build the native path next, as one shared Rust crate (`parlor-ruffle`) behind a libretro-style ABI, for
+**Apple TV first** (the only place the web view cannot go), then use the same crate on Windows and Android, where it replaces
+two bridge implementations (WebView2, Android WebView) with one core that Parlor's existing player, input and capture already
+drive. That work is a few days, not an hour (audio backend, input mapping, storage, a CI target per platform and a tvOS run in a
+guest); it was not started here because the spike is clean but the first working tvOS frame needs a platform we may not
+test on from this Mac. Once it exists, the web path can stay on Apple platforms (hardware text, no readback) or be retired for
+a single code path; that is a product call.
+
+Reproduce: `rustup` toolchain with the tvOS std, then in a Ruffle checkout at the pinned commit
+`cargo check -p ruffle_core -p ruffle_render_wgpu --features ruffle_core/audio,ruffle_core/mp3,ruffle_core/aac --target aarch64-apple-tvos`.

@@ -7,6 +7,20 @@ import WebKit
 /// The Flash runtime's sealed web view: what its scheme handler will serve, what its page may connect to, and that the
 /// bundled Ruffle is all there.
 final class FlashRuntimeTests: XCTestCase {
+    private func movie(_ signature: String) -> Data {
+        var d = Data(signature.utf8); d.append(8)
+        d.append(contentsOf: [64, 0, 0, 0]); d.append(Data(count: 60))
+        return d
+    }
+
+    func testASwfWithTheRightSignatureIsFlashAndOneWithoutIsNot() {
+        XCTAssertEqual(Importer.detectSystem(fileName: "game.swf", data: movie("FWS"))?.id, "flash")
+        XCTAssertEqual(Importer.detectSystem(fileName: "GAME.SWF", data: movie("CWS"))?.id, "flash")
+        XCTAssertNil(Importer.detectSystem(fileName: "page.swf", data: Data("<html>".utf8)), "an .swf that is a web page is not imported")
+        XCTAssertNil(Importer.detectSystem(fileName: "empty.swf", data: Data()))
+        XCTAssertEqual(GameSystem.byExtension("swf")?.id, "flash")
+    }
+
     func testBundledRuntimeIsComplete() {
         XCTAssertTrue(FlashRuntime.isInstalled, "Resources/Flash/ruffle is missing a required file")
         XCTAssertNotNil(FlashRuntime.pageURL)
