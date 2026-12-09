@@ -7,7 +7,7 @@
     "full": {"k": "rs", "t": "full", "why": ""}
   },
   "ctl": {
-    "seat": {"t": "seat", "seat": 1, "layout": "nes", "title": "Robot Finds Kitten", "lib": false, "pad": {"face": [{"l": "B", "b": 0, "x": 0, "y": 0, "d": 0}]}},
+    "seat": {"t": "seat", "seat": 1, "layout": "nes", "sys": "nes", "title": "Robot Finds Kitten", "lib": false, "pad": {"face": [{"l": "B", "b": 0, "x": 0, "y": 0, "d": 0}]}},
     "paused": {"t": "paused", "why": "background", "text": "Host paused: they switched to another app. The game resumes when they come back."},
     "kick": {"t": "kick"},
     "bye": {"t": "bye", "why": "The host ended the session."}
