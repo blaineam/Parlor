@@ -126,8 +126,9 @@ final class FlashSchemeHandler: NSObject, WKURLSchemeHandler {
 /// formed as http or a socket, the web engine itself drops it.
 enum FlashContentRules {
     static let identifier = "parlor.flash.block-network"
+    // One rule per scheme family: WebKit rejects "(a|b)" alternation in a url-filter ("Disjunctions are not supported").
     static let json = """
-    [{"trigger":{"url-filter":"^(https?|wss?|ftp)://"},"action":{"type":"block"}}]
+    [{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ftp://"},"action":{"type":"block"}}]
     """
     @MainActor
     static func compile() async -> WKContentRuleList? {

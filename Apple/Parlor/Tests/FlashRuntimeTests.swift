@@ -70,13 +70,13 @@ final class FlashRuntimeTests: XCTestCase {
     func testContentRulesCompileAndBlockEveryNetworkScheme() async throws {
         let data = try XCTUnwrap(FlashContentRules.json.data(using: .utf8))
         let rules = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        let filter = try XCTUnwrap((rules.first?["trigger"] as? [String: Any])?["url-filter"] as? String)
-        let regex = try NSRegularExpression(pattern: filter)
+        let regexes = try rules.map { try NSRegularExpression(pattern: try XCTUnwrap(($0["trigger"] as? [String: Any])?["url-filter"] as? String)) }
+        func blocked(_ url: String) -> Bool { regexes.contains { $0.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)) != nil } }
         for url in ["http://a.example/x", "https://a.example/x", "ws://a.example", "wss://a.example", "ftp://a.example/f"] {
-            XCTAssertNotNil(regex.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)), url)
+            XCTAssertTrue(blocked(url), url)
         }
         for url in ["parlor-flash://player/index.html", "blob:parlor-flash://player/1", "data:text/plain,hi"] {
-            XCTAssertNil(regex.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)), url)
+            XCTAssertFalse(blocked(url), url)
         }
         let compiled = await FlashContentRules.compile()
         XCTAssertNotNil(compiled, "WebKit rejected the rule list")
