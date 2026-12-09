@@ -31,6 +31,8 @@ struct NetplayFlow: View {
                 EmptyState(glyph: "glyph-empty-friends", title: "The booth closed", message: why, tint: Palette.pink, actionTitle: "Close", action: close)
             }
         }
+        // The connecting and ended states are small: fill the screen so the backdrop is not a box inside the black cover.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .parlorScreen(tint: Palette.pink)
         .onAppear {
             let g = games

@@ -34,6 +34,9 @@ struct RemoteSeatFlow: View {
                 }
             }
         }
+        // The setting-up and failed states are a small stack: without this the backdrop only paints that stack's own frame
+        // (a dark box inside the black full-screen cover) instead of the whole screen.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .parlorScreen(tint: Palette.cyan)
         .task {
             model.onPlayRequest = { switchTo($0) }
