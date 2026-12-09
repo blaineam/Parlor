@@ -22,6 +22,7 @@ mod media;
 mod media_geom;
 mod netcode;
 mod netsmoke;
+mod onboarding;
 mod pad;
 mod ra;
 mod relay;

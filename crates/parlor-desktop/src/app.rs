@@ -167,6 +167,8 @@ pub struct App {
     pub shot_requested: bool,
     pub shot_done: Arc<AtomicBool>,
     pub full: bool,
+    /// The first-launch screen is showing.
+    pub onboarding: bool,
 }
 
 pub fn core_dirs() -> Vec<PathBuf> {
@@ -308,6 +310,7 @@ impl App {
             shot_requested: false,
             shot_done: Arc::new(AtomicBool::new(false)),
             full: false,
+            onboarding: false,
             opts,
         };
         a.scope = match a.opts.scope.as_deref() {
@@ -380,7 +383,16 @@ impl App {
             let f = a.opts.files.clone();
             a.start_import(f);
         }
-        if a.playing.is_none() && a.lib.games.is_empty() && !a.prefs.first_run_done && a.sheet_is_none() && a.opts.files.is_empty() {
+        if !a.lib.games.is_empty() && !a.prefs.onboarded {
+            a.prefs.onboarded = true;
+            a.save_prefs();
+        }
+        let fresh = a.playing.is_none() && a.sheet_is_none() && a.opts.files.is_empty();
+        if a.opts.open.as_deref() == Some("onboarding") {
+            a.onboarding = true;
+        } else if fresh && a.needs_onboarding() {
+            a.onboarding = true;
+        } else if fresh && a.lib.games.is_empty() && !a.prefs.first_run_done {
             a.open_starter();
         }
         a
@@ -608,6 +620,8 @@ impl eframe::App for App {
 
         if self.playing.is_some() {
             self.player_ui(ui, &ctx, &navs);
+        } else if self.onboarding {
+            self.onboarding_ui(ui, &ctx);
         } else {
             self.library_ui(ui, &ctx, &navs);
         }

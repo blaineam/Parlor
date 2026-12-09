@@ -65,6 +65,8 @@ pub struct Prefs {
     pub resume: bool,
     pub rewind: String,
     pub first_run_done: bool,
+    /// The first-launch screen has been shown (Apple's `onboarded`).
+    pub onboarded: bool,
     /// RetroAchievements: the account name (the token is in the credential store), on/off and hardcore.
     pub ra_user: String,
     pub ra_enabled: bool,
@@ -98,6 +100,7 @@ impl Default for Prefs {
             resume: true,
             rewind: RewindLevel::Short.as_str().into(),
             first_run_done: false,
+            onboarded: false,
             ra_user: String::new(),
             ra_enabled: true,
             ra_hardcore: false,

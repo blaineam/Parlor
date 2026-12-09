@@ -398,7 +398,8 @@ fn settings_systems(ui: &mut egui::Ui) {
             }
             let plays = c.systems.iter().filter_map(|id| parlor_import::systems::system(id).map(|s| s.short_name.clone())).collect::<Vec<_>>().join(", ");
             let resume = if c.auto_resume { t("Resumes where you left off") } else { t("Battery saves") };
-            row(ui, &c.name, Some(&format!("{} \u{b7} {} \u{b7} {}", c.license, plays, resume)), "", false);
+            let line = format!("{} \u{b7} {} \u{b7} {}", c.license, plays, resume);
+            row(ui, &c.name, Some(line.as_str()), "", false);
         }
     });
 }
