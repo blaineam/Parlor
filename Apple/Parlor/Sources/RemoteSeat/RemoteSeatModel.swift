@@ -102,8 +102,10 @@ final class RemoteSeatModel {
         phase = .starting
         title = game.title
         guard await lobby.createLobby() != nil, let code = lobby.code else { phase = .failed(lobby.lastError ?? "Couldn't reach the lobby. Check your connection."); return }
-        let cfg = RemoteSeatHost.Config(secret: secret, title: game.title, layout: RemoteSeatPolicy.layout(forCore: game.coreID), sys: RemoteSeatPad.systemName(forSystem: game.systemID), pad: RemoteSeatPad.json(forSystem: game.systemID), library: sharedEntries, corePorts: max(corePorts, hostPlayers),
+        var cfg = RemoteSeatHost.Config(secret: secret, title: game.title, layout: RemoteSeatPolicy.layout(forCore: game.coreID), sys: RemoteSeatPad.systemName(forSystem: game.systemID), pad: RemoteSeatPad.json(forSystem: game.systemID), library: sharedEntries, corePorts: max(corePorts, hostPlayers),
                                         hostPlayers: hostPlayers, maxGuests: device.maxGuests)
+        // Latency probe for QA: the page's frameMs/inputMs need the per-frame clock this sends. It was never switched on, so they read n = 0.
+        cfg.debugTelemetry = ProcessInfo.processInfo.arguments.contains("--seat-telemetry")
         let h = RemoteSeatHost(config: cfg)
         h.onChange = { [weak self] in Task { @MainActor in self?.refresh() } }
         h.onKeyframeRequest = { [weak self] in Task { @MainActor in self?.onKeyframe?() } }
