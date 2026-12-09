@@ -360,7 +360,9 @@ pub fn side_row(ui: &mut Ui, icon: SideIcon, label: &str, count: Option<usize>, 
         match icon {
             SideIcon::Glyph(g, col) => paint_glyph(p, c, 18.0, g, col),
             SideIcon::Media(look, tint) => media::paint_icon(p, c, 20.0, look, tint),
-            SideIcon::Dot(col) => p.circle_filled(c, 4.5, col),
+            SideIcon::Dot(col) => {
+                p.circle_filled(c, 4.5, col);
+            }
         }
         let name = p.layout_no_wrap(label.to_string(), FontId::proportional(14.5), if on { CREAM } else { Color32::from_rgb(0xE6, 0xE1, 0xF4) });
         let max_w = rect.width() - 38.0 - if count.is_some() { 40.0 } else { 8.0 };

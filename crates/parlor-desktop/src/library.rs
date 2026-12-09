@@ -267,7 +267,7 @@ impl App {
         let clear_w = if self.query.is_empty() { 0.0 } else { 30.0 };
         let inner = Rect::from_min_max(pos2(rect.left() + 40.0, rect.top() + 3.0), pos2(rect.right() - 12.0 - clear_w, rect.bottom() - 3.0));
         ui.painter().rect_filled(rect, CornerRadius::same(19), BOOTH);
-        let te = egui::TextEdit::singleline(&mut self.query).frame(false).hint_text(crate::i18n::tr("Search your games")).desired_width(inner.width()).margin(vec2(0.0, 6.0));
+        let te = egui::TextEdit::singleline(&mut self.query).frame(egui::Frame::new()).hint_text(crate::i18n::tr("Search your games")).desired_width(inner.width()).margin(vec2(0.0, 6.0));
         let r = ui.put(inner, te);
         if r.changed() {
             self.focus = 0;
@@ -278,7 +278,7 @@ impl App {
         ui_kit::paint_glyph(p, pos2(rect.left() + 22.0, rect.center().y), 17.0, Glyph::Search, TEXT_MUTED);
         if !self.query.is_empty() {
             let cr = Rect::from_center_size(pos2(rect.right() - 22.0, rect.center().y), vec2(28.0, 28.0));
-            let resp = ui.interact(cr, ui.id().with("clear-search"), Sense::click());
+            let resp = ui.interact(cr, ui.scope_id().with("clear-search"), Sense::click());
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::tr("Clear search")));
             ui_kit::paint_glyph(ui.painter(), cr.center(), 17.0, Glyph::Clear, if resp.hovered() { CREAM } else { TEXT_MUTED });
             if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
@@ -424,7 +424,7 @@ impl App {
             });
         });
         // A fade at the right edge says the row scrolls.
-        let more = out.state.offset.x + out.inner_rect.width() < out.content_size.x - 1.0;
+        let more = out.state.offset().x + out.inner_rect.width() < out.content_size.x - 1.0;
         if more {
             let r = Rect::from_min_max(pos2(out.inner_rect.right() - 48.0, out.inner_rect.top()), out.inner_rect.right_bottom());
             ui_kit::hgradient(ui.painter(), r, alpha(NAVY, 0.0), NAVY);
