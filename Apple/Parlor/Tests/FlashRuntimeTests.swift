@@ -117,3 +117,4 @@ final class FlashRuntimeTests: XCTestCase {
         XCTAssertFalse(FlashSession(game: game).muted)
     }
 }
+#endif
