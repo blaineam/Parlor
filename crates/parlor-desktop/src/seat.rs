@@ -1120,6 +1120,7 @@ mod tests {
     fn a_guest_joins_is_let_in_sees_the_game_and_plays() {
         // PARLOR_SEAT_TEST_RELAY points the same test at the deployed Tether relay (the desktop CI does, to prove the Worker passes seat messages).
         let base = std::env::var("PARLOR_SEAT_TEST_RELAY").ok().filter(|s| s.starts_with("http")).unwrap_or_else(crate::testrelay::start);
+        relay::install_tls(); // an https relay needs the provider main() installs
         let tap = Tap::new();
         let mut host = SeatHost::start(tap.clone(), &base, GameCfg { title: "Test Game".into(), layout: "nes".into(), core_ports: 2 }, true);
         let t0 = Instant::now();
