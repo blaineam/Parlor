@@ -38,6 +38,8 @@ for m in re.finditer(r'<node [^>]*>',x):
 " "$1")"
   [ -n "$xy" ] && adb shell input tap $xy
 }
+# An emulator "Pixel Launcher isn't responding" dialog covers the screen and the UI dump sees only it (a known flake of this runner): never show ANR dialogs.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 install_apk() { adb uninstall $PKG >/dev/null 2>&1; adb install -r -g "$1" 2>&1 | tail -1; }
 
 case "$MODE" in
@@ -134,14 +136,14 @@ for m in re.finditer(r'<node [^>]*>',x):
   PC=""; for i in $(seq 1 60); do PC="$(sed -n 's/^ROOM //p' "$OUT/peer-b.log" | head -1)"; [ -n "$PC" ] && break; sleep 1; done
   if [ -z "$PC" ]; then echo "NETPLAY FAIL B: the stand-in host never got a room"; rc=1; kill $HP 2>/dev/null; else
     echo "NETPLAY room $PC (stand-in hosts)"
-    adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=$PC" >/dev/null; sleep 4; $SH "$OUT/b1-join.png"
-    tap_desc "Join"; sleep 6; $SH "$OUT/b2-guest-lobby.png"
-    waitfor "I(&apos;|')m ready" 15 && tap_re "I(&apos;|')m ready"; sleep 4; $SH "$OUT/b3-guest-ready.png"
-    sleep 6; $SH "$OUT/b4-guest-playing.png"
+    adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=$PC" >/dev/null; sleep 3
+    tap_desc "Join"; sleep 3
+    waitfor "I(&apos;|')m ready" 10 && tap_re "I(&apos;|')m ready"; sleep 2
+    $SH "$OUT/b2-guest-lobby.png"; sleep 5; $SH "$OUT/b3-guest-playing.png"
     wait $HP; HR=$?; tail -5 "$OUT/peer-b.log"
     [ $HR -eq 0 ] && echo "NETPLAY PASS B: the app joined from a link and the match ran with no desync (host exit 0)" || { echo "NETPLAY FAIL B: host exit $HR"; rc=1; }
   fi
-  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
+  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"; cp "$OUT/logcat-parlor.txt" "$OUT/netplay-logcat.txt"
   ;;
 release)
   REL="$(ls "$APKDIR"/app-release*.apk 2>/dev/null | head -1)"

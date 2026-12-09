@@ -112,7 +112,10 @@ class NetplayModel(
 
     // ---- relay events ---------------------------------------------------------------------------------------------------
 
+    private fun dbg(m: String) { if (com.blainemiller.parlor.BuildConfig.DEBUG) android.util.Log.i("Parlor", "netplay $m") }
+
     private fun onRelay(e: RelayEvent) {
+        dbg("relay " + e.toString().take(160))
         when (e) {
             is RelayEvent.State -> conn = e.state
             is RelayEvent.Welcome -> {
@@ -154,6 +157,7 @@ class NetplayModel(
     }
 
     private fun control(from: Int, j: JSONObject) {
+        dbg("control from=$from t=${j.optString("t")} host=$isHost")
         val tok = j.optString("tok", "")
         when (j.optString("t")) {
             "hello" -> if (isHost && tok.isNotEmpty() && tok.length <= 64) {
@@ -161,6 +165,7 @@ class NetplayModel(
                 // A different kind of device is only seated when the core is proven identical there; otherwise say why instead of desyncing later.
                 if (roster.members.none { it.token == tok }) {
                     NetplayDriver.peerProblem(roster.core, game?.systemId ?: "", roster.platforms + plat)?.let { why ->
+                        dbg("refusing $plat: $why")
                         send(Control.refuse(tok, why), from); return
                     }
                 }
