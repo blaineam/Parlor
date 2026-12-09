@@ -218,10 +218,11 @@ page("games/index.html", f"Free games · {NAME}", f"The free games that come wit
 D1 = card("APPLE", "iPhone, iPad, Mac and Apple TV: free on the <a href='" + STORE_URL + "'>App Store</a>.", "c1")
 D2 = card("WINDOWS", "Direct download from <a href='" + WIN_URL + "/latest'>GitHub Releases</a>: a portable zip for x64 and Arm64, plus installer packages, with checksums. Windows builds are not signed yet, so Windows may show a SmartScreen warning the first time you run one.", "c2")
 D3 = card("LINUX", "A tarball on the same <a href='" + WIN_URL + "/latest'>GitHub Releases</a> page, with checksums.", "c3")
+D5 = card("MAC · DIRECT", "Prefer no App Store? <a href='" + WIN_URL + "'>Download the DMG</a> from GitHub Releases: a notarized build for Apple silicon, with a checksum. It is available once the first Mac DMG release is out; until then the App Store build above is the way to get Parlor on a Mac. The direct build does not sync through iCloud.", "c1")
 D4 = card("ANDROID", "Closed beta on Google Play: <a href='{UP}android/'>join the beta</a>.", "c4")
 download = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">DOWNLOAD</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">Get <em>Parlor</em> for your device.</h1>
 <p class="lede">Parlor is free and open source. There are no ads, no tracking and no accounts. Pick your platform below. Every download on GitHub Releases comes with a SHA-256 checksum file so you can verify it.</p></div>
-<section><div class="wrap"><p class="kicker c2 px">PICK YOUR PLATFORM</p><div class="grid">{D1}{D2}{D3}{D4}</div>
+<section><div class="wrap"><p class="kicker c2 px">PICK YOUR PLATFORM</p><div class="grid">{D1}{D5}{D2}{D3}{D4}</div>
 <h2 class="px" style="margin-top:40px;font-size:clamp(16px,2.4vw,24px)">Code signing</h2>
 <p class="sub">Free code signing for the Windows builds is provided by <a href="https://signpath.io">SignPath.io</a>, with a certificate from the <a href="https://signpath.org">SignPath Foundation</a>. Windows packages are signed only in an automated build from the public source code, and a signature means the file was built from that code. Parlor does not collect or send any personal data in order to be installed or signed. If a download is not signed, treat it as unofficial.</p>
 <p class="sub" style="margin-top:16px">Parlor includes no commercial games. You bring your own game files, or add the optional starter pack of free, freely licensed games. Source code and issues are on <a href="{REPO}">GitHub</a>.</p></div></section>
