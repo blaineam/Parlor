@@ -44,8 +44,8 @@ import androidx.compose.ui.geometry.Offset
 import com.blainemiller.parlor.R
 import com.blainemiller.parlor.library.Palette
 import com.blainemiller.parlor.library.Pill
-import com.google.android.gms.codescanner.GmsBarcodeScannerOptions
-import com.google.android.gms.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 
 @Composable
