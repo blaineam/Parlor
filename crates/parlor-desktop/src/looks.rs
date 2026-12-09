@@ -13,6 +13,9 @@ pub enum Era {
     Bit16,
     Bit3d,
     Handheld,
+    /// Flash movies: Apple-only for now, so it is not in `ALL` (the desktop library shows no Web shelf), but the shared
+    /// looks file names it and must still parse.
+    Web,
 }
 
 impl Era {
@@ -23,6 +26,7 @@ impl Era {
             Era::Bit16 => crate::i18n::tr("16-bit"),
             Era::Bit3d => crate::i18n::tr("32/64-bit"),
             Era::Handheld => crate::i18n::tr("Handheld"),
+            Era::Web => crate::i18n::tr("Web"),
         }
     }
     pub fn blurb(self) -> &'static str {
@@ -31,6 +35,7 @@ impl Era {
             Era::Bit16 => crate::i18n::tr("Wider cartridges, richer sound, the arcade at home."),
             Era::Bit3d => crate::i18n::tr("The jump to 3D, on discs and cartridges."),
             Era::Handheld => crate::i18n::tr("Games in your pocket, from four shades to two screens."),
+            Era::Web => crate::i18n::tr("Movies and games that run in a web player."),
         }
     }
 }
