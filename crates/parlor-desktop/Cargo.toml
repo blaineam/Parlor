@@ -17,6 +17,11 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 parlor-host = { path = "../parlor-host" }
 parlor-import = { path = "../parlor-import" }
 parlor-netplay = { path = "../parlor-netplay" }
+# Remote seats: WebRTC out to a friend's browser (str0m, see parlor-remote), one H.264 encode shared by every guest (OpenH264 built from source),
+# Opus audio (libopus built from source, static). Nothing is downloaded at run time (docs/DESKTOP.md, "Remote seats").
+parlor-remote = { path = "../parlor-remote" }
+openh264 = { version = "0.9", default-features = false, features = ["source"] }
+opus = "0.4"
 # Netplay rooms: a WebSocket to the Tether relay, TLS by rustls (ring) so one Linux binary runs on any distro, and the invite QR.
 tungstenite = { version = "0.26", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
@@ -43,3 +48,7 @@ keyring = { version = "3", default-features = false, features = ["windows-native
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", default-features = false, features = ["apple-native"] }
+
+[dev-dependencies]
+# The test "browser" for the remote-seat end-to-end test: a second str0m peer that offers, connects and sends controller input.
+str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }

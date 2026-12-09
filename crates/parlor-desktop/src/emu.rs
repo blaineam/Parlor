@@ -26,6 +26,8 @@ pub struct Session {
     pub cheats: parlor_host::cheats::Engine,
     /// RetroAchievements client when this game has a set (frames feed rcheevos).
     pub ra: Option<crate::ra::Handle>,
+    /// A remote-seat session taps the picture and sound and takes over seated guests' ports (seat.rs).
+    pub tap: Option<Arc<crate::seat::Tap>>,
 }
 
 /// Why a game did not start. The window shows it in the player's language; `Display` is the English text for logs and the smoke test.
@@ -84,6 +86,7 @@ impl Session {
             rewind: Rewind::new(),
             cheats: Default::default(),
             ra: None,
+            tap: None,
         })
     }
     /// Replaces every active cheat. `list` is (code, enabled) per slot; returns how each was applied (0 none, 1 core, 2 memory).
@@ -129,6 +132,9 @@ impl Session {
             let n = self.host.read_audio(&mut self.scratch);
             if n == 0 {
                 break;
+            }
+            if let Some(t) = &self.tap {
+                t.audio(self.audio_rate, &self.scratch[..n * 2]);
             }
             if let Some(o) = out {
                 let rs = self.resampler.get_or_insert_with(|| Resampler::new(self.audio_rate, o.rate, o.channels));
@@ -338,12 +344,14 @@ pub struct Launch {
     pub ra_console: Option<u32>,
     /// A remote-play match: the netcode steps the core, and saves, rewind, fast forward, cheats and pause are off.
     pub net: Option<Arc<crate::netcode::NetShared>>,
+    /// The app's remote-seat tap (inactive until a seat session has guests).
+    pub seat: Option<Arc<crate::seat::Tap>>,
 }
 
 impl Launch {
     /// A bare core and file for development: nothing is read from or written to a library.
     pub fn bare(core: &str, rom: &str, paths: Paths) -> Launch {
-        Launch { core: core.into(), rom: rom.into(), game_id: String::new(), system_id: String::new(), core_id: String::new(), title: String::new(), paths, resume: false, core_can_resume: false, rewind: RewindLevel::Off, ra_console: None, net: None }
+        Launch { core: core.into(), rom: rom.into(), game_id: String::new(), system_id: String::new(), core_id: String::new(), title: String::new(), paths, resume: false, core_can_resume: false, rewind: RewindLevel::Off, ra_console: None, net: None, seat: None }
     }
 }
 
@@ -431,6 +439,7 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
             return;
         }
     };
+    s.tap = l.seat.clone();
     let has_game = !l.game_id.is_empty();
     // Battery save first, so the core starts with the player's progress.
     let srm_path = l.paths.srm(&l.game_id);
@@ -662,7 +671,10 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
         if Instant::now() > next + period * 4 {
             next = Instant::now(); // fell behind: do not burst
         }
-        let p = *pads.lock().unwrap();
+        let mut p = *pads.lock().unwrap();
+        if let Some(t) = &l.seat {
+            t.apply(&mut p); // seated guests drive their own ports
+        }
         let fresh = if let Some(n) = net.as_mut() {
             let (advanced, fresh) = s.step_net(n, &p, &mut frame, Some(&out));
             if advanced {
@@ -699,6 +711,9 @@ fn run(l: Launch, shared: Arc<Mutex<Shared>>, pads: Arc<Mutex<[PadState; PORTS]>
             g.rewinding = rewinding;
             g.can_rewind = s.rewind.can_rewind();
             g.started = true;
+            if let Some(t) = &l.seat {
+                t.video(&g.frame);
+            }
             for (i, r) in g.rumble.iter_mut().enumerate() {
                 *r = s.host.rumble(i);
             }

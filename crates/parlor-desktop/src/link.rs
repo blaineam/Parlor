@@ -31,6 +31,23 @@ pub fn seat_url(link: &str, relay: &str) -> Option<String> {
     Some(if secret.is_empty() { format!("{base}/seat/?c={code}") } else { format!("{base}/seat/?c={code}#s={secret}") })
 }
 
+/// The seat page for anything a person might paste to join a remote seat: the `neonparlor://seat` link, or the `https://.../seat/?c=CODE#s=SECRET`
+/// invite a friend shares. Either way the page is rebuilt on `relay` from the code and the secret alone, so a pasted address can never send the
+/// app anywhere else.
+pub fn seat_from_text(text: &str, relay: &str) -> Option<String> {
+    let t = text.trim();
+    if t.to_lowercase().starts_with(&format!("{SCHEME}://")) {
+        return seat_url(t, relay);
+    }
+    if !t.starts_with("https://") || !t.contains("/seat/") {
+        return None;
+    }
+    let (before, frag) = t.split_once('#').unwrap_or((t, ""));
+    let q = before.split_once('?').map(|x| x.1).unwrap_or("");
+    let secret = frag.strip_prefix("s=").unwrap_or("");
+    seat_url(&format!("{SCHEME}://seat?c={}&s={}", query(q, "c"), secret), relay)
+}
+
 /// The room code in a `neonparlor://room?c=CODE` link (4 to 8 letters and digits), or None.
 pub fn room_code(link: &str) -> Option<String> {
     let rest = link.trim().get(SCHEME.len() + 3..)?;
@@ -94,6 +111,15 @@ mod tests {
         for bad in ["neonparlor://seat?c=ABC", "neonparlor://seat?c=ABCDEFGHI", "neonparlor://seat?c=AB%2FCD", "neonparlor://seat?c=ABCD&s=a/b", "neonparlor://other?c=ABCD", "https://evil.example/seat?c=ABCD", "neonparlor://seat?c=ABCD&s=0123456789012345678901234567890123"] {
             assert!(seat_url(bad, R).is_none(), "{bad}");
         }
+    }
+    #[test]
+    fn a_pasted_seat_invite_opens_the_relays_page_and_nothing_else() {
+        assert_eq!(seat_from_text("https://tether-relay.wemiller.workers.dev/seat/?c=vc76j#s=275DHRGC", R).unwrap(), "https://relay.example/seat/?c=VC76J#s=275DHRGC");
+        assert_eq!(seat_from_text("neonparlor://seat?c=VC76J&s=275DHRGC", R).unwrap(), "https://relay.example/seat/?c=VC76J#s=275DHRGC");
+        assert_eq!(seat_from_text("https://evil.example/seat/?c=VC76J", R).unwrap(), "https://relay.example/seat/?c=VC76J", "the host in a pasted address is ignored");
+        assert!(seat_from_text("https://evil.example/seat/?c=VC76J#s=a/b", R).is_none());
+        assert!(seat_from_text("https://x.example/parlor/?c=VC76J", R).is_none(), "a room invite is not a seat");
+        assert!(seat_from_text("VC76J", R).is_none());
     }
     #[test]
     fn room_links_carry_a_code_and_nothing_else() {

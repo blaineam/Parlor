@@ -139,6 +139,10 @@ pub struct App {
     pub cheats: Option<CheatUi>,
     pub ra: crate::achievements::RaState,
     pub room: Option<crate::room::Room>,
+    /// A remote-seat session (a friend's browser or phone takes a controller), and the tap the game threads feed it through.
+    pub seat: Option<crate::seat::SeatHost>,
+    pub seat_tap: Arc<crate::seat::Tap>,
+    pub seat_ui: crate::seat_ui::SeatUi,
     pub shader: crate::shader::Chain,
     pub friends: crate::friends::FriendsUi,
     pub menu: Menu,
@@ -159,21 +163,66 @@ pub struct App {
 }
 
 pub fn core_dirs() -> Vec<PathBuf> {
+    dirs_for(std::env::var_os("PARLOR_CORES").map(PathBuf::from), std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())), cfg!(debug_assertions))
+}
+
+/// Where cores are looked for, in order: the folder `PARLOR_CORES` names, the places beside the program, and (only in a debug build, for
+/// development from a source checkout) `build/cores` under the working directory. A release build never searches the working directory:
+/// a folder the player happens to be in must not be able to supply a library the program loads and runs.
+fn dirs_for(env: Option<PathBuf>, exe_dir: Option<PathBuf>, dev: bool) -> Vec<PathBuf> {
     let mut v = vec![];
-    if let Some(d) = std::env::var_os("PARLOR_CORES") {
-        v.push(PathBuf::from(d));
+    if let Some(d) = env {
+        v.push(d);
     }
-    if let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
+    if let Some(exe) = exe_dir {
         v.push(exe.join("cores"));
         if let Some(up) = exe.parent() {
             v.push(up.join("cores")); // <install>/bin/parlor.exe with <install>/cores
         }
         v.push(exe.clone());
     }
-    let os = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
-    v.push(PathBuf::from("build/cores").join(os));
-    v.push(PathBuf::from("build/cores"));
+    if dev {
+        let os = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
+        v.push(PathBuf::from("build/cores").join(os));
+        v.push(PathBuf::from("build/cores"));
+    }
     v
+}
+
+/// The target ids of `scripts/desktop-plan.py` and `scripts/desktop-known-failures.txt`.
+pub fn target_id() -> &'static str {
+    match (cfg!(windows), cfg!(target_os = "macos"), cfg!(target_arch = "aarch64")) {
+        (true, _, true) => "win-arm64",
+        (true, _, false) => "win-x64",
+        (_, true, _) => "macos-arm64",
+        (_, _, true) => "linux-arm64",
+        _ => "linux-x64",
+    }
+}
+
+fn platform_name(target: &str) -> &'static str {
+    match target {
+        "win-arm64" => "Windows on Arm",
+        "win-x64" => "Windows",
+        "linux-x64" | "linux-arm64" => "Linux",
+        _ => "this computer",
+    }
+}
+
+/// Cores the packaging leaves out of a target because their boot test fails there (the same file the release jobs read), so a game that
+/// needs one gets an explanation instead of a core that "is not installed".
+pub fn not_shipped(list: &str, target: &str, core_id: &str) -> bool {
+    list.lines().filter(|l| !l.trim_start().starts_with('#')).any(|l| {
+        let mut it = l.split_whitespace();
+        it.next() == Some(target) && it.next() == Some(core_id)
+    })
+}
+
+/// The plain-language reason a library entry cannot start on this build, when its core is one this architecture does not ship.
+pub fn core_not_shipped_text(core_id: &str, name: &str, game: &str) -> Option<String> {
+    let target = target_id();
+    not_shipped(include_str!("../../../scripts/desktop-known-failures.txt"), target, core_id)
+        .then(|| crate::i18n::fill("{game} needs the {name} core, which Parlor for {platform} does not include yet.", &[("game", game), ("name", name), ("platform", platform_name(target))]))
 }
 
 pub fn core_file(core_id: &str) -> Option<PathBuf> {
@@ -224,6 +273,9 @@ impl App {
             cheats: None,
             ra: crate::achievements::RaState::new(),
             room: None,
+            seat: None,
+            seat_tap: crate::seat::Tap::new(),
+            seat_ui: Default::default(),
             shader: Default::default(),
             friends: crate::friends::FriendsUi::new(&net_name),
             menu: Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None },
@@ -338,6 +390,10 @@ impl App {
         let core_id = g.core_id();
         let Some(core) = core_file(&core_id) else {
             let name = parlor_import::systems::core(&core_id).map(|c| c.name.clone()).unwrap_or(core_id.clone());
+            if let Some(why) = core_not_shipped_text(&core_id, &name, &g.title) {
+                self.say(why);
+                return;
+            }
             self.say(crate::i18n::fill("The {name} core is not installed, so {game} cannot start yet.", &[("name", &name), ("game", &g.title)]));
             return;
         };
@@ -356,6 +412,7 @@ impl App {
             rewind: if self.ra_hardcore_likely() || net.is_some() { crate::emu::RewindLevel::Off } else { self.prefs.rewind_level() },
             ra_console: if self.ra_wanted() && net.is_none() { crate::ra::console_id(&g.system_id) } else { None },
             net,
+            seat: Some(self.seat_tap.clone()),
         };
         self.begin(launch, g.id.clone(), g.title.clone(), g.system_id.clone(), ctx);
     }
@@ -395,6 +452,8 @@ impl App {
     /// Stops the running game (the session saves its battery file and state on the way out) and books the time played.
     pub fn finish_play(&mut self) {
         let Some(p) = self.playing.take() else { return };
+        self.seat = None; // a seat session lasts as long as its game: guests are told and the table closes
+        self.seat_ui.open = false;
         if p.handle.launch.net.is_some() {
             if let Some(r) = &mut self.room {
                 r.leave(); // leaving the match leaves the room
@@ -500,6 +559,7 @@ impl eframe::App for App {
         self.poll_import();
         self.ra_poll(&ctx);
         self.room_poll(&ctx);
+        self.seat_poll(&ctx);
         if ui.input(|i| i.key_pressed(Key::F11)) {
             self.full = !self.full;
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.full));
@@ -547,6 +607,8 @@ impl App {
         }
         self.ra_toasts_ui(ctx);
         self.room_hud(ctx);
+        self.seat_badge(ctx);
+        self.seat_panel(ctx);
         self.import_sheet(ctx);
     }
 
@@ -624,5 +686,36 @@ fn status_text(s: &parlor_import::Status) -> String {
         Unsupported(w) | Failed(w) => w.clone(),
         Duplicate => crate::i18n::tr("already in the library").into(),
         _ => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod core_tests {
+    use super::*;
+
+    #[test]
+    fn a_release_build_never_searches_the_working_directory() {
+        let release = dirs_for(Some("/env".into()), Some("/opt/parlor/bin".into()), false);
+        assert_eq!(release, vec![PathBuf::from("/env"), PathBuf::from("/opt/parlor/bin/cores"), PathBuf::from("/opt/parlor/cores"), PathBuf::from("/opt/parlor/bin")]);
+        assert!(!release.iter().any(|d| d.starts_with("build")), "no relative (working directory) search in a release build");
+        let dev = dirs_for(None, Some("/x/target/debug".into()), true);
+        assert!(dev.contains(&PathBuf::from("build/cores")), "a debug build keeps the source-checkout search");
+    }
+
+    #[test]
+    fn the_cores_an_architecture_does_not_ship_are_named() {
+        let list = include_str!("../../../scripts/desktop-known-failures.txt");
+        assert!(not_shipped(list, "win-arm64", "bsnes") && not_shipped(list, "win-arm64", "ppsspp"));
+        assert!(not_shipped(list, "linux-x64", "mednafen_supergrafx") && not_shipped(list, "linux-x64", "uzem"));
+        assert!(!not_shipped(list, "win-x64", "bsnes"), "Windows x64 ships bsnes");
+        assert!(!not_shipped(list, "linux-x64", "bsnes") && !not_shipped(list, "win-arm64", "uzem"));
+        assert!(!not_shipped("# win-arm64 bsnes commented out\n", "win-arm64", "bsnes"));
+        assert_eq!(platform_name("win-arm64"), "Windows on Arm");
+    }
+
+    #[test]
+    fn the_message_names_the_game_the_core_and_the_platform() {
+        let t = crate::i18n::fill("{game} needs the {name} core, which Parlor for {platform} does not include yet.", &[("game", "Super Game"), ("name", "bsnes"), ("platform", platform_name("win-arm64"))]);
+        assert_eq!(t, "Super Game needs the bsnes core, which Parlor for Windows on Arm does not include yet.");
     }
 }

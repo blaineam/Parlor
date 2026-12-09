@@ -409,6 +409,10 @@ impl App {
                     ui.add_enabled(false, egui::Button::new(crate::i18n::tr("Play with friends: not available"))).on_disabled_hover_text(why);
                 }
             }
+            if ui.button(crate::i18n::tr("A friend in a web browser")).clicked() {
+                *act = Some(LibAct::Seat(g.id.clone()));
+                ui.close();
+            }
             if ui.button(if g.is_favorite { crate::i18n::tr("Remove from favorites") } else { crate::i18n::tr("Add to favorites") }).clicked() {
                 *act = Some(LibAct::Fav(g.id.clone()));
                 ui.close();
@@ -709,6 +713,7 @@ impl App {
         match a {
             LibAct::Play(id) => self.play(&id, ctx),
             LibAct::Friends(id) => self.host_friends(&id),
+            LibAct::Seat(id) => self.host_seat(&id, ctx),
             LibAct::Fav(id) => {
                 if let Some(g) = self.lib.get_mut(&id) {
                     g.is_favorite = !g.is_favorite;
@@ -725,6 +730,7 @@ impl App {
 enum LibAct {
     Play(String),
     Friends(String),
+    Seat(String),
     Fav(String),
     Edit(String),
     Delete(String),

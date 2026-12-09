@@ -47,6 +47,8 @@ Mupen64Plus-Next (GPL-2.0-only as built: GLideN64 is "GPL version 2"; mupen64plu
 
 str0m (WebRTC, sans-IO), str0m-proto, str0m-apple-crypto, str0m-rust-crypto, dimpl (DTLS), sctp-proto and `is` (ICE): each MIT OR Apache-2.0, used under the MIT terms. No OpenSSL or BoringSSL is linked on Apple platforms (str0m's `apple-crypto` backend uses the system Security framework). The browser page (`crates/parlor-remote/web/index.html`) is original Parlor work (AGPL-3.0-or-later) and loads no third-party scripts. See `docs/REMOTE-SEAT.md`.
 
+Windows and Linux remote seats (`crates/parlor-desktop`): OpenH264 (BSD-2-Clause, Cisco Systems; built from source and statically linked, so it carries no Cisco patent licence, see docs/DESKTOP.md), the `openh264`, `openh264-sys2` and `nasm-rs` crates (BSD-2-Clause / MIT OR Apache-2.0), libopus (BSD-3-Clause, Xiph.Org, Skype, Broadcom and others) through the `opus` and `opusic-sys` crates (MIT OR Apache-2.0 and BSD-3-Clause). Their copyright notices and licence texts are in each crate's source and reproduced in the source tree of the build.
+
 
 ## Added after launch (2026-12-07)
 

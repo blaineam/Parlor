@@ -25,6 +25,10 @@ mod pad;
 mod ra;
 mod relay;
 mod room;
+mod seat;
+mod seat_policy;
+mod seat_ui;
+mod encode;
 mod roster;
 mod player;
 mod prefs;
@@ -90,11 +94,37 @@ fn main() {
         eprintln!("parlor: {e}");
         // A windowed launch with no usable OpenGL (a VM, Remote Desktop, the basic display adapter)
         // would otherwise exit silently; say what to do. Headless modes never reach here.
-        rfd::MessageDialog::new()
-            .set_level(rfd::MessageLevel::Error)
-            .set_title("Parlor cannot open its window")
-            .set_description(format!("Parlor needs a graphics driver with OpenGL 2.0 or newer. Install your graphics card's driver, or run Parlor on a computer with a graphics card, then try again.\n\n{e}"))
-            .show();
+        rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Parlor cannot open its window").set_description(window_failure_text(&e.to_string(), cfg!(windows))).show();
         std::process::exit(1);
+    }
+}
+
+/// What the player is told when the window cannot open. Parlor needs a graphics driver with OpenGL 2.0 or newer (3.3 for the 3D cores).
+/// It does not bundle a software renderer: Mesa's `opengl32.dll` (llvmpipe) is 13 to 16 MB compressed per architecture and a few tens of
+/// MB installed, for a case that is rare (a Remote Desktop session, a virtual machine without 3D, a missing graphics driver) and where a
+/// CPU renderer could not keep a game at full speed anyway. docs/DESKTOP.md ("No graphics driver") records the decision. So the message
+/// says what is wrong and what fixes it, in the order a person can act on it.
+fn window_failure_text(err: &str, windows: bool) -> String {
+    let fix = if windows {
+        "On Windows this usually means the PC is using Microsoft's basic display driver, or you are connected through Remote Desktop. \
+         Install the driver from your graphics card's maker (NVIDIA, AMD or Intel) or from Windows Update, or sit at the PC itself instead of \
+         using Remote Desktop. In a virtual machine, turn on 3D acceleration for it."
+    } else {
+        "On Linux this usually means no OpenGL driver is installed for this display. Install your distribution's Mesa packages (for example \
+         libgl1-mesa-dri) or your graphics card's driver, and make sure the session is a graphical one."
+    };
+    format!("Parlor needs a graphics driver with OpenGL 2.0 or newer, and this computer is not offering one.\n\n{fix}\n\nDetails: {err}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::window_failure_text;
+
+    #[test]
+    fn the_no_graphics_message_says_what_is_wrong_and_what_fixes_it() {
+        let w = window_failure_text("no suitable pixel format", true);
+        assert!(w.contains("OpenGL 2.0") && w.contains("Remote Desktop") && w.contains("driver") && w.contains("no suitable pixel format"));
+        let l = window_failure_text("x", false);
+        assert!(l.contains("Mesa") && !l.contains("Remote Desktop"));
     }
 }

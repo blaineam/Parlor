@@ -21,7 +21,7 @@ impl FriendsUi {
 }
 
 /// Black modules on white with a quiet zone, scaled up: what phone cameras read.
-fn qr_image(text: &str) -> Option<egui::ColorImage> {
+pub fn qr_image(text: &str) -> Option<egui::ColorImage> {
     let code = qrcode::QrCode::with_error_correction_level(text.as_bytes(), qrcode::EcLevel::M).ok()?;
     let w = code.width();
     let (scale, quiet) = (6usize, 3usize);
@@ -55,6 +55,12 @@ impl App {
 
     pub fn join_friends(&mut self, invite: &str) {
         if self.room.is_some() {
+            return;
+        }
+        // A remote-seat invite (a friend's game streamed to a browser seat) opens the seat page; a room code or room invite joins a room.
+        if let Some(url) = crate::link::seat_from_text(invite, &crate::relay::base()) {
+            crate::link::open_in_browser(&url);
+            self.say(tr("Opening the seat in your browser."));
             return;
         }
         let name = self.friends.name.clone();
