@@ -1,0 +1,21 @@
+name: android-qa-probe
+on:
+  push:
+    branches: [claude/android-qa]
+    paths: [".github/workflows/android-qa-probe.yml"]
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-latest, macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - run: |
+          uname -a; nproc
+          ls -l /dev/kvm 2>&1 || true
+          sysctl kern.hv_support kern.hv_vmm_present machdep.cpu.brand_string hw.memsize 2>&1 || true
+          sysctl -n machdep.cpu.brand_string 2>/dev/null || true
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME" 2>&1 | head; ls "$ANDROID_HOME/system-images" 2>&1 | head
+          which sdkmanager avdmanager java || true
