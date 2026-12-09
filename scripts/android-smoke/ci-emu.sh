@@ -1,0 +1,81 @@
+#!/bin/bash
+# Runs inside android-emulator-runner (an x86_64 KVM emulator whose Android 15 image translates arm64-v8a through
+# libndk_translation: GitHub has no arm64 hardware with virtualization, so this is the only CI path for the arm64-only app).
+# usage: ci-emu.sh <mode> <out-dir>
+#   core     per-core headless smoke (run.sh) over every case + debug-app boot cases (app-boot.sh) for every core
+#   release  install the signed RELEASE apk, boot it, check the library, play one starter game per family it can reach
+#   layout   boot two cores in the debug app on this AVD profile (tablet / foldable) and screenshot the library + game
+# Exit status is non-zero when any case failed; logs and screenshots land in <out-dir>.
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; MODE="${1:?mode}"; OUT="${2:?out}"; mkdir -p "$OUT"
+PKG=com.blainemiller.parlor; rc=0
+adb shell getprop ro.product.cpu.abilist | tee "$OUT/abilist.txt"
+adb shell getprop ro.product.model >> "$OUT/abilist.txt"
+adb shell wm size >> "$OUT/abilist.txt"; adb shell wm density >> "$OUT/abilist.txt"
+APKDIR="$ROOT/qa-apks"
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml; }
+install_apk() { adb uninstall $PKG >/dev/null 2>&1; adb install -r -g "$1" 2>&1 | tail -1; }
+
+case "$MODE" in
+core)
+  SMOKE_PREBUILT=1 bash "$ROOT/scripts/android-smoke/run.sh" 2>&1 | tee "$OUT/smoke.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+  install_apk "$APKDIR/app-debug.apk"
+  BOOT_MIN_FRAMES="${BOOT_MIN_FRAMES:-30}" BOOT_MIN_SHOWN="${BOOT_MIN_SHOWN:-10}" BOOT_WAIT="${BOOT_WAIT:-12}" \
+    bash "$ROOT/scripts/android-smoke/app-boot.sh" 2>&1 | tee "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+  cp "$ROOT"/build/android/app-boot/*.png "$OUT/" 2>/dev/null
+  ;;
+layout)
+  install_apk "$APKDIR/app-debug.apk"
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8; adb exec-out screencap -p > "$OUT/library-portrait.png"
+  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
+  adb exec-out screencap -p > "$OUT/library-landscape.png"
+  dump > "$OUT/library-landscape.xml"
+  adb shell settings put system user_rotation 0; sleep 2
+  BOOT_MIN_FRAMES=30 BOOT_MIN_SHOWN=10 BOOT_WAIT=12 bash "$ROOT/scripts/android-smoke/app-boot.sh" mgba fceumm 2>&1 | tee "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+  adb shell settings put system user_rotation 1; sleep 2
+  BOOT_MIN_FRAMES=30 BOOT_MIN_SHOWN=10 BOOT_WAIT=12 BOOT_TAG=landscape bash "$ROOT/scripts/android-smoke/app-boot.sh" mgba 2>&1 | tee -a "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+  cp "$ROOT"/build/android/app-boot/*.png "$OUT/" 2>/dev/null
+  ;;
+release)
+  REL="$(ls "$APKDIR"/app-release*.apk 2>/dev/null | head -1)"
+  [ -n "$REL" ] || { echo "RELEASE SKIP: no release apk (the signing secrets are not available on this run)"; exit 0; }
+  echo "RELEASE apk: $REL ($(stat -c %s "$REL") bytes)" | tee "$OUT/release.txt"
+  install_apk "$REL" | tee -a "$OUT/release.txt"
+  adb shell dumpsys package $PKG | grep -E "versionName|versionCode|targetSdk|primaryCpuAbi|flags=" | head -6 | tee -a "$OUT/release.txt"
+  adb logcat -c; adb shell am start -W -n $PKG/.MainActivity | tee -a "$OUT/release.txt"; sleep 8
+  ui="$(dump)"; echo "$ui" > "$OUT/library.xml"; adb exec-out screencap -p > "$OUT/release-library.png"
+  python3 -I - "$OUT/library.xml" <<'PY' | tee -a "$OUT/release.txt"
+import re,sys
+x=open(sys.argv[1]).read()
+d=re.findall(r'content-desc="([^"]+, [^"]+)"',x)
+print("RELEASE library cards visible:",len(d)); [print("  card:",c) for c in d[:12]]
+print("RELEASE Add games button:", "Add games" in x, " About:", ">About<" in x or 'text="About"' in x)
+print("RELEASE not-in-build cards:", sum('core not in this build' in c for c in d))
+PY
+  grep -q "Add games" "$OUT/library.xml" || { echo "RELEASE FAIL: library did not render"; rc=1; }
+  # play: tap the first visible game card, wait, verify the process is alive and nothing crashed, screenshot
+  for n in 1 2 3; do
+    ui="$(dump)"
+    xy="$(python3 -I -c "
+import re,sys
+x=sys.stdin.read(); k=int(sys.argv[1]); c=0
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0); d=re.search(r'content-desc=\"([^\"]+, [^\"]+)\"',t); bb=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t)
+    if d and bb and 'Control' not in d.group(1) and 'core not' not in d.group(1):
+        c+=1
+        if c==k:
+            a=[int(v) for v in bb.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2, d.group(1)); break
+" "$n" <<<"$ui")"
+    [ -n "$xy" ] || { echo "RELEASE note: card $n not visible"; continue; }
+    read -r x y name <<<"$xy"; adb shell input tap "$x" "$y"; sleep 8
+    adb exec-out screencap -p > "$OUT/release-play-$n.png"
+    pid="$(adb shell pidof $PKG | tr -d '\r')"; crash="$(adb logcat -d | grep -E "FATAL EXCEPTION|E Parlor|Fatal signal" | head -2 | cut -c1-160)"
+    if [ -n "$pid" ] && [ -z "$crash" ]; then echo "RELEASE PASS played '$name' pid=$pid"; else echo "RELEASE FAIL '$name' pid=${pid:-dead} $crash"; rc=1; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  done
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
+  adb shell pidof $PKG >/dev/null && echo "RELEASE PASS relaunch alive" || { echo "RELEASE FAIL relaunch"; rc=1; }
+  ;;
+esac
+adb logcat -d -s Parlor:V AndroidRuntime:E DEBUG:F > "$OUT/logcat.txt" 2>/dev/null
+exit $rc

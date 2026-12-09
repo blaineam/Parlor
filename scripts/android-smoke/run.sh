@@ -4,11 +4,14 @@
 # usage: scripts/android-smoke/run.sh [core ...]   default: every core with a case below
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-source "$ROOT/scripts/android-env.sh"
-ABI=arm64-v8a; T="$(abi_target $ABI)"
+ABI=arm64-v8a
 B="$ROOT/build/android/smoke"; mkdir -p "$B"
-"$NDK_BIN/${T}$API-clang" -O2 -fPIE -pie -Wl,-z,max-page-size=16384 -I"$ROOT/crates/parlor-host/include" "$ROOT/scripts/android-smoke/ph_smoke.c" \
-  "$ROOT/build/android/host/$ABI/libparlor_host.a" -llog -lm -ldl -o "$B/ph_smoke"
+# SMOKE_PREBUILT=1: ph_smoke was built earlier (CI builds it in the build job, the emulator job only runs it).
+if [ "${SMOKE_PREBUILT:-0}" != 1 ]; then
+  source "$ROOT/scripts/android-env.sh"; T="$(abi_target $ABI)"
+  "$NDK_BIN/${T}$API-clang" -O2 -fPIE -pie -Wl,-z,max-page-size=16384 -I"$ROOT/crates/parlor-host/include" "$ROOT/scripts/android-smoke/ph_smoke.c" \
+    "$ROOT/build/android/host/$ABI/libparlor_host.a" -llog -lm -ldl -o "$B/ph_smoke"
+fi
 D=/data/local/tmp/parlor-smoke
 adb shell "mkdir -p $D" ; adb push -q "$B/ph_smoke" $D/
 # core | rom (repo-relative, - for none)
