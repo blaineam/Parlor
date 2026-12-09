@@ -558,6 +558,7 @@ impl App {
                         ui.label(RichText::new(look.years.as_str()).monospace().size(12.5).color(TEXT_FAINT));
                     }
                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                        ui.add_space(12.0);
                         if ui_kit::flat_icon(ui, Glyph::Info, &crate::i18n::fill("About {name}", &[("name", &s.name)]), 18.0).clicked() {
                             self.sheet = Sheet::Info(id.to_string());
                         }
@@ -570,6 +571,7 @@ impl App {
                     ui.label(RichText::new(crate::i18n::tr("Parlor Arcade")).size(18.0).strong().color(CREAM));
                     ui.label(RichText::new(crate::i18n::tr("Original games that ship with Parlor.")).size(12.5).color(TEXT_FAINT));
                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                        ui.add_space(12.0);
                         ui.label(RichText::new(count.to_string()).monospace().size(12.5).color(TEXT_MUTED));
                     });
                 }
@@ -984,7 +986,7 @@ impl App {
                                 identify = Some(true);
                             }
                         }
-                        let line = if g.identified { crate::i18n::fill("Identified as {name}", &[("name", &g.database_title)]) } else { crate::i18n::tr("Not identified yet").to_string() };
+                        let line = if g.identified && !g.database_title.is_empty() { crate::i18n::fill("Identified as {name}", &[("name", &g.database_title)]) } else { crate::i18n::tr("Not identified yet").to_string() };
                         ui.label(RichText::new(line).small().color(TEXT_MUTED));
                     });
                     ui.add_space(6.0);
