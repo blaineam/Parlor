@@ -27,6 +27,23 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Invite links open the app (Android App Links; assetlinks.json is served by the relay Worker). Until the relay
+                 vouches for this app's signing certificate Android shows its normal "open with" choice, which still offers Parlor. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="tether-relay.wemiller.workers.dev" android:pathPrefix="/parlor" />
+                <data android:pathPrefix="/seat" />
+            </intent-filter>
+            <!-- The seat page's "Open in Parlor" button and room links. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="neonparlor" android:host="join" />
+                <data android:host="seat" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

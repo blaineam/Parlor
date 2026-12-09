@@ -36,6 +36,27 @@ layout)
   BOOT_MIN_FRAMES=30 BOOT_MIN_SHOWN=10 BOOT_WAIT=12 BOOT_TAG=landscape bash "$ROOT/scripts/android-smoke/app-boot.sh" mgba 2>&1 | tee -a "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
   cp "$ROOT"/build/android/app-boot/*.png "$OUT/" 2>/dev/null
   ;;
+link)
+  # Invite links: fire the real VIEW intents the relay's links produce, cold and warm, and read the join sheet off the screen.
+  install_apk "$APKDIR/app-debug.apk"
+  adb shell dumpsys package $PKG | grep -iE "tether-relay|neonparlor|autoVerify|domain" | head -20 | tee "$OUT/link-filters.txt"
+  adb shell pm get-app-links $PKG 2>&1 | tee -a "$OUT/link-filters.txt"
+  adb shell am force-stop $PKG
+  # cold start, room link
+  adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -n $PKG/.MainActivity -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-cold.txt"; sleep 4
+  ui="$(dump)"; echo "$ui" > "$OUT/link-cold.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-cold-room.png"
+  grep -q 'K7QM' "$OUT/link-cold.xml" && grep -q 'join-screen\|Join a friend' "$OUT/link-cold.xml" && echo "LINK PASS cold room link shows code K7QM" || { echo "LINK FAIL cold room link"; rc=1; }
+  # warm start (app already running on the join sheet), seat link with a secret
+  adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -n $PKG/.MainActivity -d "https://tether-relay.wemiller.workers.dev/seat/?c=ZX92#s=ABCD2345" >/dev/null; sleep 3
+  ui="$(dump)"; echo "$ui" > "$OUT/link-warm.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-warm-seat.png"
+  grep -q 'ZX92' "$OUT/link-warm.xml" && echo "LINK PASS warm seat link shows code ZX92" || { echo "LINK FAIL warm seat link"; rc=1; }
+  # the app scheme, and a link without a verified host must resolve to this app through the implicit intent too
+  adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=QQ11" >/dev/null; sleep 3
+  dump > "$OUT/link-scheme.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-scheme.png"
+  grep -q 'QQ11' "$OUT/link-scheme.xml" && echo "LINK PASS neonparlor:// join shows code QQ11" || { echo "LINK FAIL neonparlor scheme"; rc=1; }
+  adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
+  grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link resolves to Parlor" || { echo "LINK FAIL https link does not resolve to Parlor"; rc=1; }
+  ;;
 release)
   REL="$(ls "$APKDIR"/app-release*.apk 2>/dev/null | head -1)"
   [ -n "$REL" ] || { echo "RELEASE SKIP: no release apk (the signing secrets are not available on this run)"; exit 0; }

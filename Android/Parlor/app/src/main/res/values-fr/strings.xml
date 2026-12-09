@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="join_title">Rejoindre la partie d\'un ami</string>
+    <string name="join_code">Code du salon</string>
+    <string name="join_name">Votre nom</string>
+    <string name="join_go">Rejoindre</string>
+    <string name="join_cancel">Annuler</string>
+    <string name="join_opened">Lien d\'invitation ouvert</string>
+    <string name="join_notice">Jouer à la partie d\'un ami depuis cette app n\'est pas encore construit. Le salon de votre ami s\'ouvre sur la page invité du navigateur, qui joue au même jeu avec vous.</string>
+    <string name="join_open_guest">Ouvrir la page invité</string>
+    <string name="join_back">Retour</string>
+    <string name="join_seat_notice">Cette invitation est pour une place à distance. Ouvrez-la dans le navigateur pour prendre la place.</string>
+</resources>

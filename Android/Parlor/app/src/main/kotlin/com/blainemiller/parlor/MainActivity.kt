@@ -54,7 +54,8 @@ class MainActivity : ComponentActivity() {
     private var disconnected by mutableStateOf<String?>(null)
     private var fastOn by mutableStateOf(false)
     private val onQuest by lazy { Quest.isQuest(this) }
-    private enum class Screen { Library, Play, About, Credits, Controllers }
+    private enum class Screen { Library, Play, About, Credits, Controllers, Join }
+    private var invite by mutableStateOf<com.blainemiller.parlor.netplay.Invite?>(null)
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
     private lateinit var store: LibraryStore
@@ -77,10 +78,21 @@ class MainActivity : ComponentActivity() {
         libState.games = store.all(); libState.shelf = prefs.getBoolean("shelf", true)
         thread { store.seedStarter(); runOnUiThread { libState.games = store.all() } }
         setContent { Root() }
+        inviteIntent(intent)
         debugIntent(intent)
     }
 
-    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); debugIntent(intent) }
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); inviteIntent(intent); debugIntent(intent) }
+
+    /** An invite link (App Link or neonparlor://) opens the join sheet pre-filled; cold and warm starts both land here. */
+    private fun inviteIntent(i: android.content.Intent?) {
+        if (i?.action != android.content.Intent.ACTION_VIEW) return
+        val inv = com.blainemiller.parlor.netplay.InviteLink.parse(i.dataString) ?: return
+        i.data = null   // handled: a recreate must not reopen it
+        invite = inv
+        if (screen == Screen.Play) leaveGame()
+        screen = Screen.Join
+    }
 
     /**
      * Debug builds only (drives the emulator boot checks, docs/CORE-QA-ANDROID.md): `am start -n .../.MainActivity --es playfile <path>` copies a
@@ -155,6 +167,7 @@ class MainActivity : ComponentActivity() {
             when (screen) {
                 Screen.Play -> if (menuOpen) { menuOpen = false; emu?.paused = disconnected != null } else { menuOpen = true; emu?.paused = true }
                 Screen.Credits -> screen = Screen.About
+                Screen.Join -> { invite = null; screen = Screen.Library }
                 Screen.Controllers -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { settingsPads?.close(); settingsPads = null; screen = Screen.About }
                 else -> screen = Screen.Library
             }
@@ -169,6 +182,7 @@ class MainActivity : ComponentActivity() {
                 controllers ?: settingsPads!!, haptics, { haptics = it; prefs.edit().putBoolean("haptics", it).apply() },
                 hideTouchWithPad, { hideTouchWithPad = it; prefs.edit().putBoolean("hideTouchWithPad", it).apply() },
                 { if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { screen = Screen.About; settingsPads?.close(); settingsPads = null } })
+            Screen.Join -> com.blainemiller.parlor.netplay.JoinScreen(invite) { invite = null; screen = Screen.Library }
             Screen.Play -> PlayScreen()
         }
     }

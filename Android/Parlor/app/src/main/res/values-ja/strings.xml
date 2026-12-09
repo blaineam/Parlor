@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="join_title">友だちのゲームに参加</string>
+    <string name="join_code">ルームコード</string>
+    <string name="join_name">あなたの名前</string>
+    <string name="join_go">参加</string>
+    <string name="join_cancel">キャンセル</string>
+    <string name="join_opened">招待リンクを開きました</string>
+    <string name="join_notice">このアプリ内で友だちのゲームを遊ぶ機能はまだありません。友だちのルームは、同じゲームを一緒に遊べるブラウザのゲストページで開けます。</string>
+    <string name="join_open_guest">ゲストページを開く</string>
+    <string name="join_back">戻る</string>
+    <string name="join_seat_notice">この招待はリモート席用です。ブラウザで開いて席に着いてください。</string>
+</resources>

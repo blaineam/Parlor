@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="join_title">Unisciti alla partita di un amico</string>
+    <string name="join_code">Codice stanza</string>
+    <string name="join_name">Il tuo nome</string>
+    <string name="join_go">Unisciti</string>
+    <string name="join_cancel">Annulla</string>
+    <string name="join_opened">Link d\'invito aperto</string>
+    <string name="join_notice">Giocare la partita di un amico da questa app non è ancora stato realizzato. La stanza del tuo amico si apre nella pagina ospite del browser, che gioca lo stesso gioco con te.</string>
+    <string name="join_open_guest">Apri la pagina ospite</string>
+    <string name="join_back">Indietro</string>
+    <string name="join_seat_notice">Questo invito è per un posto remoto. Aprilo nel browser per prendere il posto.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="join_title">加入好友的游戏</string>
+    <string name="join_code">房间代码</string>
+    <string name="join_name">你的名字</string>
+    <string name="join_go">加入</string>
+    <string name="join_cancel">取消</string>
+    <string name="join_opened">已打开邀请链接</string>
+    <string name="join_notice">暂时还不能在此应用内直接玩好友的游戏。好友的房间可以在浏览器的访客页面中打开，与你玩同一款游戏。</string>
+    <string name="join_open_guest">打开访客页面</string>
+    <string name="join_back">返回</string>
+    <string name="join_seat_notice">此邀请是远程座位。请在浏览器中打开以入座。</string>
+</resources>

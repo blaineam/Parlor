@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="join_title">Dem Spiel eines Freundes beitreten</string>
+    <string name="join_code">Raumcode</string>
+    <string name="join_name">Dein Name</string>
+    <string name="join_go">Beitreten</string>
+    <string name="join_cancel">Abbrechen</string>
+    <string name="join_opened">Einladungslink geöffnet</string>
+    <string name="join_notice">Das Spiel eines Freundes direkt in dieser App zu spielen ist noch nicht gebaut. Der Raum deines Freundes lässt sich auf der Gastseite im Browser öffnen, die dasselbe Spiel mit dir spielt.</string>
+    <string name="join_open_guest">Gastseite öffnen</string>
+    <string name="join_back">Zurück</string>
+    <string name="join_seat_notice">Diese Einladung gilt für einen Remote-Platz. Öffne sie im Browser, um den Platz einzunehmen.</string>
+</resources>

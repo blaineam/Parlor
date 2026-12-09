@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="join_title">Entrar no jogo de um amigo</string>
+    <string name="join_code">Código da sala</string>
+    <string name="join_name">Seu nome</string>
+    <string name="join_go">Entrar</string>
+    <string name="join_cancel">Cancelar</string>
+    <string name="join_opened">Link de convite aberto</string>
+    <string name="join_notice">Jogar a partida de um amigo dentro deste app ainda não foi construído. A sala do seu amigo abre na página de convidados do navegador, que joga o mesmo jogo com você.</string>
+    <string name="join_open_guest">Abrir a página de convidados</string>
+    <string name="join_back">Voltar</string>
+    <string name="join_seat_notice">Este convite é para um assento remoto. Abra no navegador para ocupar o assento.</string>
+</resources>

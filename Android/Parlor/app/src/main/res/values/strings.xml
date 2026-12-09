@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="join_title">Join a friend\'s game</string>
+    <string name="join_code">Room code</string>
+    <string name="join_name">Your name</string>
+    <string name="join_go">Join</string>
+    <string name="join_cancel">Cancel</string>
+    <string name="join_opened">Invite link opened</string>
+    <string name="join_notice">Playing a friend\'s game from inside this app is not built yet. Your friend\'s room is open in the browser guest page, which plays the same game with you.</string>
+    <string name="join_open_guest">Open the guest page</string>
+    <string name="join_back">Back</string>
+    <string name="join_seat_notice">This invite is for a remote seat. Open it in the browser to take the seat.</string>
+</resources>
