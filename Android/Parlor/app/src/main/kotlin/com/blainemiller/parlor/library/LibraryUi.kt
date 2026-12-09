@@ -77,6 +77,7 @@ class LibraryState {
     var report by mutableStateOf<ImportReport?>(null)
     var message by mutableStateOf<String?>(null)
     var coreIds by mutableStateOf<Set<String>>(emptySet())   // systems that have a core in this build
+    var loaded by mutableStateOf(false)                        // first read of the library (and the starter seeding) is done: no empty-shelf flash before it
     var shelf by mutableStateOf(true)                         // media shelf (default) or cover grid
 }
 
@@ -146,7 +147,7 @@ fun LibraryScreen(
             }
         }
         st.message?.let { Text(it, color = Palette.pink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
-        if (st.games.isEmpty()) EmptyShelf(onAddFiles)
+        if (st.games.isEmpty()) { if (st.loaded) EmptyShelf(onAddFiles) }
         else if (shown.isEmpty()) Text(stringResource(R.string.no_results), color = Palette.dim, fontSize = 15.sp, modifier = Modifier.padding(24.dp))
         else if (st.shelf) MediaShelf(st, shown, recent, browsing, onPlay) { confirm = it } else
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().testTag("grid"), contentPadding = PaddingValues(16.dp),

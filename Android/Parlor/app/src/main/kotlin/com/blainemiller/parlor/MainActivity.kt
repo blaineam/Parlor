@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
         haptics = prefs.getBoolean("haptics", true); hideTouchWithPad = prefs.getBoolean("hideTouchWithPad", true)
         libState.coreIds = (Systems.list.filter { it.corePath(this) != null }.map { it.id } + (if (arcadeReady()) listOf("parlor") else emptyList())).toSet()
         libState.games = store.all(); libState.shelf = prefs.getBoolean("shelf", true)
-        thread { store.seedStarter(); runOnUiThread { libState.games = store.all() } }
+        thread { store.seedStarter(); runOnUiThread { libState.games = store.all(); libState.loaded = true } }
         setContent { Root() }
         inviteIntent(intent)
         debugIntent(intent)
