@@ -226,6 +226,11 @@ struct LibraryView: View {
                     UserDefaults.standard.set(true, forKey: RemoteSeatFlag.key)
                     for _ in 0..<40 { if let g = games.first(where: { $0.title.localizedCaseInsensitiveContains(a[i + 1]) }) { remoteSeatHost = g; break }; try? await Task.sleep(for: .milliseconds(250)) }
                 }
+                // `--netplay-auto-host "<title>"` opens the host flow; `--netplay-auto-join` opens the join sheet and joins `--netplay-code` (loading-screen checks with `-netplay.relayURL`).
+                if let i = a.firstIndex(of: "--netplay-auto-host"), i + 1 < a.count {
+                    for _ in 0..<40 { if let g = games.first(where: { $0.title.localizedCaseInsensitiveContains(a[i + 1]) }) { netplayHost = g; break }; try? await Task.sleep(for: .milliseconds(250)) }
+                }
+                if a.contains("--netplay-auto-join") { showJoin = true }
                 #endif
                 return
             }
