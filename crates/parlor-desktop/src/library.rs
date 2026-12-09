@@ -1,26 +1,45 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The library screen: the era-grouped media shelf (or a grid, or a list), the search and system chips, favorites, per-game edit
-//! and delete, the starter pack sheet and the system pages. Controller-first: every action has a pad button, a key and a click.
+//! The library screen, the same screen as Apple's `LibraryView.swift`: the room's backdrop, a header with round icon buttons and a capsule
+//! search, system chips (narrow windows) or the sidebar (wide windows), the era strip, a Continue row of resume cards, and the games as
+//! media shelves, a wall of cabinets, a cover grid or a list. Controller-first: every action has a pad button, a key and a click.
 use crate::app::{App, EditState, Scope, Sheet};
+use crate::cabinet;
 use crate::looks::{self, Era};
 use crate::media;
 use crate::pad::Nav;
 use crate::prefs::{Layout, Sort};
 use crate::theme::*;
-use eframe::egui::{self, vec2, Align2, Color32, CornerRadius, FontId, Key, Rect, RichText, Sense, Stroke};
+use crate::ui_kit::{self, ChipIcon, Glyph, SideIcon};
+use eframe::egui::{self, pos2, vec2, Align, Align2, Color32, CornerRadius, FontId, Key, Rect, RichText, Sense, Stroke};
 use parlor_import::library::Game;
 use parlor_import::starter::Catalog;
 
 const UNIT: f32 = 168.0;
+/// Windows at least this wide get the sidebar (Mac and iPad); narrower ones get the chip row (iPhone).
+const SIDEBAR_MIN_WIDTH: f32 = 860.0;
+const ERAS: [Era; 5] = [Era::Bit8, Era::Bit16, Era::Bit3d, Era::Handheld, Era::Web];
+
+/// One line or two of text, ellipsised at `max_rows`, drawn at `pos` (left aligned) or centred on `pos.x`. Returns its height.
+fn title_text(p: &egui::Painter, pos: egui::Pos2, text: &str, width: f32, size: f32, color: Color32, center: bool, max_rows: usize) -> f32 {
+    let mut job = egui::text::LayoutJob::simple(text.to_string(), FontId::proportional(size), color, width);
+    job.wrap.max_rows = max_rows;
+    if center {
+        job.halign = Align::Center;
+    }
+    let galley = p.layout_job(job);
+    let h = galley.size().y;
+    p.galley(pos, galley, color);
+    h
+}
 
 impl App {
-    /// The games the current scope, search and sort show, grouped into rows (shelves) in reading order.
+    /// The games the current scope, search, era and sort show, grouped into rows (shelves) in reading order.
     fn visible(&self) -> Vec<Vec<usize>> {
         let q = self.query.trim().to_lowercase();
         let mut idx: Vec<usize> = (0..self.lib.games.len())
             .filter(|&i| {
                 let g = &self.lib.games[i];
-                (q.is_empty() || g.title.to_lowercase().contains(&q) || g.system_id.contains(&q))
+                (q.is_empty() || g.title.to_lowercase().contains(&q) || g.publisher.to_lowercase().contains(&q) || g.system_id.contains(&q))
                     && match &self.scope {
                         Scope::All => true,
                         Scope::Favorites => g.is_favorite,
@@ -28,6 +47,7 @@ impl App {
                         Scope::Arcade => g.is_arcade() || g.is_native(),
                         Scope::System(s) => &g.system_id == s,
                     }
+                    && self.era.map(|e| !g.is_native() && looks::look(&g.system_id).era == e).unwrap_or(true)
             })
             .collect();
         let g = &self.lib.games;
@@ -37,7 +57,7 @@ impl App {
             (Sort::Played, _) => idx.sort_by(|&a, &b| g[b].play_seconds.partial_cmp(&g[a].play_seconds).unwrap_or(std::cmp::Ordering::Equal)),
             _ => idx.sort_by_key(|&i| g[i].sort_title()),
         }
-        if self.prefs.layout != Layout::Shelf {
+        if self.prefs.layout != Layout::Shelf || self.scope == Scope::Recent {
             return vec![idx];
         }
         // Shelves: Parlor's own arcade first, then one shelf per system, oldest era first, systems in registry order.
@@ -51,7 +71,7 @@ impl App {
                 if looks::look(&s.id).era != era {
                     continue;
                 }
-                let r: Vec<usize> = idx.iter().copied().filter(|&i| g[i].system_id == s.id).collect();
+                let r: Vec<usize> = idx.iter().copied().filter(|&i| g[i].system_id == s.id && !g[i].is_native()).collect();
                 if !r.is_empty() {
                     rows.push(r);
                 }
@@ -82,7 +102,7 @@ impl App {
             base += row.len();
         }
         let start = |ri: usize| rows[..ri].iter().map(|x| x.len()).sum::<usize>();
-        let shelf = self.prefs.layout == Layout::Shelf;
+        let shelf = self.prefs.layout == Layout::Shelf && rows.len() > 1;
         let list = self.prefs.layout == Layout::List;
         let cols = if shelf { usize::MAX } else if list { 1 } else { self.cols.max(1) };
         let new = match n {
@@ -97,6 +117,17 @@ impl App {
         if let Some(f) = new {
             self.focus = f;
             self.scroll_to_focus = true;
+        }
+    }
+
+    /// The scope's name, the title over the games in the wide layout (the sidebar's choice).
+    fn scope_title(&self) -> String {
+        match &self.scope {
+            Scope::All => crate::i18n::tr("Library").to_string(),
+            Scope::Favorites => crate::i18n::tr("Favorites").to_string(),
+            Scope::Recent => crate::i18n::tr("Recently played").to_string(),
+            Scope::Arcade => crate::i18n::tr("Parlor Arcade").to_string(),
+            Scope::System(s) => parlor_import::systems::system(s).map(|x| x.name.clone()).unwrap_or_else(|| crate::i18n::tr("Library").to_string()),
         }
     }
 
@@ -149,8 +180,10 @@ impl App {
             }
         }
 
-        egui::Panel::top("top").frame(egui::Frame::new().fill(INK).inner_margin(egui::Margin::symmetric(18, 10))).show(ui, |ui| self.top_bar(ui, &mut act));
-        egui::Panel::bottom("hints").frame(egui::Frame::new().fill(INK).inner_margin(egui::Margin::symmetric(18, 6))).show(ui, |ui| {
+        let full = ui.max_rect();
+        ui_kit::paint_backdrop(ui.painter(), full, PINK);
+        let side = self.prefs.sidebar && full.width() >= SIDEBAR_MIN_WIDTH && !self.lib.games.is_empty();
+        egui::Panel::bottom("hints").frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(18, 6))).show(ui, |ui| {
             ui.horizontal(|ui| {
                 let hint = if self.pads.connected() > 0 {
                     crate::i18n::tr("A play    X edit    Y favorite    LB / RB switch shelf")
@@ -158,22 +191,30 @@ impl App {
                     crate::i18n::tr("Enter play    F2 edit    Space favorite    Esc back    drop files to add")
                 };
                 ui.label(RichText::new(hint).small().color(TEXT_FAINT));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                     ui.label(RichText::new(crate::i18n::fill("{n} games", &[("n", &self.lib.games.len().to_string())])).small().color(TEXT_FAINT));
                 });
             });
         });
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(NAVY).inner_margin(egui::Margin::symmetric(18, 8))).show(ui, |ui| {
+        if side {
+            egui::Panel::left("side")
+                .frame(egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 12, top: 8, bottom: 8 }).fill(alpha(INK, 0.55)))
+                .exact_size(236.0)
+                .resizable(false)
+                .show(ui, |ui| self.sidebar(ui));
+        }
+        egui::Panel::top("top").frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(18, 10))).show(ui, |ui| self.top_bar(ui, &mut act, side));
+        egui::CentralPanel::default().frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(18, 8))).show(ui, |ui| {
             if self.lib.games.is_empty() {
                 self.empty_state(ui, &mut act);
             } else if order.is_empty() {
-                ui.add_space(60.0);
-                ui.vertical_centered(|ui| ui.label(RichText::new(crate::i18n::tr("Nothing matches. Try another search or shelf.")).color(TEXT_MUTED).size(17.0)));
+                self.nothing_here(ui);
             } else {
                 match self.prefs.layout {
-                    Layout::Shelf => self.shelves(ui, ctx, &mut act),
-                    Layout::Grid => self.grid(ui, ctx, &mut act),
-                    Layout::List => self.list(ui, &mut act),
+                    Layout::Shelf if self.scope != Scope::Recent => self.shelves(ui, ctx, &mut act),
+                    Layout::Wall => self.tile_grid(ui, ctx, &mut act, true),
+                    Layout::List => self.list(ui, ctx, &mut act),
+                    _ => self.tile_grid(ui, ctx, &mut act, false),
                 }
             }
         });
@@ -206,147 +247,368 @@ impl App {
         parlor_import::systems::systems().iter().filter(|s| self.lib.games.iter().any(|g| g.system_id == s.id)).map(|s| s.id.clone()).collect()
     }
 
-    fn top_bar(&mut self, ui: &mut egui::Ui, act: &mut Option<LibAct>) {
-        ui.horizontal(|ui| {
-            neon_text(ui, "Parlor", 40.0, PINK);
-            ui.add_space(8.0);
-            let search = egui::TextEdit::singleline(&mut self.query).hint_text(crate::i18n::tr("Search your games")).desired_width(240.0).margin(vec2(10.0, 6.0));
-            if ui.add(search).changed() {
+    fn pick_games(act: &mut Option<LibAct>) {
+        let exts = parlor_import::systems::importable_extensions();
+        let ext: Vec<&str> = exts.iter().map(|s| s.as_str()).chain(["zip"]).collect();
+        if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add games")).add_filter(crate::i18n::tr("Games and archives"), &ext).pick_files() {
+            *act = Some(LibAct::Import(f));
+        }
+    }
+
+    fn pick_folder(act: &mut Option<LibAct>) {
+        if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add a folder of games")).pick_folder() {
+            *act = Some(LibAct::Import(vec![f]));
+        }
+    }
+
+    /// The capsule search field (a clear button appears once there is text).
+    fn search_field(&mut self, ui: &mut egui::Ui, width: f32) {
+        let (rect, _) = ui.allocate_exact_size(vec2(width, 38.0), Sense::hover());
+        let clear_w = if self.query.is_empty() { 0.0 } else { 30.0 };
+        let inner = Rect::from_min_max(pos2(rect.left() + 40.0, rect.top() + 3.0), pos2(rect.right() - 12.0 - clear_w, rect.bottom() - 3.0));
+        ui.painter().rect_filled(rect, CornerRadius::same(19), BOOTH);
+        let te = egui::TextEdit::singleline(&mut self.query).frame(false).hint_text(crate::i18n::tr("Search your games")).desired_width(inner.width()).margin(vec2(0.0, 6.0));
+        let r = ui.put(inner, te);
+        if r.changed() {
+            self.focus = 0;
+        }
+        let p = ui.painter();
+        let ring = if r.has_focus() { Stroke::new(1.5, CYAN) } else { Stroke::new(1.0, alpha(LINE, 0.9)) };
+        p.rect_stroke(rect, CornerRadius::same(19), ring, egui::StrokeKind::Inside);
+        ui_kit::paint_glyph(p, pos2(rect.left() + 22.0, rect.center().y), 17.0, Glyph::Search, TEXT_MUTED);
+        if !self.query.is_empty() {
+            let cr = Rect::from_center_size(pos2(rect.right() - 22.0, rect.center().y), vec2(28.0, 28.0));
+            let resp = ui.interact(cr, ui.id().with("clear-search"), Sense::click());
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::tr("Clear search")));
+            ui_kit::paint_glyph(ui.painter(), cr.center(), 17.0, Glyph::Clear, if resp.hovered() { CREAM } else { TEXT_MUTED });
+            if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                self.query.clear();
                 self.focus = 0;
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.menu_button(crate::i18n::tr("Add"), |ui| {
-                    if ui.button(crate::i18n::tr("Game files")).clicked() {
-                        let exts = parlor_import::systems::importable_extensions();
-                        let ext: Vec<&str> = exts.iter().map(|s| s.as_str()).chain(["zip"]).collect();
-                        if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add games")).add_filter(crate::i18n::tr("Games and archives"), &ext).pick_files() {
-                            *act = Some(LibAct::Import(f));
-                        }
-                        ui.close();
-                    }
-                    if ui.button(crate::i18n::tr("A folder of games")).clicked() {
-                        if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add a folder of games")).pick_folder() {
-                            *act = Some(LibAct::Import(vec![f]));
-                        }
-                        ui.close();
-                    }
-                    if self.catalog.is_some() && ui.button(crate::i18n::tr("Starter pack")).clicked() {
-                        self.open_starter();
-                        ui.close();
-                    }
-                });
-                if ui.button(crate::i18n::tr("Account")).clicked() {
-                    self.sheet = Sheet::Account;
-                }
-                if ui.button(crate::i18n::tr("Join a friend's game")).clicked() {
-                    self.sheet = Sheet::Room;
-                }
-                for (l, name) in [(Layout::List, crate::i18n::tr("List")), (Layout::Grid, crate::i18n::tr("Grid")), (Layout::Shelf, crate::i18n::tr("Shelf"))] {
-                    if ui.selectable_label(self.prefs.layout == l, name).clicked() {
-                        self.prefs.layout = l;
-                        self.focus = 0;
-                        self.save_prefs();
-                    }
-                }
-                egui::ComboBox::from_id_salt("sort").selected_text(self.prefs.sort.label()).show_ui(ui, |ui| {
-                    for s in Sort::ALL {
-                        if ui.selectable_value(&mut self.prefs.sort, s, s.label()).changed() {
-                            self.save_prefs();
-                        }
-                    }
-                });
-            });
+        }
+    }
+
+    /// The round buttons, laid out right to left: layout and sort, add games, the starter games, and (narrow windows) join and settings.
+    fn header_buttons(&mut self, ui: &mut egui::Ui, act: &mut Option<LibAct>, side: bool) {
+        let t = crate::i18n::tr;
+        if !side {
+            if ui_kit::icon_button(ui, Glyph::Gear, t("Settings"), false).clicked() {
+                self.sheet = Sheet::Settings(Default::default());
+            }
+            if ui_kit::icon_button(ui, Glyph::PersonPlus, t("Join a friend's game"), false).clicked() {
+                self.sheet = Sheet::Room;
+            }
+        }
+        if self.catalog.is_some() && ui_kit::icon_button(ui, Glyph::Gift, t("Starter games"), false).clicked() {
+            self.open_starter();
+        }
+        let add = ui_kit::icon_button(ui, Glyph::Plus, t("Add games"), false);
+        egui::Popup::menu(&add).show(|ui| {
+            if ui.button(t("Game files")).clicked() {
+                Self::pick_games(act);
+                ui.close();
+            }
+            if ui.button(t("A folder of games")).clicked() {
+                Self::pick_folder(act);
+                ui.close();
+            }
+            if self.catalog.is_some() && ui.button(t("Starter pack")).clicked() {
+                self.open_starter();
+                ui.close();
+            }
         });
-        ui.add_space(4.0);
-        egui::ScrollArea::horizontal().id_salt("chips").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let chip = |ui: &mut egui::Ui, s: &mut Self, label: &str, scope: Scope, color: Color32| {
-                    let on = s.scope == scope;
-                    let text = RichText::new(label).color(if on { INK } else { CREAM }).size(14.0);
-                    let b = egui::Button::new(text).fill(if on { color } else { BOOTH }).corner_radius(CornerRadius::same(16)).stroke(Stroke::new(1.0, if on { color } else { LINE }));
-                    if ui.add(b).clicked() {
-                        s.scope = scope;
-                        s.focus = 0;
-                    }
-                };
-                chip(ui, self, crate::i18n::tr("All"), Scope::All, PINK);
-                chip(ui, self, crate::i18n::tr("Favorites"), Scope::Favorites, PINK);
-                chip(ui, self, crate::i18n::tr("Recent"), Scope::Recent, CYAN);
-                if self.lib.games.iter().any(|g| g.is_native()) {
-                    chip(ui, self, crate::i18n::tr("Arcade"), Scope::Arcade, VIOLET);
+        let g = match self.prefs.layout {
+            Layout::Wall => Glyph::Wall,
+            Layout::Grid => Glyph::Grid,
+            Layout::List => Glyph::List,
+            Layout::Shelf => Glyph::Shelf,
+        };
+        let lay = ui_kit::icon_button(ui, g, t("Layout and sort"), false);
+        egui::Popup::menu(&lay).show(|ui| {
+            label_caps(ui, t("Layout"));
+            for (l, name) in [(Layout::Wall, t("Wall")), (Layout::Grid, t("Grid")), (Layout::List, t("List")), (Layout::Shelf, t("Shelf"))] {
+                if ui.selectable_label(self.prefs.layout == l, name).clicked() {
+                    self.prefs.layout = l;
+                    self.focus = 0;
+                    self.save_prefs();
                 }
-                for id in self.present_systems() {
-                    let (name, accent) = parlor_import::systems::system(&id).map(|s| (s.short_name.clone(), hex(&s.accent))).unwrap_or((id.clone(), CYAN));
-                    chip(ui, self, &name, Scope::System(id), accent);
+            }
+            ui.separator();
+            label_caps(ui, t("Sort"));
+            for s in Sort::ALL {
+                if ui.selectable_label(self.prefs.sort == s, s.label()).clicked() {
+                    self.prefs.sort = s;
+                    self.save_prefs();
                 }
-                if let Scope::System(id) = self.scope.clone() {
-                    if ui.small_button(crate::i18n::tr("About this system")).clicked() {
-                        self.sheet = Sheet::Info(id);
-                    }
-                }
-            });
+            }
+            ui.separator();
+            if ui.checkbox(&mut self.prefs.sidebar, t("Show sidebar")).changed() {
+                self.save_prefs();
+            }
         });
     }
 
+    fn top_bar(&mut self, ui: &mut egui::Ui, act: &mut Option<LibAct>, side: bool) {
+        let present = self.present_systems();
+        let eras: Vec<Era> = ERAS.into_iter().filter(|e| present.iter().any(|s| looks::look(s).era == *e)).collect();
+        let has_games = !self.lib.games.is_empty();
+        if side {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(self.scope_title()).size(26.0).strong().color(CREAM));
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    self.header_buttons(ui, act, true);
+                    self.search_field(ui, 300.0);
+                });
+            });
+        } else {
+            ui.horizontal(|ui| {
+                neon_text(ui, "Parlor", 44.0, PINK);
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| self.header_buttons(ui, act, false));
+            });
+            if has_games {
+                let w = ui.available_width();
+                self.search_field(ui, w);
+            }
+            if has_games && self.shows_chips() {
+                ui.add_space(2.0);
+                self.chips(ui);
+            }
+        }
+        if has_games && eras.len() > 1 {
+            ui.add_space(2.0);
+            let mut sel = self.era;
+            if ui_kit::era_strip(ui, &mut sel, &eras) {
+                self.era = sel;
+                self.focus = 0;
+            }
+        }
+    }
+
+    /// Chips are worth showing once there is something to filter by.
+    fn shows_chips(&self) -> bool {
+        self.present_systems().len() > 1 || self.lib.games.iter().any(|g| g.is_native() || g.is_favorite)
+    }
+
+    fn chips(&mut self, ui: &mut egui::Ui) {
+        let t = crate::i18n::tr;
+        let has_played = self.lib.games.iter().any(|g| g.last_played_at.is_some());
+        let has_fav = self.lib.games.iter().any(|g| g.is_favorite);
+        let has_arcade = self.lib.games.iter().any(|g| g.is_native());
+        let systems = self.present_systems();
+        let out = egui::ScrollArea::horizontal().id_salt("chips").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink([false, true]).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let mut pick: Option<Scope> = None;
+                if ui_kit::chip(ui, t("All"), ChipIcon::None, self.scope == Scope::All).clicked() {
+                    pick = Some(Scope::All);
+                }
+                if has_played && ui_kit::chip(ui, t("Recent"), ChipIcon::None, self.scope == Scope::Recent).clicked() {
+                    pick = Some(Scope::Recent);
+                }
+                if has_fav && ui_kit::chip(ui, t("Favorites"), ChipIcon::None, self.scope == Scope::Favorites).clicked() {
+                    pick = Some(Scope::Favorites);
+                }
+                if has_arcade && ui_kit::chip(ui, t("Parlor Arcade"), ChipIcon::Dot(PINK), self.scope == Scope::Arcade).clicked() {
+                    pick = Some(Scope::Arcade);
+                }
+                for id in &systems {
+                    let Some(s) = parlor_import::systems::system(id) else { continue };
+                    let look = looks::look(id);
+                    if ui_kit::chip(ui, &s.short_name, ChipIcon::Media(look, hex(&s.accent)), self.scope == Scope::System(id.clone())).on_hover_text(s.name.as_str()).clicked() {
+                        pick = Some(Scope::System(id.clone()));
+                    }
+                }
+                if let Some(s) = pick {
+                    self.scope = s;
+                    self.focus = 0;
+                }
+            });
+        });
+        // A fade at the right edge says the row scrolls.
+        let more = out.state.offset.x + out.inner_rect.width() < out.content_size.x - 1.0;
+        if more {
+            let r = Rect::from_min_max(pos2(out.inner_rect.right() - 48.0, out.inner_rect.top()), out.inner_rect.right_bottom());
+            ui_kit::hgradient(ui.painter(), r, alpha(NAVY, 0.0), NAVY);
+        }
+    }
+
+    /// The Mac and iPad sidebar: all games, recently played, favorites, the systems with counts, join and settings.
+    fn sidebar(&mut self, ui: &mut egui::Ui) {
+        let t = crate::i18n::tr;
+        let games = &self.lib.games;
+        let n_all = games.len();
+        let n_recent = games.iter().filter(|g| g.last_played_at.is_some()).count();
+        let n_fav = games.iter().filter(|g| g.is_favorite).count();
+        let n_arcade = games.iter().filter(|g| g.is_native()).count();
+        let systems = self.present_systems();
+        let counts: Vec<usize> = systems.iter().map(|id| games.iter().filter(|g| &g.system_id == id).count()).collect();
+        let mut pick: Option<Scope> = None;
+        let mut sheet: Option<Sheet> = None;
+        ui.with_layout(egui::Layout::bottom_up(Align::Min), |ui| {
+            ui.label(RichText::new(t("Free and open source")).small().color(TEXT_FAINT));
+            if ui_kit::side_row(ui, SideIcon::Glyph(Glyph::Gear, VIOLET), t("Settings"), None, false).clicked() {
+                sheet = Some(Sheet::Settings(Default::default()));
+            }
+            if ui_kit::side_row(ui, SideIcon::Glyph(Glyph::PersonPlus, CYAN), t("Join a friend"), None, false).clicked() {
+                sheet = Some(Sheet::Room);
+            }
+            ui.separator();
+            ui.with_layout(egui::Layout::top_down(Align::Min), |ui| {
+                neon_text(ui, "Parlor", 40.0, PINK);
+                ui.add_space(6.0);
+                egui::ScrollArea::vertical().id_salt("side-scroll").auto_shrink([false, false]).show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    if ui_kit::side_row(ui, SideIcon::Glyph(Glyph::Library, PINK), t("All games"), Some(n_all), self.scope == Scope::All).clicked() {
+                        pick = Some(Scope::All);
+                    }
+                    if ui_kit::side_row(ui, SideIcon::Glyph(Glyph::Clock, CYAN), t("Recently played"), Some(n_recent), self.scope == Scope::Recent).clicked() {
+                        pick = Some(Scope::Recent);
+                    }
+                    if ui_kit::side_row(ui, SideIcon::Glyph(Glyph::Heart, RED), t("Favorites"), Some(n_fav), self.scope == Scope::Favorites).clicked() {
+                        pick = Some(Scope::Favorites);
+                    }
+                    ui.add_space(10.0);
+                    label_caps(ui, t("Systems"));
+                    ui.add_space(2.0);
+                    if n_arcade > 0 && ui_kit::side_row(ui, SideIcon::Dot(PINK), t("Parlor Arcade"), Some(n_arcade), self.scope == Scope::Arcade).clicked() {
+                        pick = Some(Scope::Arcade);
+                    }
+                    for (id, n) in systems.iter().zip(&counts) {
+                        let Some(s) = parlor_import::systems::system(id) else { continue };
+                        let r = ui_kit::side_row(ui, SideIcon::Media(looks::look(id), hex(&s.accent)), &s.name, Some(*n), self.scope == Scope::System(id.clone()));
+                        if r.clicked() {
+                            pick = Some(Scope::System(id.clone()));
+                        }
+                        r.context_menu(|ui| {
+                            if ui.button(crate::i18n::fill("About {name}", &[("name", &s.name)])).clicked() {
+                                sheet = Some(Sheet::Info(id.clone()));
+                                ui.close();
+                            }
+                        });
+                    }
+                });
+            });
+        });
+        if let Some(s) = pick {
+            self.scope = s;
+            self.focus = 0;
+        }
+        if let Some(s) = sheet {
+            self.sheet = s;
+        }
+    }
+
     fn empty_state(&mut self, ui: &mut egui::Ui, act: &mut Option<LibAct>) {
-        ui.add_space(ui.available_height() * 0.18);
+        let t = crate::i18n::tr;
+        ui.add_space((ui.available_height() * 0.12).min(90.0));
         ui.vertical_centered(|ui| {
-            neon_text(ui, crate::i18n::tr("Your parlor is empty"), 54.0, CYAN);
-            ui.label(RichText::new(crate::i18n::tr("Add games you own, or start with the free starter pack.")).size(17.0).color(TEXT_MUTED));
+            // The empty wall's glyph: one dark cabinet, the way the wall will look.
+            let (rect, _) = ui.allocate_exact_size(vec2(96.0 * cabinet::ASPECT * 1.7, 96.0 * 1.7), Sense::hover());
+            cabinet::paint_cabinet(ui.painter(), rect, VIOLET, "", None, "", false);
+            ui.add_space(10.0);
+            ui.label(RichText::new(t("The wall is empty")).size(26.0).strong().color(CREAM));
+            ui.label(RichText::new(t("Add games you own, or free homebrew. Drop files here or press Add.")).size(16.0).color(TEXT_MUTED));
             ui.add_space(14.0);
             ui.horizontal(|ui| {
-                ui.add_space((ui.available_width() - 470.0).max(0.0) / 2.0);
-                if ui.add(primary_button(crate::i18n::tr("Add game files"))).clicked() {
-                    let exts = parlor_import::systems::importable_extensions();
-                    let ext: Vec<&str> = exts.iter().map(|s| s.as_str()).chain(["zip"]).collect();
-                    if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add games")).add_filter(crate::i18n::tr("Games and archives"), &ext).pick_files() {
-                        *act = Some(LibAct::Import(f));
-                    }
+                let want = if self.catalog.is_some() { 470.0 } else { 250.0 };
+                ui.add_space((ui.available_width() - want).max(0.0) / 2.0);
+                if ui.add(primary_button(t("Add games"))).clicked() {
+                    Self::pick_games(act);
                 }
-                if ui.button(crate::i18n::tr("Add a folder")).clicked() {
-                    if let Some(f) = rfd::FileDialog::new().set_title(crate::i18n::tr("Add a folder of games")).pick_folder() {
-                        *act = Some(LibAct::Import(vec![f]));
-                    }
+                if ui.button(t("Add a folder")).clicked() {
+                    Self::pick_folder(act);
                 }
-                if self.catalog.is_some() && ui.button(crate::i18n::tr("Starter pack")).clicked() {
+                if self.catalog.is_some() && ui.button(t("Add the starter games")).clicked() {
                     self.open_starter();
                 }
             });
             ui.add_space(10.0);
-            ui.label(RichText::new(crate::i18n::tr("You can also drop files or folders onto this window.")).small().color(TEXT_FAINT));
+            ui.label(RichText::new(t("You can also drop files or folders onto this window.")).small().color(TEXT_FAINT));
         });
+    }
+
+    fn nothing_here(&mut self, ui: &mut egui::Ui) {
+        let t = crate::i18n::tr;
+        ui.add_space(70.0);
+        ui.vertical_centered(|ui| {
+            ui.label(RichText::new(t("Nothing on this wall")).size(24.0).strong().color(CREAM));
+            let msg = if self.query.trim().is_empty() { t("No games match this filter yet.").to_string() } else { crate::i18n::fill("No games match \u{201c}{q}\u{201d}.", &[("q", self.query.trim())]) };
+            ui.label(RichText::new(msg).size(16.0).color(TEXT_MUTED));
+        });
+    }
+
+    /// The icon, name, years, count and the About button above a system's shelf.
+    fn system_head(&mut self, ui: &mut egui::Ui, sys: Option<&str>, count: usize) {
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            match sys.and_then(|id| parlor_import::systems::system(id).map(|s| (id, s))) {
+                Some((id, s)) => {
+                    let look = looks::look(id);
+                    let accent = hex(&s.accent);
+                    let (r, _) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
+                    media::paint_icon(ui.painter(), r.center(), 26.0, look, accent);
+                    if look.voice == "bitmap" {
+                        // Pixel-era systems: the short name lettered in capitals, the full name plain beside it.
+                        ui.label(RichText::new(s.short_name.to_uppercase()).monospace().size(17.0).strong().color(CREAM));
+                        ui.label(RichText::new(&s.name).size(13.0).color(TEXT_MUTED));
+                    } else {
+                        ui.label(RichText::new(&s.name).size(18.0).strong().color(CREAM));
+                        ui.label(RichText::new(look.years.as_str()).monospace().size(12.5).color(TEXT_FAINT));
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                        if ui_kit::flat_icon(ui, Glyph::Info, &crate::i18n::fill("About {name}", &[("name", &s.name)]), 18.0).clicked() {
+                            self.sheet = Sheet::Info(id.to_string());
+                        }
+                        ui.label(RichText::new(count.to_string()).monospace().size(12.5).color(TEXT_MUTED));
+                    });
+                }
+                None => {
+                    let (r, _) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
+                    ui.painter().circle_filled(r.center(), 5.0, PINK);
+                    ui.label(RichText::new(crate::i18n::tr("Parlor Arcade")).size(18.0).strong().color(CREAM));
+                    ui.label(RichText::new(crate::i18n::tr("Original games that ship with Parlor.")).size(12.5).color(TEXT_FAINT));
+                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(RichText::new(count.to_string()).monospace().size(12.5).color(TEXT_MUTED));
+                    });
+                }
+            }
+        });
+        ui.add_space(4.0);
     }
 
     fn shelves(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, act: &mut Option<LibAct>) {
         let rows = self.rows.clone();
         let mut base = 0;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            // A Continue row: what was played last, across systems, when nothing narrows the view.
+            // Continue: what was played last, across systems, when nothing narrows the view.
             let mut cont: Vec<usize> = (0..self.lib.games.len()).filter(|&i| self.lib.games[i].last_played_at.is_some()).collect();
             cont.sort_by_key(|&i| std::cmp::Reverse(self.lib.games[i].last_played_at));
             cont.truncate(8);
-            if self.scope == Scope::All && self.query.is_empty() && !cont.is_empty() {
-                shelf_head(ui, crate::i18n::tr("Continue"), crate::i18n::tr("Pick up where you left off."), CYAN);
-                ui.horizontal(|ui| {
-                    for &i in &cont {
-                        let g = self.lib.games[i].clone();
-                        self.card(ui, ctx, &g, usize::MAX, act);
-                    }
+            if self.scope == Scope::All && self.query.is_empty() && self.era.is_none() && !cont.is_empty() {
+                shelf_head(ui, crate::i18n::tr("Continue playing"), "", PINK);
+                egui::ScrollArea::horizontal().id_salt("continue").auto_shrink([false, true]).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        for &i in &cont {
+                            let g = self.lib.games[i].clone();
+                            self.continue_card(ui, ctx, &g, act);
+                        }
+                    });
                 });
                 ui.add_space(14.0);
             }
             for row in &rows {
-                let sys = &self.lib.games[row[0]].system_id;
-                let (title, sub, accent) = match parlor_import::systems::system(sys) {
-                    Some(s) => (s.name.clone(), format!("{} \u{b7} {}", crate::i18n::tr(looks::look(sys).era.title()), looks::look(sys).years), hex(&s.accent)),
-                    None => (crate::i18n::tr("Parlor Arcade").to_string(), crate::i18n::tr("Original games that ship with Parlor.").to_string(), PINK),
-                };
-                shelf_head(ui, &title, &sub, accent);
-                egui::ScrollArea::horizontal().id_salt(format!("shelf-{sys}")).auto_shrink([false, true]).show(ui, |ui| {
-                    ui.horizontal(|ui| {
+                let first = &self.lib.games[row[0]];
+                let native = first.is_native();
+                let sys = first.system_id.clone();
+                self.system_head(ui, if native { None } else { Some(sys.as_str()) }, row.len());
+                egui::ScrollArea::horizontal().id_salt(format!("shelf-{sys}-{native}")).auto_shrink([false, true]).show(ui, |ui| {
+                    ui.horizontal_top(|ui| {
                         for (c, &i) in row.iter().enumerate() {
                             let g = self.lib.games[i].clone();
-                            self.card(ui, ctx, &g, base + c, act);
+                            if native {
+                                self.arcade_tile(ui, ctx, &g, base + c, act);
+                            } else {
+                                self.card(ui, ctx, &g, base + c, act);
+                            }
                         }
                     });
                 });
@@ -359,13 +621,70 @@ impl App {
         });
     }
 
+    /// A resume card: the cover, the title, "Resume" (ContinueCard).
+    fn continue_card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, g: &Game, act: &mut Option<LibAct>) {
+        let (rect, resp) = ui.allocate_exact_size(vec2(224.0, 84.0), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::fill("Resume {title}", &[("title", &g.title)])));
+        if ui.is_rect_visible(rect) {
+            let cover = self.cover(ctx, g);
+            let p = ui.painter();
+            let hot = resp.hovered();
+            let r = CornerRadius::same(R_CARD);
+            p.rect_filled(rect, r, if hot { BOOTH_HI } else { BOOTH });
+            p.rect_stroke(rect, r, Stroke::new(1.0, if hot { alpha(CYAN, 0.8) } else { alpha(LINE, 0.8) }), egui::StrokeKind::Inside);
+            let art = Rect::from_min_size(rect.min + vec2(10.0, 10.0), vec2(64.0, 64.0));
+            ui_kit::cover_tile(p, art, cover, &g.title, look_tint(g), 12.0, false);
+            let x = art.right() + 12.0;
+            let h = title_text(p, pos2(x, rect.top() + 14.0), &g.title, rect.right() - x - 10.0, 14.5, CREAM, false, 2);
+            let y = rect.top() + 14.0 + h + 6.0;
+            ui_kit::paint_glyph(p, pos2(x + 6.0, y + 7.0), 13.0, Glyph::Play, PINK);
+            p.text(pos2(x + 18.0, y + 7.0), Align2::LEFT_CENTER, crate::i18n::tr("Resume"), FontId::proportional(12.5), PINK);
+        }
+        if resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+            *act = Some(LibAct::Play(g.id.clone()));
+        }
+        self.context_menu(resp, g, act);
+    }
+
+    /// Parlor Arcade games are a collection, not a console: plain cover tiles, not cartridges.
+    fn arcade_tile(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, g: &Game, flat: usize, act: &mut Option<LibAct>) {
+        let (rect, resp) = ui.allocate_exact_size(vec2(134.0, 124.0 + 52.0), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, g.title.clone()));
+        let focused = flat == self.focus;
+        if focused && std::mem::take(&mut self.scroll_to_focus) {
+            resp.scroll_to_me(None);
+        }
+        if ui.is_rect_visible(rect) {
+            let cover = self.cover(ctx, g);
+            let p = ui.painter();
+            let lift = if resp.hovered() || focused { -4.0 } else { 0.0 };
+            let art = Rect::from_min_size(rect.min + vec2(5.0, 6.0 + lift), vec2(124.0, 124.0));
+            ui_kit::cover_tile(p, art, cover, &g.title, PINK, 12.0, false);
+            if focused {
+                p.rect_stroke(rect.shrink(1.0), CornerRadius::same(14), Stroke::new(2.5, CYAN), egui::StrokeKind::Inside);
+            }
+            title_text(p, pos2(art.left(), rect.top() + 6.0 + 124.0 + 8.0), &g.title, 124.0, 13.5, Color32::from_rgb(0xE6, 0xE1, 0xF4), false, 2);
+            if g.is_favorite {
+                ui_kit::paint_glyph(p, art.right_top() + vec2(-14.0, 14.0), 18.0, Glyph::Heart, PINK);
+            }
+        }
+        if resp.clicked() {
+            self.focus = flat;
+        }
+        if resp.double_clicked() {
+            *act = Some(LibAct::Play(g.id.clone()));
+        }
+        self.context_menu(resp, g, act);
+    }
+
     fn card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, g: &Game, flat: usize, act: &mut Option<LibAct>) {
         let look = looks::look(&g.system_id);
         let size = media::size_for(look, UNIT);
         let slot = vec2(size.x.max(120.0) + 8.0, UNIT * 1.12 + 40.0);
         let (rect, resp) = ui.allocate_exact_size(slot, Sense::click());
-        let art = Rect::from_center_size(egui::pos2(rect.center().x, rect.min.y + UNIT * 0.58), size);
-        let focused = flat != usize::MAX && flat == self.focus;
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, g.title.clone()));
+        let art = Rect::from_center_size(pos2(rect.center().x, rect.min.y + UNIT * 0.58), size);
+        let focused = flat == self.focus;
         if focused && std::mem::take(&mut self.scroll_to_focus) {
             resp.scroll_to_me(None);
         }
@@ -377,13 +696,12 @@ impl App {
             if focused {
                 p.rect_stroke(rect.shrink(1.0), CornerRadius::same(12), Stroke::new(2.5, CYAN), egui::StrokeKind::Inside);
             }
-            let tr = Rect::from_min_size(egui::pos2(rect.min.x, art.max.y + 8.0), vec2(rect.width(), 18.0));
-            p.text(tr.center_top(), Align2::CENTER_TOP, ellipsize(&g.title, 22), FontId::proportional(14.0), if focused { CREAM } else { Color32::from_rgb(0xD8, 0xDC, 0xF0) });
+            title_text(p, pos2(rect.center().x, art.max.y + 8.0), &g.title, rect.width() - 6.0, 13.5, if focused { CREAM } else { Color32::from_rgb(0xE6, 0xE1, 0xF4) }, true, 2);
             if g.is_favorite {
-                p.text(art.right_top() + vec2(-4.0, 2.0), Align2::RIGHT_TOP, "\u{2665}", FontId::proportional(18.0), PINK);
+                ui_kit::paint_glyph(p, art.right_top() + vec2(-10.0, 10.0), 18.0, Glyph::Heart, PINK);
             }
         }
-        if flat != usize::MAX && resp.clicked() {
+        if resp.clicked() {
             self.focus = flat;
         }
         if resp.double_clicked() {
@@ -409,7 +727,7 @@ impl App {
                     ui.add_enabled(false, egui::Button::new(crate::i18n::tr("Play with friends: not available"))).on_disabled_hover_text(why);
                 }
             }
-            if ui.button(crate::i18n::tr("A friend in a web browser")).clicked() {
+            if self.prefs.remote_seat && ui.button(crate::i18n::tr("A friend in a web browser")).clicked() {
                 *act = Some(LibAct::Seat(g.id.clone()));
                 ui.close();
             }
@@ -428,55 +746,144 @@ impl App {
         });
     }
 
-    fn grid(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, act: &mut Option<LibAct>) {
+    /// The wall of cabinets (`wall`) or the cover grid, in rows of as many cells as fit the width.
+    fn tile_grid(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, act: &mut Option<LibAct>, wall: bool) {
         let row = self.rows.first().cloned().unwrap_or_default();
-        let cell = 150.0 * 1.0 + 28.0;
-        self.cols = ((ui.available_width() / cell).floor() as usize).max(1);
+        let avail = ui.available_width() - 8.0;
+        let gap = if wall { 18.0 } else { 16.0 };
+        let (min_w, max_w) = if wall { (128.0f32, 190.0f32) } else { (150.0, 210.0) };
+        let cols = (((avail + gap) / (min_w + gap)).floor() as usize).max(1);
+        let cw = ((avail - gap * (cols as f32 - 1.0)) / cols as f32).clamp(min_w.min(avail), max_w);
+        self.cols = cols;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                for (c, &i) in row.iter().enumerate() {
-                    let g = self.lib.games[i].clone();
-                    self.card(ui, ctx, &g, c, act);
-                }
-            });
+            ui.spacing_mut().item_spacing = vec2(gap, if wall { 22.0 } else { 20.0 });
+            for (ri, chunk) in row.chunks(cols).enumerate() {
+                ui.horizontal_top(|ui| {
+                    for (ci, &i) in chunk.iter().enumerate() {
+                        let g = self.lib.games[i].clone();
+                        let flat = ri * cols + ci;
+                        if wall {
+                            self.wall_cell(ui, ctx, &g, flat, cw, act);
+                        } else {
+                            self.grid_cell(ui, ctx, &g, flat, cw, act);
+                        }
+                    }
+                });
+            }
+            ui.add_space(12.0);
         });
-        // Wrapped cards are ~UNIT wide on average; keep the arrow-key stride matching what was drawn.
-        let w = media::size_for(looks::look("nes"), UNIT).x.max(120.0) + 8.0 + ui.spacing().item_spacing.x;
-        self.cols = ((ui.available_width() / w).floor() as usize).max(1);
     }
 
-    fn list(&mut self, ui: &mut egui::Ui, act: &mut Option<LibAct>) {
+    fn cell_input(&mut self, resp: &egui::Response, g: &Game, flat: usize, act: &mut Option<LibAct>) {
+        if resp.clicked() {
+            self.focus = flat;
+        }
+        if resp.double_clicked() {
+            *act = Some(LibAct::Play(g.id.clone()));
+        }
+    }
+
+    /// A cabinet on the wall: the cover on its screen, the title under it (WallCell).
+    fn wall_cell(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, g: &Game, flat: usize, cw: f32, act: &mut Option<LibAct>) {
+        let cab_h = cw / cabinet::ASPECT;
+        let (rect, resp) = ui.allocate_exact_size(vec2(cw, cab_h + 8.0 + 36.0), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, g.title.clone()));
+        let focused = flat == self.focus;
+        if focused && std::mem::take(&mut self.scroll_to_focus) {
+            resp.scroll_to_me(None);
+        }
+        if ui.is_rect_visible(rect) {
+            let cover = self.cover(ctx, g);
+            let p = ui.painter();
+            let lit = resp.hovered() || focused;
+            let sys = parlor_import::systems::system(&g.system_id);
+            let color = sys.map(|s| hex(&s.accent)).unwrap_or(PINK);
+            let label = sys.map(|s| s.short_name.clone()).unwrap_or_else(|| crate::i18n::tr("Arcade").to_string());
+            let cab = Rect::from_min_size(rect.min, vec2(cw, cab_h));
+            cabinet::floor_shadow(p, pos2(cab.center().x, cab.bottom() + 1.0), cw);
+            cabinet::paint_cabinet(p, cab, color, &label, cover, &g.title, lit);
+            if focused {
+                p.rect_stroke(cab.expand(3.0), CornerRadius::same(10), Stroke::new(2.5, CYAN), egui::StrokeKind::Outside);
+            }
+            title_text(p, pos2(rect.center().x, cab.bottom() + 8.0), &g.title, cw - 4.0, 13.5, if lit { CREAM } else { Color32::from_rgb(0xE6, 0xE1, 0xF4) }, true, 2);
+            if g.is_favorite {
+                ui_kit::paint_glyph(p, cab.right_top() + vec2(-10.0, 10.0), 16.0, Glyph::Heart, PINK);
+            }
+        }
+        self.cell_input(&resp, g, flat, act);
+        self.context_menu(resp, g, act);
+    }
+
+    /// A cover card: the cover, the title, the system dot and name (CoverCard).
+    fn grid_cell(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, g: &Game, flat: usize, cw: f32, act: &mut Option<LibAct>) {
+        let (rect, resp) = ui.allocate_exact_size(vec2(cw, cw + 8.0 + 38.0 + 18.0), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, g.title.clone()));
+        let focused = flat == self.focus;
+        if focused && std::mem::take(&mut self.scroll_to_focus) {
+            resp.scroll_to_me(None);
+        }
+        if ui.is_rect_visible(rect) {
+            let cover = self.cover(ctx, g);
+            let p = ui.painter();
+            let lift = if resp.hovered() || focused { -4.0 } else { 0.0 };
+            let art = Rect::from_min_size(rect.min + vec2(0.0, lift), vec2(cw, cw));
+            ui_kit::cover_tile(p, art, cover, &g.title, look_tint(g), R_CARD as f32, true);
+            if focused {
+                p.rect_stroke(rect.expand(3.0), CornerRadius::same(18), Stroke::new(2.5, CYAN), egui::StrokeKind::Outside);
+            }
+            let y = rect.top() + cw + 8.0;
+            title_text(p, pos2(rect.left() + 2.0, y), &g.title, cw - 4.0, 14.0, CREAM, false, 2);
+            let sys = parlor_import::systems::system(&g.system_id);
+            let short = sys.map(|s| s.short_name.clone()).unwrap_or_else(|| crate::i18n::tr("Arcade").to_string());
+            p.circle_filled(pos2(rect.left() + 5.0, y + 46.0), 3.0, look_tint(g));
+            p.text(pos2(rect.left() + 13.0, y + 46.0), Align2::LEFT_CENTER, short, FontId::proportional(12.0), TEXT_MUTED);
+            if g.is_favorite {
+                ui_kit::paint_glyph(p, art.right_top() + vec2(-14.0, 14.0), 18.0, Glyph::Heart, PINK);
+            }
+        }
+        self.cell_input(&resp, g, flat, act);
+        self.context_menu(resp, g, act);
+    }
+
+    /// The list: cover, title, system dot and name, year and publisher, favorite heart, chevron (GameRow).
+    fn list(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, act: &mut Option<LibAct>) {
         let row = self.rows.first().cloned().unwrap_or_default();
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
             for (c, &i) in row.iter().enumerate() {
                 let g = self.lib.games[i].clone();
-                let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::click());
+                let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 66.0), Sense::click());
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, g.title.clone()));
                 let focused = c == self.focus;
                 if focused && std::mem::take(&mut self.scroll_to_focus) {
                     resp.scroll_to_me(None);
                 }
-                let p = ui.painter();
-                let bg = if focused { BOOTH_HI } else if resp.hovered() { BOOTH } else { Color32::TRANSPARENT };
-                p.rect_filled(rect, CornerRadius::same(10), bg);
-                if focused {
-                    p.rect_stroke(rect, CornerRadius::same(10), Stroke::new(2.0, CYAN), egui::StrokeKind::Inside);
+                if ui.is_rect_visible(rect) {
+                    let cover = self.cover(ctx, &g);
+                    let p = ui.painter();
+                    let bg = if focused { BOOTH_HI } else if resp.hovered() { alpha(BOOTH, 0.9) } else { Color32::TRANSPARENT };
+                    p.rect_filled(rect.shrink2(vec2(0.0, 2.0)), CornerRadius::same(R_SMALL), bg);
+                    if focused {
+                        p.rect_stroke(rect.shrink2(vec2(0.0, 2.0)), CornerRadius::same(R_SMALL), Stroke::new(2.0, CYAN), egui::StrokeKind::Inside);
+                    }
+                    let art = Rect::from_min_size(pos2(rect.left() + 8.0, rect.center().y - 27.0), vec2(54.0, 54.0));
+                    ui_kit::cover_tile(p, art, cover, &g.title, look_tint(&g), 10.0, false);
+                    let x = art.right() + 14.0;
+                    let right_pad = 70.0;
+                    title_text(p, pos2(x, rect.center().y - 19.0), &g.title, rect.right() - x - right_pad, 15.0, CREAM, false, 1);
+                    let sys = parlor_import::systems::system(&g.system_id);
+                    let short = sys.map(|s| s.short_name.clone()).unwrap_or_else(|| crate::i18n::tr("Arcade").to_string());
+                    p.circle_filled(pos2(x + 3.5, rect.center().y + 12.0), 3.5, look_tint(&g));
+                    let meta = [g.release_year.map(|y| y.to_string()), (!g.publisher.is_empty()).then(|| g.publisher.clone())].into_iter().flatten().collect::<Vec<_>>().join(" \u{b7} ");
+                    let line = if meta.is_empty() { short } else { format!("{short}   {meta}") };
+                    p.with_clip_rect(Rect::from_min_max(pos2(x, rect.top()), pos2(rect.right() - right_pad, rect.bottom()))).text(pos2(x + 12.0, rect.center().y + 12.0), Align2::LEFT_CENTER, line, FontId::proportional(12.5), TEXT_MUTED);
+                    if g.is_favorite {
+                        ui_kit::paint_glyph(p, pos2(rect.right() - 46.0, rect.center().y), 17.0, Glyph::Heart, PINK);
+                    }
+                    ui_kit::paint_glyph(p, pos2(rect.right() - 18.0, rect.center().y), 18.0, Glyph::Chevron, TEXT_FAINT);
+                    p.line_segment([pos2(art.right() + 14.0, rect.bottom() - 0.5), pos2(rect.right(), rect.bottom() - 0.5)], Stroke::new(0.5, alpha(LINE, 0.5)));
                 }
-                let look = looks::look(&g.system_id);
-                media::paint_icon(p, egui::pos2(rect.min.x + 28.0, rect.center().y), 28.0, look, look_tint(&g));
-                p.text(egui::pos2(rect.min.x + 60.0, rect.center().y), Align2::LEFT_CENTER, &g.title, FontId::proportional(16.0), CREAM);
-                let sys = parlor_import::systems::system(&g.system_id).map(|s| s.name.clone()).unwrap_or_else(|| crate::i18n::tr("Parlor Arcade").into());
-                p.text(egui::pos2(rect.max.x - 260.0, rect.center().y), Align2::LEFT_CENTER, sys, FontId::proportional(14.0), TEXT_MUTED);
-                let played = if g.play_seconds >= 60.0 { format!("{} min", (g.play_seconds / 60.0).round() as u64) } else { String::new() };
-                p.text(egui::pos2(rect.max.x - 50.0, rect.center().y), Align2::RIGHT_CENTER, played, FontId::proportional(13.0), TEXT_FAINT);
-                if g.is_favorite {
-                    p.text(egui::pos2(rect.max.x - 20.0, rect.center().y), Align2::CENTER_CENTER, "\u{2665}", FontId::proportional(18.0), PINK);
-                }
-                if resp.clicked() {
-                    self.focus = c;
-                }
-                if resp.double_clicked() {
-                    *act = Some(LibAct::Play(g.id.clone()));
-                }
+                self.cell_input(&resp, &g, c, act);
                 self.context_menu(resp, &g, act);
             }
         });
@@ -486,6 +893,7 @@ impl App {
         match &mut self.sheet {
             Sheet::None => {}
             Sheet::Account => self.ra_sheet(ctx),
+            Sheet::Settings(_) => self.settings_sheet(ctx),
             Sheet::Room => self.room_sheet(ctx),
             Sheet::Starter(sel) => {
                 let Some(cat) = &self.catalog else { return };

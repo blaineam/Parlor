@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum Layout {
+    Wall,
     Shelf,
     Grid,
     List,
@@ -74,6 +75,17 @@ pub struct Prefs {
     pub pad_profiles: BTreeMap<String, Profile>,
     /// System ids the player collapsed on the shelves.
     pub collapsed: Vec<String>,
+    /// The library's left panel in wide windows (Apple's sidebar).
+    pub sidebar: bool,
+    /// Interface size (a zoom on the window's own scale) and reduced motion (Settings > Look and feel).
+    pub ui_scale: f32,
+    pub reduce_motion: bool,
+    /// How far the back hotkey and the pause menu's jump reach, in seconds (10, 30 or 60 as on Apple).
+    pub jump_secs: u32,
+    /// Friends can play in a web browser (the game menu's seat entry).
+    pub remote_seat: bool,
+    /// Game cards show the last frame instead of the artwork when the game has a saved one.
+    pub cover_last_frame: bool,
 }
 
 impl Default for Prefs {
@@ -93,6 +105,12 @@ impl Default for Prefs {
             slot: 1,
             pad_profiles: BTreeMap::new(),
             collapsed: vec![],
+            sidebar: true,
+            ui_scale: 1.0,
+            reduce_motion: false,
+            jump_secs: 30,
+            remote_seat: true,
+            cover_last_frame: false,
         }
     }
 }

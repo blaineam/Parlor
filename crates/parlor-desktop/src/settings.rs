@@ -1,0 +1,440 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! The Settings screen, the same screen as Apple's `SettingsView.swift`: Controls, Library, RetroAchievements, Look and feel, Saving,
+//! Friends, Game cards and About, as cards of rows, with the controllers, systems and About pages one step in. What Apple has only
+//! for iCloud, touch skins and haptics is not here (docs/PARITY-DESKTOP.md); what a desktop needs instead (interface size, reduce
+//! motion) is.
+use crate::app::{App, Sheet};
+use crate::pad;
+use crate::prefs::Filter;
+use crate::theme::*;
+use crate::ui_kit::{self, Glyph};
+use eframe::egui::{self, pos2, vec2, Align, Align2, Color32, CornerRadius, FontId, Rect, Response, RichText, Sense, Stroke};
+
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub enum Page {
+    #[default]
+    Main,
+    Controllers,
+    Systems,
+    About,
+}
+
+/// The interface sizes offered (a zoom on egui's points; 100 % follows the display's own scale).
+pub const UI_SCALES: [(f32, &str); 4] = [(1.0, "100 %"), (1.15, "115 %"), (1.3, "130 %"), (1.5, "150 %")];
+/// How far the pause menu's and the B hotkey's "go back" jump reaches, as on Apple (10, 30 or 60 seconds).
+pub const JUMP_STEPS: [u32; 3] = [10, 30, 60];
+
+fn section(ui: &mut egui::Ui, title: &str, tint: Color32, footer: Option<&str>, add: impl FnOnce(&mut egui::Ui)) {
+    ui.add_space(12.0);
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+        ui.painter().circle_filled(r.center(), 4.0, tint);
+        ui.label(RichText::new(title.to_uppercase()).size(11.5).strong().color(TEXT_FAINT));
+    });
+    egui::Frame::new().fill(BOOTH).corner_radius(CornerRadius::same(R_CARD)).stroke(Stroke::new(1.0, alpha(LINE, 0.6))).inner_margin(egui::Margin::symmetric(14, 4)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        add(ui);
+    });
+    if let Some(f) = footer {
+        ui.add_space(2.0);
+        ui.label(RichText::new(f).small().color(TEXT_FAINT));
+    }
+}
+
+/// One row: title (and a line under it), a value and a chevron on the right.
+fn row(ui: &mut egui::Ui, title: &str, sub: Option<&str>, value: &str, chevron: bool) -> Response {
+    let h = if sub.is_some() { 54.0 } else { 42.0 };
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, title));
+    if ui.is_rect_visible(rect) {
+        let p = ui.painter();
+        if resp.hovered() && chevron {
+            p.rect_filled(rect.shrink2(vec2(-6.0, 2.0)), CornerRadius::same(R_SMALL), alpha(BOOTH_HI, 0.7));
+        }
+        let right = rect.right() - if chevron { 22.0 } else { 0.0 };
+        let ty = if sub.is_some() { rect.center().y - 10.0 } else { rect.center().y };
+        p.text(pos2(rect.left(), ty), Align2::LEFT_CENTER, title, FontId::proportional(15.0), CREAM);
+        if let Some(s) = sub {
+            p.text(pos2(rect.left(), rect.center().y + 11.0), Align2::LEFT_CENTER, s, FontId::proportional(12.5), TEXT_MUTED);
+        }
+        if !value.is_empty() {
+            p.text(pos2(right, rect.center().y), Align2::RIGHT_CENTER, value, FontId::proportional(14.0), TEXT_MUTED);
+        }
+        if chevron {
+            ui_kit::paint_glyph(p, pos2(rect.right() - 8.0, rect.center().y), 18.0, Glyph::Chevron, TEXT_FAINT);
+        }
+        p.line_segment([pos2(rect.left(), rect.bottom() - 0.5), pos2(rect.right(), rect.bottom() - 0.5)], Stroke::new(0.5, alpha(LINE, 0.45)));
+    }
+    resp.on_hover_cursor(if chevron { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Default })
+}
+
+/// The on/off switch.
+fn switch(ui: &mut egui::Ui, on: &mut bool, label: &str) -> Response {
+    let (rect, mut resp) = ui.allocate_exact_size(vec2(46.0, 26.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Switch, true, *on, label));
+    if resp.clicked() {
+        *on = !*on;
+        resp.mark_changed();
+    }
+    let t = ui.ctx().animate_bool_responsive(resp.id, *on);
+    let p = ui.painter();
+    p.rect_filled(rect, CornerRadius::same(13), if *on { alpha(PINK, 0.30 + 0.0 * t) } else { BOOTH_HI });
+    p.rect_stroke(rect, CornerRadius::same(13), Stroke::new(1.5, if *on { PINK } else { LINE }), egui::StrokeKind::Inside);
+    let x = rect.left() + 13.0 + 20.0 * t;
+    p.circle_filled(pos2(x, rect.center().y), 9.0, if *on { PINK } else { TEXT_MUTED });
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+fn toggle_row(ui: &mut egui::Ui, title: &str, on: &mut bool) -> bool {
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.set_min_height(42.0);
+        ui.label(RichText::new(title).size(15.0).color(CREAM));
+        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+            changed = switch(ui, on, title).changed();
+        });
+    });
+    changed
+}
+
+impl App {
+    fn open_page(&mut self, p: Page) {
+        self.sheet = Sheet::Settings(p);
+        // Leaving a page ends any button capture that was waiting.
+        self.pads.capture = false;
+        self.menu.remap_bit = None;
+    }
+
+    pub fn settings_sheet(&mut self, ctx: &egui::Context) {
+        let t = crate::i18n::tr;
+        let Sheet::Settings(page) = self.sheet else { return };
+        let mut close = false;
+        let mut go: Option<Page> = None;
+        let screen = ctx.content_rect();
+        let width = (screen.width() - 40.0).clamp(300.0, 580.0);
+        let height = (screen.height() * 0.84 - 70.0).clamp(220.0, 780.0);
+        self.settings_capture(ctx);
+        let frame = egui::Frame::window(&ctx.global_style()).corner_radius(CornerRadius::same(24)).inner_margin(egui::Margin::symmetric(20, 14));
+        egui::Window::new("settings").title_bar(false).frame(frame).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+            ui.set_width(width);
+            ui.horizontal(|ui| {
+                if page != Page::Main && ui_kit::flat_icon(ui, Glyph::Chevron, t("Back"), 18.0).clicked() {
+                    go = Some(Page::Main);
+                }
+                let title = match page {
+                    Page::Main => t("Settings"),
+                    Page::Controllers => t("Controllers and buttons"),
+                    Page::Systems => t("Systems and cores"),
+                    Page::About => t("About Parlor"),
+                };
+                ui.label(RichText::new(title).size(21.0).strong().color(CREAM));
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    if ui.add(primary_button(t("Done"))).clicked() {
+                        close = true;
+                    }
+                });
+            });
+            ui.add_space(4.0);
+            egui::ScrollArea::vertical().max_height(height).auto_shrink([false, true]).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                match page {
+                    Page::Main => self.settings_main(ui, &mut go),
+                    Page::Controllers => self.settings_controllers(ui),
+                    Page::Systems => settings_systems(ui),
+                    Page::About => settings_about(ui),
+                }
+                ui.add_space(8.0);
+            });
+        });
+        if let Some(p) = go {
+            self.open_page(p);
+        }
+        if close {
+            self.pads.capture = false;
+            self.menu.remap_bit = None;
+            self.sheet = Sheet::None;
+        }
+    }
+
+    fn settings_main(&mut self, ui: &mut egui::Ui, go: &mut Option<Page>) {
+        let t = crate::i18n::tr;
+        let mut save = false;
+        section(ui, t("Controls"), CYAN, None, |ui| {
+            if row(ui, t("Controllers and buttons"), Some(t("Players, remapping, hotkeys")), "", true).clicked() {
+                *go = Some(Page::Controllers);
+            }
+        });
+        section(ui, t("Library"), PINK, None, |ui| {
+            row(ui, t("Games"), None, &self.lib.games.len().to_string(), false);
+            if row(ui, t("Systems and cores"), Some(t("What Parlor can play, CRT and LCD looks")), "", true).clicked() {
+                *go = Some(Page::Systems);
+            }
+            if self.catalog.is_some() && row(ui, t("Starter games"), Some(t("Free games from their authors")), "", true).clicked() {
+                self.open_starter();
+            }
+            ui.add_space(4.0);
+            ui.label(RichText::new(t("Library folder")).size(12.5).color(TEXT_MUTED));
+            ui.label(RichText::new(self.paths.root.display().to_string()).monospace().size(12.0).color(TEXT_FAINT));
+            ui.add_space(6.0);
+        });
+        let ra = match &self.ra.login {
+            crate::achievements::Login::SignedIn(n) => n.clone(),
+            _ => t("Signed out").to_string(),
+        };
+        section(ui, t("RetroAchievements"), VIOLET, None, |ui| {
+            if row(ui, t("RetroAchievements"), Some(t("Earn achievements in supported games")), &ra, true).clicked() {
+                self.sheet = Sheet::Account;
+            }
+        });
+        section(ui, t("Look and feel"), MINT, Some(t("Picture changes apply right away, in the game and in the library.")), |ui| {
+            ui.horizontal(|ui| {
+                ui.set_min_height(42.0);
+                ui.label(RichText::new(t("Picture")).size(15.0).color(CREAM));
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    egui::ComboBox::from_id_salt("set-filter").selected_text(self.prefs.filter.label()).show_ui(ui, |ui| {
+                        for f in Filter::ALL {
+                            if ui.selectable_value(&mut self.prefs.filter, f, f.label()).changed() {
+                                save = true;
+                            }
+                        }
+                    });
+                });
+            });
+            save |= toggle_row(ui, t("Whole-number scaling"), &mut self.prefs.integer_scale);
+            ui.horizontal(|ui| {
+                ui.set_min_height(42.0);
+                ui.label(RichText::new(t("Interface size")).size(15.0).color(CREAM));
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    let cur = UI_SCALES.iter().find(|(s, _)| (*s - self.prefs.ui_scale).abs() < 0.01).map(|(_, l)| *l).unwrap_or("100 %");
+                    egui::ComboBox::from_id_salt("set-scale").selected_text(cur).show_ui(ui, |ui| {
+                        for (s, l) in UI_SCALES {
+                            if ui.selectable_value(&mut self.prefs.ui_scale, s, l).changed() {
+                                save = true;
+                            }
+                        }
+                    });
+                });
+            });
+            save |= toggle_row(ui, t("Reduce motion"), &mut self.prefs.reduce_motion);
+        });
+        section(ui, t("Saving"), MINT, Some(t("On: Parlor saves your exact place every 30 seconds, when you pause or leave a game, and puts you back there next time.")), |ui| {
+            save |= toggle_row(ui, t("Resume where I left off"), &mut self.prefs.resume);
+            ui.horizontal(|ui| {
+                ui.set_min_height(42.0);
+                ui.label(RichText::new(t("Back button goes back")).size(15.0).color(CREAM));
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    egui::ComboBox::from_id_salt("set-jump").selected_text(crate::i18n::fill("{n} seconds", &[("n", &self.prefs.jump_secs.to_string())])).show_ui(ui, |ui| {
+                        for n in JUMP_STEPS {
+                            if ui.selectable_value(&mut self.prefs.jump_secs, n, crate::i18n::fill("{n} seconds", &[("n", &n.to_string())])).changed() {
+                                save = true;
+                            }
+                        }
+                    });
+                });
+            });
+        });
+        section(ui, t("Friends"), VIOLET, Some(t("Adds \u{201c}A friend in a web browser\u{201d} to a game's menu. Your friend opens a link on any phone or computer, no install and no account; this computer streams the picture.")), |ui| {
+            save |= toggle_row(ui, t("Friends can play in a web browser"), &mut self.prefs.remote_seat);
+        });
+        section(ui, t("Game cards"), PINK, Some(t("Last frame needs Resume where I left off. The frame stays on this computer and falls back to artwork when a game has no saved state.")), |ui| {
+            ui.horizontal(|ui| {
+                ui.set_min_height(42.0);
+                ui.label(RichText::new(t("Cover shows")).size(15.0).color(CREAM));
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    let cur = if self.prefs.cover_last_frame { t("Last frame") } else { t("Artwork") };
+                    egui::ComboBox::from_id_salt("set-cover").selected_text(cur).show_ui(ui, |ui| {
+                        if ui.selectable_value(&mut self.prefs.cover_last_frame, false, t("Artwork")).changed() | ui.selectable_value(&mut self.prefs.cover_last_frame, true, t("Last frame")).changed() {
+                            save = true;
+                            self.covers.clear();
+                        }
+                    });
+                });
+            });
+            if row(ui, t("Clear saved last frames"), None, "", false).clicked() {
+                let ids: Vec<String> = self.lib.games.iter().map(|g| g.id.clone()).collect();
+                for id in ids {
+                    let _ = std::fs::remove_file(self.paths.last_frame(&id));
+                }
+                self.covers.clear();
+                self.say(t("Last frames cleared."));
+            }
+        });
+        section(ui, t("About"), VIOLET, None, |ui| {
+            if row(ui, t("About Parlor"), Some(t("Free and open source. No games, no accounts, no ads.")), "", true).clicked() {
+                *go = Some(Page::About);
+            }
+        });
+        if save {
+            self.apply_prefs(ui.ctx());
+            self.save_prefs();
+        }
+    }
+
+    /// Applies the prefs the whole window shows (interface size, reduced motion). Runs at start and whenever one changes.
+    pub fn apply_prefs(&mut self, ctx: &egui::Context) {
+        ctx.set_zoom_factor(self.prefs.ui_scale.clamp(0.75, 2.0));
+        let reduce = self.prefs.reduce_motion;
+        ctx.all_styles_mut(|s| s.animation_time = if reduce { 0.0 } else { 1.0 / 12.0 });
+    }
+
+    /// While a button is being captured on the controllers page, the next press becomes the binding (Esc cancels).
+    fn settings_capture(&mut self, ctx: &egui::Context) {
+        if self.menu.remap_bit.is_none() {
+            return;
+        }
+        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            self.pads.capture = false;
+            self.menu.remap_bit = None;
+            return;
+        }
+        if let (Some(bit), Some((name, phys))) = (self.menu.remap_bit, self.pads.captured.take()) {
+            let prof = self.pads.profiles.entry(name).or_default();
+            prof.retain(|_, v| *v != bit);
+            prof.insert(phys.into(), bit);
+            self.menu.remap_bit = None;
+            self.save_prefs();
+            self.say(crate::i18n::fill("{button} is now {key}", &[("button", crate::player::bit_name(bit)), ("key", pad::physical_label(phys))]));
+        }
+    }
+
+    fn settings_controllers(&mut self, ui: &mut egui::Ui) {
+        let t = crate::i18n::tr;
+        let roster = self.pads.roster();
+        let mut reset = false;
+        let mut capture: Option<u16> = None;
+        section(ui, t("Players"), CYAN, Some(t("The first controller to connect is player 1, and keeps its place until it is unplugged.")), |ui| {
+            if roster.is_empty() {
+                row(ui, t("No controller connected"), Some(t("Plug one in, or play with the keyboard.")), "", false);
+            }
+            for (port, name) in &roster {
+                row(ui, &crate::i18n::fill("Player {n}", &[("n", &(port + 1).to_string())]), None, name, false);
+            }
+        });
+        if let Some((_, name)) = roster.first() {
+            let name = name.clone();
+            section(ui, t("Button layout"), PINK, Some(t("Pick a button, then press the one you want on the controller. Esc cancels.")), |ui| {
+                for (label, bit) in pad::REMAPPABLE {
+                    let cur = pad::PHYSICAL.iter().find(|(_, b)| self.pads.bit_for(&name, *b) == Some(bit)).map(|(n, _)| pad::physical_label(n).to_string()).unwrap_or_else(|| t("unassigned").to_string());
+                    let shown = if self.menu.remap_bit == Some(bit) { t("press a button\u{2026}").to_string() } else { cur };
+                    if row(ui, label, None, &shown, true).clicked() {
+                        capture = Some(bit);
+                    }
+                }
+                if row(ui, t("Reset button layout"), None, "", false).clicked() {
+                    reset = true;
+                }
+            });
+        }
+        section(ui, t("Keyboard"), VIOLET, None, |ui| {
+            for (who, keys) in [
+                (t("Player 1"), "Arrows  Z X A S  Q W  E R  Enter  Shift"),
+                (t("Player 2"), "I J K L  M N , .  U O  Y P"),
+                (t("Player 3"), "T D G H  V C ; 1  2 3"),
+                (t("Player 4"), "8 5 4 6  9 7 0 -  ` ="),
+            ] {
+                row(ui, who, None, keys, false);
+            }
+        });
+        section(ui, t("Hotkeys"), MINT, None, |ui| {
+            for (what, key) in [
+                (t("Pause menu"), "Esc"),
+                (t("Save state"), "F5"),
+                (t("Load state"), "F7"),
+                (t("Next state slot"), "F6"),
+                (t("Previous state slot"), "F4"),
+                (t("Fast forward (hold)"), "Tab"),
+                (t("Fast forward (toggle)"), "F"),
+                (t("Rewind (hold)"), "Backspace"),
+                (t("Go back in time"), "B"),
+                (t("Screenshot"), "F12"),
+                (t("Full screen"), "F11"),
+            ] {
+                row(ui, what, None, key, false);
+            }
+        });
+        if let Some(bit) = capture {
+            if self.pads.connected() == 0 {
+                self.say(crate::i18n::tr("Connect a controller to change its layout."));
+            } else {
+                self.menu.remap_bit = Some(bit);
+                self.pads.capture = true;
+            }
+        }
+        if reset {
+            if let Some((_, name)) = roster.first() {
+                self.pads.profiles.remove(name);
+                self.save_prefs();
+                self.say(t("Button layout reset."));
+            }
+        }
+    }
+}
+
+fn settings_systems(ui: &mut egui::Ui) {
+    let t = crate::i18n::tr;
+    section(ui, t("Systems"), CYAN, Some(t("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files.")), |ui| {
+        for s in parlor_import::systems::systems() {
+            let core = parlor_import::systems::core(&s.default_core);
+            let have = crate::app::core_file(&s.default_core).is_some();
+            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 62.0), Sense::hover());
+            let p = ui.painter();
+            p.circle_filled(pos2(rect.left() + 5.0, rect.top() + 17.0), 4.5, hex(&s.accent));
+            p.text(pos2(rect.left() + 18.0, rect.top() + 17.0), Align2::LEFT_CENTER, &s.name, FontId::proportional(15.0), CREAM);
+            let sum = p.with_clip_rect(rect).layout(s.summary.clone(), FontId::proportional(12.5), TEXT_MUTED, rect.width() - 110.0);
+            let sh = sum.size().y.min(32.0);
+            p.with_clip_rect(rect).galley(pos2(rect.left() + 18.0, rect.top() + 30.0), sum, TEXT_MUTED);
+            let core_line = core.map(|c| crate::i18n::fill("Core: {name}", &[("name", &c.name)])).unwrap_or_else(|| t("No core in this build").to_string());
+            p.text(pos2(rect.left() + 18.0, rect.top() + 30.0 + sh + 8.0), Align2::LEFT_CENTER, core_line, FontId::proportional(12.0), TEXT_FAINT);
+            let (label, col) = if have { (t("READY"), MINT) } else { (t("SOON"), TEXT_FAINT) };
+            let badge = Rect::from_center_size(pos2(rect.right() - 36.0, rect.top() + 17.0), vec2(64.0, 22.0));
+            p.rect_stroke(badge, CornerRadius::same(11), Stroke::new(1.0, col), egui::StrokeKind::Inside);
+            p.text(badge.center(), Align2::CENTER_CENTER, label, FontId::proportional(11.0), col);
+        }
+    });
+    section(ui, t("Cores"), PINK, None, |ui| {
+        for c in &parlor_import::systems::registry().cores {
+            if c.runtime.is_some() {
+                continue;
+            }
+            let plays = c.systems.iter().filter_map(|id| parlor_import::systems::system(id).map(|s| s.short_name.clone())).collect::<Vec<_>>().join(", ");
+            let resume = if c.auto_resume { t("Resumes where you left off") } else { t("Battery saves") };
+            row(ui, &c.name, Some(&format!("{} \u{b7} {} \u{b7} {}", c.license, plays, resume)), "", false);
+        }
+    });
+}
+
+fn settings_about(ui: &mut egui::Ui) {
+    let t = crate::i18n::tr;
+    ui.add_space(6.0);
+    ui.vertical_centered(|ui| {
+        neon_text(ui, "Parlor", 64.0, PINK);
+        ui.label(RichText::new(crate::i18n::fill("Version {v}", &[("v", env!("CARGO_PKG_VERSION"))])).small().color(TEXT_FAINT));
+    });
+    section(ui, t("About"), VIOLET, None, |ui| {
+        ui.add_space(6.0);
+        ui.label(RichText::new(t("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.")).size(14.5).color(CREAM));
+        ui.add_space(8.0);
+        ui.label(RichText::new(t("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with or endorsed by any of them.")).size(13.0).color(TEXT_MUTED));
+        ui.add_space(8.0);
+    });
+    section(ui, t("Free and open source"), MINT, None, |ui| {
+        if row(ui, t("Source code"), Some(t("Opens in your web browser")), "github.com/blaineam/Parlor", true).clicked() {
+            crate::link::open_in_browser("https://github.com/blaineam/Parlor");
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn the_defaults_are_among_the_choices_offered() {
+        let d = crate::prefs::Prefs::default();
+        assert!(UI_SCALES.iter().any(|(s, _)| (*s - d.ui_scale).abs() < 0.001));
+        assert!(JUMP_STEPS.contains(&d.jump_secs));
+    }
+    #[test]
+    fn jump_steps_are_the_ones_apple_offers() {
+        assert_eq!(JUMP_STEPS, [10, 30, 60]);
+    }
+}

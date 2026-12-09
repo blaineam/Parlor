@@ -35,6 +35,10 @@ pub struct Options {
     pub link: Option<String>,
     /// Start with this picture filter (sharp, crt, lcd) for this run, for screenshots.
     pub filter: Option<String>,
+    /// Screenshots: start with this layout (wall, grid, list, shelf), scope (a system id, favorites, recent, arcade) or era (bit8, bit16, bit3d, handheld).
+    pub layout: Option<String>,
+    pub scope: Option<String>,
+    pub era: Option<String>,
     /// Game files or folders passed on the command line (Open with, drag onto the icon): added to the library.
     pub files: Vec<PathBuf>,
 }
@@ -55,6 +59,7 @@ pub enum Sheet {
     Info(String),
     Delete(String),
     Account,
+    Settings(crate::settings::Page),
     /// The join entry, or the room once there is one.
     Room,
 }
@@ -149,6 +154,8 @@ pub struct App {
     pub covers: HashMap<String, Option<TextureHandle>>,
     pub query: String,
     pub scope: Scope,
+    /// The era strip's choice (None = all eras).
+    pub era: Option<crate::looks::Era>,
     pub focus: usize,
     pub scroll_to_focus: bool,
     pub cols: usize,
@@ -251,6 +258,13 @@ impl App {
                 _ => prefs.filter = crate::prefs::Filter::Sharp,
             }
         }
+        match opts.layout.as_deref() {
+            Some("wall") => prefs.layout = crate::prefs::Layout::Wall,
+            Some("grid") => prefs.layout = crate::prefs::Layout::Grid,
+            Some("list") => prefs.layout = crate::prefs::Layout::List,
+            Some("shelf") => prefs.layout = crate::prefs::Layout::Shelf,
+            _ => {}
+        }
         let net_name = if prefs.net_name.is_empty() { crate::i18n::tr("Player").to_string() } else { prefs.net_name.clone() };
         let catalog = Catalog::locate();
         if opts.seed {
@@ -282,6 +296,7 @@ impl App {
             covers: HashMap::new(),
             query: String::new(),
             scope: Scope::All,
+            era: None,
             focus: 0,
             scroll_to_focus: false,
             cols: 4,
@@ -295,6 +310,21 @@ impl App {
             full: false,
             opts,
         };
+        a.scope = match a.opts.scope.as_deref() {
+            None => Scope::All,
+            Some("favorites") => Scope::Favorites,
+            Some("recent") => Scope::Recent,
+            Some("arcade") => Scope::Arcade,
+            Some(s) => Scope::System(s.to_string()),
+        };
+        a.era = match a.opts.era.as_deref() {
+            Some("bit8") => Some(crate::looks::Era::Bit8),
+            Some("bit16") => Some(crate::looks::Era::Bit16),
+            Some("bit3d") => Some(crate::looks::Era::Bit3d),
+            Some("handheld") => Some(crate::looks::Era::Handheld),
+            _ => None,
+        };
+        a.apply_prefs(&cc.egui_ctx);
         a.ra_startup();
         if !a.opts.core.is_empty() {
             let l = Launch::bare(&a.opts.core, &a.opts.rom, a.paths.clone());
@@ -308,6 +338,10 @@ impl App {
         match a.opts.open.clone().as_deref() {
             Some("starter") => a.open_starter(),
             Some("account") => a.sheet = Sheet::Account,
+            Some("settings") => a.sheet = Sheet::Settings(crate::settings::Page::Main),
+            Some("controllers") => a.sheet = Sheet::Settings(crate::settings::Page::Controllers),
+            Some("systems") => a.sheet = Sheet::Settings(crate::settings::Page::Systems),
+            Some("about") => a.sheet = Sheet::Settings(crate::settings::Page::About),
             Some("join") => a.sheet = Sheet::Room,
             Some("room") => {
                 if let Some(id) = a.lib.games.iter().find(|g| g.core_id() == "bumperbash").map(|g| g.id.clone()) {
@@ -506,9 +540,11 @@ impl App {
 
     /// Loads a cover (or the generated art falls back to the label) once per file.
     pub fn cover(&mut self, ctx: &egui::Context, g: &Game) -> Option<(egui::TextureId, [f32; 2])> {
-        let key = format!("{}|{}", g.id, g.cover_file_name);
+        let last = self.prefs.cover_last_frame && self.paths.last_frame(&g.id).exists();
+        let key = format!("{}|{}|{}", g.id, g.cover_file_name, last);
         if !self.covers.contains_key(&key) {
-            let tex = g.cover_path(&self.paths).and_then(|p| image::open(p).ok()).map(|img| {
+            let file = if last { Some(self.paths.last_frame(&g.id)) } else { g.cover_path(&self.paths) };
+            let tex = file.and_then(|p| image::open(p).ok()).map(|img| {
                 let img = img.thumbnail(360, 360).to_rgba8();
                 let size = [img.width() as usize, img.height() as usize];
                 ctx.load_texture(&key, egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)

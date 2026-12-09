@@ -172,7 +172,7 @@ impl App {
                 commands.push(Cmd::Screenshot(self.paths.root.join("Screenshots").join(format!("parlor-{}.png", parlor_import::library::now_ms()))));
             }
             if hot.jump {
-                commands.push(Cmd::JumpBack(10));
+                commands.push(Cmd::JumpBack(self.prefs.jump_secs));
             }
         }
         if let Some(t) = toast {
@@ -355,7 +355,7 @@ impl App {
                     item(crate::i18n::tr("State slot"), format!("{slot}"), Act::Slot),
                 ];
                 if g.can_rewind {
-                    v.push(item(crate::i18n::tr("Rewind 10 seconds"), "", Act::JumpBack));
+                    v.push(item(&crate::i18n::fill("Rewind {n} seconds", &[("n", &self.prefs.jump_secs.to_string())]), "", Act::JumpBack));
                 }
                 v.push(item(crate::i18n::tr("Fast forward"), if p.ff_toggle { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::Ff));
                 if g.disc_count > 1 {
@@ -616,7 +616,8 @@ impl App {
             }
             Act::Slot => self.prefs.slot = ((slot as i32 - 1 + d).rem_euclid(4) + 1) as u8,
             Act::JumpBack => {
-                send(self, Cmd::JumpBack(10));
+                let secs = self.prefs.jump_secs;
+                send(self, Cmd::JumpBack(secs));
                 self.close_menu();
             }
             Act::Ff => {
@@ -791,7 +792,7 @@ fn rewind_label(s: &str) -> &'static str {
     }
 }
 
-fn bit_name(bit: u16) -> &'static str {
+pub fn bit_name(bit: u16) -> &'static str {
     REMAPPABLE.iter().find(|(_, b)| *b == bit).map(|(n, _)| *n).unwrap_or("Button")
 }
 
