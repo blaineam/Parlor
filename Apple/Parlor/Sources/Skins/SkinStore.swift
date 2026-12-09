@@ -136,6 +136,11 @@ struct TouchPrefs {
         if let o, let d = try? JSONEncoder().encode(o) { defaults.set(d, forKey: key(s)) } else { defaults.removeObject(forKey: key(s)) }
     }
     func resolve(system: String?, game: String?) -> (settings: TouchSettings, skinID: String?) {
-        TouchOverrides.resolve(global: overrides(.global), system: system.flatMap { overrides(.system($0)) }, game: game.flatMap { overrides(.game($0)) })
+        var r = TouchOverrides.resolve(global: overrides(.global), system: system.flatMap { overrides(.system($0)) }, game: game.flatMap { overrides(.game($0)) })
+        #if DEBUG
+        // `--touch-always`: keep the touch skin up even when the simulator's virtual controller is connected (QA runs).
+        if ProcessInfo.processInfo.arguments.contains("--touch-always") { r.settings.hideWithController = false }
+        #endif
+        return r
     }
 }

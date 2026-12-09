@@ -16,7 +16,13 @@ struct SystemsView: View {
             ParlorSection("Systems", tint: Palette.cyan) {
                 ForEach(SystemRegistry.systems.filter { shown($0.id) }) { s in
                     let core = CoreInfo.resolve(preferred: s.defaultCore, system: s.id)
-                    if let gs = GameSystem.byID(s.id) {
+                    if s.id == "flash" {
+                        #if os(tvOS)
+                        row(s, core)
+                        #else
+                        NavigationLink { FlashSettingsView() } label: { row(s, core) }
+                        #endif
+                    } else if let gs = GameSystem.byID(s.id) {
                         NavigationLink { SystemPictureView(system: gs) } label: { row(s, core) }
                     } else { row(s, core) }
                 }
@@ -25,7 +31,11 @@ struct SystemsView: View {
                 ForEach(CoreCatalog.entries()) { c in
                     let row = ParlorRow(title: c.name, subtitle: "\(c.license) · Plays \(c.systemsSummary) · \(c.core.autoResume ? "Resumes where you left off" : "Battery saves and manual slots only")", symbol: c.isInstalled ? "checkmark.seal.fill" : "hammer", tint: Palette.cyan, value: c.isInstalled ? "Installed" : (c.core.bundled ? "Not built" : "Planned"))
                     if c.isInstalled, let info = CoreInfo.byID(c.id) {
+                        #if !os(tvOS)
+                        if info.isWebRuntime { NavigationLink { FlashSettingsView() } label: { row } } else { NavigationLink { CoreSettingsView(core: info) } label: { row } }
+                        #else
                         NavigationLink { CoreSettingsView(core: info) } label: { row }
+                        #endif
                     } else { row }
                 }
             }

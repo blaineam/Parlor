@@ -112,6 +112,7 @@ struct SystemStyle: Sendable {
         "pokemini": .init(color: Palette.cyan, glyph: "glyph-family-circle"),
         "jaguar": .init(color: Palette.red, glyph: "glyph-family-triangle"),
         "chip8": .init(color: Palette.mint, glyph: "glyph-family-square"),
+        "flash": .init(color: Palette.violet, glyph: "glyph-family-pill"),
         "uzebox": .init(color: Palette.mint, glyph: "glyph-family-hexagon"),
         "sg1000": .init(color: Palette.pink, glyph: "glyph-family-square"),
         "psx": .init(color: Palette.sky, glyph: "glyph-family-circle"),

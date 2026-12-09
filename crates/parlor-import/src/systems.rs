@@ -52,6 +52,9 @@ pub struct Core {
     pub version: String,
     #[serde(default)]
     pub note: String,
+    /// "web" for a web runtime (Ruffle); such a core cannot run here, so its systems are left out of `systems()`.
+    #[serde(default)]
+    pub runtime: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -62,7 +65,14 @@ pub struct Registry {
 
 pub fn registry() -> &'static Registry {
     static R: OnceLock<Registry> = OnceLock::new();
-    R.get_or_init(|| serde_json::from_str(JSON).expect("data/systems.json parses"))
+    R.get_or_init(|| {
+        let mut r: Registry = serde_json::from_str(JSON).expect("data/systems.json parses");
+        // Systems that only a web runtime can play (Flash, via Ruffle in the Apple app) have no core here: leave them out
+        // so the library never offers a system it cannot start.
+        let web: Vec<String> = r.cores.iter().filter(|c| c.runtime.as_deref() == Some("web")).map(|c| c.id.clone()).collect();
+        r.systems.retain(|s| !web.contains(&s.default_core));
+        r
+    })
 }
 
 pub fn systems() -> &'static [System] {
@@ -109,6 +119,13 @@ pub fn cores_for(system_id: &str) -> Vec<&'static Core> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn web_runtime_systems_are_left_out() {
+        assert!(registry().cores.iter().any(|c| c.id == "ruffle" && c.runtime.as_deref() == Some("web")));
+        assert!(system("flash").is_none());
+        assert!(system_for_extension("swf").is_none());
+    }
+
     #[test]
     fn all_27_systems_load_and_resolve() {
         assert_eq!(systems().len(), 27);

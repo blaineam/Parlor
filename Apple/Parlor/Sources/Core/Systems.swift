@@ -82,7 +82,15 @@ struct CoreInfo: Identifiable, Hashable, Sendable {
         let p = "\(fw)/\(frameworkName).framework/\(frameworkName)"
         return FileManager.default.fileExists(atPath: p) ? p : nil
     }
-    var isAvailable: Bool { path != nil }
+    /// Ruffle and any other core that runs in a web view instead of loading as a libretro framework.
+    var isWebRuntime: Bool { SystemRegistry.webRuntimeCores.contains(id) }
+    var isAvailable: Bool {
+        #if os(tvOS)
+        return path != nil
+        #else
+        return isWebRuntime ? FlashRuntime.isInstalled : path != nil
+        #endif
+    }
 }
 
 extension CoreCatalog {

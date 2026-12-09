@@ -31,7 +31,7 @@ Atari: Atari 2600, Atari 5200, Atari 7800, Atari Jaguar, Atari 8-bit, Atari Lynx
 NEC: PC Engine / TurboGrafx-16, PC Engine SuperGrafx
 SNK: Neo Geo Pocket
 Bandai: WonderSwan
-Open-source and hobby systems: CHIP-8, Uzebox
+Open-source and hobby systems: CHIP-8, Uzebox, .swf movies
 
 Product names are trademarks of their respective owners and are used only to describe compatibility. Neon Parlor is not affiliated with or endorsed by any of them.
 

@@ -7,7 +7,7 @@ import Foundation
 /// same generated layouts as the palette skins (`BuiltInLayouts.swift`) and then restyle and rearrange them.
 extension BuiltInSkins {
     enum Classic: String, CaseIterable {
-        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce, sg1000, atari800, atari5200, chip8, uzebox, supergrafx, ngpc, wswan, vb, pokemini, jaguar
+        case nes, snes, n64, psx, psp, genesis6, genesis3, sms, gg, atari2600, atari7800, lynx, gb, gbc, gba, nds, pce, sg1000, atari800, atari5200, chip8, uzebox, supergrafx, ngpc, wswan, vb, pokemini, jaguar, flash
 
         var systems: [String] {
             switch self {
@@ -39,6 +39,7 @@ extension BuiltInSkins {
             case .vb: .vb
             case .pokemini: .pokemini
             case .jaguar: .jaguar
+            case .flash: .flash
             }
         }
         var id: String { "parlor.classic.\(rawValue)" }
@@ -71,6 +72,7 @@ extension BuiltInSkins {
             case .vb: ("#241619", "#140B0D")
             case .pokemini: ("#4A86C4", "#316AA6")
             case .jaguar: ("#2A2B30", "#17181B")
+            case .flash: ("#2A2340", "#161226")
             case .lynx: ("#34353B", "#212226")
             case .gb: ("#CBCAC7", "#B9B8B5")
             case .gbc: ("#0F808C", "#0A5F69")
@@ -257,6 +259,7 @@ private struct Dresser {
         case .nds: nds()
         case .pce: pce()
         case .chip8: chip8()
+        case .flash: flash()
         case .uzebox: uzebox()
         case .supergrafx: supergrafx()
         case .ngpc: ngpc()
@@ -695,6 +698,20 @@ private struct Dresser {
         faces("#B33C2F", pressed: "#7A281F", text: "#FFFFFF", ids: ["a", "b", "y"])
         shoulders("#33343B", pressed: "#8E3228", text: "#F3E8E6")
         systemPills("#33343B", pressed: "#8E3228", w: 58, h: 18, names: ("PAUSE", "OPTION"), ink: "#F3E8E6", text: "#F3E8E6")
+    }
+
+    /// A keyboard on a pad: violet board, round key caps carrying the key they send. Flash movies cannot rewind or fast-forward, so
+    /// the Fast button is taken off the layout rather than left dead.
+    private mutating func flash() {
+        let ink = "#E6A5D6"
+        layout.controls.removeAll { $0.id == "ff" }
+        let c = dpadCentre()
+        shell(.roundRect, x: 8 * u, y: padTop - 8 * u, w: W - 16 * u, h: 4 * u, "#C44DA8")
+        disc(c.x, c.y, dpadSize + 18 * u, "#1D1832", stroke: "#3E3560")
+        style("dpad", "#120E22", pressed: "#C44DA8", stroke: "#FFFFFF2E", look: .cross)
+        faces("#3B2F63", pressed: "#C44DA8", text: "#F3E7F0", ids: ["a", "b", "x", "y"])
+        shoulders("#3B2F63", pressed: "#C44DA8", text: "#F3E7F0", ids: ["l", "r"])
+        systemPills("#3B2F63", pressed: "#C44DA8", w: 56, h: 22, names: ("ESC", "ENTER"), ink: ink, text: "#F3E7F0")
     }
 
     private mutating func pce() {

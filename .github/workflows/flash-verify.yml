@@ -1,0 +1,62 @@
+# Manual checks for the Flash lane that cannot run on the owner's Mac (no simulators or UI tests on the host):
+# the Apple Logic and Flash runtime tests on a GitHub macOS runner, and compile checks of the native Ruffle spike
+# (ruffle_core + ruffle_render_wgpu, docs/FLASH.md section 11) for Windows and Android.
+name: flash-verify
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUFFLE_REF: f2d2d4d9
+
+jobs:
+  apple-tests:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Xcode and tools
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+      # project.yml links Tether from ../../../Tether/swift/TetherKit (a private checkout); use the in-repo library-only copy.
+      - name: Provide TetherKit
+        run: |
+          set -euo pipefail
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+      - name: Generate project
+        working-directory: Apple/Parlor
+        run: xcodegen generate
+      - name: Logic and Flash runtime tests (iOS Simulator)
+        working-directory: Apple/Parlor
+        run: |
+          set -o pipefail
+          DEST=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']))")
+          xcodebuild test -project Parlor.xcodeproj -scheme Parlor -destination "platform=iOS Simulator,id=$DEST" \
+            -only-testing:ParlorLogicTests -only-testing:ParlorTests/FlashRuntimeTests CODE_SIGNING_ALLOWED=NO PARLOR_SKIP_HOST=1 2>&1 | tail -60
+
+  ruffle-windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check ruffle_core and ruffle_render_wgpu
+        shell: bash
+        run: |
+          git clone https://github.com/ruffle-rs/ruffle.git ruffle && cd ruffle && git checkout $RUFFLE_REF
+          cargo check -p ruffle_core -p ruffle_render_wgpu --features ruffle_core/audio,ruffle_core/mp3,ruffle_core/aac --target x86_64-pc-windows-msvc
+
+  ruffle-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Check ruffle_core and ruffle_render_wgpu
+        run: |
+          git clone https://github.com/ruffle-rs/ruffle.git ruffle && cd ruffle && git checkout $RUFFLE_REF
+          cargo check -p ruffle_core -p ruffle_render_wgpu --features ruffle_core/audio,ruffle_core/mp3,ruffle_core/aac --target aarch64-linux-android

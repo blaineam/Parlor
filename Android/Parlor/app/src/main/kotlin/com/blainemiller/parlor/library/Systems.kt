@@ -28,9 +28,13 @@ object Systems {
         if (all.isNotEmpty()) return
         val root = JSONObject(ctx.assets.open("systems.json").bufferedReader().readText())
         val arr = root.getJSONArray("systems")
+        // Cores that are a web runtime (Ruffle for Flash) have no Android player yet: their systems are not offered.
+        val cores = root.optJSONArray("cores")
+        val webCores = (0 until (cores?.length() ?: 0)).map { cores!!.getJSONObject(it) }
+            .filter { it.optString("runtime") == "web" }.map { it.getString("id") }.toSet()
         val arcade = SystemInfo("parlor", "Parlor Arcade", "Arcade", 0xFF8E7CF0, emptyList(), "", "shipping",
             summary = "Parlor's own games, built in. No files to add.")
-        all = (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
+        all = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.getString("defaultCore") !in webCores }.map { o ->
             val ex = o.getJSONArray("extensions")
             val bios = o.optJSONObject("bios"); val bf = bios?.optJSONArray("files")
             SystemInfo(

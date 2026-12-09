@@ -20,6 +20,9 @@ enum Importer {
             if data.count > 0x143, data[0x143] == 0x80 || data[0x143] == 0xC0 { return GameSystem.byID("gbc") }
             return GameSystem.byID(ext == "gbc" ? "gbc" : "gb")
         }
+        // A Flash movie is known by its signature, not its extension: a .swf that is not one is not imported, and a movie
+        // that lost its extension (renamed in a zip, say) is still found by the same signature when the extension is .swf-less.
+        if ext == "swf" { return FlashFormat.isMovie(head: data) ? GameSystem.byID("flash") : nil }
         // Plain .bin is a Mega Drive cartridge dump when it carries the "SEGA" header at 0x100 (it is otherwise a CD track).
         if ext == "bin" { return ImportPlanner.looksLikeMegaDriveCartridge(data) ? GameSystem.byID("genesis") : nil }
         return GameSystem.byExtension(ext)
@@ -259,6 +262,7 @@ enum Importer {
     static func identify(_ game: Game, crcs: [String]? = nil, fingerprint given: Fingerprint? = nil, download: Bool) async -> IdentifyOutcome {
         guard let system = game.system else { return IdentifyOutcome(kind: .databaseUnavailable("Unknown system")) }
         if !game.starterID.isEmpty { return IdentifyOutcome(kind: .bundled) }
+        if system.id == "flash" { return IdentifyOutcome(kind: .notInDatabase) }   // no database lists Flash movies: never ask the network
         if game.identityPinned { return IdentifyOutcome(kind: .userChosen) }
         var fp = given
         if fp == nil {

@@ -53,6 +53,7 @@ enum ArtworkService {
 
     /// Tries box art, then title screen, then in-game snap, for the identified name and then its other regions.
     static func fetch(system: GameSystem, names: [String]) async -> (data: Data?, outcome: Outcome) {
+        if system.id == "flash" { return (nil, .notAvailable) }   // no community art project covers Flash movies: nothing to ask the network
         var sawNetworkError: String?
         var consecutiveErrors = 0
         for kind in ThumbnailNaming.kinds {

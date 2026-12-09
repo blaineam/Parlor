@@ -10,14 +10,14 @@
 import Foundation
 
 enum Era: String, Codable, CaseIterable, Sendable, Identifiable {
-    case bit8, bit16, bit3d, handheld
+    case bit8, bit16, bit3d, handheld, web
     var id: String { rawValue }
     var title: String {
-        switch self { case .bit8: "8-bit"; case .bit16: "16-bit"; case .bit3d: "32/64-bit"; case .handheld: "Handheld" }
+        switch self { case .bit8: "8-bit"; case .bit16: "16-bit"; case .bit3d: "32/64-bit"; case .handheld: "Handheld"; case .web: "Web" }
     }
     /// Years the era's hardware was on sale (approximate).
     var span: String {
-        switch self { case .bit8: "1977–1995"; case .bit16: "1987–2003"; case .bit3d: "1994–2006"; case .handheld: "1989–2014" }
+        switch self { case .bit8: "1977–1995"; case .bit16: "1987–2003"; case .bit3d: "1994–2006"; case .handheld: "1989–2014"; case .web: "1996–2020" }
     }
     /// One plain sentence for the era header.
     var blurb: String {
@@ -26,6 +26,7 @@ enum Era: String, Codable, CaseIterable, Sendable, Identifiable {
         case .bit16: "Wider cartridges, richer sound, the arcade at home."
         case .bit3d: "The jump to 3D, on discs and cartridges."
         case .handheld: "Games in your pocket, from four shades to two screens."
+        case .web: "Browser games that kept playing after the plug-in left, now offline on your device."
         }
     }
 }
@@ -35,7 +36,7 @@ enum MediaGrip: String, Codable, Sendable { case none, ridges, lip, grooves }
 /// Silhouette AND construction of a cartridge, card or caddy: one named drawing per real media format (grip ribs, notches, shell seams,
 /// label recess, contact edge), original vector art with no marks, lettering or logos (see `MediaArt.swift`). Nil = the plain rounded body
 /// from `shoulder`/`notch`.
-enum MediaOutline: String, Codable, Sendable { case nes, snes, n64, gb, gba, genesis, ds, umd, atari2600, atari7800, gg, sms, pce, lynx, sg1000, hexcard, sdcard, atari5200, floppy, ngp, wswan, vb, minicart, jaguar }
+enum MediaOutline: String, Codable, Sendable { case nes, snes, n64, gb, gba, genesis, ds, umd, atari2600, atari7800, gg, sms, pce, lynx, sg1000, hexcard, sdcard, atari5200, floppy, ngp, wswan, vb, minicart, jaguar, webcard }
 enum MediaNotch: String, Codable, Sendable { case none, topLeft, topRight }
 enum Material: String, Codable, Sendable { case matte, gloss, translucent, metal }
 /// Era voice for system lettering. `bitmap` = our own 3x5 pixel font, `round` = soft heavy italic, `chunk` = 90s extruded, `clean` = tracked light caps.
@@ -219,6 +220,10 @@ enum SystemLooks {
                    media: m(.cart, 1.395, size: 1.0, grip: .ridges, label: [0.10, 0.12, 0.80, 0.52], outline: .jaguar),
                    shell: s("#1B1C21", "#0D0D10", "#D04A3A", "#F3E8E6", .matte), voice: .chunk, boot: .insert,
                    palette: ["#0C0707", "#3A1612", "#8E2E22", "#D04A3A", "#EE9A8E", "#F3E8E6"], chime: c(.triangle, [43, 50, 55, 62], 120)),
+        SystemLook(id: "flash", era: .web, years: "1996–2020", native: n(550, 400),
+                   media: m(.card, 1.45, size: 0.95, label: [0.10, 0.22, 0.80, 0.52], outline: .webcard),
+                   shell: s("#2A2340", "#161226", "#C44DA8", "#F3E7F0", .matte), voice: .clean, boot: .insert,
+                   palette: ["#0E0A1A", "#2A2340", "#6C3F86", "#C44DA8", "#E6A5D6", "#F3E7F0"], chime: c(.sine, [64, 71, 76, 83], 100)),
     ]
 
     static func look(_ id: String) -> SystemLook? { all.first { $0.id == id } }

@@ -235,7 +235,7 @@ final class ControllerHub: @unchecked Sendable {
         var held: Set<HotkeyAction> = []
     }
 
-    func poll(port: Int, system: String?, game: String?) -> Poll {
+    func poll(port: Int, system: String?, game: String?, keyboard: Bool = true) -> Poll {
         lock.lock()
         let key = assigner.slots.indices.contains(port) ? assigner.slots[port] : nil
         let pad = key.flatMap { byKey[$0] }
@@ -254,7 +254,7 @@ final class ControllerHub: @unchecked Sendable {
             if let s = e.rightStick { let v = tuning.stick(x: s.xAxis.value, y: s.yAxis.value); out.rx = ax(v.x); out.ry = ax(-v.y) }
             lock.lock(); engines[key] = engine; lock.unlock()
         }
-        if port < KeyboardLayout.players { mergeKeyboard(port: port, into: &out) }
+        if keyboard, port < KeyboardLayout.players { mergeKeyboard(port: port, into: &out) }
         #if os(tvOS)
         if port == 0, key == nil, RemotePad.isActive(remotePresent: true, gameControllers: gameControllerCount) { out.mask |= RemoteInput.shared.mask(micro: remoteMicro) }
         #endif

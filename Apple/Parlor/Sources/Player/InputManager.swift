@@ -18,6 +18,9 @@ final class InputManager: @unchecked Sendable {
     /// Called on the main queue when a hotkey fires (save, load, menu, ...).
     @ObservationIgnored var onHotkey: ((HotkeyAction) -> Void)?
 
+    /// False where the keyboard reaches the game some other way (Flash: the web view receives the keys itself).
+    @ObservationIgnored var includesKeyboard = true
+
     private let lock = NSLock()
     private var touchMask: UInt16 = 0
     private var touchAnalog = PadAnalog()
@@ -78,7 +81,7 @@ final class InputManager: @unchecked Sendable {
 
     /// Current state for a libretro port. Touch feeds port 0 alongside any controller or keyboard there.
     func state(port: Int) -> (mask: UInt16, analog: PadAnalog) {
-        let p = ControllerHub.shared.poll(port: port, system: systemID, game: gameID)
+        let p = ControllerHub.shared.poll(port: port, system: systemID, game: gameID, keyboard: includesKeyboard)
         var m = p.mask
         var an = PadAnalog(lx: p.lx, ly: p.ly, rx: p.rx, ry: p.ry)
         lock.lock()
