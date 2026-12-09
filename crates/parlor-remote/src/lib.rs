@@ -154,8 +154,7 @@ impl Engine {
             if let Ok(c) = Candidate::host(SocketAddr::new(IpAddr::V4(ip), port), "udp") { e.local.push(c); }
         }
         for s in e.cfg.stun.clone() { if let Ok(mut it) = s.to_socket_addrs() { if let Some(a) = it.find(|a| a.is_ipv4()) { e.stun_addrs.push(a); } } }
-        let t = Instant::now().elapsed().as_nanos() as u64 ^ (port as u64) << 32 ^ std::process::id() as u64;
-        for (i, b) in e.stun_txn.iter_mut().enumerate() { *b = (t >> ((i % 8) * 8)) as u8 ^ (i as u8).wrapping_mul(37); }
+        e.stun_txn = stun_transaction_id();
         e.log_candidates();
         e
     }
@@ -363,6 +362,19 @@ impl Engine {
     }
 }
 
+/// A STUN transaction id nobody off the path can guess: the reply that sets the advertised public
+/// address is accepted only when it echoes this. Keys come from the OS (std's `RandomState`).
+fn stun_transaction_id() -> [u8; 12] {
+    use std::hash::{BuildHasher, Hasher};
+    let mut id = [0u8; 12];
+    for chunk in id.chunks_mut(8) {
+        let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+        h.write_u8(0);
+        chunk.copy_from_slice(&h.finish().to_le_bytes()[..chunk.len()]);
+    }
+    id
+}
+
 fn json_str(s: &str) -> String { serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into()) }
 
 fn parse_xor_mapped(p: &[u8], txn: &[u8; 12]) -> Option<SocketAddr> {
@@ -422,4 +434,14 @@ pub fn local_ipv4(loopback: bool) -> Vec<Ipv4Addr> {
     }
     if loopback { out.push(Ipv4Addr::LOCALHOST); }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn stun_transaction_ids_are_not_repeated() {
+        let (a, b) = (super::stun_transaction_id(), super::stun_transaction_id());
+        assert_ne!(a, b);
+        assert_ne!(a, [0u8; 12]);
+    }
 }

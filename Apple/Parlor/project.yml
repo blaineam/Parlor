@@ -255,6 +255,14 @@ schemes:
     test:
       config: Debug
       targets: [ParlorTests, ParlorLogicTests]
+  ParlorMac:
+    build:
+      targets:
+        ParlorMac: all
+    run:
+      config: Debug
+    archive:
+      config: Release
   ParlorLogicTests:
     build:
       targets:
