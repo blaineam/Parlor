@@ -38,4 +38,19 @@
     <string name="import_summary">Added %1$d, already in your library %2$d, not imported %3$d.</string>
     <string name="ok">OK</string>
     <string name="stop">Stop</string>
+    <string name="menu">Menu</string>
+    <string name="save_state">Save state</string>
+    <string name="load_state">Load state</string>
+    <string name="reset">Reset</string>
+    <string name="ff_on">Fast forward: on</string>
+    <string name="ff_off">Fast forward: off</string>
+    <string name="controllers">Controllers</string>
+    <string name="to_library">Back to library</string>
+    <string name="credits">Credits and licences</string>
+    <string name="about_beta">This is a beta. Things will break, and the games you add stay on this device. Parlor ships no commercial games: add backups of games you own, or play the free homebrew in the starter pack.</string>
+    <string name="about_oss">Free and open source under AGPL-3.0-or-later. No ads, no accounts, no analytics.</string>
+    <string name="version">Version %1$s</string>
+    <string name="pad_lost">Controller disconnected</string>
+    <string name="pad_lost_body">%1$s went away. The game is paused.</string>
+    <string name="library">Library</string>
 </resources>

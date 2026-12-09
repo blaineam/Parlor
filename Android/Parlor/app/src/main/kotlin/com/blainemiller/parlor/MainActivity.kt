@@ -15,6 +15,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -303,29 +311,31 @@ class MainActivity : ComponentActivity() {
             if (menuOpen) PauseMenu()
             disconnected?.let { who ->
                 AlertDialog(onDismissRequest = {}, containerColor = Palette.panel,
-                    title = { Text("Controller disconnected", color = Palette.cream) },
-                    text = { Text("$who went away. The game is paused.", color = Palette.dim) },
-                    confirmButton = { TextButton({ disconnected = null; emu?.paused = menuOpen }) { Text("Resume", color = Palette.cream) } },
-                    dismissButton = { TextButton({ disconnected = null; leaveGame() }) { Text("Library", color = Palette.cream) } })
+                    title = { Text(stringResource(R.string.pad_lost), color = Palette.cream) },
+                    text = { Text(stringResource(R.string.pad_lost_body, who), color = Palette.dim) },
+                    confirmButton = { TextButton({ disconnected = null; emu?.paused = menuOpen }) { Text(stringResource(R.string.resume), color = Palette.cream) } },
+                    dismissButton = { TextButton({ disconnected = null; leaveGame() }) { Text(stringResource(R.string.library), color = Palette.cream) } })
             }
         }
     }
 
     @Composable
-    private fun MenuButton(m: Modifier) = Pill("Menu", Color(0x552B2F3A), m.testTag("menu")) { menuOpen = true; emu?.paused = true }
+    private fun MenuButton(m: Modifier) = Pill(stringResource(R.string.menu), Color(0x99100E26), m.testTag("menu")) { menuOpen = true; emu?.paused = true }
 
     @Composable
     private fun PauseMenu() {
-        Box(Modifier.fillMaxSize().background(Color(0xCC0B0720)), contentAlignment = Alignment.Center) {
-            Column(Modifier.widthIn(max = 320.dp).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(current?.title ?: "", color = Palette.cream, fontSize = 18.sp, modifier = Modifier.padding(bottom = 6.dp))
-                Pill("Resume", Palette.violet, Modifier.testTag("resume")) { menuOpen = false; emu?.paused = disconnected != null }
-                Pill("Save state", Palette.panel, Modifier.testTag("save")) { emu?.quickSave(); menuOpen = false; emu?.paused = false }
-                Pill("Load state", Palette.panel, Modifier.testTag("load")) { emu?.quickLoad(); menuOpen = false; emu?.paused = false }
-                Pill("Reset", Palette.panel, Modifier.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
-                Pill(if (fastOn) "Fast forward: on" else "Fast forward: off", Palette.panel) { fastOn = !fastOn; emu?.fastForward = fastOn }
-                Pill("Controllers", Palette.panel, Modifier.testTag("controllers")) { menuOpen = false; screen = Screen.Controllers }
-                Pill("Back to library", Palette.panel, Modifier.testTag("library")) { leaveGame() }
+        Box(Modifier.fillMaxSize().background(Color(0xD90B0A1A)).windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.Center) {
+            Column(Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(20.dp).clip(RoundedCornerShape(24.dp)).background(Palette.panel).border(1.dp, Palette.line, RoundedCornerShape(24.dp)).padding(20.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(current?.title ?: "", color = Palette.cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 6.dp))
+                val w = Modifier.fillMaxWidth()
+                Pill(stringResource(R.string.resume), Palette.pink, w.testTag("resume")) { menuOpen = false; emu?.paused = disconnected != null }
+                Pill(stringResource(R.string.save_state), Palette.boothHi, w.testTag("save")) { emu?.quickSave(); menuOpen = false; emu?.paused = false }
+                Pill(stringResource(R.string.load_state), Palette.boothHi, w.testTag("load")) { emu?.quickLoad(); menuOpen = false; emu?.paused = false }
+                Pill(stringResource(R.string.reset), Palette.boothHi, w.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
+                Pill(stringResource(if (fastOn) R.string.ff_on else R.string.ff_off), Palette.boothHi, w) { fastOn = !fastOn; emu?.fastForward = fastOn }
+                Pill(stringResource(R.string.controllers), Palette.boothHi, w.testTag("controllers")) { menuOpen = false; screen = Screen.Controllers }
+                Pill(stringResource(R.string.to_library), Palette.boothHi, w.testTag("library")) { leaveGame() }
             }
         }
     }

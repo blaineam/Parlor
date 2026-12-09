@@ -38,4 +38,19 @@
     <string name="import_summary">%1$d개 추가, 이미 라이브러리에 있음 %2$d개, 가져오지 못함 %3$d개.</string>
     <string name="ok">확인</string>
     <string name="stop">중지</string>
+    <string name="menu">메뉴</string>
+    <string name="save_state">상태 저장</string>
+    <string name="load_state">상태 불러오기</string>
+    <string name="reset">리셋</string>
+    <string name="ff_on">빨리 감기: 켬</string>
+    <string name="ff_off">빨리 감기: 끔</string>
+    <string name="controllers">컨트롤러</string>
+    <string name="to_library">라이브러리로 돌아가기</string>
+    <string name="credits">크레딧 및 라이선스</string>
+    <string name="about_beta">베타 버전입니다. 문제가 생길 수 있으며 추가한 게임은 이 기기에 남습니다. Parlor에는 상용 게임이 들어 있지 않습니다. 가지고 있는 게임의 백업을 추가하거나 스타터 팩의 무료 홈브루를 즐기세요.</string>
+    <string name="about_oss">AGPL-3.0-or-later 아래의 자유 오픈소스 소프트웨어입니다. 광고, 계정, 분석이 없습니다.</string>
+    <string name="version">버전 %1$s</string>
+    <string name="pad_lost">컨트롤러 연결 끊김</string>
+    <string name="pad_lost_body">%1$s 연결이 끊어졌습니다. 게임이 일시정지되었습니다.</string>
+    <string name="library">라이브러리</string>
 </resources>

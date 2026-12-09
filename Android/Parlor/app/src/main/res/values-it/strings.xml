@@ -38,4 +38,19 @@
     <string name="import_summary">Aggiunti %1$d, già nella tua libreria %2$d, non importati %3$d.</string>
     <string name="ok">OK</string>
     <string name="stop">Ferma</string>
+    <string name="menu">Menu</string>
+    <string name="save_state">Salva stato</string>
+    <string name="load_state">Carica stato</string>
+    <string name="reset">Reimposta</string>
+    <string name="ff_on">Avanzamento rapido: sì</string>
+    <string name="ff_off">Avanzamento rapido: no</string>
+    <string name="controllers">Controller</string>
+    <string name="to_library">Torna alla libreria</string>
+    <string name="credits">Crediti e licenze</string>
+    <string name="about_beta">Questa è una beta. Qualcosa si romperà e i giochi che aggiungi restano su questo dispositivo. Parlor non include giochi commerciali: aggiungi copie dei giochi che possiedi o gioca l\'homebrew libero del pacchetto iniziale.</string>
+    <string name="about_oss">Software libero e open source con licenza AGPL-3.0-or-later. Nessuna pubblicità, nessun account, nessuna analisi.</string>
+    <string name="version">Versione %1$s</string>
+    <string name="pad_lost">Controller scollegato</string>
+    <string name="pad_lost_body">%1$s si è scollegato. Il gioco è in pausa.</string>
+    <string name="library">Libreria</string>
 </resources>

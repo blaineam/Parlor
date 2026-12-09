@@ -38,4 +38,19 @@
     <string name="import_summary">追加 %1$d 件、すでにライブラリにある %2$d 件、読み込めなかった %3$d 件。</string>
     <string name="ok">OK</string>
     <string name="stop">停止</string>
+    <string name="menu">メニュー</string>
+    <string name="save_state">ステートを保存</string>
+    <string name="load_state">ステートを読み込む</string>
+    <string name="reset">リセット</string>
+    <string name="ff_on">早送り：オン</string>
+    <string name="ff_off">早送り：オフ</string>
+    <string name="controllers">コントローラー</string>
+    <string name="to_library">ライブラリに戻る</string>
+    <string name="credits">クレジットとライセンス</string>
+    <string name="about_beta">これはベータ版です。不具合が起こることがあり、追加したゲームはこの端末に残ります。Parlor には市販ゲームは含まれません。お持ちのゲームのバックアップを追加するか、スターターパックの無料ホームブリューを遊んでください。</string>
+    <string name="about_oss">AGPL-3.0-or-later のフリーでオープンソースのソフトウェアです。広告、アカウント、解析はありません。</string>
+    <string name="version">バージョン %1$s</string>
+    <string name="pad_lost">コントローラーが切断されました</string>
+    <string name="pad_lost_body">%1$s が切断されました。ゲームは一時停止中です。</string>
+    <string name="library">ライブラリ</string>
 </resources>

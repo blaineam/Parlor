@@ -357,29 +357,33 @@ fun Pill(text: String, bg: Color, modifier: Modifier = Modifier, onClick: () -> 
 
 @Composable
 fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Palette.ink).windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Pill("Back", Palette.panel) { onBack() }
-        Spacer(Modifier.height(20.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Neon Parlor", color = Palette.cream, fontSize = 28.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.width(10.dp)); BetaBadge()
+    Box(Modifier.fillMaxSize().background(Palette.floor).windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+            Pill(stringResource(R.string.join_back), Palette.panel, Modifier.testTag("back")) { onBack() }
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Parlor", fontFamily = Wordmark, fontSize = 48.sp, style = TextStyle(brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Palette.pink, Palette.pink)),
+                    shadow = Shadow(Palette.pink.copy(alpha = 0.75f), Offset.Zero, 22f), fontFamily = Wordmark, fontSize = 48.sp)); Spacer(Modifier.width(12.dp)); BetaBadge()
+            }
+            Text(stringResource(R.string.version, version), color = Palette.dim, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp).testTag("version"))
+            Spacer(Modifier.height(18.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.panel).border(1.dp, Palette.line, RoundedCornerShape(18.dp)).padding(18.dp)) {
+                Text(stringResource(R.string.about_beta), color = Palette.cream, fontSize = 15.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.about_oss), color = Palette.dim, fontSize = 14.sp)
+            }
+            Spacer(Modifier.height(20.dp))
+            Pill(stringResource(R.string.controllers), Palette.panel, Modifier.testTag("controllers-settings")) { onControllers() }
+            Spacer(Modifier.height(12.dp))
+            Pill(stringResource(R.string.credits), Palette.violet, Modifier.testTag("credits")) { onCredits() }
         }
-        Text("Version $version", color = Palette.dim, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp).testTag("version"))
-        Spacer(Modifier.height(16.dp))
-        Text("This is a beta. Things will break, and the games you add stay on this device. Parlor ships no commercial games: add backups of games you own, or play the free homebrew in the starter pack.",
-            color = Palette.cream, fontSize = 15.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("Free and open source under AGPL-3.0-or-later. No ads, no accounts, no analytics. This beta does not use the network.", color = Palette.dim, fontSize = 14.sp)
-        Spacer(Modifier.height(20.dp))
-        Pill("Controllers", Palette.panel, Modifier.testTag("controllers-settings")) { onControllers() }
-        Spacer(Modifier.height(12.dp))
-        Pill("Credits and licences", Palette.violet, Modifier.testTag("credits")) { onCredits() }
     }
 }
 
 @Composable
 fun CreditsScreen(text: String, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Palette.ink).windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
-        Pill("Back", Palette.panel) { onBack() }
+    Column(Modifier.fillMaxSize().background(Palette.floor).windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
+        Pill(stringResource(R.string.join_back), Palette.panel) { onBack() }
         Spacer(Modifier.height(12.dp))
         Text(text, color = Palette.cream, fontSize = 12.sp, modifier = Modifier.verticalScroll(rememberScrollState()))
     }

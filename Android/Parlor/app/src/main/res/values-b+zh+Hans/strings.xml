@@ -38,4 +38,19 @@
     <string name="import_summary">已添加 %1$d 个，已在库中 %2$d 个，未导入 %3$d 个。</string>
     <string name="ok">好</string>
     <string name="stop">停止</string>
+    <string name="menu">菜单</string>
+    <string name="save_state">保存状态</string>
+    <string name="load_state">读取状态</string>
+    <string name="reset">重置</string>
+    <string name="ff_on">快进：开</string>
+    <string name="ff_off">快进：关</string>
+    <string name="controllers">手柄</string>
+    <string name="to_library">返回游戏库</string>
+    <string name="credits">致谢与许可</string>
+    <string name="about_beta">这是测试版。可能会出问题，你添加的游戏只保存在此设备上。Parlor 不附带商业游戏：请添加你拥有的游戏备份，或玩入门包里的免费自制游戏。</string>
+    <string name="about_oss">基于 AGPL-3.0-or-later 的自由开源软件。没有广告，没有账号，没有统计。</string>
+    <string name="version">版本 %1$s</string>
+    <string name="pad_lost">手柄已断开</string>
+    <string name="pad_lost_body">%1$s 已断开。游戏已暂停。</string>
+    <string name="library">游戏库</string>
 </resources>
