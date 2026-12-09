@@ -97,5 +97,23 @@ final class FlashRuntimeTests: XCTestCase {
         XCTAssertEqual(FlashSchemeHandler.mimeType(for: "js"), "text/javascript")
         XCTAssertEqual(FlashSchemeHandler.mimeType(for: "html"), "text/html")
     }
+
+    /// The pause menu's Mute switch is `$session.muted`: flipping it must change the player's state, be kept, and be what the
+    /// next session of any Flash game starts with (the page then gets `muted` in its load config and `setMuted` while playing).
+    /// A QA run once read "off" after a tap only because an earlier run had left it on: the setting persists by design.
+    @MainActor func testMuteSwitchChangesTheStateAndSurvivesARelaunch() {
+        let key = FlashSession.mutedKey
+        let saved = UserDefaults.standard.object(forKey: key)
+        defer { if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
+        UserDefaults.standard.removeObject(forKey: key)
+        let game = Game(title: "Mute test", systemID: "flash", fileName: "mute-test.swf")
+        let first = FlashSession(game: game)
+        XCTAssertFalse(first.muted, "sound is on by default")
+        first.muted = true
+        XCTAssertTrue(UserDefaults.standard.bool(forKey: key), "the switch is stored")
+        XCTAssertTrue(FlashSession(game: game).muted, "a relaunch starts muted")
+        first.muted.toggle()
+        XCTAssertFalse(UserDefaults.standard.bool(forKey: key))
+        XCTAssertFalse(FlashSession(game: game).muted)
+    }
 }
-#endif

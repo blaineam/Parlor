@@ -85,7 +85,7 @@ unavailable for Flash.
 | Right stick | Always moves the cursor (speed 0.9 stage widths per second; the D-pad moves it at 0.5 when in cursor mode; dead zone 0.18) |
 
 The cursor is drawn as an SVG pointer over the movie while cursor mode or the right stick is in use. The touch skin
-("Classic" for Flash) has the D-pad on the left; Z, X, C and Space on the right; Cursor and Click on the shoulders; Esc and Enter in
+("Classic" for Flash) has the D-pad on the left; Z, X, C and Space (labelled Spc, to fit its key) on the right; Cursor and Click on the shoulders; Esc and Enter in
 the middle. `touch.global hideWithController=false` shows it with a controller connected (the iOS simulator presents a virtual
 pad that otherwise hides it). `FlashInputMap` is pure and tested.
 

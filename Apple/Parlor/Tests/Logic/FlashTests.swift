@@ -114,7 +114,7 @@ final class FlashTests: XCTestCase {
         for skin in skins {
             for layout in skin.layouts {
                 let labels = Set(layout.controls.compactMap(\.style.label))
-                XCTAssertTrue(["Z", "X", "C", "Space", "Cursor", "Click"].allSatisfy(labels.contains), "\(skin.id) \(layout.orientation): \(labels)")
+                XCTAssertTrue(["Z", "X", "C", "Spc", "Cursor", "Click"].allSatisfy(labels.contains), "\(skin.id) \(layout.orientation): \(labels)")
                 let actions = layout.controls.flatMap(\.inputs).compactMap { i -> HotkeyAction? in if case .action(let a) = i { a } else { nil } }
                 XCTAssertEqual(Set(actions), [.menu], "\(skin.id) offers only the menu: no fast-forward, rewind or slots for a movie")
             }

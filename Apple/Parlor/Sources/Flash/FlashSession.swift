@@ -136,7 +136,7 @@ final class FlashSession {
         if game.coverFileName.isEmpty, !coverTried {
             coverTried = true
             Task { @MainActor [weak self] in
-                for delay in [1.5, 3.0, 5.0] {
+                for delay in [3.0, 5.0, 8.0] {
                     try? await Task.sleep(nanoseconds: UInt64(delay * 1e9))
                     guard let self, !self.stopped, let png = await self.host?.screenshot() else { return }
                     if FlashCover.save(png: png, for: self.game) { return }

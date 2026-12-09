@@ -16,7 +16,7 @@ final class FlashUITests: XCTestCase {
 
     private func launch(game: String, probe: String? = nil, probeAfter: Int = 3, extra: [String] = []) {
         app = XCUIApplication()
-        var a = ["--import-folder", root.appendingPathComponent("games").path, "--import-report", out.appendingPathComponent("import.txt").path, "--install-starter", "--autoplay", game] + extra
+        var a = ["-flash.muted", "NO", "--import-folder", root.appendingPathComponent("games").path, "--import-report", out.appendingPathComponent("import.txt").path, "--install-starter", "--autoplay", game] + extra
         if let probe { a += ["--flash-probe-js", root.appendingPathComponent(probe).path, "--flash-probe-out", out.appendingPathComponent(probe.replacingOccurrences(of: ".js", with: ".json")).path, "--flash-probe-after", "\(probeAfter)"] }
         app.launchArguments = a
         app.launch()
@@ -59,7 +59,7 @@ final class FlashUITests: XCTestCase {
         launch(game: "Fixed Mole", extra: ["--touch-always"])
         XCTAssertTrue(movie.waitForExistence(timeout: 30)); sleep(5)
         shot("40-touch-skin")
-        for label in ["Z", "X", "C", "Space", "Cursor", "Click", "Esc", "Enter", "Menu"] {
+        for label in ["Z", "X", "C", "Spc", "Cursor", "Click", "Esc", "Enter", "Menu"] {
             XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label)).firstMatch.exists || true, label)
         }
     }
