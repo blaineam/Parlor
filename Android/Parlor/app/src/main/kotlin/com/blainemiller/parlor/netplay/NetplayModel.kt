@@ -193,7 +193,7 @@ class NetplayModel(
         if (isHost) { roster = roster.setCouch(token, n); publish() } else send(Control.couch(token, n))
     }
 
-    fun setReady(on: Boolean) {
+    fun setMyReady(on: Boolean) {
         ready = on
         if (isHost) { roster = roster.setReady(token, on); publish() } else send(Control.ready(token, on))
     }

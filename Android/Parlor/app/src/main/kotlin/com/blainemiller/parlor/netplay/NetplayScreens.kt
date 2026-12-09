@@ -233,7 +233,7 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
                 @Composable fun actions() = Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     model.error?.let { Text(it.text(), color = Palette.pink, fontSize = 13.sp, modifier = Modifier.testTag("np-error")) }
                     if (!spectating) Pill(stringResource(if (model.ready) R.string.np_not_ready else R.string.np_ready), if (model.ready) Palette.boothHi else Palette.pink,
-                        Modifier.fillMaxWidth().testTag("np-ready")) { if (model.error == null || model.isHost) model.setReady(!model.ready) }
+                        Modifier.fillMaxWidth().testTag("np-ready")) { if (model.error == null || model.isHost) model.setMyReady(!model.ready) }
                     if (model.isHost) Pill(stringResource(if (model.canStart) R.string.np_start else R.string.np_wait_all), if (model.canStart) Palette.violet else Palette.boothHi,
                         Modifier.fillMaxWidth().testTag("np-start")) { model.start() }
                     else Text(stringResource(if (r.started) R.string.np_joining else R.string.np_host_starts), color = Palette.dim, fontSize = 12.sp, textAlign = TextAlign.Center)
