@@ -289,7 +289,8 @@ static void game_sim(Game *g, const int32_t in[NP]) {
         int roll = krndr(k, 100);
         int kind = roll < 34 ? TK_PEP : roll < 58 ? TK_SHROOM : roll < 78 ? TK_OLIVE : roll < 94 ? TK_PEPPER : TK_CHILI;
         if (g->spawned % 17 == 16) kind = TK_SHIELD;
-        spawn_top(g, kind, 14 + krndr(k, SCR_W - 28), 420 + diff * 22 + krndr(k, 160));
+        int rx = krndr(k, SCR_W - 28), ry = krndr(k, 160); /* fixed draw order: argument evaluation order is unspecified in C */
+        spawn_top(g, kind, 14 + rx, 420 + diff * 22 + ry);
         if (diff > 10 && krndr(k, 3) == 0) spawn_top(g, TK_PEP, 14 + krndr(k, SCR_W - 28), 520 + diff * 20);
     }
 toppings:

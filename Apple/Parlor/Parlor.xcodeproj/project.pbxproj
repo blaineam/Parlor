@@ -163,6 +163,7 @@
 		358CDB2F9C483A7060B1CD1D /* SystemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DCA130877EAC2CDE8A07CE /* SystemsView.swift */; };
 		35EC30467E23AE8D405F0728 /* SyncConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA8D36BDCE653816281C5BE8 /* SyncConfig.swift */; };
 		3621275BE224AD5B9F249F6A /* MakerStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33AC340D4CAC686D351C8B0 /* MakerStyle.swift */; };
+		363A8C6E3D0FE492E9BCC312 /* FlashQAProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF4D72DE9DBE57E37204CFF3 /* FlashQAProbe.swift */; };
 		363DA76D6D8E34FD91EE3B00 /* PictureRenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 341048CEAF461E7AE7292AF7 /* PictureRenderTests.swift */; };
 		364E9CD3BF60F6E372579905 /* RAKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88663D86ADC1212055280 /* RAKeychain.swift */; };
 		367E911B971DD6310880C7BB /* FileLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3392326E3A87F723FBA0FB /* FileLocalStore.swift */; };
@@ -412,6 +413,7 @@
 		9181B3E153E234758F07AD89 /* SkinEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94436CAC467430EF81519BAB /* SkinEditing.swift */; };
 		91835B63E9B7AFDCE16BB8DF /* SkinEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94436CAC467430EF81519BAB /* SkinEditing.swift */; };
 		9241A913D02E89DBD3D66695 /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
+		927019128532CD97C19C1AE3 /* FlashQAProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF4D72DE9DBE57E37204CFF3 /* FlashQAProbe.swift */; };
 		92CE9699ACECC85BFC5946FF /* ZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46357936973112C4E94B8635 /* ZipReader.swift */; };
 		93670A9D70555194EE632A87 /* RANetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F0471F77837FC49E644F4 /* RANetwork.swift */; };
 		936D1DD4B66AFA0B792822C7 /* SkinArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236D7CB6509BB84BFC1FF9A5 /* SkinArchive.swift */; };
@@ -515,6 +517,7 @@
 		B31C55557AB553AA6CBFD68F /* NetplayModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3C72FF0E3636E99095A4F75 /* NetplayModel.swift */; };
 		B33F3871EAF9F3B0D7AF408A /* MirrorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A82BF19F65B2302F3DCA6ED /* MirrorService.swift */; };
 		B37D2569F502A44951708605 /* StreamerMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0B2789763516A7AF3842DA /* StreamerMode.swift */; };
+		B37DE8C272D0BE535A1A659E /* FlashUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C09208956458824AB9C7D1D3 /* FlashUITests.swift */; };
 		B397A3DC83662D2DC334AB1B /* ImportFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 814AC6E0C68DFD4B8A65F206 /* ImportFiles.swift */; };
 		B4893F7E94022836A359F6F3 /* Remap.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF8576C21FCF228E98991EF9 /* Remap.swift */; };
 		B4A368DB3342246E6BC4FC02 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95E9C590D1FE6212988B11C1 /* Renderer.swift */; };
@@ -674,6 +677,7 @@
 		EACACE428728F45C4441A3E8 /* RANetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F0471F77837FC49E644F4 /* RANetwork.swift */; };
 		EB3ACE2239C28ABC27F5F238 /* Remap.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF8576C21FCF228E98991EF9 /* Remap.swift */; };
 		EBDA2B9F09C4D268C2E8B9C1 /* ControllerHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB547D5C63B33058D5A5CF34 /* ControllerHub.swift */; };
+		EBDB98F1CD26BA67728DBD49 /* FlashQAProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF4D72DE9DBE57E37204CFF3 /* FlashQAProbe.swift */; };
 		EBE3E9DF1E7CD4FEA51E9F31 /* NetplayDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE31BBBB361283B5E4C5FD2D /* NetplayDriver.swift */; };
 		EC143EB6A63D00A5A5361127 /* GIFExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D7DC5D4E75EBC752970C51 /* GIFExport.swift */; };
 		EC4A0279C0088E4FAECD6C87 /* CaptureViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 258B49DBD7222F4DF2B605D7 /* CaptureViews.swift */; };
@@ -732,6 +736,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		2D647187BB99B43BE79ACD5B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C277E7C2B1F7854EAB6634CF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 34E16FC415701ADFD2599A8C;
+			remoteInfo = Parlor;
+		};
 		A1ACBA8B8C4D1C68528E876C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = C277E7C2B1F7854EAB6634CF /* Project object */;
@@ -932,10 +943,12 @@
 		BE8A09905F86E4C2BDDFED6F /* LabelColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelColors.swift; sourceTree = "<group>"; };
 		BEA9116B1BE58982EC99ACC0 /* SyncLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncLedger.swift; sourceTree = "<group>"; };
 		C08CC9FAF9E00C775350513A /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
+		C09208956458824AB9C7D1D3 /* FlashUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashUITests.swift; sourceTree = "<group>"; };
 		C0A1123ACA76AD4BD1F9038E /* RomSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RomSync.swift; sourceTree = "<group>"; };
 		C0A62903079E4EFF2320433C /* Yellowtail-Subset.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Yellowtail-Subset.ttf"; sourceTree = "<group>"; };
 		C1074F5EBDD67C37ED8C41E9 /* RemoteSeatMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSeatMedia.swift; sourceTree = "<group>"; };
 		C14982C05EB34F98834E0023 /* RemoteSeatHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSeatHost.swift; sourceTree = "<group>"; };
+		C290FC03476D57FAE80E0AFE /* ParlorFlashUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ParlorFlashUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C57031AECDCF6D62332F92B0 /* ParlorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParlorTests.swift; sourceTree = "<group>"; };
 		C5C88663D86ADC1212055280 /* RAKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAKeychain.swift; sourceTree = "<group>"; };
 		CAB121B0D330D5E3DBC40425 /* FlashTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashTests.swift; sourceTree = "<group>"; };
@@ -1004,6 +1017,7 @@
 		FC94337C4645DE8E6265A916 /* Backdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backdrop.swift; sourceTree = "<group>"; };
 		FE1997765C08F76F410E9339 /* CaptureHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureHostTests.swift; sourceTree = "<group>"; };
 		FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinOverlay.swift; sourceTree = "<group>"; };
+		FF4D72DE9DBE57E37204CFF3 /* FlashQAProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashQAProbe.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1079,6 +1093,15 @@
 			path = Core;
 			sourceTree = "<group>";
 		};
+		0C7DADE652BE55324202E722 /* FlashUI */ = {
+			isa = PBXGroup;
+			children = (
+				C09208956458824AB9C7D1D3 /* FlashUITests.swift */,
+			);
+			name = FlashUI;
+			path = Tests/FlashUI;
+			sourceTree = "<group>";
+		};
 		14F829ACF5B5463459DC68F8 /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -1102,6 +1125,7 @@
 			isa = PBXGroup;
 			children = (
 				E3DC861A62A201DB8A93E959 /* Parlor.app */,
+				C290FC03476D57FAE80E0AFE /* ParlorFlashUITests.xctest */,
 				2D6DAD76E0F74EA6A135B67E /* ParlorLogicTests.xctest */,
 				9008583C9A46112029CD9A32 /* ParlorMac.app */,
 				B6251ADF88EDA9395CBEDA36 /* ParlorTests.xctest */,
@@ -1246,6 +1270,7 @@
 			isa = PBXGroup;
 			children = (
 				D5252591D6FE36CBDD874BBF /* FlashHost.swift */,
+				FF4D72DE9DBE57E37204CFF3 /* FlashQAProbe.swift */,
 				CBA7B2ED942D9B78DC4E9CB6 /* FlashRuntime.swift */,
 				9785D4878ECFD56D24464FA4 /* FlashSchemeHandler.swift */,
 				DDF290C13B0459B216B09DA9 /* FlashSession.swift */,
@@ -1338,6 +1363,7 @@
 				879A175BE02563470B643D98 /* Flash */,
 				9DDEA8D6E5E665C133B5967A /* Local */,
 				7B1E9EDC5C38DE17AE17C735 /* StarterPack */,
+				0C7DADE652BE55324202E722 /* FlashUI */,
 				AFC1EF4C969A3339BE7B741D /* Fonts */,
 				BDE1240F9A01B8668C342E71 /* Logic */,
 				F7A125A574893D54774BAE39 /* Packages */,
@@ -1648,6 +1674,24 @@
 			productReference = B6251ADF88EDA9395CBEDA36 /* ParlorTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		D7381676C038EB29804FAEE9 /* ParlorFlashUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 92B688AE397109DF9975437B /* Build configuration list for PBXNativeTarget "ParlorFlashUITests" */;
+			buildPhases = (
+				CCCF827EDF9D7F4943CD4536 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1888EAAAF718410D7C3F70F5 /* PBXTargetDependency */,
+			);
+			name = ParlorFlashUITests;
+			packageProductDependencies = (
+			);
+			productName = ParlorFlashUITests;
+			productReference = C290FC03476D57FAE80E0AFE /* ParlorFlashUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		D9C66F893A99D73C0949BA2C /* ParlorTV */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = AB79A1611773551B1FD5316F /* Build configuration list for PBXNativeTarget "ParlorTV" */;
@@ -1714,6 +1758,10 @@
 					CDB87E6E273EBA694E37EFD7 = {
 						DevelopmentTeam = 8ZVSPZYSVF;
 					};
+					D7381676C038EB29804FAEE9 = {
+						DevelopmentTeam = 8ZVSPZYSVF;
+						TestTargetID = 34E16FC415701ADFD2599A8C;
+					};
 					D9C66F893A99D73C0949BA2C = {
 						DevelopmentTeam = 8ZVSPZYSVF;
 					};
@@ -1744,6 +1792,7 @@
 				D9C66F893A99D73C0949BA2C /* ParlorTV */,
 				CDB87E6E273EBA694E37EFD7 /* ParlorTests */,
 				A42AC0BB510724A21D0E16E4 /* ParlorTVUITests */,
+				D7381676C038EB29804FAEE9 /* ParlorFlashUITests */,
 				2BE7CCD48C8EF4A14C5D5D71 /* ParlorLogicTests */,
 			);
 		};
@@ -2055,6 +2104,7 @@
 				681C09037D0036920E7AE200 /* FlashFormat.swift in Sources */,
 				F16454E40A214B725637251B /* FlashHost.swift in Sources */,
 				6EF1D90223D41E635B7632EB /* FlashInputMap.swift in Sources */,
+				EBDB98F1CD26BA67728DBD49 /* FlashQAProbe.swift in Sources */,
 				1D6A4A84C21C7E98A5A5ED7E /* FlashRuntime.swift in Sources */,
 				F9E2D5A9227442C1A5DDFF8C /* FlashSchemeHandler.swift in Sources */,
 				BA9BAFA82064F2288FDD56F2 /* FlashSession.swift in Sources */,
@@ -2262,6 +2312,7 @@
 				A02D69D159E6A0515B12CAAC /* FlashFormat.swift in Sources */,
 				1A329338E35E999069D3ECD2 /* FlashHost.swift in Sources */,
 				1B1B53165F56840D34B05712 /* FlashInputMap.swift in Sources */,
+				363A8C6E3D0FE492E9BCC312 /* FlashQAProbe.swift in Sources */,
 				E211DF2C3AB1A9975E10A75B /* FlashRuntime.swift in Sources */,
 				5EAD07DB303958C09C32EEFB /* FlashSchemeHandler.swift in Sources */,
 				74AD285274A67916DBF21A78 /* FlashSession.swift in Sources */,
@@ -2436,6 +2487,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CCCF827EDF9D7F4943CD4536 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B37DE8C272D0BE535A1A659E /* FlashUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E129BCDC7FFA0DE1FFC64200 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2499,6 +2558,7 @@
 				21E0701521D1324D390DD1BF /* FlashFormat.swift in Sources */,
 				DD26063F18D787B196FF3E4C /* FlashHost.swift in Sources */,
 				6E59653B90841EF13C8C8A72 /* FlashInputMap.swift in Sources */,
+				927019128532CD97C19C1AE3 /* FlashQAProbe.swift in Sources */,
 				96A2E6154733DCB4622470DF /* FlashRuntime.swift in Sources */,
 				B50880E1B966D584E41A621C /* FlashSchemeHandler.swift in Sources */,
 				06D4B0355B577EAEE3096C46 /* FlashSession.swift in Sources */,
@@ -2655,6 +2715,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1888EAAAF718410D7C3F70F5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 34E16FC415701ADFD2599A8C /* Parlor */;
+			targetProxy = 2D647187BB99B43BE79ACD5B /* PBXContainerItemProxy */;
+		};
 		7FBF3C80697E3F3DE5EA9177 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 34E16FC415701ADFD2599A8C /* Parlor */;
@@ -3154,6 +3219,40 @@
 			};
 			name = Debug;
 		};
+		C2C7C3503F7886FD6A716165 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor.flashuitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Parlor;
+			};
+			name = Release;
+		};
+		CD6BFFC234D26FCE46B74FED /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor.flashuitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Parlor;
+			};
+			name = Debug;
+		};
 		E6DE14ED597BA44EE24FA887 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -3260,6 +3359,15 @@
 			buildConfigurations = (
 				A444AFEDCF4C89269E381992 /* Debug */,
 				910B57125A8FA32862EAFBDF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		92B688AE397109DF9975437B /* Build configuration list for PBXNativeTarget "ParlorFlashUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CD6BFFC234D26FCE46B74FED /* Debug */,
+				C2C7C3503F7886FD6A716165 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

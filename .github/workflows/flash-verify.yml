@@ -4,9 +4,6 @@
 name: flash-verify
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/flash]
-    paths: [".github/workflows/flash-verify.yml"]
 
 permissions:
   contents: read
@@ -24,6 +21,12 @@ jobs:
         run: |
           xcodebuild -version
           brew install xcodegen
+      # project.yml links Tether from ../../../Tether/swift/TetherKit (a private checkout); use the in-repo library-only copy.
+      - name: Provide TetherKit
+        run: |
+          set -euo pipefail
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
       - name: Generate project
         working-directory: Apple/Parlor
         run: xcodegen generate

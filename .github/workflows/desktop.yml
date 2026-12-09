@@ -12,7 +12,7 @@ name: desktop
 
 on:
   push:
-    branches: [main, claude/parlor-desktop, claude/win-cores]
+    branches: [main, claude/parlor-desktop, claude/win-cores, claude/win-seats]
     tags: ["desktop-v*"]   # path filters do not apply to tags; Apple v* and android-v* tags never match
     paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/cores.lock", "scripts/core-recipes.sh", "scripts/shippable-cores.txt", "scripts/check-core-imports.sh", "scripts/patches/**", "scripts/virtual-pad.py", "Homebrew/**", "Showcase/roms/**", "data/systems.json", "Cargo.lock", ".github/workflows/desktop.yml"]
   pull_request:
@@ -89,7 +89,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: out
-          key: core-v1-${{ matrix.target }}-${{ matrix.core }}-${{ steps.pin.outputs.pin }}-${{ hashFiles('scripts/build-core-desktop.sh', 'scripts/core-recipes.sh', 'scripts/check-core-imports.sh') }}-${{ hashFiles(format('scripts/patches/{0}.sh', matrix.core), format('Cores/{0}/*.c', matrix.core)) }}
+          key: core-v1-${{ matrix.target }}-${{ matrix.core }}-${{ steps.pin.outputs.pin }}-${{ hashFiles('scripts/build-core-desktop.sh', 'scripts/core-recipes.sh', 'scripts/check-core-imports.sh', format('Cores/{0}/*.c', matrix.core)) }}-${{ hashFiles(format('scripts/patches/{0}.sh', matrix.core), format('Cores/{0}/*.c', matrix.core)) }}
 
       - name: Packages (Linux)
         if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'linux'
@@ -299,6 +299,25 @@ jobs:
             echo "| $id | $res | $detail |" >> "$GITHUB_STEP_SUMMARY"
           done
           exit $fail
+      # Cross-play evidence for the netcode: the state hashes the Windows and Linux builds of the original games produce after 3600 frames of
+      # scripted four-player input must equal the vectors the macOS build, the iOS Simulator and (Bumper Bash) the WebAssembly build produce
+      # (crates/parlor-netplay-web/golden, crates/parlor-host/tests/golden). A different hash is a desync between a PC and an Apple device.
+      - name: Golden vectors, Bumper Bash (verified for cross-play with Apple, Android and browsers)
+        if: contains(needs.plan.outputs.targets, matrix.target) && contains(needs.plan.outputs.ids, 'bumperbash')
+        shell: bash
+        env:
+          PARLOR_REQUIRE: "1"
+          PARLOR_CORE_DIR: ${{ github.workspace }}/build/cores/${{ matrix.os }}
+        run: |
+          cargo test --release --locked -p parlor-host --test netplay_matrix -- bumperbash_native_matches_golden_vector --nocapture 2>&1 | tee parity-bumperbash.log
+          { echo ""; echo "### Cross-play parity: ${{ matrix.target }}"; grep PARITY parity-bumperbash.log || true; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Golden vectors, Parlor Arcade originals (same_build; reported, not gating)
+        if: contains(needs.plan.outputs.targets, matrix.target)
+        shell: bash
+        continue-on-error: true
+        env:
+          PARLOR_CORE_DIR: ${{ github.workspace }}/build/cores/${{ matrix.os }}
+        run: cargo test --release --locked -p parlor-host --test netplay_matrix -- parlor_arcade_native_matches_golden_vectors --nocapture
       - uses: actions/upload-artifact@v7
         if: always() && contains(needs.plan.outputs.targets, matrix.target)
         with:
@@ -324,7 +343,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           # ALSA + udev for cpal/gilrs; Xvfb + Mesa llvmpipe for a real GL window; PulseAudio so there is an output device.
-          sudo apt-get install -y -qq libasound2-dev libudev-dev xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 \
+          sudo apt-get install -y -qq libasound2-dev libudev-dev cmake nasm build-essential xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 \
             pulseaudio libasound2-plugins fonts-dejavu-core >/dev/null
 
       - name: Format and tests
@@ -361,6 +380,12 @@ jobs:
       - name: Remote play, two peers through the deployed Tether relay (original Bumper Bash, a process each)
         continue-on-error: true
         run: bash scripts/ci-netplay-selftest.sh ./target/release/parlor build/cores/linux/bumperbash_libretro.so
+
+      - name: Remote seat, a stand-in browser joins through the deployed Tether relay (host, relay client, WebRTC, both encoders)
+        continue-on-error: true
+        env:
+          PARLOR_SEAT_TEST_RELAY: https://tether-relay.wemiller.workers.dev
+        run: cargo test --release --locked -p parlor-desktop a_guest_joins -- --nocapture
 
       - name: Window under Xvfb (software GL), audio on a PulseAudio null sink, screenshot of the window
         run: |
@@ -445,6 +470,13 @@ jobs:
         shell: bash
         continue-on-error: true
         run: bash scripts/ci-netplay-selftest.sh ./target/release/parlor.exe "$PWD/build/cores/windows/bumperbash_libretro.dll"
+
+      - name: Remote seat, a stand-in browser joins through the deployed Tether relay (host, relay client, WebRTC, both encoders)
+        shell: bash
+        continue-on-error: true
+        env:
+          PARLOR_SEAT_TEST_RELAY: https://tether-relay.wemiller.workers.dev
+        run: cargo test --release --locked -p parlor-desktop a_guest_joins -- --nocapture
 
       - name: Window launch (a runner may have no GPU, so a renderer failure is reported and tolerated)
         shell: bash
@@ -652,7 +684,7 @@ jobs:
           retention-days: 7
       - name: Sign with SignPath
         if: env.SIGNPATH == 'true'
-        uses: signpath/github-action-submit-signing-request@v1
+        uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}

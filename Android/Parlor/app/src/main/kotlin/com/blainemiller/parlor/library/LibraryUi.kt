@@ -59,9 +59,11 @@ fun LibraryScreen(
     val present = Systems.list.filter { s -> st.games.any { it.systemId == s.id } }
     Column(Modifier.fillMaxSize().background(Palette.ink).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Neon Parlor", color = Palette.cream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(8.dp)); BetaBadge()
-            Spacer(Modifier.weight(1f))
+            // The title takes what the pills leave and ellipsizes; the pills never wrap ("About" broke into "Abo/ut" on a 411 dp phone).
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text("Neon Parlor", color = Palette.cream, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.width(8.dp)); BetaBadge()
+            }
             Box {
                 Pill("Add games", Palette.violet, Modifier.testTag("add").semantics { contentDescription = "Add games" }) { menu = true }
                 DropdownMenu(menu, { menu = false }) {
@@ -69,9 +71,9 @@ fun LibraryScreen(
                     DropdownMenuItem({ Text("Choose a folder") }, { menu = false; onAddFolder() }, Modifier.testTag("add-folder"))
                 }
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Pill(if (st.shelf) "Grid" else "Shelf", Palette.panel, Modifier.testTag("layout")) { st.shelf = !st.shelf; onLayout(st.shelf) }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Pill("About", Palette.panel, Modifier.testTag("about")) { onAbout() }
         }
         LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,8 +207,8 @@ fun BetaBadge() {
 
 @Composable
 fun Pill(text: String, bg: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Text(text, color = Palette.cream, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        modifier = modifier.clip(RoundedCornerShape(20.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp))
+    Text(text, color = Palette.cream, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+        modifier = modifier.clip(RoundedCornerShape(20.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp))
 }
 
 @Composable

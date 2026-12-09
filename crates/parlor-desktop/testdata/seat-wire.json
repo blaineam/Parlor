@@ -1,0 +1,19 @@
+{
+  "_about": "Remote-seat messages as Apple's RemoteSeatHost.swift sends them and as the seat page (crates/parlor-remote/web/index.html) sends them. Compared by field, not byte order: Swift's JSONSerialization does not order keys. Kept in step with docs/REMOTE-SEAT.md.",
+  "relay": {
+    "join": {"k": "rs", "t": "join", "v": 1, "gid": "9f3a1c77b2d04e65", "n": "Pat", "s": "275DHRGC275DHRGC", "sdp": "v=0\r\n"},
+    "answer": {"k": "rs", "t": "answer", "sdp": "v=0\r\n"},
+    "deny": {"k": "rs", "t": "deny", "why": "That invite link isn't valid any more. Ask for a new one."},
+    "full": {"k": "rs", "t": "full", "why": ""}
+  },
+  "ctl": {
+    "seat": {"t": "seat", "seat": 1, "layout": "nes", "title": "Robot Finds Kitten", "lib": false, "pad": {"face": [{"l": "B", "b": 0, "x": 0, "y": 0, "d": 0}]}},
+    "paused": {"t": "paused", "why": "background", "text": "Host paused: they switched to another app. The game resumes when they come back."},
+    "kick": {"t": "kick"},
+    "bye": {"t": "bye", "why": "The host ended the session."}
+  },
+  "in": {
+    "stick": {"t": "in", "q": 7, "m": 4096, "a": [12000, -4000, 0, 0]},
+    "ping": {"t": "ping", "ts": 12345.5}
+  }
+}

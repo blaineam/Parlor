@@ -80,6 +80,9 @@ final class MediaScanTests: XCTestCase {
     func testParsingRejectsOtherHostsAndEmptyAnswers() {
         let evil = #"{"response":{"jeu":{"medias":[{"type":"support-2D","region":"us","url":"https://evil.example/x.png"}]}}}"#.data(using: .utf8)!
         XCTAssertNil(ScreenScraperClient.mediaURL(in: evil))
+        let lookalike = #"{"response":{"jeu":{"medias":[{"type":"support-2D","region":"us","url":"https://evilscreenscraper.fr/x.png"}]}}}"#.data(using: .utf8)!
+        XCTAssertNil(ScreenScraperClient.mediaURL(in: lookalike), "a host that merely ends in the service's name is not the service")
+        XCTAssertTrue(ScreenScraperClient.isScreenScraperHost("neoclone.screenscraper.fr"))
         XCTAssertNil(ScreenScraperClient.mediaURL(in: Data("Erreur : Jeu non trouvée".utf8)))
         XCTAssertNil(ScreenScraperClient.mediaURL(in: Data(#"{"response":{"jeu":{"medias":[]}}}"#.utf8)))
     }

@@ -139,10 +139,11 @@ jobs:
           PARLOR_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           PARLOR_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           PARLOR_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.cfg.outputs.version_name }}
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           ./gradlew bundleRelease assembleRelease --console=plain \
-            -PparlorVersionCode=${{ github.run_number }} -PparlorVersionName="${{ steps.cfg.outputs.version_name }}"
+            -PparlorVersionCode=${{ github.run_number }} -PparlorVersionName="$VERSION_NAME"
           # Lint is reported, not a gate, until the beta's first findings are triaged (report is uploaded below).
           ./gradlew lintRelease --console=plain -PparlorVersionCode=${{ github.run_number }} || echo "::warning::lintRelease found issues (see the lint report artifact)"
           mkdir -p ../../out ../../lint
@@ -181,7 +182,7 @@ jobs:
 
       - name: Upload to Google Play
         if: steps.ks.outputs.have == 'true' && steps.cfg.outputs.track != '' && env.PLAY_JSON != ''
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.blainemiller.parlor
@@ -194,7 +195,7 @@ jobs:
 
       - name: Attach APK to the GitHub Release (clean tags only; GitHub Releases is the primary free channel)
         if: startsWith(github.ref, 'refs/tags/android-v') && !contains(github.ref, '-rc') && steps.ks.outputs.have == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: out/*.apk
           tag_name: ${{ github.ref_name }}

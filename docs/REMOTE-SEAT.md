@@ -44,6 +44,10 @@ Goal: a friend with only a web browser (any phone or computer, nothing to instal
 * **Per-guest controller layout**: the host sends `{"t":"seat","seat":n,"layout":"nes|snes|gb|gba|genesis|sms|pce|arcade|generic"}` on `ctl`; the page draws only that system's buttons. Keyboard/gamepad bindings are local to each guest's device.
 * **System pad, sticks and library** (additive; older hosts and pages ignore the new fields): the `seat` message also carries `pad` (face and shoulder buttons from the same table as the built-in touch skins, `ls`/`rs` sticks, Select/Start labels) and `lib` (may the guest browse). Input is `{"t":"in","q","m","a":[lx,ly,rx,ry]}` with `a` only while a stick is pushed. Guest sends `{"t":"lib"}`, `{"t":"cover","i"}`, `{"t":"pick","i"}`; host answers with `lib` pages of 60 `[title, system]`, `cover` (base64 JPEG, 120 px) and `picked`.
 
+## Windows and Linux as the host
+
+The desktop app hosts the same seats (docs/DESKTOP.md, "Round four"): the same relay messages, the same `parlor-remote` engine, the same policy numbers (ported with Apple's tests), but the encode is OpenH264 (software, Constrained Baseline) and libopus built into the app instead of VideoToolbox and AudioToolbox, and joining is the seat page in the default browser. `crates/parlor-desktop/testdata/seat-wire.json` holds the messages as the Apple host and the page send them; both sides are tested against it. Not on the desktop yet: guests browsing and suggesting games from the host's library (the page is told `lib:false`), the per-system button layout in the guest's pad (the page uses the layout name), thermal and metered-network rules (a PC is treated like a Mac).
+
 ## Decision: str0m (Rust) on the host, not libwebrtc, not the relay
 
 | Option | Evidence | Verdict |

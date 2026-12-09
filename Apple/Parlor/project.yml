@@ -282,6 +282,14 @@ schemes:
     test:
       config: Debug
       targets: [ParlorFlashUITests]
+  ParlorMac:
+    build:
+      targets:
+        ParlorMac: all
+    run:
+      config: Debug
+    archive:
+      config: Release
   ParlorLogicTests:
     build:
       targets:
