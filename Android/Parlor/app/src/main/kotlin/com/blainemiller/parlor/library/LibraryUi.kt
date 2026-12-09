@@ -252,8 +252,8 @@ private fun SystemHeader(s: SystemInfo, count: Int) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(Color(s.accent))); Spacer(Modifier.width(8.dp))
         Text(s.shortName, color = Palette.cream, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         Spacer(Modifier.width(10.dp))
-        Text(s.name, color = Palette.violetText, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Spacer(Modifier.weight(1f)); Text("$count", color = Palette.dim, fontSize = 14.sp)
+        Text(s.name, color = Palette.violetText, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp)); Text("$count", color = Palette.dim, fontSize = 14.sp)
     }
 }
 
