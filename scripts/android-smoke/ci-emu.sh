@@ -68,11 +68,11 @@ link)
   grep -q 'QQ11' "$OUT/link-scheme.xml" && echo "LINK PASS neonparlor:// join shows code QQ11" || { echo "LINK FAIL neonparlor scheme"; rc=1; }
   # Until the relay serves assetlinks.json Android does not auto-verify the domain, so the link opens the system chooser; Parlor must be one of its choices.
   # Screens that were restyled: library grid, search, About, then the system chip filter (screenshots only, read by a person)
-  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
-  tap_desc "Show as covers"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-grid.png"
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
+  tap_desc "Show as covers"; sleep 3; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-grid.png"
   tap_desc "Show as shelves"; sleep 1; tap_desc "Filter NES"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-nes-chip.png"
   tap_desc "Filter All"; sleep 1; adb shell input tap 540 400; adb shell input text "bash"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-search.png"
-  adb shell input keyevent KEYCODE_BACK; adb shell input keyevent KEYCODE_BACK; sleep 1
+  adb shell input keyevent KEYCODE_BACK; sleep 1   # closes the keyboard only; a second BACK would leave the app
   tap_desc "About"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/about.png"
   adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
   grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link offers Parlor" || { echo "LINK FAIL https link does not offer Parlor"; rc=1; }
