@@ -54,8 +54,9 @@ link)
   adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=QQ11" >/dev/null; sleep 3
   dump > "$OUT/link-scheme.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-scheme.png"
   grep -q 'QQ11' "$OUT/link-scheme.xml" && echo "LINK PASS neonparlor:// join shows code QQ11" || { echo "LINK FAIL neonparlor scheme"; rc=1; }
-  adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
-  grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link resolves to Parlor" || { echo "LINK FAIL https link does not resolve to Parlor"; rc=1; }
+  # Until the relay serves assetlinks.json Android does not auto-verify the domain, so the link opens the system chooser; Parlor must be one of its choices.
+  adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
+  grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link offers Parlor" || { echo "LINK FAIL https link does not offer Parlor"; rc=1; }
   ;;
 release)
   REL="$(ls "$APKDIR"/app-release*.apk 2>/dev/null | head -1)"
