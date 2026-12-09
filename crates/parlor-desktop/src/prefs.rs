@@ -61,6 +61,8 @@ pub struct Prefs {
     pub layout: Layout,
     pub sort: Sort,
     pub filter: Filter,
+    /// Sync across platforms (docs/MIRROR.md).
+    pub mirror: crate::mirror_sync::MirrorPrefs,
     /// Picture filter per system (Apple's per-system picture settings); a system not listed uses `filter`.
     pub system_filter: std::collections::BTreeMap<String, Filter>,
     pub integer_scale: bool,
@@ -98,6 +100,7 @@ impl Default for Prefs {
             layout: Layout::Shelf,
             sort: Sort::Title,
             filter: Filter::Sharp,
+            mirror: Default::default(),
             system_filter: Default::default(),
             integer_scale: true,
             resume: true,

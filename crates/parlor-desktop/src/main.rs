@@ -21,6 +21,7 @@ mod library;
 mod link;
 mod looks;
 mod media;
+mod mirror_sync;
 mod media_geom;
 mod netcode;
 mod netsmoke;

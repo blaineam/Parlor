@@ -8,6 +8,7 @@ use crate::pad;
 use crate::prefs::Filter;
 use crate::theme::*;
 use crate::ui_kit::{self, Glyph};
+use std::path::Path;
 use eframe::egui::{self, pos2, vec2, Align, Align2, Color32, CornerRadius, FontId, Rect, Response, RichText, Sense, Stroke};
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
@@ -189,6 +190,87 @@ impl App {
         ui.add_space(6.0);
     }
 
+    /// Settings > Sync across platforms (Apple's `MirrorSettingsSection`). Returns whether a preference changed.
+    fn settings_mirror(&mut self, ui: &mut egui::Ui) -> bool {
+        let t = crate::i18n::tr;
+        let mut changed = false;
+        let mut forget = false;
+        let mut now = false;
+        let mut set_pass: Option<String> = None;
+        let busy = self.mirror.job.is_some();
+        let report = self.mirror.report.clone();
+        let enc = report.as_ref().map(|r| r.encrypted).unwrap_or_else(|| crate::mirror_sync::load_passphrase().is_some());
+        section(ui, t("Across platforms"), VIOLET, Some(t("Mirrors your saves, save states and library list into a folder you choose, for example one in Enter Space storage, so Parlor on Android, Windows, Linux or Apple devices can pick them up. Parlor never uploads anything to us. Game files are not mirrored. The folder is on third-party storage, so set a passphrase: everything but a small header is encrypted on this computer first. If you lose the passphrase the mirror cannot be read; your games and local saves are unaffected.")), |ui| {
+            changed |= toggle_row(ui, t("Sync across platforms"), &mut self.prefs.mirror.enabled);
+            if self.prefs.mirror.enabled {
+                let status = if busy {
+                    t("Mirroring\u{2026}").to_string()
+                } else if self.prefs.mirror.folder.is_empty() {
+                    t("Choose a folder to start.").to_string()
+                } else if let Some(e) = report.as_ref().and_then(|r| r.error.clone()) {
+                    crate::i18n::fill("Mirroring hit a problem: {why}", &[("why", &e)])
+                } else if self.mirror.last.is_some() {
+                    t("Up to date").to_string()
+                } else {
+                    t("Ready").to_string()
+                };
+                row(ui, t("Status"), None, &status, false);
+                let folder_name = Path::new(&self.prefs.mirror.folder).file_name().map(|n| n.to_string_lossy().into_owned()).filter(|n| !n.is_empty()).unwrap_or_else(|| t("None chosen").to_string());
+                if row(ui, t("Folder"), Some(&self.prefs.mirror.folder).filter(|f| !f.is_empty()).map(|s| s.as_str()), &folder_name, true).clicked() {
+                    if let Some(f) = rfd::FileDialog::new().set_title(t("Choose the sync folder")).pick_folder() {
+                        self.prefs.mirror.folder = f.to_string_lossy().into_owned();
+                        self.mirror.due = true;
+                        changed = true;
+                    }
+                }
+                ui.horizontal(|ui| {
+                    ui.set_min_height(42.0);
+                    ui.add(egui::TextEdit::singleline(&mut self.mirror.passphrase_input).password(true).hint_text(t("Passphrase")).desired_width(ui.available_width() - 90.0));
+                    if ui.add_enabled(!self.mirror.passphrase_input.is_empty(), egui::Button::new(t("Save"))).clicked() {
+                        set_pass = Some(std::mem::take(&mut self.mirror.passphrase_input));
+                    }
+                });
+                ui.label(RichText::new(if enc { t("Encrypted with a passphrase kept in this computer's credential store.") } else { t("No passphrase set: this folder would be readable by anyone with access to the storage.") }).small().color(if enc { TEXT_MUTED } else { PINK }));
+                changed |= toggle_row(ui, t("Battery saves"), &mut self.prefs.mirror.sram);
+                changed |= toggle_row(ui, t("Save states (3 slots + auto)"), &mut self.prefs.mirror.states);
+                changed |= toggle_row(ui, t("Library list (titles only)"), &mut self.prefs.mirror.library);
+                ui.horizontal(|ui| {
+                    if ui.add_enabled(!busy && !self.prefs.mirror.folder.is_empty(), egui::Button::new(t("Mirror now"))).clicked() {
+                        now = true;
+                    }
+                });
+                if let Some(r) = &report {
+                    row(ui, t("Items in folder"), None, &r.items.to_string(), false);
+                    if r.known_elsewhere > 0 {
+                        row(ui, t("Games known from other platforms"), None, &r.known_elsewhere.to_string(), false);
+                    }
+                    for (name, platform, _) in &r.devices {
+                        row(ui, if name.is_empty() { platform } else { name }, None, platform, false);
+                    }
+                }
+                if ui.add(egui::Button::new(RichText::new(t("Stop using this folder")).color(RED))).clicked() {
+                    forget = true;
+                }
+                ui.add_space(6.0);
+            }
+        });
+        if let Some(p) = set_pass {
+            let _ = crate::mirror_sync::save_passphrase(&p);
+            self.mirror.report = None;
+            self.mirror.due = true;
+        }
+        if forget {
+            self.mirror_forget();
+        }
+        if changed {
+            self.mirror.due = true;
+        }
+        if now {
+            self.mirror_now();
+        }
+        changed
+    }
+
     /// One system's picture: preview, filter and reset (Apple's `SystemPictureView`).
     fn settings_system_page(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let t = crate::i18n::tr;
@@ -307,6 +389,7 @@ impl App {
                 });
             });
         });
+        save |= self.settings_mirror(ui);
         section(ui, t("Friends"), VIOLET, Some(t("Adds \u{201c}A friend in a web browser\u{201d} to a game's menu. Your friend opens a link on any phone or computer, no install and no account; this computer streams the picture.")), |ui| {
             save |= toggle_row(ui, t("Friends can play in a web browser"), &mut self.prefs.remote_seat);
         });

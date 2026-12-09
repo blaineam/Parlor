@@ -178,6 +178,7 @@ pub struct App {
     pub onboarding: bool,
     /// A running Identify / Fetch artwork lookup.
     pub ident: Option<crate::identify::Job>,
+    pub mirror: crate::mirror_sync::State,
     /// A clip being recorded (GIF).
     pub recorder: Option<crate::capture::Recorder>,
     /// The system whose picture page is open in Settings, and the preview's test card texture.
@@ -326,6 +327,7 @@ impl App {
             full: false,
             onboarding: false,
             ident: None,
+            mirror: Default::default(),
             recorder: None,
             settings_system: String::new(),
             card_tex: None,
@@ -521,6 +523,7 @@ impl App {
     /// Stops the running game (the session saves its battery file and state on the way out) and books the time played.
     pub fn finish_play(&mut self) {
         self.stop_recording();
+        self.mirror.due = true;
         let Some(p) = self.playing.take() else { return };
         self.seat = None; // a seat session lasts as long as its game: guests are told and the table closes
         self.seat_ui.open = false;
@@ -686,6 +689,10 @@ impl App {
             }
         }
         self.poll_identify();
+        self.poll_mirror();
+        if self.mirror.job.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(250));
+        }
         if self.ident.is_some() {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
