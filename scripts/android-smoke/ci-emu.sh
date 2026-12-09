@@ -14,6 +14,18 @@ adb shell getprop ro.product.model >> "$OUT/abilist.txt"
 adb shell wm size >> "$OUT/abilist.txt"; adb shell wm density >> "$OUT/abilist.txt"
 APKDIR="$ROOT/qa-apks"
 dump() { local i o; for i in 1 2 3 4; do o="$(adb shell "uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml" 2>/dev/null)"; [[ "$o" == *"<node "* ]] && break; sleep 2; done; echo "$o"; }
+# tap_desc <content-desc-or-text>: taps the centre of the first node whose content-desc or text equals the argument
+tap_desc() {
+  local xy; xy="$(dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); w=sys.argv[1]
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if re.search(r'(content-desc|text)=\"'+re.escape(w)+r'\"',t):
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" "$1")"
+  [ -n "$xy" ] && adb shell input tap $xy
+}
 install_apk() { adb uninstall $PKG >/dev/null 2>&1; adb install -r -g "$1" 2>&1 | tail -1; }
 
 case "$MODE" in
@@ -35,6 +47,35 @@ layout)
   adb shell settings put system user_rotation 1; sleep 2
   BOOT_MIN_FRAMES=30 BOOT_MIN_SHOWN=10 BOOT_WAIT=12 BOOT_TAG=landscape bash "$ROOT/scripts/android-smoke/app-boot.sh" mgba 2>&1 | tee -a "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
   cp "$ROOT"/build/android/app-boot/*.png "$OUT/" 2>/dev/null
+  ;;
+link)
+  # Invite links: fire the real VIEW intents the relay's links produce, cold and warm, and read the join sheet off the screen.
+  install_apk "$APKDIR/app-debug.apk"
+  adb shell dumpsys package $PKG | grep -iE "tether-relay|neonparlor|autoVerify|domain" | head -20 | tee "$OUT/link-filters.txt"
+  adb shell pm get-app-links $PKG 2>&1 | tee -a "$OUT/link-filters.txt"
+  adb shell am force-stop $PKG
+  # cold start, room link
+  adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -n $PKG/.MainActivity -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-cold.txt"; sleep 4
+  ui="$(dump)"; echo "$ui" > "$OUT/link-cold.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-cold-room.png"
+  grep -q 'K7QM' "$OUT/link-cold.xml" && grep -q 'join-screen\|Join a friend' "$OUT/link-cold.xml" && echo "LINK PASS cold room link shows code K7QM" || { echo "LINK FAIL cold room link"; rc=1; }
+  # warm start (app already running on the join sheet), seat link with a secret
+  adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -n $PKG/.MainActivity -d "https://tether-relay.wemiller.workers.dev/seat/?c=ZX92#s=ABCD2345" >/dev/null; sleep 3
+  ui="$(dump)"; echo "$ui" > "$OUT/link-warm.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-warm-seat.png"
+  grep -q 'ZX92' "$OUT/link-warm.xml" && echo "LINK PASS warm seat link shows code ZX92" || { echo "LINK FAIL warm seat link"; rc=1; }
+  # the app scheme, and a link without a verified host must resolve to this app through the implicit intent too
+  adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=QQ11" >/dev/null; sleep 3
+  dump > "$OUT/link-scheme.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-scheme.png"
+  grep -q 'QQ11' "$OUT/link-scheme.xml" && echo "LINK PASS neonparlor:// join shows code QQ11" || { echo "LINK FAIL neonparlor scheme"; rc=1; }
+  # Until the relay serves assetlinks.json Android does not auto-verify the domain, so the link opens the system chooser; Parlor must be one of its choices.
+  # Screens that were restyled: library grid, search, About, then the system chip filter (screenshots only, read by a person)
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
+  tap_desc "Show as covers"; sleep 3; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-grid.png"
+  tap_desc "Show as shelves"; sleep 1; tap_desc "Filter NES"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-nes-chip.png"
+  tap_desc "Filter All"; sleep 1; adb shell input tap 540 400; adb shell input text "bash"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-search.png"
+  adb shell input keyevent KEYCODE_BACK; sleep 1   # closes the keyboard only; a second BACK would leave the app
+  tap_desc "About"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/about.png"
+  adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
+  grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link offers Parlor" || { echo "LINK FAIL https link does not offer Parlor"; rc=1; }
   ;;
 release)
   REL="$(ls "$APKDIR"/app-release*.apk 2>/dev/null | head -1)"

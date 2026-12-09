@@ -14,7 +14,7 @@ name: android-qa
 
 on:
   push:
-    branches: [claude/android-qa]
+    branches: [claude/android-qa, claude/android-parity-polish]
     paths: [".github/workflows/android-qa.yml", "scripts/android-smoke/**", "Android/**"]
   workflow_dispatch:
 
@@ -59,6 +59,18 @@ jobs:
           if [ -n "$KS" ]; then
             (umask 077; printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/parlor-upload.jks"); echo "have=true" >> "$GITHUB_OUTPUT"
           else echo "have=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Signing certificate fingerprints (for the relay's assetlinks.json)
+        if: steps.ks.outputs.have == 'true'
+        env:
+          KSPASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KSALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          {
+            echo "## Upload key SHA-256 (put this in assetlinks.json; add the Play App Signing key from Play Console > App integrity too)"
+            echo '```'
+            keytool -list -v -keystore "$RUNNER_TEMP/parlor-upload.jks" -alias "$KSALIAS" -storepass "$KSPASS" | grep -E "SHA256:|Owner:"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Gradle (debug APK, release APK + AAB), one invocation
         working-directory: Android/Parlor
         env:
@@ -97,6 +109,7 @@ jobs:
         include:
           - { name: phone-core,   profile: pixel_6,      mode: core }
           - { name: phone-release, profile: pixel_6,     mode: release }
+          - { name: phone-link,   profile: pixel_6,      mode: link }
           - { name: tablet,       profile: pixel_tablet, mode: layout }
           - { name: foldable,     profile: pixel_fold,   mode: layout }
     steps:
