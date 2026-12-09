@@ -48,15 +48,12 @@ echo "Host library present, $CORES core(s) to bundle"
 echo "=== Building $APP_NAME $VERSION (Release, $([ "$ADHOC" = true ] && echo "ad hoc" || echo "Developer ID")) ==="
 ( cd "$APPLE" && xcodegen generate >/dev/null )
 DD="$OUT_DIR/dd"
-EXTRA=()
-[ -n "${APPLE_TEAM_ID:-}" ] && EXTRA+=(DEVELOPMENT_TEAM="$APPLE_TEAM_ID")
+# Xcode only compiles and links here (CODE_SIGNING_ALLOWED=NO); everything is signed below. A command-line
+# CODE_SIGN_ENTITLEMENTS would also apply to the TetherKit package target, and the App Store entitlements need a profile.
 set +e
 xcodebuild -project "$APPLE/Parlor.xcodeproj" -scheme ParlorMac -configuration Release -destination 'generic/platform=macOS' \
-  -derivedDataPath "$DD" MARKETING_VERSION="$VERSION" \
-  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$ID" CODE_SIGNING_REQUIRED=YES CODE_SIGNING_ALLOWED=YES \
-  PROVISIONING_PROFILE_SPECIFIER="" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
-  CODE_SIGN_ENTITLEMENTS=Support/Parlor-mac-direct.entitlements OTHER_CODE_SIGN_FLAGS="$TS" \
-  ${EXTRA[@]+"${EXTRA[@]}"} build >"$OUT_DIR/xcodebuild.log" 2>&1
+  -derivedDataPath "$DD" MARKETING_VERSION="$VERSION" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+  build >"$OUT_DIR/xcodebuild.log" 2>&1
 rc=$?
 set -e
 if [ $rc -ne 0 ]; then echo "xcodebuild failed (exit $rc); last lines:"; tail -60 "$OUT_DIR/xcodebuild.log"; exit 1; fi

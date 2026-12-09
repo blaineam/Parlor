@@ -111,9 +111,9 @@ jobs:
 
       # The shippable cores are built from pinned sources, exactly as for the App Store build (scripts/build-all-cores.sh), and
       # embedded by scripts/embed-cores.sh. They are cached on everything that can change them. A cold build is long.
-      - name: Cache the built cores
+      - name: Restore the built cores
         id: cores-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: build/cores/macosx
           key: parlor-cores-macosx-${{ runner.arch }}-${{ hashFiles('scripts/core-recipes.sh', 'scripts/cores.lock', 'scripts/shippable-cores.txt', 'scripts/build-core*.sh', 'scripts/patches/**', 'Cores/**') }}
@@ -121,6 +121,13 @@ jobs:
       - name: Build the bundled cores (macOS)
         if: steps.cores-cache.outputs.cache-hit != 'true'
         run: scripts/build-all-cores.sh macosx
+
+      - name: Save the built cores
+        if: steps.cores-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/cores/macosx
+          key: ${{ steps.cores-cache.outputs.cache-primary-key }}
 
       - name: Check the bundled cores
         run: |
