@@ -10,6 +10,13 @@ app="$mnt/Parlor.app"
 codesign --verify --strict --deep "$app"
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.blainemiller.parlor ] || { echo "FAIL: bundle id"; exit 1; }
 
+# The app must carry its icon: the DMG window shows the generic "prohibited" icon without it.
+icon=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$app/Contents/Info.plist" 2>/dev/null || true)
+icon_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$app/Contents/Info.plist" 2>/dev/null || true)
+[ -n "$icon$icon_name" ] || { echo "FAIL: Info.plist has no CFBundleIconFile or CFBundleIconName"; exit 1; }
+ls "$app"/Contents/Resources/*.icns >/dev/null 2>&1 || { echo "FAIL: no .icns in Parlor.app/Contents/Resources"; exit 1; }
+{ [ -f "$app/Contents/Resources/${icon%.icns}.icns" ] || [ -f "$app/Contents/Resources/Assets.car" ]; } || { echo "FAIL: icon $icon not found in Resources"; exit 1; }
+
 ent=$(codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -convert xml1 -o - -)
 for want in com.apple.security.app-sandbox com.apple.security.network.client com.apple.security.cs.disable-library-validation; do
   grep -q "$want" <<<"$ent" || { echo "FAIL: missing entitlement $want"; exit 1; }
