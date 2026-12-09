@@ -14,7 +14,9 @@ static CORE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 fn core(name: &str) -> Option<String> {
     // PARLOR_CORE_DIR points the same tests at another platform's cores (build/cores/iphonesimulator, run inside the simulator).
     let dir = std::env::var("PARLOR_CORE_DIR").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../build/cores/macosx"));
-    let p = dir.join(format!("{name}_libretro.dylib"));
+    // The desktop CI points PARLOR_CORE_DIR at the Windows and Linux builds: the same vectors then check those builds against the Apple ones.
+    let ext = if cfg!(windows) { "dll" } else if cfg!(target_os = "macos") { "dylib" } else { "so" };
+    let p = dir.join(format!("{name}_libretro.{ext}"));
     p.exists().then(|| p.to_string_lossy().into_owned())
 }
 
@@ -67,8 +69,14 @@ fn sync_test_matrix_on_real_cores() {
 #[test]
 fn bumperbash_native_matches_golden_vector() {
     let _g = CORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(path) = core("bumperbash") else { eprintln!("skip: bumperbash not built"); return };
-    let mut h = Host::open(&path, "/tmp", "/tmp").expect("open");
+    let Some(path) = core("bumperbash") else {
+        // The desktop CI sets PARLOR_REQUIRE: a missing core there is a failure, not a pass by skipping.
+        assert!(std::env::var_os("PARLOR_REQUIRE").is_none(), "bumperbash was not built");
+        eprintln!("skip: bumperbash not built");
+        return;
+    };
+    let tmp = std::env::temp_dir().to_string_lossy().into_owned();
+    let mut h = Host::open(&path, &tmp, &tmp).expect("open");
     h.load("", &[]).expect("load");
     let mut sim = HostSim(&mut h);
     let mut got = Vec::new();
@@ -86,6 +94,7 @@ fn bumperbash_native_matches_golden_vector() {
         std::fs::write(&file, serde_json::to_string(&got).unwrap() + "\n").unwrap();
     }
     let want: Vec<String> = serde_json::from_str(&std::fs::read_to_string(&file).expect("golden file")).unwrap();
+    println!("PARITY bumperbash {} hashes of 3600 frames x 4 players match the Apple and WASM vector", got.len());
     assert_eq!(got, want, "native Bumper Bash drifted from the golden vector");
 }
 
@@ -96,8 +105,13 @@ fn bumperbash_native_matches_golden_vector() {
 fn parlor_arcade_native_matches_golden_vectors() {
     let _g = CORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     for name in ["sliceshowdown", "pizzapuck", "toppingpanic"] {
-        let Some(path) = core(name) else { eprintln!("skip: {name} not built"); continue };
-        let mut h = Host::open(&path, "/tmp", "/tmp").expect("open");
+        let Some(path) = core(name) else {
+            assert!(std::env::var_os("PARLOR_REQUIRE").is_none(), "{name} was not built");
+            eprintln!("skip: {name} not built");
+            continue;
+        };
+        let tmp = std::env::temp_dir().to_string_lossy().into_owned();
+        let mut h = Host::open(&path, &tmp, &tmp).expect("open");
         h.load("", &[]).expect("load");
         let mut sim = HostSim(&mut h);
         let mut got = Vec::new();
