@@ -12,7 +12,7 @@ PKG=com.blainemiller.parlor
 OUT="$ROOT/build/android/app-boot"; mkdir -p "$OUT"
 # core | rom | control to press (id)
 CASES=(
- "fceumm|Showcase/roms/nes/rhde.nes|start" "bsnes|Homebrew/snes/aurora-veil.sfc|start" "stella|Showcase/roms/atari2600/2048.bin|start"
+ "fceumm|Showcase/roms/nes/rhde.nes|start" "bsnes|Homebrew/snes/aurora-veil.sfc|start" "stella|Showcase/roms/atari2600/pong.a26|start"
  "prosystem|Homebrew/atari7800/prism.a78|start" "handy|Homebrew/lynx/lantern.lnx|a" "pce_fast|Homebrew/pce/meteor-parade.pce|start"
  "mgba|Showcase/roms/gb/tobu.gb|start" "mgba|Showcase/roms/gba/the-hat-chooses-the-wizard.gba|start" "gearsystem|Homebrew/sms/gem-grotto.sms|start"
  "gearsystem|Showcase/roms/gg/waternet.gg|start" "clownmdemu|Showcase/roms/genesis/FIREBRAWL.bin|start"
@@ -21,7 +21,10 @@ CASES=(
  "mednafen_ngp|Homebrew/ngpc/pengu.ngp|a" "mednafen_wswan|Homebrew/wswan/parallax.wsc|a" "mednafen_vb|Homebrew/vb/vuengine-platformer-demo.vb|start"
  "pokemini|Homebrew/pokemini/mapview.min|a" "virtualjaguar|Homebrew/jaguar/snake128.j64|a" )
 WANT=("$@")
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml; }
+# CI runs the arm64 app on an x86_64 emulator through binary translation, so frame counts are far below a phone's: tunable floors.
+MIN_FRAMES="${BOOT_MIN_FRAMES:-150}"; MIN_SHOWN="${BOOT_MIN_SHOWN:-60}"; WAIT="${BOOT_WAIT:-7}"
+# uiautomator dump fails sporadically on a busy emulator ("could not get idle state"): retry until it yields a tree.
+dump() { local i o; for i in 1 2 3 4; do o="$(adb shell "uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml" 2>/dev/null)"; [[ "$o" == *"<node "* ]] && break; sleep 1; done; echo "$o"; }
 # prints "x y" of the first node whose content-desc or text contains $1
 find_node() { python3 -I -c "
 import sys,re
@@ -45,17 +48,17 @@ for cs in "${CASES[@]}"; do
   adb push -q "$ROOT/$rom" /data/local/tmp/ && adb shell "cat /data/local/tmp/$b | run-as $PKG sh -c 'mkdir -p files/debug; cat > files/debug/$b'"
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity --es playfile "/data/user/0/$PKG/files/debug/$b" >/dev/null
-  sleep 7
+  sleep "$WAIT"
   ui="$(dump)"
   read -r f0 s0 u0 p0 i0 <<<"$(hud <<<"$ui")"
   # press the control for 600 ms (a held touch), then read what the core saw
   xy="$(find_node "Control $ctl:" <<<"$ui")"
   if [ -n "$xy" ]; then read -r x y <<<"$xy"; adb shell input swipe "$x" "$y" "$x" "$y" 600; sleep 1; fi
   ui="$(dump)"; read -r f1 s1 u1 p1 i1 <<<"$(hud <<<"$ui")"
-  adb exec-out screencap -p > "$OUT/${core}-${b}.png"
+  bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/${core}-${b}${BOOT_TAG:+-$BOOT_TAG}.png"
   # Menu -> Save state -> Menu -> Load state
   state=0
-  mxy="$(find_node "Control menu:" <<<"$ui")"
+  mxy="$(find_node "|Menu" <<<"$ui")"
   if [ -n "$mxy" ]; then
     read -r x y <<<"$mxy"; adb shell input tap "$x" "$y"; sleep 1
     ui2="$(dump)"; sxy="$(find_node "Save state" <<<"$ui2")"
@@ -64,7 +67,7 @@ for cs in "${CASES[@]}"; do
     fi
   fi
   err="$(adb logcat -d | grep -E "E Parlor|FATAL EXCEPTION" | head -1 | cut -c1-120)"
-  ok=FAIL; [ "${f1:-0}" -gt 150 ] && [ "${s1:-0}" -gt 60 ] && [ -z "$err" ] && ok=PASS
+  ok=FAIL; [ "${f1:-0}" -gt "$MIN_FRAMES" ] && [ "${s1:-0}" -gt "$MIN_SHOWN" ] && [ -z "$err" ] && ok=PASS
   [ "$ok" = PASS ] || rc=1
   echo "BOOT $ok $core $b frames=$f1 shown=$s1 underruns=$u1 input=0x$i1 state=$state ${err:+err=\"$err\"}"
 done

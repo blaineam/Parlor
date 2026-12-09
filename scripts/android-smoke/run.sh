@@ -4,16 +4,19 @@
 # usage: scripts/android-smoke/run.sh [core ...]   default: every core with a case below
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-source "$ROOT/scripts/android-env.sh"
-ABI=arm64-v8a; T="$(abi_target $ABI)"
+ABI=arm64-v8a
 B="$ROOT/build/android/smoke"; mkdir -p "$B"
-"$NDK_BIN/${T}$API-clang" -O2 -fPIE -pie -Wl,-z,max-page-size=16384 -I"$ROOT/crates/parlor-host/include" "$ROOT/scripts/android-smoke/ph_smoke.c" \
-  "$ROOT/build/android/host/$ABI/libparlor_host.a" -llog -lm -ldl -o "$B/ph_smoke"
+# SMOKE_PREBUILT=1: ph_smoke was built earlier (CI builds it in the build job, the emulator job only runs it).
+if [ "${SMOKE_PREBUILT:-0}" != 1 ]; then
+  source "$ROOT/scripts/android-env.sh"; T="$(abi_target $ABI)"
+  "$NDK_BIN/${T}$API-clang" -O2 -fPIE -pie -Wl,-z,max-page-size=16384 -I"$ROOT/crates/parlor-host/include" "$ROOT/scripts/android-smoke/ph_smoke.c" \
+    "$ROOT/build/android/host/$ABI/libparlor_host.a" -llog -lm -ldl -o "$B/ph_smoke"
+fi
 D=/data/local/tmp/parlor-smoke
 adb shell "mkdir -p $D" ; adb push -q "$B/ph_smoke" $D/
 # core | rom (repo-relative, - for none)
 CASES=(
- "fceumm|Showcase/roms/nes/rhde.nes" "stella|Showcase/roms/atari2600/2048.bin" "prosystem|Homebrew/atari7800/prism.a78"
+ "fceumm|Showcase/roms/nes/rhde.nes" "stella|Showcase/roms/atari2600/pong.a26" "prosystem|Homebrew/atari7800/prism.a78"
  "gearsystem|Homebrew/sms/gem-grotto.sms" "clownmdemu|Showcase/roms/genesis/FIREBRAWL.bin" "handy|Homebrew/lynx/lantern.lnx"
  "pce_fast|Homebrew/pce/meteor-parade.pce" "bsnes|Homebrew/snes/aurora-veil.sfc" "mgba|Showcase/roms/gba/the-hat-chooses-the-wizard.gba"
  "mgba|Showcase/roms/gb/tobu.gb" "gearsystem|Showcase/roms/gg/waternet.gg" "pcsx_rearmed|info"

@@ -94,6 +94,10 @@ val genAssets = tasks.register("generateParlorAssets") {
         // Android adds original Parlor homebrew for the newer systems (starter-extra.json, same entry format) to the shared pack.
         val entries = ((slurp.parse(repo.resolve("Showcase/starter-pack.json")) as Map<*, *>)["entries"] as List<*>) +
             ((slurp.parse(projectDir.resolve("starter-extra.json")) as Map<*, *>)["entries"] as List<*>)
+        // Only systems whose default core is in this AAB (Android/cores.txt) get starter games, credits lines and a core listing:
+        // N64, PSP and DS cores are not built for Android, so their homebrew and core licences must not appear in the app.
+        val built = repo.resolve("Android/cores.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+        val coreOf = (sys["systems"] as List<*>).associate { (it as Map<*, *>)["id"] as String to it["defaultCore"] as String }
         o.resolve("starter").mkdirs()
         val cat = ArrayList<Map<String, Any?>>(); val credits = StringBuilder()
         credits.append("Neon Parlor (Parlor) is free software under the GNU AGPL-3.0-or-later. Source: https://github.com/blaineam/Parlor\n")
@@ -107,6 +111,7 @@ val genAssets = tasks.register("generateParlorAssets") {
                 if (e["systemID"] == "parlor") cat += mapOf("id" to e["id"], "title" to e["title"], "system" to "parlor", "file" to "", "core" to e["id"])
                 continue
             }
+            if (coreOf[e["systemID"]] !in built) continue
             val src = repo.resolve(rom); val file = src.name
             src.copyTo(o.resolve("starter/$file")); total += src.length()
             cat += mapOf("id" to e["id"], "title" to e["title"], "system" to e["systemID"], "file" to file)
@@ -116,8 +121,8 @@ val genAssets = tasks.register("generateParlorAssets") {
         }
         check(total <= starterBudget) { "Starter pack is $total bytes, over the budget of $starterBudget" }
         o.resolve("starter/starter.json").writeText(groovy.json.JsonOutput.toJson(cat))
-        credits.append("\nEMULATION CORES (each ships only when present in this build)\n")
-        for (c in sys["cores"] as List<*>) { c as Map<*, *>; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
+        credits.append("\nEMULATION CORES IN THIS BUILD\n")
+        for (c in sys["cores"] as List<*>) { c as Map<*, *>; if (c["id"] !in built) continue; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
         credits.append("\nGame identification names and No-Intro naming are not bundled. Full notices: THIRD_PARTY_NOTICES.md in the source repository.\n")
         o.resolve("credits.txt").writeText(credits.toString())
     }

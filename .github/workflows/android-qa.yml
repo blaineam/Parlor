@@ -1,0 +1,138 @@
+name: android-qa
+
+# Parlor for Android QA: runs the real arm64-only app on an emulator in CI (never on a developer Mac).
+#
+# Why an x86_64 emulator: the AAB ships arm64-v8a only. GitHub's arm64 Linux runners have no /dev/kvm and its macOS arm64
+# runners report kern.hv_support=0 (no Hypervisor.framework), so a hardware-accelerated arm64 emulator is not available.
+# ubuntu-latest has KVM, and Android 14/15 x86_64 google_apis images include libndk_translation, which runs arm64-v8a
+# apps and cores (ro.product.cpu.abilist = x86_64,arm64-v8a). The binaries under test are the shipped arm64 ones.
+# Speed numbers from this lane are translated-arm64 on a shared x86 VM: use them for pass/fail, not for performance.
+#
+# Jobs: build (host + all cores in Android/cores.txt + debug APK + release APK/AAB + ph_smoke + size report)
+#       -> emulator matrix: core (per-core smoke + debug-app boot per core), release (signed APK), tablet, foldable.
+# Never uploads to Play; releases stay a human decision. Triggers: manual dispatch, or a push to the QA branch.
+
+on:
+  push:
+    branches: [claude/android-qa]
+    paths: [".github/workflows/android-qa.yml", "scripts/android-smoke/**", "Android/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v4
+        with: { packages: platform-tools }
+      - name: Install platform, build-tools, NDK, CMake
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-linux-android }
+      - uses: Swatinem/rust-cache@v2
+      - name: Rust host
+        run: ./scripts/build-host-android.sh arm64-v8a
+      - name: Cores (every id in Android/cores.txt)
+        run: |
+          for c in $(grep -v '^#' Android/cores.txt); do
+            grep -qx "$c" scripts/shippable-cores.txt || { echo "::error::$c is not in shippable-cores.txt"; exit 1; }
+            ./scripts/build-core-android.sh "$c" arm64-v8a
+          done
+      - name: Build ph_smoke (headless per-core harness, arm64)
+        run: |
+          source scripts/android-env.sh
+          mkdir -p build/android/smoke
+          "$NDK_BIN/aarch64-linux-android$API-clang" -O2 -fPIE -pie -Wl,-z,max-page-size=16384 -Icrates/parlor-host/include \
+            scripts/android-smoke/ph_smoke.c build/android/host/arm64-v8a/libparlor_host.a -llog -lm -ldl -o build/android/smoke/ph_smoke
+      - name: Decode upload keystore (if configured)
+        id: ks
+        env: { KS: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
+        run: |
+          if [ -n "$KS" ]; then
+            (umask 077; printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/parlor-upload.jks"); echo "have=true" >> "$GITHUB_OUTPUT"
+          else echo "have=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Gradle (debug APK, release APK + AAB), one invocation
+        working-directory: Android/Parlor
+        env:
+          PARLOR_KEYSTORE_FILE: ${{ runner.temp }}/parlor-upload.jks
+          PARLOR_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PARLOR_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PARLOR_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          ./gradlew assembleDebug assembleRelease bundleRelease testDebugUnitTest --console=plain -PparlorVersionCode=${{ github.run_number }} -PparlorVersionName=0.0.0-qa
+      - name: Collect
+        run: |
+          mkdir -p qa-apks qa-libs/jniLibs
+          cp Android/Parlor/app/build/outputs/apk/debug/*.apk qa-apks/app-debug.apk
+          for a in Android/Parlor/app/build/outputs/apk/release/*.apk; do cp "$a" "qa-apks/$(basename "$a")"; done
+          cp Android/Parlor/app/build/outputs/bundle/release/*.aab qa-apks/
+          cp -r Android/Parlor/app/src/main/jniLibs/arm64-v8a qa-libs/jniLibs/
+          cp build/android/smoke/ph_smoke qa-libs/
+          ls -l qa-apks qa-libs
+          {
+            echo "## Size by component"; echo
+            python3 -I scripts/android-smoke/size-report.py qa-apks/*.aab qa-apks/app-release*.apk
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: qa-apks, path: qa-apks/*, retention-days: 14 }
+      - uses: actions/upload-artifact@v7
+        with: { name: qa-libs, path: qa-libs/, retention-days: 14 }
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: phone-core,   profile: pixel_6,      mode: core }
+          - { name: phone-release, profile: pixel_6,     mode: release }
+          - { name: tablet,       profile: pixel_tablet, mode: layout }
+          - { name: foldable,     profile: pixel_fold,   mode: layout }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: qa-apks, path: qa-apks }
+      - uses: actions/download-artifact@v7
+        with: { name: qa-libs, path: qa-libs }
+      - name: Place cores and ph_smoke where the scripts look
+        run: |
+          mkdir -p Android/Parlor/app/src/main/jniLibs build/android/smoke
+          cp -r qa-libs/jniLibs/arm64-v8a Android/Parlor/app/src/main/jniLibs/
+          cp qa-libs/ph_smoke build/android/smoke/ph_smoke; chmod +x build/android/smoke/ph_smoke
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          cores: 4
+          ram-size: 4096M
+          disk-size: 8192M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/android-smoke/ci-emu.sh ${{ matrix.mode }} qa-out/${{ matrix.name }}
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## ${{ matrix.name }} (${{ matrix.profile }}, ${{ matrix.mode }})"; echo '```'
+            cat qa-out/${{ matrix.name }}/abilist.txt qa-out/${{ matrix.name }}/*.txt 2>/dev/null | grep -E "^(SMOKE|\[|BOOT|RELEASE|x86|Physical|Override|Pixel)|SMOKE" | cut -c1-260
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: qa-out-${{ matrix.name }}
+          path: qa-out/
+          retention-days: 14
