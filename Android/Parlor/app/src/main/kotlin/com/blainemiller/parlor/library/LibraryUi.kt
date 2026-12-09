@@ -1,44 +1,78 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package com.blainemiller.parlor.library
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blainemiller.parlor.R
 
 object Palette {
-    val ink = Color(0xFF0B0720); val panel = Color(0xFF17112F); val line = Color(0xFF2E2552)
-    val cream = Color(0xFFFFF3EA); val dim = Color(0xFF9A8FC8); val violet = Color(0xFF8E7CF0); val coral = Color(0xFFFF5D6C)
+    // The Apple app's night palette (Design/Palette.swift). No yellow, gold or amber anywhere.
+    val ink = Color(0xFF0B0A1A); val navy = Color(0xFF100E26); val panel = Color(0xFF1A1738); val boothHi = Color(0xFF262250); val line = Color(0xFF37336A)
+    val pink = Color(0xFFFF4D9D); val cyan = Color(0xFF2EE6FF); val red = Color(0xFFFF3B4E); val mint = Color(0xFF3DFFB0); val violet = Color(0xFF9A6BFF)
+    val cream = Color(0xFFFFF3EA); val dim = Color(0xFFB4ABDC); val faint = Color(0xFF9489C8); val violetText = Color(0xFFB595FF)
+    val coral = red
+    val floor = Brush.verticalGradient(listOf(navy, ink))
 }
+
+val Wordmark = FontFamily(Font(R.font.yellowtail))
 
 /** State the activity owns; the library UI is a pure function of it. */
 class LibraryState {
     var games by mutableStateOf<List<Game>>(emptyList())
     var filter by mutableStateOf<String?>(null)
+    var query by mutableStateOf("")
+    var recentOnly by mutableStateOf(false)
+    var era by mutableStateOf<String?>(null)
     var busy by mutableStateOf<String?>(null)
     var report by mutableStateOf<ImportReport?>(null)
     var message by mutableStateOf<String?>(null)
@@ -46,103 +80,154 @@ class LibraryState {
     var shelf by mutableStateOf(true)                         // media shelf (default) or cover grid
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Era years as the Apple app prints them (`Era.span`). */
+val eraSpans = mapOf("bit8" to "1977\u20131995", "bit16" to "1987\u20132003", "bit3d" to "1994\u20132006", "handheld" to "1989\u20132014")
+@Composable private fun eraName(era: String) = stringResource(when (era) { "bit8" -> R.string.era_bit8; "bit16" -> R.string.era_bit16; "bit3d" -> R.string.era_bit3d; else -> R.string.era_handheld })
+
+/** The games a given view shows: search, system chip, Recent and era applied together (pure, unit tested). */
+fun visibleGames(all: List<Game>, query: String, filter: String?, recentOnly: Boolean, era: String?, eraOf: (String) -> String?): List<Game> {
+    var g = all
+    if (filter != null) g = g.filter { it.systemId == filter }
+    if (recentOnly) g = g.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }
+    if (era != null) g = g.filter { eraOf(it.systemId) == era }
+    if (query.isNotBlank()) g = g.filter { it.title.contains(query.trim(), ignoreCase = true) }
+    return g
+}
+
 @Composable
 fun LibraryScreen(
     st: LibraryState, onPlay: (Game) -> Unit, onAddFiles: () -> Unit, onAddFolder: () -> Unit,
-    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, onLayout: (Boolean) -> Unit = {},
+    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, onLayout: (Boolean) -> Unit = {}, onJoin: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Game?>(null) }
-    val shown = st.games.filter { st.filter == null || it.systemId == st.filter }
-    val recent = st.games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(6)
-    val present = Systems.list.filter { s -> st.games.any { it.systemId == s.id } }
-    Column(Modifier.fillMaxSize().background(Palette.ink).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            // The title takes what the pills leave and ellipsizes; the pills never wrap ("About" broke into "Abo/ut" on a 411 dp phone).
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text("Neon Parlor", color = Palette.cream, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(8.dp)); BetaBadge()
-            }
+    val shown = visibleGames(st.games, st.query, st.filter, st.recentOnly, st.era) { Looks.of(it)?.era ?: if (it == "parlor") "bit8" else "handheld" }
+    val recent = st.games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
+    val present = Systems.list.filter { s -> s.id != "parlor" && st.games.any { it.systemId == s.id } }
+    val browsing = st.filter == null && st.query.isBlank() && !st.recentOnly && st.era == null
+    Box(Modifier.fillMaxSize().background(Palette.floor).drawBehind {
+        drawRect(Brush.radialGradient(listOf(Palette.pink.copy(alpha = 0.10f), Color.Transparent), Offset(size.width / 2, 0f), 420.dp.toPx()))
+    }.windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
+    Column(Modifier.fillMaxSize().widthIn(max = 1100.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The wordmark takes what the buttons leave; the buttons are fixed-size circles, so nothing here can wrap.
+            Text("Parlor", fontFamily = Wordmark, fontSize = 44.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f).testTag("wordmark"),
+                style = TextStyle(brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Palette.pink, Palette.pink)),
+                    shadow = Shadow(Palette.pink.copy(alpha = 0.75f), Offset.Zero, 22f), fontFamily = Wordmark, fontSize = 44.sp))
+            val grid = stringResource(R.string.to_grid); val shelf = stringResource(R.string.to_shelf)
+            RoundButton(if (st.shelf) Glyph.Grid else Glyph.Shelf, if (st.shelf) grid else shelf, Modifier.testTag("layout")) { st.shelf = !st.shelf; onLayout(st.shelf) }
+            Spacer(Modifier.width(8.dp))
             Box {
-                Pill("Add games", Palette.violet, Modifier.testTag("add").semantics { contentDescription = "Add games" }) { menu = true }
-                DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem({ Text("Choose files") }, { menu = false; onAddFiles() }, Modifier.testTag("add-files"))
-                    DropdownMenuItem({ Text("Choose a folder") }, { menu = false; onAddFolder() }, Modifier.testTag("add-folder"))
+                val add = stringResource(R.string.add_games)
+                RoundButton(Glyph.Plus, add, Modifier.testTag("add")) { menu = true }
+                DropdownMenu(menu, { menu = false }, containerColor = Palette.panel) {
+                    DropdownMenuItem({ Text(stringResource(R.string.add_files), color = Palette.cream) }, { menu = false; onAddFiles() }, Modifier.testTag("add-files"))
+                    DropdownMenuItem({ Text(stringResource(R.string.add_folder), color = Palette.cream) }, { menu = false; onAddFolder() }, Modifier.testTag("add-folder"))
                 }
             }
-            Spacer(Modifier.width(6.dp))
-            Pill(if (st.shelf) "Grid" else "Shelf", Palette.panel, Modifier.testTag("layout")) { st.shelf = !st.shelf; onLayout(st.shelf) }
-            Spacer(Modifier.width(6.dp))
-            Pill("About", Palette.panel, Modifier.testTag("about")) { onAbout() }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(Glyph.People, stringResource(R.string.join_title), Modifier.testTag("join")) { onJoin() }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(Glyph.Info, stringResource(R.string.about), Modifier.testTag("about")) { onAbout() }
         }
+        SearchField(st.query, { st.query = it })
+        Spacer(Modifier.height(10.dp))
         LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Chip("All ${st.games.size}", st.filter == null, Palette.violet) { st.filter = null } }
-            items(present) { s -> Chip("${s.shortName} ${st.games.count { it.systemId == s.id }}", st.filter == s.id, Color(s.accent)) { st.filter = if (st.filter == s.id) null else s.id } }
+            item { NeonChip(stringResource(R.string.chip_all), null, st.filter == null && !st.recentOnly) { st.filter = null; st.recentOnly = false } }
+            item { NeonChip(stringResource(R.string.chip_recent), null, st.recentOnly) { st.recentOnly = !st.recentOnly; st.filter = null } }
+            if (st.games.any { it.systemId == "parlor" }) item { NeonChip("Parlor Arcade", Palette.pink, st.filter == "parlor") { st.filter = if (st.filter == "parlor") null else "parlor"; st.recentOnly = false } }
+            items(present) { s -> NeonChip(s.shortName, Color(s.accent), st.filter == s.id) { st.filter = if (st.filter == s.id) null else s.id; st.recentOnly = false } }
         }
         st.busy?.let {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = Palette.violet, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(18.dp), color = Palette.pink, strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp)); Text(it, color = Palette.cream, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Pill("Stop", Palette.panel) { onCancelImport() }
+                Pill(stringResource(R.string.stop), Palette.panel) { onCancelImport() }
             }
         }
-        st.message?.let { Text(it, color = Palette.coral, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
-        if (st.shelf) MediaShelf(st, shown, recent, onPlay) { confirm = it } else
-        LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+        st.message?.let { Text(it, color = Palette.pink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+        if (st.games.isEmpty()) EmptyShelf(onAddFiles)
+        else if (shown.isEmpty()) Text(stringResource(R.string.no_results), color = Palette.dim, fontSize = 15.sp, modifier = Modifier.padding(24.dp))
+        else if (st.shelf) MediaShelf(st, shown, recent, browsing, onPlay) { confirm = it } else
+        LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().testTag("grid"), contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (st.filter == null && recent.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { Text("Continue", color = Palette.dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-                items(recent.take(2), key = { "r-" + it.id }) { g -> GameCard(g, st.coreIds, onPlay) { confirm = g } }
-                item(span = { GridItemSpan(maxLineSpan) }) { Text("Shelf", color = Palette.dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-            }
             items(shown, key = { it.id }) { g -> GameCard(g, st.coreIds, onPlay) { confirm = g } }
-            if (st.games.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("Your shelf is empty. Add games you own with Add games.", color = Palette.dim, fontSize = 14.sp)
-            }
         }
+    }
     }
     confirm?.let { g ->
         AlertDialog(onDismissRequest = { confirm = null }, containerColor = Palette.panel,
             title = { Text(g.title, color = Palette.cream) },
-            text = { Text("Remove from this device? Its saves go with it.", color = Palette.dim) },
-            confirmButton = { TextButton({ onRemove(g); confirm = null }) { Text("Remove", color = Palette.coral) } },
-            dismissButton = { TextButton({ confirm = null }) { Text("Keep", color = Palette.cream) } })
+            text = { Text(stringResource(R.string.remove_body), color = Palette.dim) },
+            confirmButton = { TextButton({ onRemove(g); confirm = null }) { Text(stringResource(R.string.remove), color = Palette.red) } },
+            dismissButton = { TextButton({ confirm = null }) { Text(stringResource(R.string.keep), color = Palette.cream) } })
     }
     st.report?.let { r ->
         AlertDialog(onDismissRequest = { st.report = null }, containerColor = Palette.panel,
-            title = { Text("Import finished", color = Palette.cream) },
+            title = { Text(stringResource(R.string.import_done), color = Palette.cream) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Added ${r.added.size}, already in your library ${r.already.size}, not imported ${r.skipped.size}.", color = Palette.cream)
+                    Text(stringResource(R.string.import_summary, r.added.size, r.already.size, r.skipped.size), color = Palette.cream)
                     for ((n, why) in r.skipped.take(30)) Text("$n: $why", color = Palette.dim, fontSize = 12.sp)
                 }
             },
-            confirmButton = { TextButton({ st.report = null }) { Text("OK", color = Palette.cream) } })
+            confirmButton = { TextButton({ st.report = null }) { Text(stringResource(R.string.ok), color = Palette.cream) } })
     }
 }
 
-/**
- * The media shelf (docs/SYSTEMS-UX.md): games stand on planks grouped by era and system, each as its own media (cartridge, card, disc)
- * with the title on the label. "Continue" rows come first.
- */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun MediaShelf(st: LibraryState, shown: List<Game>, recent: List<Game>, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
-    val bySystem = shown.groupBy { it.systemId }
-    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().testTag("shelf"), contentPadding = PaddingValues(vertical = 12.dp)) {
-        if (st.games.isEmpty()) item { Text("Your shelf is empty. Add games you own with Add games.", color = Palette.dim, fontSize = 14.sp, modifier = Modifier.padding(16.dp)) }
-        if (st.filter == null && recent.isNotEmpty()) {
-            item { ShelfHeader("Continue", "") }
-            item { ShelfRow(recent.take(6), st.coreIds, onPlay, onLong) }
+private fun EmptyShelf(onAdd: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(32.dp).testTag("empty"), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(84.dp).clip(CircleShape).background(Palette.panel), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.Shelf, Palette.pink, 44.dp) }
+        Spacer(Modifier.height(18.dp))
+        Text(stringResource(R.string.empty_title), color = Palette.cream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.empty_body), color = Palette.dim, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))
+        Spacer(Modifier.height(20.dp))
+        Pill(stringResource(R.string.add_games), Palette.pink, Modifier.testTag("empty-add").semantics { contentDescription = "Add games" }) { onAdd() }
+    }
+}
+
+@Composable
+private fun SearchField(q: String, onChange: (String) -> Unit) {
+    val hint = stringResource(R.string.lib_search)
+    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Palette.panel).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        GlyphIcon(Glyph.Search, Palette.dim, 20.dp); Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (q.isEmpty()) Text(hint, color = Palette.faint, fontSize = 16.sp)
+            BasicTextField(q, onChange, singleLine = true, textStyle = TextStyle(color = Palette.cream, fontSize = 16.sp), cursorBrush = SolidColor(Palette.pink),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), modifier = Modifier.fillMaxWidth().testTag("search").semantics { contentDescription = hint })
         }
-        for ((era, heading) in Looks.eras) {
-            val systems = Systems.list.filter { (Looks.of(it.id)?.era ?: "handheld") == era && bySystem.containsKey(it.id) } +
-                (if (era == "bit8") listOfNotNull(Systems.byId("parlor")?.takeIf { bySystem.containsKey("parlor") }) else emptyList())
+        if (q.isNotEmpty()) Text("\u2715", color = Palette.dim, fontSize = 16.sp, modifier = Modifier.clickable { onChange("") }.padding(4.dp))
+    }
+}
+
+/** The media shelf (docs/SYSTEMS-UX.md): games stand on planks grouped by era and system, each as its own media with the title on the label. */
+@Composable
+private fun MediaShelf(st: LibraryState, shown: List<Game>, recent: List<Game>, browsing: Boolean, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
+    val bySystem = shown.groupBy { it.systemId }
+    LazyColumn(Modifier.fillMaxSize().testTag("shelf"), contentPadding = PaddingValues(bottom = 24.dp)) {
+        if (browsing && recent.isNotEmpty()) {
+            item(key = "continue") { SectionTitle(stringResource(R.string.continue_playing)) }
+            item(key = "continue-row") {
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(recent, key = { "r-" + it.id }) { g -> ContinueCard(g, onPlay) { onLong(g) } }
+                }
+            }
+        }
+        item(key = "scrub") { EraScrubber(st.era) { st.era = if (it == st.era) null else it } }
+        if (bySystem.containsKey("parlor") && st.era == null || (bySystem.containsKey("parlor") && st.era == "bit8")) {
+            item(key = "arcade") { Row(Modifier.padding(start = 16.dp, top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).clip(CircleShape).background(Palette.pink)); Spacer(Modifier.width(10.dp)); Text("Parlor Arcade", color = Palette.cream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) } }
+            item(key = "arcade-row") { ShelfRow(bySystem["parlor"].orEmpty(), st.coreIds, onPlay, onLong) }
+        }
+        for ((era, _) in Looks.eras) {
+            val systems = Systems.list.filter { it.id != "parlor" && (Looks.of(it.id)?.era ?: "handheld") == era && bySystem.containsKey(it.id) }
             if (systems.isEmpty()) continue
-            item(key = "era-$era") { Text(heading, color = Palette.cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 2.dp)) }
+            item(key = "era-$era") { EraHeader(era) }
             for (s in systems) {
-                item(key = "sys-${s.id}") { ShelfHeader(s.name, Looks.of(s.id)?.years ?: "") }
+                item(key = "sys-${s.id}") { SystemHeader(s, bySystem[s.id].orEmpty().size) }
                 item(key = "row-${s.id}") { ShelfRow(bySystem[s.id].orEmpty(), st.coreIds, onPlay, onLong) }
             }
         }
@@ -150,28 +235,41 @@ private fun MediaShelf(st: LibraryState, shown: List<Game>, recent: List<Game>, 
 }
 
 @Composable
-private fun ShelfHeader(name: String, years: String) {
-    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp), verticalAlignment = Alignment.Bottom) {
-        Text(name, color = Palette.cream, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        if (years.isNotEmpty()) Text("  $years", color = Palette.dim, fontSize = 11.sp)
+private fun SectionTitle(t: String) = Text(t, color = Palette.cream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 10.dp))
+
+@Composable
+private fun EraHeader(era: String) {
+    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(eraName(era).uppercase(), color = Palette.cream, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Spacer(Modifier.width(12.dp)); Text(eraSpans[era] ?: "", color = Palette.violetText, fontSize = 15.sp)
+        Spacer(Modifier.width(12.dp)); Box(Modifier.weight(1f).height(1.dp).background(Palette.line))
     }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ShelfRow(games: List<Game>, cores: Set<String>, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        // The plank the media rests on.
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(10.dp).background(Brush.verticalGradient(listOf(Color(0xFF3A2D66), Color(0xFF1B1438)))))
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(games, key = { it.id }) { g ->
-                val sys = Systems.byId(g.systemId); val ready = g.systemId in cores
-                Column(Modifier.width(112.dp).combinedClickable(onClick = { onPlay(g) }, onLongClick = { onLong(g) }).padding(bottom = 8.dp)
-                    .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
-                    MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF8E7CF0), g.title)
-                    Text(g.title, color = Palette.cream, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                    if (!ready) Text("Not in this build", color = Palette.coral, fontSize = 9.sp)
-                    else if (sys?.experimental == true) Text("Experimental", color = Palette.dim, fontSize = 9.sp)
+private fun SystemHeader(s: SystemInfo, count: Int) {
+    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(s.accent))); Spacer(Modifier.width(8.dp))
+        Text(s.shortName, color = Palette.cream, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Spacer(Modifier.width(10.dp))
+        Text(s.name, color = Palette.violetText, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.weight(1f)); Text("$count", color = Palette.dim, fontSize = 14.sp)
+    }
+}
+
+/** All / 8-bit / 16-bit / 32-64-bit / Handheld: five stops on a line, the Apple app's era scrubber. */
+@Composable
+private fun EraScrubber(era: String?, onPick: (String?) -> Unit) {
+    val stops = listOf<Pair<String?, Int>>(null to R.string.chip_all, "bit8" to R.string.era_bit8, "bit16" to R.string.era_bit16, "bit3d" to R.string.era_bit3d, "handheld" to R.string.era_handheld)
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth()) {
+        Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(2.dp).background(Palette.line))
+        Row(Modifier.fillMaxWidth()) {
+            for ((e, label) in stops) {
+                val on = era == e
+                Column(Modifier.weight(1f).clickable { onPick(e) }.testTag("era-" + (e ?: "all")), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(if (on) 12.dp else 9.dp).clip(CircleShape).background(if (on) Palette.pink else Palette.line))
+                    Spacer(Modifier.height(if (on) 6.dp else 8.dp))
+                    Text(stringResource(label), color = if (on) Palette.cream else Palette.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -180,21 +278,65 @@ private fun ShelfRow(games: List<Game>, cores: Set<String>, onPlay: (Game) -> Un
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
+private fun ContinueCard(g: Game, onPlay: (Game) -> Unit, onLong: () -> Unit) {
+    val sys = Systems.byId(g.systemId)
+    Row(Modifier.width(280.dp).clip(RoundedCornerShape(16.dp)).background(Palette.panel).border(1.dp, Palette.line, RoundedCornerShape(16.dp))
+        .combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong).padding(12.dp).semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" },
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(76.dp)) { MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF9A6BFF), g.title) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(g.title, color = Palette.cream, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) { GlyphIcon(Glyph.Play, Palette.pink, 14.dp); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.resume), color = Palette.pink, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ShelfRow(games: List<Game>, cores: Set<String>, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        // The plank the media rests on: a lit top edge over a dark band, under the tiles (a 120 dp tile is 104 dp high), behind the titles.
+        Box(Modifier.padding(top = 100.dp).fillMaxWidth().height(7.dp).background(Brush.verticalGradient(listOf(Palette.line, Palette.navy))))
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            items(games, key = { it.id }) { g ->
+                val sys = Systems.byId(g.systemId); val ready = g.systemId in cores
+                Column(Modifier.width(120.dp).combinedClickable(onClick = { onPlay(g) }, onLongClick = { onLong(g) }).padding(bottom = 10.dp)
+                    .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
+                    if (g.systemId == "parlor") ArcadeCover(g.title, Modifier.padding(bottom = 4.dp)) else MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF9A6BFF), g.title)
+                    Text(g.title, color = Palette.cream, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                    if (!ready) Text(stringResource(R.string.no_core), color = Palette.pink, fontSize = 11.sp)
+                    else if (sys?.experimental == true) Text(stringResource(R.string.experimental), color = Palette.dim, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
+
+/** A Parlor Arcade title: the game's own cover is not shipped with the APK, so a neon-tinted face with the name stands in. */
+@Composable
+private fun ArcadeCover(title: String, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(Color(0xFF7A2C66), Color(0xFF1A0D22))))
+        .border(1.dp, Palette.line, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+        Text(title, color = Palette.cream, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
 private fun GameCard(g: Game, cores: Set<String>, onPlay: (Game) -> Unit, onLong: () -> Unit) {
     val sys = Systems.byId(g.systemId)
-    val accent = Color(sys?.accent ?: 0xFF8E7CF0)
     val ready = g.systemId in cores
-    Column(Modifier.clip(RoundedCornerShape(14.dp)).background(Palette.panel)
+    Column(Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.panel).border(1.dp, Palette.line, RoundedCornerShape(16.dp))
         .combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong)
         .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.4f).background(Brush.linearGradient(listOf(accent, Palette.ink))), contentAlignment = Alignment.Center) {
-            Text(sys?.shortName ?: "?", color = Palette.cream, fontSize = 30.sp, fontWeight = FontWeight.Black)
-            if (!ready) Text("Core not in this build", color = Palette.cream, fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+        Box(Modifier.fillMaxWidth().padding(14.dp), contentAlignment = Alignment.Center) {
+            if (g.systemId == "parlor") ArcadeCover(g.title) else MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF9A6BFF), g.title)
         }
-        Column(Modifier.padding(10.dp)) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
             Text(g.title, color = Palette.cream, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (g.starter) "Starter pack" else sys?.name ?: "", color = Palette.dim, fontSize = 11.sp, maxLines = 1)
+            Text(if (!ready) stringResource(R.string.no_core) else if (g.starter) stringResource(R.string.starter_pack) else sys?.name ?: "", color = if (ready) Palette.dim else Palette.pink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -207,16 +349,10 @@ fun BetaBadge() {
 
 @Composable
 fun Pill(text: String, bg: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Text(text, color = Palette.cream, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
-        modifier = modifier.clip(RoundedCornerShape(20.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp))
-}
-
-@Composable
-private fun Chip(text: String, on: Boolean, accent: Color, onClick: () -> Unit) {
-    Text(text, color = Palette.cream, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) accent.copy(alpha = 0.55f) else Palette.panel)
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp)
-            .semantics { contentDescription = "Filter $text" })
+    val fg = if (bg == Palette.pink || bg == Palette.violet) Palette.ink else Palette.cream
+    Box(modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+    }
 }
 
 @Composable
@@ -246,5 +382,48 @@ fun CreditsScreen(text: String, onBack: () -> Unit) {
         Pill("Back", Palette.panel) { onBack() }
         Spacer(Modifier.height(12.dp))
         Text(text, color = Palette.cream, fontSize = 12.sp, modifier = Modifier.verticalScroll(rememberScrollState()))
+    }
+}
+
+@Composable
+fun NeonChip(text: String, dot: Color?, on: Boolean, onClick: () -> Unit) {
+    Row(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) Palette.boothHi else Palette.panel)
+        .border(if (on) 1.5.dp else 0.dp, if (on) Palette.pink else Color.Transparent, RoundedCornerShape(20.dp))
+        .clickable(onClick = onClick).padding(horizontal = 16.dp).semantics { contentDescription = "Filter $text"; selected = on },
+        verticalAlignment = Alignment.CenterVertically) {
+        if (dot != null) { Box(Modifier.size(8.dp).clip(CircleShape).background(dot)); Spacer(Modifier.width(8.dp)) }
+        Text(text, color = if (on) Palette.cream else Palette.dim, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+    }
+}
+
+enum class Glyph { Grid, Shelf, Plus, People, Info, Search, Play }
+
+/** The header's round 44 dp button (a 48 dp touch target would crowd a 360 dp phone; the label is read by TalkBack). */
+@Composable
+fun RoundButton(glyph: Glyph, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.size(44.dp).clip(CircleShape).background(Palette.panel).clickable(onClick = onClick).semantics { contentDescription = label; role = Role.Button }, contentAlignment = Alignment.Center) {
+        GlyphIcon(glyph, Palette.cream, 22.dp)
+    }
+}
+
+/** Line icons drawn on a canvas, so the app needs no icon font and the shapes match on every device. */
+@Composable
+fun GlyphIcon(g: Glyph, color: Color, size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val s = this.size.minDimension; val st = Stroke(s * 0.09f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        when (g) {
+            Glyph.Grid -> for (i in 0..1) for (j in 0..1) drawRoundRect(color, Offset(s * (0.1f + 0.46f * i), s * (0.1f + 0.46f * j)), Size(s * 0.34f, s * 0.34f), CornerRadius(s * 0.07f), style = st)
+            Glyph.Shelf -> { for (i in 0..2) drawRoundRect(color, Offset(s * (0.1f + 0.28f * i), s * (0.18f + 0.07f * (2 - i))), Size(s * 0.2f, s * (0.64f - 0.07f * (2 - i))), CornerRadius(s * 0.04f), style = st); drawLine(color, Offset(s * 0.04f, s * 0.92f), Offset(s * 0.96f, s * 0.92f), s * 0.09f, StrokeCap.Round) }
+            Glyph.Plus -> { drawLine(color, Offset(s * 0.5f, s * 0.15f), Offset(s * 0.5f, s * 0.85f), s * 0.1f, StrokeCap.Round); drawLine(color, Offset(s * 0.15f, s * 0.5f), Offset(s * 0.85f, s * 0.5f), s * 0.1f, StrokeCap.Round) }
+            Glyph.People -> {
+                drawCircle(color, s * 0.15f, Offset(s * 0.36f, s * 0.3f), style = st)
+                drawArc(color, 180f, 180f, false, Offset(s * 0.06f, s * 0.58f), Size(s * 0.6f, s * 0.6f), style = st)
+                drawCircle(color, s * 0.11f, Offset(s * 0.72f, s * 0.36f), style = st)
+                drawArc(color, 200f, 140f, false, Offset(s * 0.52f, s * 0.58f), Size(s * 0.44f, s * 0.44f), style = st)
+            }
+            Glyph.Info -> { drawCircle(color, s * 0.42f, Offset(s / 2, s / 2), style = st); drawLine(color, Offset(s * 0.5f, s * 0.46f), Offset(s * 0.5f, s * 0.72f), s * 0.09f, StrokeCap.Round); drawCircle(color, s * 0.05f, Offset(s * 0.5f, s * 0.3f)) }
+            Glyph.Search -> { drawCircle(color, s * 0.3f, Offset(s * 0.42f, s * 0.42f), style = st); drawLine(color, Offset(s * 0.66f, s * 0.66f), Offset(s * 0.9f, s * 0.9f), s * 0.1f, StrokeCap.Round) }
+            Glyph.Play -> drawPath(Path().apply { moveTo(s * 0.2f, s * 0.1f); lineTo(s * 0.9f, s * 0.5f); lineTo(s * 0.2f, s * 0.9f); close() }, color)
+        }
     }
 }

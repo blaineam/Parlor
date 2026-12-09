@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
         when (screen) {
             Screen.Library -> LibraryScreen(libState, ::startGame, { pickFiles.launch(arrayOf("*/*")) }, { pickFolder.launch(null) },
                 { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true },
-                { prefs.edit().putBoolean("shelf", it).apply() })
+                { prefs.edit().putBoolean("shelf", it).apply() }, { invite = null; screen = Screen.Join })
             Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Library })
             Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
             Screen.Controllers -> ControllersScreen(
