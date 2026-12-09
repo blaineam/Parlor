@@ -31,6 +31,8 @@ struct NetplayFlow: View {
                 EmptyState(glyph: "glyph-empty-friends", title: "The booth closed", message: why, tint: Palette.pink, actionTitle: "Close", action: close)
             }
         }
+        // The connecting and ended states are small: fill the screen so the backdrop is not a box inside the black cover.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .parlorScreen(tint: Palette.pink)
         .onAppear {
             let g = games
@@ -38,6 +40,12 @@ struct NetplayFlow: View {
             model.rename(name)
             if case .host(let game) = entry { Task { await model.host(game: game) } }
             if let c = NetplayLaunch.pendingCode { NetplayLaunch.pendingCode = nil; code = c }
+            #if DEBUG
+            if case .join = entry, let i = ProcessInfo.processInfo.arguments.firstIndex(of: "--netplay-code"), i + 1 < ProcessInfo.processInfo.arguments.count {
+                let c = ProcessInfo.processInfo.arguments[i + 1]
+                Task { await model.join(code: c) }
+            }
+            #endif
         }
         .onDisappear { model.leave() }
     }
