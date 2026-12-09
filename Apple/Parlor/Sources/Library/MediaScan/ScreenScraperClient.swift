@@ -47,6 +47,12 @@ enum ScreenScraperClient {
     /// Region preference: the one most players expect first, then the rest.
     static let regionOrder = ["us", "wor", "eu", "uk", "ss", "jp", "fr", "de", "au"]
 
+    /// The service's own host or a subdomain of it: a bare `hasSuffix` also let `evilscreenscraper.fr` through.
+    static func isScreenScraperHost(_ host: String?) -> Bool {
+        guard let h = host?.lowercased() else { return false }
+        return h == "screenscraper.fr" || h.hasSuffix(".screenscraper.fr")
+    }
+
     /// The scan URL out of a `jeuInfos.php` JSON response, or nil.
     static func mediaURL(in json: Data) -> URL? {
         guard let root = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any],
@@ -54,7 +60,7 @@ enum ScreenScraperClient {
               let medias = jeu["medias"] as? [[String: Any]] else { return nil }
         let cands = medias.filter { ($0["type"] as? String) == mediaType && ($0["url"] as? String)?.isEmpty == false }
         func rank(_ m: [String: Any]) -> Int { regionOrder.firstIndex(of: (m["region"] as? String) ?? "") ?? regionOrder.count }
-        guard let best = cands.min(by: { rank($0) < rank($1) }), let s = best["url"] as? String, let u = URL(string: s), u.scheme == "https", (u.host ?? "").hasSuffix("screenscraper.fr") else { return nil }
+        guard let best = cands.min(by: { rank($0) < rank($1) }), let s = best["url"] as? String, let u = URL(string: s), u.scheme == "https", isScreenScraperHost(u.host) else { return nil }
         return u
     }
 

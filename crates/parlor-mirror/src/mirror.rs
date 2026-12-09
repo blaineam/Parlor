@@ -164,6 +164,7 @@ impl Mirror {
                     Some(k) => k.clone(),
                     None => {
                         let salt = B64.decode(&enc.salt_b64).map_err(|_| MirrorError::Corrupt("salt".into()))?;
+                        if !enc.params.within_limits() { return Err(MirrorError::Corrupt("key derivation parameters".into())); }
                         let k = crypto::derive(&pass, &salt, &enc.params)?;
                         let check = B64.decode(&enc.check_b64).map_err(|_| MirrorError::Corrupt("check".into()))?;
                         match crypto::open(&k, &check) { Ok(p) if p == FORMAT.as_bytes() => {}, _ => return Err(MirrorError::WrongPassphrase) }

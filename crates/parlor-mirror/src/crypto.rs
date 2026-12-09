@@ -16,6 +16,12 @@ pub struct KdfParams { pub m_kib: u32, pub t: u32, pub p: u32 }
 impl KdfParams {
     /// Phone-friendly Argon2id defaults (64 MiB, 3 passes).
     pub fn interactive() -> Self { Self { m_kib: 64 * 1024, t: 3, p: 1 } }
+    /// Whether parameters read from a synced folder are sane. The manifest is writable by anyone with
+    /// access to the folder, so it must not be able to make a device allocate gigabytes or spin for
+    /// minutes before the passphrase is even checked. Generous next to `interactive()`.
+    pub fn within_limits(&self) -> bool {
+        (8..=512 * 1024).contains(&self.m_kib) && (1..=16).contains(&self.t) && (1..=8).contains(&self.p)
+    }
     /// Tiny parameters for tests only.
     pub fn insecure_fast() -> Self { Self { m_kib: 8, t: 1, p: 1 } }
 }
@@ -82,7 +88,7 @@ pub fn open(keys: &Keys, sealed: &[u8]) -> Result<Vec<u8>> {
     loop {
         if rest.len() < 4 { return Err(bad()) }
         let len = u32::from_be_bytes(rest[..4].try_into().unwrap()) as usize;
-        if rest.len() < 4 + len { return Err(bad()) }
+        if len > rest.len() - 4 { return Err(bad()) }
         let ct = &rest[4..4 + len];
         rest = &rest[4 + len..];
         let last = rest.is_empty() as u8;
@@ -90,5 +96,27 @@ pub fn open(keys: &Keys, sealed: &[u8]) -> Result<Vec<u8>> {
         out.extend_from_slice(&pt);
         i += 1;
         if last == 1 { return Ok(out) }
+    }
+}
+
+#[cfg(test)]
+mod limit_tests {
+    use super::*;
+    #[test]
+    fn manifest_kdf_params_are_bounded() {
+        assert!(KdfParams::interactive().within_limits());
+        assert!(KdfParams::insecure_fast().within_limits());
+        assert!(!KdfParams { m_kib: u32::MAX, t: 3, p: 1 }.within_limits());
+        assert!(!KdfParams { m_kib: 64 * 1024, t: 1_000_000, p: 1 }.within_limits());
+        assert!(!KdfParams { m_kib: 64 * 1024, t: 3, p: 0 }.within_limits());
+    }
+    #[test]
+    fn a_chunk_length_past_the_end_is_refused_without_overflow() {
+        let keys = Keys { enc: [1; 32], name: [2; 32] };
+        let mut sealed = seal(&keys, b"hello");
+        let n = sealed.len();
+        sealed[16..20].copy_from_slice(&u32::MAX.to_be_bytes());
+        sealed.truncate(n);
+        assert!(open(&keys, &sealed).is_err());
     }
 }

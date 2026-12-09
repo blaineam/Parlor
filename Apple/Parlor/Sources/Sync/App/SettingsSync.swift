@@ -20,9 +20,9 @@ final class SettingsSync {
         let e = SettingsSyncEngine(local: DefaultsBacking(.standard), cloud: UbiquitousBacking(kv))
         engine = e
         let nc = NotificationCenter.default
-        observers.append(nc.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: kv, queue: .main) { n in
+        observers.append(nc.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: kv, queue: .main) { [weak self] n in
             let keys = n.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String]
-            MainActor.assumeIsolated { e.cloudChanged(keys: keys) }
+            MainActor.assumeIsolated { self?.engine?.cloudChanged(keys: keys) }   // via self (a MainActor class): Xcode 26 rejects capturing the non-Sendable engine
         })
         observers.append(nc.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.scheduleLocalPush() }
