@@ -10,6 +10,9 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         var secret: String
         var title: String
         var layout: String
+        /// The running system's id ("nes", "genesis", ...): the page draws that system's own controller. Hosts that predate it send only
+        /// `layout`, and the page copes either way. Empty for the app's own games (no console family).
+        var sys: String = ""
         /// The running system's controls (JSON, see RemoteSeatPad) so the browser draws the same buttons; nil = by layout name.
         var pad: String?
         /// Games the guests may browse and suggest from; empty = the host keeps the library to themselves.
@@ -344,9 +347,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
 
     private func sendSeat(_ g: RemoteGuest) {
         lock.lock(); let c = config; lock.unlock()
-        var m: [String: Any] = ["t": "seat", "seat": g.seat ?? -1, "layout": c.layout, "title": c.title, "lib": !c.library.isEmpty]
-        if let p = c.pad, let o = try? JSONSerialization.jsonObject(with: Data(p.utf8)) { m["pad"] = o }
-        sendCtl(g.id, m)
+        sendCtl(g.id, RemoteSeatPad.seatMessage(seat: g.seat, layout: c.layout, sys: c.sys, title: c.title, lib: !c.library.isEmpty, pad: c.pad))
     }
 
     private var lastSweep = 0.0
@@ -380,9 +381,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
                 if gone { drop(g, notify: true) } else { changed = true }
             case "channel":
                 if d["label"] as? String == "ctl" { lock.lock(); let gu = guests[g]; lock.unlock(); if let gu { sendSeat(gu); if isPaused { sendPauseState(gu.id) } } }
-            case "key":
-                let now = Date().timeIntervalSince1970
-                if now - lastKey > 0.4 { lastKey = now; onKeyframeRequest?() }
+            case "key": requestKeyframe()
             case "data": handleData(g, d)
             case "stats":
                 lock.lock()
@@ -402,6 +401,24 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         if changed { onChange?() }
     }
 
+    /// A guest lost a frame (PLI from the engine) or its page stalled. Requests inside the minimum gap are not dropped but merged into one
+    /// that goes out when the gap is over: a request lost to the rate limit left a frozen guest waiting for the next 10-second keyframe.
+    private func requestKeyframe() {
+        let now = Date().timeIntervalSince1970
+        lock.lock()
+        let wait = RemoteSeatPolicy.keyframeDelay(now: now, last: lastKey, pending: keyPending)
+        if let wait { lastKey = now + wait; keyPending = wait > 0 }
+        lock.unlock()
+        guard let wait else { return }
+        if wait <= 0 { onKeyframeRequest?(); return }
+        queue.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self else { return }
+            self.lock.lock(); self.keyPending = false; self.lock.unlock()
+            self.onKeyframeRequest?()
+        }
+    }
+    private var keyPending = false
+
     private var lockedRemote: OpaquePointer? { lock.lock(); defer { lock.unlock() }; return remote }
 
     private func handleData(_ g: UInt32, _ d: [String: Any]) {
@@ -417,6 +434,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
             lock.unlock()
         case "ping":
             if let ts = m["ts"] { sendCtl(g, ["t": "pong", "ts": ts]) }
+        case "key": requestKeyframe()   // the page's stall watchdog: it has shown nothing for a while and wants a fresh picture
         case "lib": sendLibrary(g)
         case "cover":
             lock.lock(); let n = config.library.count; lock.unlock()

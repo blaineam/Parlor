@@ -87,6 +87,68 @@ final class RemoteSeatTests: XCTestCase {
         XCTAssertNil(RemoteSeatPad.json(forSystem: "bumperbash"))
     }
 
+    func testSeatMessageNamesTheSystemAndStaysReadableByOlderPages() throws {
+        // A new host: the system id rides beside the layout name and the pad, so the page draws that system's own controller.
+        let m = RemoteSeatPad.seatMessage(seat: 1, layout: "genesis", sys: "sms", title: "Alex Kidd", lib: true, pad: RemoteSeatPad.json(forSystem: "sms"))
+        XCTAssertEqual(m["sys"] as? String, "sms", "the system, not the core's layout name (Genesis Plus GX plays Master System games and reports genesis)")
+        XCTAssertEqual(m["layout"] as? String, "genesis"); XCTAssertEqual(m["seat"] as? Int, 1); XCTAssertEqual(m["t"] as? String, "seat")
+        XCTAssertNotNil(m["pad"] as? [String: Any])
+        // The app's own games have no console family: no `sys`, no `pad`: the page keeps its generic pad.
+        let own = RemoteSeatPad.seatMessage(seat: nil, layout: "arcade", sys: RemoteSeatPad.systemName(forSystem: "bumperbash"), title: "Bumper Bash", lib: false, pad: RemoteSeatPad.json(forSystem: "bumperbash"))
+        XCTAssertNil(own["sys"]); XCTAssertNil(own["pad"]); XCTAssertEqual(own["seat"] as? Int, -1)
+        // Every key a page that predates `sys` reads is still there.
+        for k in ["t", "seat", "layout", "title", "lib"] { XCTAssertNotNil(own[k], k) }
+        // Only systems with a Classic skin are named; every one of them is in the page's skins.json.
+        for id in ["nes", "snes", "genesis", "gba", "n64", "psx", "lynx", "ngpc", "wswan", "vb", "jaguar", "atari2600", "flash", "pce"] { XCTAssertEqual(RemoteSeatPad.systemName(forSystem: id), id) }
+    }
+
+    func testKeyframeRequestsAreDelayedNotDropped() {
+        // First request goes at once; a second one inside the gap waits for the gap to end instead of being thrown away.
+        XCTAssertEqual(RemoteSeatPolicy.keyframeDelay(now: 10, last: 0, pending: false), 0)
+        let wait = RemoteSeatPolicy.keyframeDelay(now: 10.1, last: 10, pending: false)
+        XCTAssertEqual(try XCTUnwrap(wait), RemoteSeatPolicy.keyframeGap - 0.1, accuracy: 1e-9)
+        XCTAssertNil(RemoteSeatPolicy.keyframeDelay(now: 10.2, last: 10.4, pending: true), "one is already waiting: merge")
+        XCTAssertEqual(RemoteSeatPolicy.keyframeDelay(now: 11, last: 10.4, pending: false), 0)
+    }
+
+    /// The evidence for the "frame rate drops to zero until a button is pressed" report: when the core gives no new picture (a still
+    /// screen, or a core that duplicates frames) the old tap encoded one picture every half second, and a keyframe requested by a guest
+    /// that had lost a packet waited for it. Draws come at 60 Hz.
+    func testAStillPictureKeepsStreamingAndAKeyframeRequestIsServedAtOnce() {
+        func run(keepAlive: Double, newFrames: Bool, keyframeAt: Double? = nil, rule: (Bool, Double, Double, Bool) -> Bool) -> (emits: Int, keyframeServedAfter: Double?) {
+            var last = 0.0, emits = 0, pending = false, served: Double?
+            var t = 0.0
+            while t < 5 {
+                t += 1.0 / 60
+                if let k = keyframeAt, t >= k, !pending, served == nil { pending = true }
+                if rule(newFrames, t - last, keepAlive, pending) {
+                    last = t; emits += 1
+                    if pending { pending = false; served = t - (keyframeAt ?? 0) }
+                }
+            }
+            return (emits, served)
+        }
+        // What the tap did before: new frame at the core's rate, otherwise a picture every 0.5 s, and no way to hurry for a keyframe.
+        let old: (Bool, Double, Double, Bool) -> Bool = { newFrame, since, _, _ in (newFrame && since >= 0.85 / 60) || since > 0.5 }
+        let before = run(keepAlive: 0.5, newFrames: false, keyframeAt: 2.1, rule: old)
+        XCTAssertLessThanOrEqual(before.emits, 10, "a still picture reached guests at about 2 pictures a second")
+        XCTAssertGreaterThan(before.keyframeServedAfter ?? 9, 0.3, "and a requested keyframe waited for the next keep-alive")
+        // Now: a browser guest's keep-alive is a tenth of a second, and a keyframe request is served from the last picture at once.
+        let now = { (n: Bool, s: Double, k: Double, p: Bool) in CaptureCadence.shouldEmit(newFrame: n, since: s, fps: 60, keepAlive: k, keyframePending: p) }
+        let after = run(keepAlive: CaptureCadence.remoteKeepAlive, newFrames: false, keyframeAt: 2.1, rule: now)
+        XCTAssertGreaterThanOrEqual(after.emits, 40, "a still picture streams at 10 pictures a second or more")
+        XCTAssertLessThan(after.keyframeServedAfter ?? 9, 0.05, "a keyframe request is served within a draw or two")
+        // Moving pictures are untouched: 60 a second for a 60 fps core, 30 for a plan of 30.
+        XCTAssertEqual(run(keepAlive: 0.1, newFrames: true, rule: now).emits, 300, accuracy: 15)
+        XCTAssertEqual(CaptureCadence.recordKeepAlive, 0.5, "recording and streaming keep their cadence")
+    }
+
+    func testPageHapticsNeedBothAppSwitches() {
+        XCTAssertTrue(RemoteSeatPolicy.hapticsAllowed(global: true, touch: true))
+        XCTAssertFalse(RemoteSeatPolicy.hapticsAllowed(global: false, touch: true))
+        XCTAssertFalse(RemoteSeatPolicy.hapticsAllowed(global: true, touch: false))
+    }
+
     func testLibraryListingIsPagedAndSmall() throws {
         let list = (0..<150).map { RemoteLibraryEntry(title: "Game \($0)", system: "NES") }
         let m = RemoteLibrary.messages(list)

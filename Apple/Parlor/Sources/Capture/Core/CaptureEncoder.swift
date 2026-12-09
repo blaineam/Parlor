@@ -139,6 +139,7 @@ final class VideoEncoder: @unchecked Sendable {
     }
 
     func requestKeyframe() { lock.lock(); wantKeyframe = true; lock.unlock() }
+    var keyframePending: Bool { lock.lock(); defer { lock.unlock() }; return wantKeyframe }
 
     func encode(_ pixels: CVPixelBuffer, pts: Double) {
         guard let session else { return }

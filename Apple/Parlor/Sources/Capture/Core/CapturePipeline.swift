@@ -77,6 +77,7 @@ final class CapturePipeline: @unchecked Sendable {
     func setRemoteSink(_ s: RemoteMediaSink?) { remoteLock.lock(); remoteSink = s; remoteLock.unlock(); video.requestKeyframe() }
     private var remote: RemoteMediaSink? { remoteLock.lock(); defer { remoteLock.unlock() }; return remoteSink }
     func requestKeyframe() { video.requestKeyframe() }
+    var keyframePending: Bool { video.keyframePending }
 
     init?(config: Config) {
         self.config = config
@@ -84,7 +85,7 @@ final class CapturePipeline: @unchecked Sendable {
         ring = SampleRing<Int16>(capacity: Int(config.coreSampleRate) * 2 * 2)
         var sink: ((CaptureSample) -> Void)?
         guard let v = VideoEncoder(config: .init(width: config.geometry.canvasWidth, height: config.geometry.canvasHeight, codec: config.codec,
-                                                 fps: config.fps, kbps: config.videoKbps, keyframeSeconds: config.baseline ? 10 : 2, lowLatency: config.lowLatency, baseline: config.baseline), onSample: { sink?($0) }),
+                                                 fps: config.fps, kbps: config.videoKbps, keyframeSeconds: config.baseline ? 4 : 2, lowLatency: config.lowLatency, baseline: config.baseline), onSample: { sink?($0) }),
               let a = AudioEncoder(kbps: config.audioKbps, onSample: { sink?($0) }) else { return nil }
         video = v; audio = a
         sink = { [weak self] in self?.fanOut($0) }
