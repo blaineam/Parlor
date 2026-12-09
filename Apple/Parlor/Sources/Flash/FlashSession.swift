@@ -129,6 +129,9 @@ final class FlashSession {
         movieSize = CGSize(width: max(1, r.width), height: max(1, r.height))
         firstFrameShown = true
         host?.setMuted(muted)
+        #if DEBUG
+        FlashQAProbe.runIfRequested(host)
+        #endif
         // A game with no picture of its own gets one from its first moments, once they have something on screen.
         if game.coverFileName.isEmpty, !coverTried {
             coverTried = true
