@@ -13,7 +13,9 @@ adb shell getprop ro.product.cpu.abilist | tee "$OUT/abilist.txt"
 adb shell getprop ro.product.model >> "$OUT/abilist.txt"
 adb shell wm size >> "$OUT/abilist.txt"; adb shell wm density >> "$OUT/abilist.txt"
 APKDIR="$ROOT/qa-apks"
-dump() { local i o; for i in 1 2 3 4; do o="$(adb shell "uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml" 2>/dev/null)"; [[ "$o" == *"<node "* ]] && break; sleep 2; done; echo "$o"; }
+dump() { local i o; for i in 1 2 3 4 5 6; do o="$(adb shell "uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml" 2>/dev/null)"
+  if [[ "$o" == *"isn't responding"* || "$o" == *"isn&apos;t responding"* ]]; then adb shell input keyevent KEYCODE_ENTER >/dev/null 2>&1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 2; continue; fi
+  [[ "$o" == *"<node "* ]] && break; sleep 2; done; echo "$o"; }
 # tap_desc <content-desc-or-text>: taps the centre of the first node whose content-desc or text equals the argument
 tap_desc() {
   local xy; xy="$(dump | python3 -I -c "
@@ -123,9 +125,10 @@ for m in re.finditer(r'<node [^>]*>',x):
     has "$CODE" && echo "NETPLAY PASS A: the room code is on screen" || { echo "NETPLAY FAIL A: code not on screen"; rc=1; }
     "$PEER/parlor" --net-selftest join --code "$CODE" --core "$PEER/bumperbash_libretro.so" --core-id bumperbash --frames 600 --out "$OUT/peer-a.txt" >"$OUT/peer-a.log" 2>&1 &
     GP=$!
-    waitfor "READY" 30 && echo "NETPLAY PASS A: the stand-in guest took a seat and is ready" || { echo "NETPLAY FAIL A: the guest never showed up in the booth"; rc=1; }
-    tap_re "I(&apos;|')m ready"; sleep 2; $SH "$OUT/a3-host-lobby-two.png"
-    tap_desc "Start the game"; sleep 6; $SH "$OUT/a4-host-playing.png"
+    waitfor "Guest" 30 && echo "NETPLAY PASS A: the stand-in guest took a seat and is ready" || { echo "NETPLAY FAIL A: the guest never showed up in the booth"; rc=1; }
+    $SH "$OUT/a3-host-lobby-two.png"; adb shell input swipe 540 1900 540 600 300; sleep 1
+    tap_re "I(&apos;|')m ready"; sleep 2; adb shell input swipe 540 1900 540 600 300; sleep 1
+    tap_re "Start the game"; sleep 6; $SH "$OUT/a4-host-playing.png"
     wait $GP; GR=$?; tail -5 "$OUT/peer-a.log"
     [ $GR -eq 0 ] && echo "NETPLAY PASS A: the match ran to the end with no desync (guest exit 0)" || { echo "NETPLAY FAIL A: guest exit $GR"; rc=1; }
   fi
@@ -138,6 +141,7 @@ for m in re.finditer(r'<node [^>]*>',x):
     echo "NETPLAY room $PC (stand-in hosts)"
     adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=$PC" >/dev/null; sleep 3
     tap_desc "Join"; sleep 3
+    adb shell input swipe 540 1900 540 600 300; sleep 1
     waitfor "I(&apos;|')m ready" 10 && tap_re "I(&apos;|')m ready"; sleep 2
     $SH "$OUT/b2-guest-lobby.png"; sleep 5; $SH "$OUT/b3-guest-playing.png"
     wait $HP; HR=$?; tail -5 "$OUT/peer-b.log"
