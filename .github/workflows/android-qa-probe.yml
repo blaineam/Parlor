@@ -8,10 +8,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26, macos-15-large]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+        include:
+          - { api: 34, target: google_apis }
+          - { api: 35, target: google_apis }
+          - { api: 35, target: google_apis_playstore }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - run: |
-          uname -m; sysctl -n hw.ncpu; sysctl kern.hv_support kern.hv_vmm_present machdep.cpu.brand_string hw.memsize || true
-          echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/system-images" 2>&1 | head
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb shell getprop ro.product.cpu.abilist
+            adb shell getprop ro.product.cpu.abilist64
+            adb shell getprop ro.dalvik.vm.native.bridge
+            adb shell getprop ro.build.version.release
+            adb shell ls /system/lib64 | grep -i -E "ndk_translation|houdini|arm" | head
