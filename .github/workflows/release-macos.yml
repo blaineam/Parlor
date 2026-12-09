@@ -19,7 +19,6 @@ on:
         default: true
   push:
     tags: ["macos-v*"]
-    branches: ["claude/macos-dmg"]   # TEMPORARY: proves the dry run before this workflow exists on main
 
 permissions:
   contents: read
