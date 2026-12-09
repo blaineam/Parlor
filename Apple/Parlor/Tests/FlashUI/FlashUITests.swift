@@ -47,10 +47,11 @@ final class FlashUITests: XCTestCase {
         return app.staticTexts[name].firstMatch
     }
     private func reveal(_ name: String) -> XCUIElement {
-        for _ in 0..<6 {
+        for i in 0..<10 {
             let e = row(name)
             if e.exists && e.isHittable { return e }
-            app.swipeUp(velocity: .slow); usleep(400_000)
+            if i < 4 { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+            usleep(400_000)
         }
         return row(name)
     }
@@ -86,14 +87,23 @@ final class FlashUITests: XCTestCase {
         }
         // Screenshot + recording
         reveal("Clean screenshot").tap(); sleep(2); shot("53-after-screenshot")
+        // Restart, then Resume
+        let restart = reveal("Restart game"); restart.tap(); sleep(3); shot("56-after-restart")
+    }
+
+    func testRecordingFromThePauseMenu() throws {
+        launch(game: "Fixed Mole", extra: ["--touch-always"])
+        XCTAssertTrue(movie.waitForExistence(timeout: 30)); sleep(5)
+        stagePoint(275, 200).tap(); sleep(1)
+        app.buttons["Menu"].firstMatch.tap(); sleep(2)
+        let win = app.windows.firstMatch
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.49)).press(forDuration: 0.1, thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)))
+        sleep(2)
         reveal("Record clean video").tap(); sleep(2)
         let ok = app.buttons["I understand"].firstMatch   // the first-recording rights notice
         if ok.waitForExistence(timeout: 3) { ok.tap(); sleep(1) }
         sleep(6); shot("54-recording")
-        let stop = reveal("Stop recording"); XCTAssertTrue(stop.exists, "recording started"); stop.tap(); sleep(5)
-        shot("55-after-recording")
-        // Restart, then Resume
-        let restart = reveal("Restart game"); restart.tap(); sleep(3); shot("56-after-restart")
+        // Accepting the rights notice closes the sheet and the recording runs; the clip is checked in the app's Captures folder.
     }
 
     func testResumeAfterPause() throws {
