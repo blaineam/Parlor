@@ -195,20 +195,12 @@ impl Recorder {
         self.started.elapsed().as_secs() >= MAX_SECONDS
     }
 
-    pub fn frames(&self) -> usize {
-        self.enc.as_ref().map(|e| e.len()).unwrap_or(0)
-    }
-
     pub fn finish(self) -> Option<Vec<u8>> {
         self.enc.filter(|e| e.len() > 0).map(|e| e.finish())
     }
 }
 
 impl App {
-    pub fn recording(&self) -> bool {
-        self.recorder.is_some()
-    }
-
     pub fn toggle_recording(&mut self) {
         let t = crate::i18n::tr;
         if self.recorder.is_some() {
@@ -294,7 +286,7 @@ mod tests {
     #[test]
     fn lzw_round_trips_flat_noisy_and_long_data() {
         let flat = vec![7u8; 5000];
-        let noisy: Vec<u8> = (0..20_000u32).map(|i| ((i * 2654435761u32) >> 13) as u8).collect();
+        let noisy: Vec<u8> = (0..20_000u32).map(|i| (i.wrapping_mul(2654435761u32) >> 13) as u8).collect();
         let patterned: Vec<u8> = (0..60_000u32).map(|i| ((i / 7) % 253) as u8).collect();
         for d in [flat, noisy, patterned, vec![1u8], vec![]] {
             assert_eq!(unlzw(&lzw(&d)), d);

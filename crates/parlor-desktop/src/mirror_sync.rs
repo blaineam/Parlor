@@ -333,12 +333,11 @@ pub struct State {
     /// A game just ended or settings changed: run soon.
     pub due: bool,
     pub passphrase_input: String,
-    pub encrypted_hint: Option<bool>,
 }
 
 impl Default for State {
     fn default() -> State {
-        State { job: None, last: None, report: None, due: false, passphrase_input: String::new(), encrypted_hint: None }
+        State { job: None, last: None, report: None, due: false, passphrase_input: String::new() }
     }
 }
 

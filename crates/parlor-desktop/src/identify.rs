@@ -115,10 +115,6 @@ pub fn may_replace_cover(g: &Game) -> bool {
 }
 
 impl App {
-    pub fn identify_busy(&self) -> bool {
-        self.ident.is_some()
-    }
-
     /// `art_only`: only fetch the picture for an already identified game.
     pub fn start_identify(&mut self, game_id: &str, art_only: bool) {
         let t = crate::i18n::tr;
