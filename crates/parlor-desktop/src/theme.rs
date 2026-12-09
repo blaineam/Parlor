@@ -83,6 +83,10 @@ pub fn install(ctx: &egui::Context, extra: Option<FontDefinitions>) {
     ctx.set_visuals_of(egui::Theme::Light, v);
     ctx.all_styles_mut(|s| {
         s.spacing.item_spacing = egui::vec2(10.0, 8.0);
+        s.spacing.scroll = egui::style::ScrollStyle::floating();
+        s.spacing.scroll.bar_width = 6.0;
+        s.spacing.scroll.floating_width = 4.0;
+        s.spacing.scroll.floating_allocated_width = 0.0;
         s.spacing.button_padding = egui::vec2(14.0, 7.0);
         s.spacing.interact_size.y = 30.0;
         s.text_styles.insert(egui::TextStyle::Heading, FontId::proportional(22.0));

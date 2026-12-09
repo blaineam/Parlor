@@ -10,7 +10,10 @@ mod app;
 mod cheat;
 mod http;
 mod i18n;
+mod identify;
 mod audio;
+mod cabinet;
+mod capture;
 mod emu;
 mod friends;
 mod fonts;
@@ -18,10 +21,13 @@ mod library;
 mod link;
 mod looks;
 mod media;
+mod mirror_sync;
 mod media_geom;
 mod netcode;
 mod netsmoke;
+mod onboarding;
 mod pad;
+mod picture;
 mod ra;
 mod relay;
 mod room;
@@ -34,12 +40,14 @@ mod h264_mf;
 #[cfg(not(windows))]
 mod h264_oh;
 mod roster;
+mod settings;
 mod player;
 mod prefs;
 mod shader;
 mod smoke;
 mod strings;
 mod theme;
+mod ui_kit;
 #[cfg(test)]
 mod testrelay;
 
@@ -61,7 +69,7 @@ fn main() {
     if a.iter().any(|x| x == "--smoke") {
         std::process::exit(smoke::run(&core, &rom, arg(&a, "--png").as_deref()));
     }
-    let shot_values: Vec<String> = ["--core", "--rom", "--data", "--play", "--open", "--lang", "--shot", "--shot-after", "--png", "--filter"].iter().filter_map(|k| arg(&a, k)).collect();
+    let shot_values: Vec<String> = ["--core", "--rom", "--data", "--play", "--open", "--lang", "--shot", "--shot-after", "--png", "--filter", "--size", "--layout", "--scope", "--era"].iter().filter_map(|k| arg(&a, k)).collect();
     let shot = arg(&a, "--shot").map(|p| {
         (
             p,
@@ -70,10 +78,14 @@ fn main() {
                 .unwrap_or(120),
         )
     });
+    // `--size WxH` opens the window at that size (screenshots at a phone, tablet or desktop width).
+    let size = arg(&a, "--size")
+        .and_then(|s| s.split_once('x').and_then(|(w, h)| Some([w.parse::<f32>().ok()?, h.parse::<f32>().ok()?])))
+        .unwrap_or([1100.0, 760.0]);
     let native = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("Parlor")
-            .with_inner_size([960.0, 720.0])
+            .with_inner_size(size)
             .with_min_inner_size([320.0, 240.0]),
         ..Default::default()
     };
@@ -87,6 +99,9 @@ fn main() {
         play: arg(&a, "--play"),
         open: arg(&a, "--open"),
         filter: arg(&a, "--filter"),
+        layout: arg(&a, "--layout"),
+        scope: arg(&a, "--scope"),
+        era: arg(&a, "--era"),
         link: a.iter().find(|x| x.to_lowercase().starts_with("neonparlor://")).cloned(),
         files: a.iter().skip(1).filter(|x| !x.starts_with("--") && !x.to_lowercase().starts_with("neonparlor://") && std::path::Path::new(x).exists() && !shot_values.contains(x)).map(std::path::PathBuf::from).collect(),
     };

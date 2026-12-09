@@ -99,6 +99,9 @@ pub struct Look {
     pub native: Native,
     #[serde(default)]
     pub palette: Vec<String>,
+    /// How the system's name is lettered on Apple ("bitmap" for the pixel-era systems); the desktop letters those in capitals.
+    #[serde(default)]
+    pub voice: String,
 }
 
 #[derive(Deserialize)]
@@ -126,6 +129,7 @@ pub fn fallback() -> &'static Look {
         shell: Shell { body: "#3B3764".into(), shade: "#262250".into(), plate: "#5A2E6B".into(), ink: "#FFF3EA".into(), material: "gloss".into() },
         native: Native { width: 320, height: 240, screens: 1 },
         palette: vec![],
+        voice: String::new(),
     })
 }
 
