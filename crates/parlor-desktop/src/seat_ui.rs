@@ -41,7 +41,7 @@ impl App {
         if self.playing.is_none() {
             return; // the core is missing: play() already said so
         }
-        let game = GameCfg { title: g.title.clone(), layout: policy::layout_for_core(&g.core_id()).into(), core_ports: policy::ports_for_system(&g.system_id) };
+        let game = GameCfg { title: g.title.clone(), layout: policy::layout_for_core(&g.core_id()).into(), sys: g.system_id.clone(), core_ports: policy::ports_for_system(&g.system_id) };
         self.seat = Some(SeatHost::start(self.seat_tap.clone(), &crate::relay::base(), game, false));
         self.seat_ui.open = true;
     }

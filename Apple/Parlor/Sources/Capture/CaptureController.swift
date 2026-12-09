@@ -151,6 +151,7 @@ final class CaptureController: @unchecked Sendable {
 
     func startRemoteSeat(sink: RemoteMediaSink, plan: RemotePlan) {
         remoteSink = sink; remotePlan = plan; remoteBaseKbps = plan.kbps
+        tap.setKeepAlive(CaptureCadence.remoteKeepAlive)   // a still picture must not leave a guest's page without frames
         guard ensurePipeline(stream: false) else { remoteSink = nil; remotePlan = nil; return }
         pipeline?.setRemoteSink(sink)
         startMonitor()
@@ -169,6 +170,7 @@ final class CaptureController: @unchecked Sendable {
     func stopRemoteSeat() {
         guard remoteSink != nil else { return }
         pipeline?.setRemoteSink(nil)
+        tap.setKeepAlive(CaptureCadence.recordKeepAlive)
         remoteSink = nil; remotePlan = nil
         tearDownIfIdle()
     }

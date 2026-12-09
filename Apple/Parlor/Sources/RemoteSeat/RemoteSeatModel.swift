@@ -102,7 +102,7 @@ final class RemoteSeatModel {
         phase = .starting
         title = game.title
         guard await lobby.createLobby() != nil, let code = lobby.code else { phase = .failed(lobby.lastError ?? "Couldn't reach the lobby. Check your connection."); return }
-        let cfg = RemoteSeatHost.Config(secret: secret, title: game.title, layout: RemoteSeatPolicy.layout(forCore: game.coreID), pad: RemoteSeatPad.json(forSystem: game.systemID), library: sharedEntries, corePorts: max(corePorts, hostPlayers),
+        let cfg = RemoteSeatHost.Config(secret: secret, title: game.title, layout: RemoteSeatPolicy.layout(forCore: game.coreID), sys: RemoteSeatPad.systemName(forSystem: game.systemID), pad: RemoteSeatPad.json(forSystem: game.systemID), library: sharedEntries, corePorts: max(corePorts, hostPlayers),
                                         hostPlayers: hostPlayers, maxGuests: device.maxGuests)
         let h = RemoteSeatHost(config: cfg)
         h.onChange = { [weak self] in Task { @MainActor in self?.refresh() } }
@@ -198,8 +198,8 @@ final class RemoteSeatModel {
     /// Another game, same table.
     func change(game: Game) {
         title = game.title
-        let layout = RemoteSeatPolicy.layout(forCore: game.coreID), pad = RemoteSeatPad.json(forSystem: game.systemID), ports = RemoteSeatPorts.count(for: game), t = game.title
-        host?.changeGame { $0.title = t; $0.layout = layout; $0.pad = pad; $0.corePorts = max(ports, $0.hostPlayers) }
+        let layout = RemoteSeatPolicy.layout(forCore: game.coreID), sys = RemoteSeatPad.systemName(forSystem: game.systemID), pad = RemoteSeatPad.json(forSystem: game.systemID), ports = RemoteSeatPorts.count(for: game), t = game.title
+        host?.changeGame { $0.title = t; $0.layout = layout; $0.sys = sys; $0.pad = pad; $0.corePorts = max(ports, $0.hostPlayers) }
         menuOpen = false
         applyPause()
     }
