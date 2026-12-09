@@ -119,6 +119,9 @@ final class FlashSession {
         h.onError = { [weak self] m in self?.fail(m) }
         h.onSaves = { [weak self] json in self?.store(saves: json) }
         h.onRecordingState = { [weak self] e in self?.recordingEvent(e) }
+        #if os(macOS)
+        installEscapeMonitor()
+        #endif
         sessionStart = Date()
         state = .running
         startPolling()
@@ -207,6 +210,9 @@ final class FlashSession {
         let elapsed = host == nil ? 0 : Date().timeIntervalSince(sessionStart)
         stopPolling()
         releaseAll()
+        #if os(macOS)
+        if let m = escapeMonitor { NSEvent.removeMonitor(m); escapeMonitor = nil }
+        #endif
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
         if isRecording { host?.stopRecording() }
@@ -249,6 +255,20 @@ final class FlashSession {
     }
 
     func requestMenu() { menuRequests += 1 }
+
+    #if os(macOS)
+    private var escapeMonitor: Any?
+    /// A web view that has the keyboard swallows Escape for the page, so the pause menu's shortcut never sees it. A local
+    /// monitor sees the key first; while the menu is up Escape is left alone (it closes the sheet).
+    private func installEscapeMonitor() {
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, event.keyCode == 53, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                  self.state == .running, event.window === self.host?.webView.window else { return event }
+            self.requestMenu()
+            return nil
+        }
+    }
+    #endif
 
     private func startPolling() {
         pollTask?.cancel()

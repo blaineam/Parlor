@@ -67,9 +67,12 @@ struct FlashPlayerView: View {
             }
             #else
             VStack(spacing: 0) {
-                topBar
+                Color.clear.frame(height: 46)
                 picture?.background(Color.black)
             }
+            // The web view is a real NSView and paints over SwiftUI siblings in its own area; the bar is drawn above it, in the
+            // strip the picture leaves free (a sibling above the picture in the VStack was hidden by it on macOS).
+            topBar.frame(maxHeight: .infinity, alignment: .top).zIndex(5)
             #endif
             if case .failed(let msg) = session.state {
                 EmptyState(glyph: "glyph-controller", title: "Can't start this game", message: msg, tint: Palette.pink, actionTitle: "Close") { close() }
@@ -162,6 +165,9 @@ struct FlashPlayerView: View {
                 .buttonStyle(.parlorIcon(session.isRecording ? CaptureStyle.rec : Palette.text)).accessibilityLabel(session.isRecording ? "Stop recording" : "Record")
         }
         .padding(.horizontal, 16).padding(.top, 6)
+        #if os(macOS)
+        .padding(.leading, 68)   // the window's traffic lights sit in the top-left corner of the full-size player
+        #endif
     }
 
     private func openMenu() { session.pause(); showMenu = true }
@@ -245,6 +251,7 @@ struct FlashPauseMenu: View {
         .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.42)))
         #else
         .presentationDetents([.medium, .large])
+        .frame(minWidth: 480, idealWidth: 520, minHeight: 600, idealHeight: 680)   // a macOS sheet is as big as its content, and a List has none
         #endif
     }
 }
