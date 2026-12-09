@@ -70,6 +70,13 @@ pub struct EditState {
     pub core: String,
     pub cover: Option<PathBuf>,
     pub reset_cover: bool,
+    pub publisher: String,
+    /// Typed as text so a half-typed year does not jump around; parsed on save.
+    pub year: String,
+    pub notes: String,
+    pub favorite: bool,
+    /// Use the saved last frame as the cover (Apple's "Use the last screenshot").
+    pub last_frame_cover: bool,
 }
 
 pub struct ImportJob {
@@ -415,7 +422,7 @@ impl App {
 
     pub fn open_edit(&mut self, id: &str) {
         if let Some(g) = self.lib.get(id) {
-            self.sheet = Sheet::Edit(EditState { id: g.id.clone(), title: g.title.clone(), core: g.core_override.clone(), cover: None, reset_cover: false });
+            self.sheet = Sheet::Edit(EditState { id: g.id.clone(), title: g.title.clone(), core: g.core_override.clone(), cover: None, reset_cover: false, publisher: g.publisher.clone(), year: g.release_year.map(|y| y.to_string()).unwrap_or_default(), notes: g.notes.clone(), favorite: g.is_favorite, last_frame_cover: false });
         }
     }
 
@@ -649,13 +656,19 @@ impl App {
                 self.toast = None;
             } else {
                 let text = t.clone();
-                egui::Area::new(egui::Id::NULL.with("toast")).anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -28.0)).order(egui::Order::Tooltip).show(ctx, |ui| {
-                    egui::Frame::new()
-                        .fill(theme::alpha(theme::INK, 0.92))
-                        .stroke(egui::Stroke::new(1.0, theme::alpha(theme::CYAN, 0.7)))
-                        .corner_radius(egui::CornerRadius::same(18))
-                        .inner_margin(egui::Margin::symmetric(18, 9))
+                // Fades in and out, like Apple's capsule toast.
+                let age = at.elapsed().as_secs_f32();
+                let fade = (age / 0.18).min(1.0).min(((3.6 - age) / 0.35).clamp(0.0, 1.0));
+                egui::Area::new(egui::Id::NULL.with("toast")).anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -28.0 + 8.0 * (1.0 - fade))).order(egui::Order::Tooltip).show(ctx, |ui| {
+                    ui.set_opacity(fade);
+                    let r = egui::Frame::new()
+                        .fill(theme::alpha(theme::BOOTH, 0.96))
+                        .stroke(egui::Stroke::new(1.0, theme::alpha(theme::LINE, 0.9)))
+                        .corner_radius(egui::CornerRadius::same(24))
+                        .shadow(egui::Shadow { offset: [0, 6], blur: 18, spread: 0, color: egui::Color32::from_black_alpha(120) })
+                        .inner_margin(egui::Margin { left: 30, right: 20, top: 10, bottom: 10 })
                         .show(ui, |ui| ui.label(egui::RichText::new(text).color(theme::CREAM)));
+                    ui.painter().circle_filled(egui::pos2(r.response.rect.left() + 15.0, r.response.rect.center().y), 4.0, theme::alpha(theme::PINK, fade));
                 });
             }
         }

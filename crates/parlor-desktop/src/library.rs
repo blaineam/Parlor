@@ -952,10 +952,23 @@ impl App {
                 let mut cancel = false;
                 let mut del = false;
                 let cores = parlor_import::systems::cores_for(&g.system_id);
+                let has_last_frame = self.paths.last_frame(&g.id).exists();
                 egui::Window::new(crate::i18n::tr("Edit game")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
-                    ui.set_width(420.0);
+                    ui.set_width(460.0);
                     label_caps(ui, crate::i18n::tr("Title"));
                     ui.add(egui::TextEdit::singleline(&mut e.title).desired_width(f32::INFINITY));
+                    ui.add_space(6.0);
+                    ui.columns(2, |cols| {
+                        label_caps(&mut cols[0], crate::i18n::tr("Publisher"));
+                        cols[0].add(egui::TextEdit::singleline(&mut e.publisher).desired_width(f32::INFINITY));
+                        label_caps(&mut cols[1], crate::i18n::tr("Year"));
+                        cols[1].add(egui::TextEdit::singleline(&mut e.year).char_limit(4).desired_width(f32::INFINITY));
+                    });
+                    ui.add_space(6.0);
+                    label_caps(ui, crate::i18n::tr("Notes"));
+                    ui.add(egui::TextEdit::multiline(&mut e.notes).desired_rows(3).desired_width(f32::INFINITY));
+                    ui.add_space(6.0);
+                    ui.checkbox(&mut e.favorite, crate::i18n::tr("Favorite"));
                     ui.add_space(6.0);
                     label_caps(ui, crate::i18n::tr("Cover"));
                     ui.horizontal(|ui| {
@@ -968,8 +981,15 @@ impl App {
                         if ui.button(crate::i18n::tr("Use the original art")).clicked() {
                             e.cover = None;
                             e.reset_cover = true;
+                            e.last_frame_cover = false;
+                        }
+                        if has_last_frame && ui.button(crate::i18n::tr("Use the last frame")).clicked() {
+                            e.cover = None;
+                            e.reset_cover = false;
+                            e.last_frame_cover = true;
                         }
                         let note = match (&e.cover, e.reset_cover) {
+                            _ if e.last_frame_cover => crate::i18n::tr("will use the last frame").into(),
                             (Some(p), _) => p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
                             (None, true) => crate::i18n::tr("will use the original art").into(),
                             _ => String::new(),
@@ -1002,7 +1022,7 @@ impl App {
                     });
                 });
                 if save {
-                    let st = EditState { id: e.id.clone(), title: e.title.trim().to_string(), core: e.core.clone(), cover: e.cover.clone(), reset_cover: e.reset_cover };
+                    let st = EditState { id: e.id.clone(), title: e.title.trim().to_string(), core: e.core.clone(), cover: e.cover.clone(), reset_cover: e.reset_cover, publisher: e.publisher.trim().to_string(), year: e.year.trim().to_string(), notes: e.notes.clone(), favorite: e.favorite, last_frame_cover: e.last_frame_cover };
                     self.apply_edit(st);
                     self.sheet = Sheet::None;
                 } else if cancel {
@@ -1099,6 +1119,15 @@ impl App {
                     new_cover = Some((name, true));
                 }
             }
+        } else if e.last_frame_cover {
+            let src = self.paths.last_frame(&e.id);
+            if let Ok(bytes) = std::fs::read(&src) {
+                let name = format!("{}.jpg", e.id);
+                let _ = std::fs::create_dir_all(&covers);
+                if parlor_import::library::write_atomic(&covers.join(&name), &bytes).is_ok() {
+                    new_cover = Some((name, true));
+                }
+            }
         } else if e.reset_cover {
             let entry = self.catalog.as_ref().and_then(|c| c.entries.iter().find(|x| x.id == starter).map(|x| (c, x.clone())));
             new_cover = Some(match entry.and_then(|(c, x)| c.write_cover(&x, &self.paths)) {
@@ -1111,6 +1140,10 @@ impl App {
                 g.title = e.title;
             }
             g.core_override = e.core;
+            g.publisher = e.publisher;
+            g.release_year = e.year.parse::<i32>().ok().filter(|y| (1950..=2100).contains(y));
+            g.notes = e.notes;
+            g.is_favorite = e.favorite;
             if let Some((n, custom)) = new_cover {
                 g.cover_file_name = n;
                 g.cover_is_custom = custom;

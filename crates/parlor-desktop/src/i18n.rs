@@ -391,6 +391,15 @@ pub const TABLE: &[(&str, [&str; 8])] = &[
     ("Plug in a controller or use the keyboard. Resize the window, go full screen, play on any display.", ["Schließe einen Controller an oder nutze die Tastatur. Ändere die Fenstergröße, geh in den Vollbildmodus, spiele auf jedem Display.", "Conecta un mando o usa el teclado. Cambia el tamaño de la ventana, pasa a pantalla completa, juega en cualquier pantalla.", "Branchez une manette ou utilisez le clavier. Redimensionnez la fenêtre, passez en plein écran, jouez sur n'importe quel écran.", "Collega un controller o usa la tastiera. Ridimensiona la finestra, passa a schermo intero, gioca su qualsiasi display.", "コントローラをつなぐか、キーボードで操作できます。ウィンドウのサイズ変更も全画面表示も、どのディスプレイでも OK。", "컨트롤러를 연결하거나 키보드를 사용하세요. 창 크기를 바꾸고, 전체 화면으로 전환하고, 어떤 디스플레이에서든 즐기세요.", "Conecte um controle ou use o teclado. Redimensione a janela, use tela cheia, jogue em qualquer monitor.", "插上手柄或使用键盘。可随意调整窗口大小、切换全屏，在任何显示器上游玩。"]),
     ("Open the doors", ["Türen öffnen", "Abrir las puertas", "Ouvrir les portes", "Apri le porte", "扉を開ける", "문 열기", "Abrir as portas", "开门营业"]),
     ("Free and open source. No account, no ads, no tracking.", ["Frei und quelloffen. Kein Konto, keine Werbung, kein Tracking.", "Libre y de código abierto. Sin cuenta, sin anuncios, sin seguimiento.", "Libre et open source. Pas de compte, pas de publicité, pas de suivi.", "Libero e open source. Nessun account, nessuna pubblicità, nessun tracciamento.", "無料でオープンソース。アカウントも広告もトラッキングもありません。", "무료 오픈 소스. 계정도, 광고도, 추적도 없습니다.", "Livre e de código aberto. Sem conta, sem anúncios, sem rastreamento.", "免费开源。无需账号，没有广告，不追踪。"]),
+    ("Publisher", ["Herausgeber", "Distribuidora", "Éditeur", "Editore", "発売元", "퍼블리셔", "Publicadora", "发行商"]),
+    ("Year", ["Jahr", "Año", "Année", "Anno", "発売年", "연도", "Ano", "年份"]),
+    ("Notes", ["Notizen", "Notas", "Notes", "Note", "メモ", "메모", "Notas", "备注"]),
+    ("Favorite", ["Favorit", "Favorito", "Favori", "Preferito", "お気に入り", "즐겨찾기", "Favorito", "收藏"]),
+    ("Use the last frame", ["Letztes Bild verwenden", "Usar el último fotograma", "Utiliser la dernière image", "Usa l'ultimo fotogramma", "最後のフレームを使う", "마지막 화면 사용", "Usar o último quadro", "使用最后画面"]),
+    ("will use the last frame", ["verwendet das letzte Bild", "usará el último fotograma", "utilisera la dernière image", "userà l'ultimo fotogramma", "最後のフレームを使います", "마지막 화면을 사용합니다", "usará o último quadro", "将使用最后画面"]),
+    ("Save states", ["Spielstände", "Estados guardados", "États sauvegardés", "Stati salvati", "セーブステート", "저장 상태", "Estados salvos", "存档状态"]),
+    ("Extras", ["Extras", "Extras", "Extras", "Extra", "エクストラ", "추가 기능", "Extras", "附加功能"]),
+    ("slot {n}, empty", ["Platz {n}, leer", "ranura {n}, vacía", "emplacement {n}, vide", "slot {n}, vuoto", "スロット {n}、空", "슬롯 {n}, 비어 있음", "slot {n}, vazio", "存档位 {n}，空"]),
 ];
 
 #[cfg(test)]

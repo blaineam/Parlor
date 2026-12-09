@@ -20,8 +20,8 @@ shot library-narrow --seed --layout shelf --size 760x900
 shot library-phone --seed --layout shelf --size 390x844
 shot library-tablet --seed --layout shelf --size 820x1100
 shot library-wall-phone --seed --layout wall --size 390x844
-DATA="$data-empty" shot library-empty --open empty --size 1280x800
 DATA="$data-empty" shot onboarding --size 1280x800
+DATA="$data-empty" shot library-empty --open empty --size 1280x800
 DATA="$data-empty" shot starter --open starter --size 1280x800
 shot settings --seed --layout shelf --open settings --size 1280x800
 shot controllers --seed --layout shelf --open controllers --size 1280x800
