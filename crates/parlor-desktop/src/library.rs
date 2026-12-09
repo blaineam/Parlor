@@ -952,6 +952,7 @@ impl App {
                 let mut save = false;
                 let mut cancel = false;
                 let mut del = false;
+                let mut identify: Option<bool> = None;
                 let cores = parlor_import::systems::cores_for(&g.system_id);
                 let has_last_frame = self.paths.last_frame(&g.id).exists();
                 ui_kit::sheet_window(ctx, crate::i18n::tr("Edit game")).show(ctx, |ui| {
@@ -971,6 +972,21 @@ impl App {
                     ui.add(egui::TextEdit::multiline(&mut e.notes).desired_rows(3).desired_width(f32::INFINITY));
                     ui.add_space(6.0);
                     ui.checkbox(&mut e.favorite, crate::i18n::tr("Favorite"));
+                    ui.add_space(6.0);
+                    label_caps(ui, crate::i18n::tr("Game database"));
+                    let busy = self.ident.is_some();
+                    ui.horizontal_wrapped(|ui| {
+                        if !g.is_native() && g.starter_id.is_empty() {
+                            if ui.add_enabled(!busy, egui::Button::new(crate::i18n::tr("Identify"))).clicked() {
+                                identify = Some(false);
+                            }
+                            if ui.add_enabled(!busy && !g.database_title.is_empty(), egui::Button::new(crate::i18n::tr("Fetch artwork"))).clicked() {
+                                identify = Some(true);
+                            }
+                        }
+                        let line = if g.identified { crate::i18n::fill("Identified as {name}", &[("name", &g.database_title)]) } else { crate::i18n::tr("Not identified yet").to_string() };
+                        ui.label(RichText::new(line).small().color(TEXT_MUTED));
+                    });
                     ui.add_space(6.0);
                     label_caps(ui, crate::i18n::tr("Cover"));
                     ui.horizontal(|ui| {
@@ -1030,7 +1046,10 @@ impl App {
                 } else if cancel {
                     self.sheet = Sheet::None;
                 } else if del {
-                    self.sheet = Sheet::Delete(g.id);
+                    self.sheet = Sheet::Delete(g.id.clone());
+                }
+                if let Some(art_only) = identify {
+                    self.start_identify(&g.id, art_only);
                 }
             }
             Sheet::Delete(id) => {

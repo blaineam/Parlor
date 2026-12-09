@@ -176,6 +176,8 @@ pub struct App {
     pub full: bool,
     /// The first-launch screen is showing.
     pub onboarding: bool,
+    /// A running Identify / Fetch artwork lookup.
+    pub ident: Option<crate::identify::Job>,
 }
 
 pub fn core_dirs() -> Vec<PathBuf> {
@@ -318,6 +320,7 @@ impl App {
             shot_done: Arc::new(AtomicBool::new(false)),
             full: false,
             onboarding: false,
+            ident: None,
             opts,
         };
         a.scope = match a.opts.scope.as_deref() {
@@ -671,6 +674,10 @@ impl App {
                     ui.painter().circle_filled(egui::pos2(r.response.rect.left() + 15.0, r.response.rect.center().y), 4.0, theme::alpha(theme::PINK, fade));
                 });
             }
+        }
+        self.poll_identify();
+        if self.ident.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(100));
         }
         self.ra_toasts_ui(ctx);
         self.room_hud(ctx);

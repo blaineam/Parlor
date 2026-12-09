@@ -10,6 +10,7 @@ mod app;
 mod cheat;
 mod http;
 mod i18n;
+mod identify;
 mod audio;
 mod cabinet;
 mod emu;
