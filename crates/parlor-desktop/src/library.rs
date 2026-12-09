@@ -183,6 +183,7 @@ impl App {
         let full = ui.max_rect();
         ui_kit::paint_backdrop(ui.painter(), full, PINK);
         let side = self.prefs.sidebar && full.width() >= SIDEBAR_MIN_WIDTH && !self.lib.games.is_empty();
+        let narrow_hints = full.width() < 720.0;
         egui::Panel::bottom("hints").frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(18, 6))).show(ui, |ui| {
             ui.horizontal(|ui| {
                 let hint = if self.pads.connected() > 0 {
@@ -190,7 +191,9 @@ impl App {
                 } else {
                     crate::i18n::tr("Enter play    F2 edit    Space favorite    Esc back    drop files to add")
                 };
-                ui.label(RichText::new(hint).small().color(TEXT_FAINT));
+                if !narrow_hints {
+                    ui.label(RichText::new(hint).small().color(TEXT_FAINT));
+                }
                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                     ui.label(RichText::new(crate::i18n::fill("{n} games", &[("n", &self.lib.games.len().to_string())])).small().color(TEXT_FAINT));
                 });
@@ -680,7 +683,7 @@ impl App {
     fn card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, g: &Game, flat: usize, act: &mut Option<LibAct>) {
         let look = looks::look(&g.system_id);
         let size = media::size_for(look, UNIT);
-        let slot = vec2(size.x.max(120.0) + 8.0, UNIT * 1.12 + 40.0);
+        let slot = vec2(size.x.max(120.0) + 8.0, UNIT * 1.12 + 52.0);
         let (rect, resp) = ui.allocate_exact_size(slot, Sense::click());
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, g.title.clone()));
         let art = Rect::from_center_size(pos2(rect.center().x, rect.min.y + UNIT * 0.58), size);

@@ -364,10 +364,11 @@ pub fn side_row(ui: &mut Ui, icon: SideIcon, label: &str, count: Option<usize>, 
                 p.circle_filled(c, 4.5, col);
             }
         }
-        let name = p.layout_no_wrap(label.to_string(), FontId::proportional(14.5), if on { CREAM } else { Color32::from_rgb(0xE6, 0xE1, 0xF4) });
         let max_w = rect.width() - 38.0 - if count.is_some() { 40.0 } else { 8.0 };
-        let name = if name.size().x > max_w { p.layout(label.to_string(), FontId::proportional(14.5), CREAM, max_w) } else { name };
-        p.with_clip_rect(rect).galley(pos2(rect.left() + 38.0, rect.center().y - name.size().y.min(20.0) * 0.5), name, CREAM);
+        let mut job = egui::text::LayoutJob::simple_singleline(label.to_string(), FontId::proportional(14.5), if on { CREAM } else { Color32::from_rgb(0xE6, 0xE1, 0xF4) });
+        job.wrap = egui::text::TextWrapping { max_width: max_w, max_rows: 1, break_anywhere: true, overflow_character: Some('\u{2026}') };
+        let name = p.layout_job(job);
+        p.galley(pos2(rect.left() + 38.0, rect.center().y - name.size().y * 0.5), name, CREAM);
         if let Some(n) = count {
             p.text(pos2(rect.right() - 10.0, rect.center().y), Align2::RIGHT_CENTER, n.to_string(), FontId::monospace(12.5), TEXT_MUTED);
         }

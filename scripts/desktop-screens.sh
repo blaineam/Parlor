@@ -10,22 +10,23 @@ shot() {
   local name="$1"; shift
   timeout 120 "$exe" --data "${DATA:-$data}" "$@" --shot "$out/$name-$sfx.png" --shot-after 40 || echo "shot $name failed ($?)"
 }
-shot library-wide --seed --size 1280x800
+shot library-wide --seed --layout shelf --size 1280x800
 shot library-wall --seed --layout wall --size 1280x800
 shot library-grid --seed --layout grid --size 1280x800
 shot library-list --seed --layout list --size 1280x800
-shot library-nes --seed --scope nes --size 1280x800
-shot library-era --seed --era bit8 --size 1280x800
-shot library-narrow --seed --size 760x900
-shot library-phone --seed --size 390x844
-shot library-tablet --seed --size 820x1100
+shot library-nes --seed --layout shelf --scope nes --size 1280x800
+shot library-era --seed --layout shelf --era bit8 --size 1280x800
+shot library-narrow --seed --layout shelf --size 760x900
+shot library-phone --seed --layout shelf --size 390x844
+shot library-tablet --seed --layout shelf --size 820x1100
 shot library-wall-phone --seed --layout wall --size 390x844
-DATA="$data-empty" shot library-empty --size 1280x800
+DATA="$data-empty" shot library-empty --open empty --size 1280x800
+DATA="$data-empty" shot onboarding --size 1280x800
 DATA="$data-empty" shot starter --open starter --size 1280x800
-shot settings --seed --open settings --size 1280x800
-shot controllers --seed --open controllers --size 1280x800
-shot systems --seed --open systems --size 1280x800
-shot about --seed --open about --size 1280x800
-shot system-info --seed --open info --size 1280x800
-shot edit --seed --open edit --size 1280x800
-shot settings-phone --seed --open settings --size 390x844
+shot settings --seed --layout shelf --open settings --size 1280x800
+shot controllers --seed --layout shelf --open controllers --size 1280x800
+shot systems --seed --layout shelf --open systems --size 1280x800
+shot about --seed --layout shelf --open about --size 1280x800
+shot system-info --seed --layout shelf --scope nes --open info --size 1280x800
+shot edit --seed --layout shelf --open edit --size 1280x800
+shot settings-phone --seed --layout shelf --open settings --size 390x844

@@ -114,6 +114,7 @@ impl App {
         let width = (screen.width() - 40.0).clamp(300.0, 580.0);
         let height = (screen.height() * 0.84 - 70.0).clamp(220.0, 780.0);
         self.settings_capture(ctx);
+        ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::NULL.with("settings-scrim"))).rect_filled(screen, 0.0, alpha(Color32::BLACK, 0.5));
         let frame = egui::Frame::window(&ctx.global_style()).corner_radius(CornerRadius::same(24)).inner_margin(egui::Margin::symmetric(20, 14));
         egui::Window::new("settings").title_bar(false).frame(frame).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
             ui.set_width(width);
@@ -135,7 +136,7 @@ impl App {
                 });
             });
             ui.add_space(4.0);
-            egui::ScrollArea::vertical().max_height(height).auto_shrink([false, true]).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 match page {
                     Page::Main => self.settings_main(ui, &mut go),

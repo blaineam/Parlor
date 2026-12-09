@@ -351,7 +351,11 @@ impl App {
                     a.host_friends(&id);
                 }
             }
-            Some("info") => a.sheet = Sheet::Info(a.lib.games.first().map(|g| g.system_id.clone()).unwrap_or_else(|| "nes".into())),
+            Some("info") => a.sheet = Sheet::Info(match &a.scope { Scope::System(s) => s.clone(), _ => "nes".into() }),
+            Some("empty") => {
+                a.prefs.onboarded = true;
+                a.prefs.first_run_done = true;
+            }
             Some("edit") => {
                 if let Some(g) = a.lib.games.first().cloned() {
                     a.open_edit(&g.id);
