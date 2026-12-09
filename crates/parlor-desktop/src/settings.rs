@@ -339,9 +339,6 @@ impl App {
                 self.sheet = Sheet::Account;
             }
         });
-        let default_filter = self.prefs.filter;
-        let pctx = ui.ctx().clone();
-        self.picture_preview(ui, pctx, None, default_filter);
         section(ui, t("Look and feel"), MINT, Some(t("Picture changes apply right away, in the game and in the library.")), |ui| {
             ui.horizontal(|ui| {
                 ui.set_min_height(42.0);
@@ -356,6 +353,8 @@ impl App {
                     });
                 });
             });
+            let (default_filter, pctx) = (self.prefs.filter, ui.ctx().clone());
+            self.picture_preview(ui, pctx, None, default_filter);
             save |= toggle_row(ui, t("Whole-number scaling"), &mut self.prefs.integer_scale);
             ui.horizontal(|ui| {
                 ui.set_min_height(42.0);
