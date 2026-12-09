@@ -39,7 +39,7 @@ fn keys_mask(i: &egui::InputState, map: &[(Key, u16)]) -> u16 {
 
 #[derive(Clone, Copy, PartialEq)]
 enum Act {
-    Resume, Reset, Save, Load, Slot, JumpBack, Ff, Shot, Go(Panel), Exit, Back,
+    Resume, Reset, Save, Load, Slot, JumpBack, Ff, Shot, Record, Go(Panel), Exit, Back,
     Filter, Integer, ResumeOpt, RewindOpt, Opt(usize), Remap(u16), ProfileReset, Device(usize), Info,
     Cheat(usize), CheatAdd, CheatFind, DiscPick(u32),
 }
@@ -95,6 +95,7 @@ impl App {
                 next_slot: i.key_pressed(Key::F6),
                 prev_slot: i.key_pressed(Key::F4),
                 shot: i.key_pressed(Key::F12),
+                clip: i.key_pressed(Key::F9),
                 ff_hold: i.key_down(Key::Tab),
                 rw_hold: i.key_down(Key::Backspace),
                 jump: i.key_pressed(Key::B),
@@ -119,7 +120,7 @@ impl App {
         }
 
         if typing {
-            hot = Hot { esc: false, save: false, load: false, next_slot: false, prev_slot: false, shot: false, ff_hold: false, rw_hold: false, jump: false, ff_toggle: false, shift: false };
+            hot = Hot { esc: false, save: false, load: false, next_slot: false, prev_slot: false, shot: false, clip: false, ff_hold: false, rw_hold: false, jump: false, ff_toggle: false, shift: false };
         }
         // Hotkeys and the menu's own keys.
         let mut menu_keys: Vec<Nav> = navs.to_vec();
@@ -156,6 +157,7 @@ impl App {
         let slot = self.prefs.slot;
         let mut commands: Vec<Cmd> = vec![];
         let mut toast: Option<String> = None;
+        let mut clip_toggle = false;
         let change_slot = |s: &mut u8, d: i32| {
             *s = ((*s as i32 - 1 + d).rem_euclid(4) + 1) as u8;
         };
@@ -183,9 +185,15 @@ impl App {
             if hot.jump {
                 commands.push(Cmd::JumpBack(self.prefs.jump_secs));
             }
+            if hot.clip {
+                clip_toggle = true;
+            }
         }
         if let Some(t) = toast {
             self.say(t);
+        }
+        if clip_toggle {
+            self.toggle_recording();
         }
         // Held hotkeys and the pad's own menu button.
         let (mut ff, mut rw) = (false, false);
@@ -225,6 +233,7 @@ impl App {
     fn sync_from_emu(&mut self, ctx: &egui::Context) {
         let filter = self.playing.as_ref().map(|p| self.prefs.filter_for(&p.system_id)).unwrap_or(self.prefs.filter);
         let mut say: Option<String> = None;
+        let mut stop_clip = false;
         let rumble;
         let Some(p) = &mut self.playing else { return };
         {
@@ -245,6 +254,11 @@ impl App {
                 let img = egui::ColorImage::from_rgba_unmultiplied([g.frame.width as usize, g.frame.height as usize], &rgba);
                 let opt = if filter == Filter::Crt { TextureOptions::LINEAR } else { TextureOptions::NEAREST };
                 p.tex_filter = filter;
+                if let Some(r) = &mut self.recorder {
+                    if r.offer(&g.frame.bgra, g.frame.width as usize, g.frame.height as usize) {
+                        stop_clip = true;
+                    }
+                }
                 match &mut p.tex {
                     Some(t) if !want_opts => t.set(img, opt),
                     _ => p.tex = Some(ctx.load_texture("game", img, opt)),
@@ -253,6 +267,9 @@ impl App {
         }
         for (port, (s, w)) in rumble.iter().enumerate() {
             self.pads.rumble(port, *s, *w);
+        }
+        if stop_clip {
+            self.stop_recording();
         }
         if let Some(s) = say {
             self.say(s);
@@ -286,6 +303,12 @@ impl App {
                 let r = Rect::from_center_size(avail.center(), size);
                 let painter = ui.painter();
                 crate::picture::paint(painter, &self.shader, r, t.id(), [tex_w, tex_h], filter);
+                if self.recorder.is_some() {
+                    let c = avail.left_top() + vec2(26.0, 26.0);
+                    let pulse = (ui.input(|i| i.time) * 3.0).sin() as f32 * 0.5 + 0.5;
+                    painter.circle_filled(c, 7.0, alpha(RED, 0.6 + 0.4 * pulse));
+                    painter.text(c + vec2(14.0, 0.0), Align2::LEFT_CENTER, crate::i18n::tr("REC"), FontId::proportional(13.0), CREAM);
+                }
                 let badge = if rw { Some(("\u{23ea}  Rewind", PINK)) } else if ff { Some(("\u{23e9}  Fast forward", CYAN)) } else { None };
                 if let Some((text, color)) = badge {
                     let font = FontId::proportional(15.0);
@@ -335,6 +358,7 @@ impl App {
                 }
                 v.push(item(t("Fast forward"), if p.ff_toggle { t("on") } else { t("off") }, Act::Ff));
                 v.push(item(t("Screenshot"), "", Act::Shot));
+                v.push(item(if self.recorder.is_some() { t("Stop recording") } else { t("Record a clip") }, if self.recorder.is_some() { t("recording") } else { "GIF" }, Act::Record));
                 v.push(item(t("Save state"), crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]), Act::Save).head(t("Save states")));
                 let load_value = if has(slot) { crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]) } else { crate::i18n::fill("slot {n}, empty", &[("n", &slot.to_string())]) };
                 v.push(item(t("Load state"), load_value, Act::Load));
@@ -611,6 +635,10 @@ impl App {
                 send(self, Cmd::Screenshot(path));
                 self.close_menu();
             }
+            Act::Record => {
+                self.toggle_recording();
+                self.close_menu();
+            }
             Act::Go(p) => self.go(p),
             Act::Back => self.go(if self.menu.panel == Panel::Remap { Panel::Controllers } else { Panel::Main }),
             Act::Exit => {
@@ -781,7 +809,7 @@ impl App {
 }
 
 struct Hot {
-    esc: bool, save: bool, load: bool, next_slot: bool, prev_slot: bool, shot: bool,
+    esc: bool, save: bool, load: bool, next_slot: bool, prev_slot: bool, shot: bool, clip: bool,
     ff_hold: bool, rw_hold: bool, jump: bool, ff_toggle: bool, shift: bool,
 }
 

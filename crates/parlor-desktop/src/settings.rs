@@ -421,6 +421,7 @@ impl App {
                 (t("Rewind (hold)"), "Backspace"),
                 (t("Go back in time"), "B"),
                 (t("Screenshot"), "F12"),
+                (t("Record a clip"), "F9"),
                 (t("Full screen"), "F11"),
             ] {
                 row(ui, what, None, key, false);

@@ -178,6 +178,8 @@ pub struct App {
     pub onboarding: bool,
     /// A running Identify / Fetch artwork lookup.
     pub ident: Option<crate::identify::Job>,
+    /// A clip being recorded (GIF).
+    pub recorder: Option<crate::capture::Recorder>,
     /// The system whose picture page is open in Settings, and the preview's test card texture.
     pub settings_system: String,
     pub card_tex: Option<(String, TextureHandle)>,
@@ -324,6 +326,7 @@ impl App {
             full: false,
             onboarding: false,
             ident: None,
+            recorder: None,
             settings_system: String::new(),
             card_tex: None,
             opts,
@@ -517,6 +520,7 @@ impl App {
 
     /// Stops the running game (the session saves its battery file and state on the way out) and books the time played.
     pub fn finish_play(&mut self) {
+        self.stop_recording();
         let Some(p) = self.playing.take() else { return };
         self.seat = None; // a seat session lasts as long as its game: guests are told and the table closes
         self.seat_ui.open = false;

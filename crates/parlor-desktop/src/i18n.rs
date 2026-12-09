@@ -421,6 +421,14 @@ pub const TABLE: &[(&str, [&str; 8])] = &[
     ("Reset", ["Zurücksetzen", "Restablecer", "Réinitialiser", "Ripristina", "リセット", "초기화", "Redefinir", "重置"]),
     ("Reset to defaults", ["Auf Standard zurücksetzen", "Restablecer valores predeterminados", "Rétablir les réglages par défaut", "Ripristina i valori predefiniti", "初期設定に戻す", "기본값으로 되돌리기", "Restaurar padrões", "恢复默认设置"]),
     ("A test card drawn with the same filter the game uses. Changes apply to every game of this system.", ["Ein Testbild mit demselben Filter, den das Spiel nutzt. Änderungen gelten für jedes Spiel dieses Systems.", "Una carta de ajuste dibujada con el mismo filtro que usa el juego. Los cambios se aplican a todos los juegos de este sistema.", "Une mire dessinée avec le même filtre que le jeu. Les changements s'appliquent à tous les jeux de ce système.", "Una mira di prova disegnata con lo stesso filtro del gioco. Le modifiche valgono per tutti i giochi di questo sistema.", "ゲームと同じフィルタで描いたテストカードです。変更はこのシステムのすべてのゲームに適用されます。", "게임과 같은 필터로 그린 테스트 카드입니다. 변경 사항은 이 시스템의 모든 게임에 적용됩니다.", "Uma carta de teste desenhada com o mesmo filtro do jogo. As mudanças valem para todos os jogos deste sistema.", "用与游戏相同的滤镜绘制的测试图。更改会应用于此系统的所有游戏。"]),
+    ("Record a clip", ["Clip aufnehmen", "Grabar un clip", "Enregistrer un clip", "Registra una clip", "クリップを録画", "클립 녹화", "Gravar um clipe", "录制片段"]),
+    ("Stop recording", ["Aufnahme beenden", "Detener la grabación", "Arrêter l'enregistrement", "Interrompi la registrazione", "録画を停止", "녹화 중지", "Parar a gravação", "停止录制"]),
+    ("recording", ["nimmt auf", "grabando", "en cours", "in registrazione", "録画中", "녹화 중", "gravando", "录制中"]),
+    ("REC", ["REC", "REC", "REC", "REC", "REC", "REC", "REC", "REC"]),
+    ("Recording a clip. Press F9 or use the pause menu to stop.", ["Clip wird aufgenommen. Drücke F9 oder nutze das Pausemenü zum Beenden.", "Grabando un clip. Pulsa F9 o usa el menú de pausa para detenerlo.", "Enregistrement d'un clip. Appuyez sur F9 ou utilisez le menu pause pour arrêter.", "Registrazione di una clip. Premi F9 o usa il menu di pausa per fermarla.", "クリップを録画中です。F9 かポーズメニューで停止します。", "클립을 녹화하는 중입니다. F9 또는 일시정지 메뉴로 중지하세요.", "Gravando um clipe. Pressione F9 ou use o menu de pausa para parar.", "正在录制片段。按 F9 或使用暂停菜单停止。"]),
+    ("Clip saved: {name}", ["Clip gespeichert: {name}", "Clip guardado: {name}", "Clip enregistré : {name}", "Clip salvata: {name}", "クリップを保存しました: {name}", "클립 저장됨: {name}", "Clipe salvo: {name}", "片段已保存：{name}"]),
+    ("Could not save the clip", ["Clip konnte nicht gespeichert werden", "No se pudo guardar el clip", "Impossible d'enregistrer le clip", "Impossibile salvare la clip", "クリップを保存できませんでした", "클립을 저장할 수 없습니다", "Não foi possível salvar o clipe", "无法保存片段"]),
+    ("Nothing was recorded", ["Es wurde nichts aufgenommen", "No se grabó nada", "Rien n'a été enregistré", "Non è stato registrato nulla", "何も録画されませんでした", "녹화된 내용이 없습니다", "Nada foi gravado", "没有录制任何内容"]),
 ];
 
 #[cfg(test)]
