@@ -279,7 +279,8 @@ mod tests {
         assert_eq!(target_size(256, 240, 720), (256, 240));
         assert_eq!(target_size(1280, 960, 720), (960, 720));
         assert_eq!(target_size(1920, 1080, 480), (852, 480));
-        assert_eq!(target_size(641, 479, 240), (320, 238));
+        assert_eq!(target_size(641, 479, 240), (320, 240));
+        assert_eq!(target_size(641, 239, 240), (640, 238));
         assert_eq!(target_size(1, 1, 720), (2, 2));
     }
 
