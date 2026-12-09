@@ -2,7 +2,7 @@
 //! egui's built-in fonts have no Japanese, Korean or Chinese glyphs. For those languages, add a system font as a fallback
 //! (after the built-in ones, so Latin text keeps its look). If none is installed the text shows as empty boxes, nothing worse.
 use crate::strings::Lang;
-use eframe::egui::{self, FontData, FontDefinitions, FontFamily};
+use eframe::egui::{FontData, FontDefinitions, FontFamily};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -41,23 +41,20 @@ fn candidates(lang: Lang) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Add the first installed CJK font as a fallback for this language. Returns the file used, if any.
-pub fn install(ctx: &egui::Context, lang: Lang) -> Option<PathBuf> {
-    if !lang.is_cjk() {
-        return None;
-    }
-    let (path, bytes) = candidates(lang)
-        .into_iter()
-        .find_map(|p| std::fs::read(&p).ok().map(|b| (p, b)))?;
+/// The default fonts plus the first installed CJK font as a fallback for this language, and the file used (if any).
+pub fn definitions(lang: Lang) -> (FontDefinitions, Option<PathBuf>) {
     let mut fonts = FontDefinitions::default();
-    fonts
-        .font_data
-        .insert("system-cjk".into(), Arc::new(FontData::from_owned(bytes)));
+    if !lang.is_cjk() {
+        return (fonts, None);
+    }
+    let Some((path, bytes)) = candidates(lang).into_iter().find_map(|p| std::fs::read(&p).ok().map(|b| (p, b))) else {
+        return (fonts, None);
+    };
+    fonts.font_data.insert("system-cjk".into(), Arc::new(FontData::from_owned(bytes)));
     for family in [FontFamily::Proportional, FontFamily::Monospace] {
         fonts.families.entry(family).or_default().push("system-cjk".into());
     }
-    ctx.set_fonts(fonts);
-    Some(path)
+    (fonts, Some(path))
 }
 
 #[cfg(test)]

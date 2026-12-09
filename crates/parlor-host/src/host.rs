@@ -80,7 +80,7 @@ struct HwRenderCallback {
     debug_context: bool,
 }
 
-/// What the core asked for with `SET_HW_RENDER`; the GL context itself lives in `csrc/parlor_gl.m`.
+/// What the core asked for with `SET_HW_RENDER`; the GL context itself lives in `csrc/parlor_gl.m` (Apple) or `csrc/parlor_gl_desktop.c` (Windows WGL, Linux EGL).
 #[derive(Clone, Copy)]
 struct HwState {
     reset: Option<unsafe extern "C" fn()>,
@@ -88,7 +88,7 @@ struct HwState {
     bottom_left: bool,
 }
 
-#[cfg(target_vendor = "apple")]
+#[cfg(any(target_vendor = "apple", target_os = "windows", target_os = "linux"))]
 mod gl {
     use super::*;
     extern "C" {
@@ -104,8 +104,8 @@ mod gl {
         pub fn parlor_gl_destroy();
     }
 }
-/// Hosts without a GL backend (Linux unit tests) offer no hardware rendering.
-#[cfg(not(target_vendor = "apple"))]
+/// Hosts without a GL backend (Android) offer no hardware rendering.
+#[cfg(not(any(target_vendor = "apple", target_os = "windows", target_os = "linux")))]
 mod gl {
     use super::*;
     pub unsafe fn parlor_gl_supports(_: c_uint, _: c_uint, _: c_uint) -> c_int { 0 }
@@ -553,8 +553,8 @@ extern "C" fn cb_env(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         ENV_GET_PREFERRED_HW_RENDER => {
-            // Desktop GL core on macOS, GLES 3 on iOS/tvOS (the only GPU APIs libretro cores can use here).
-            let kind: c_uint = if cfg!(target_os = "macos") { 3 } else { 4 };
+            // Desktop GL core on macOS, Windows and Linux, GLES 3 on iOS/tvOS (the only GPU APIs libretro cores can use there).
+            let kind: c_uint = if cfg!(any(target_os = "macos", target_os = "windows", target_os = "linux")) { 3 } else { 4 };
             if data.is_null() || unsafe { gl::parlor_gl_supports(kind, 0, 0) } == 0 {
                 return false;
             }

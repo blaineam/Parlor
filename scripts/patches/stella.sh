@@ -73,3 +73,14 @@ grep -q "Parlor: samples are output only" "$B/src/emucore/tia/Audio.cxx"
 grep -q "Parlor: setSensitivity" "$B/src/emucore/tia/frame-manager/JitterEmulation.cxx"
 grep -q "parlor_stella_fixed_seed" "$B/src/os/libretro/libretro.cxx"
 grep -q "parlor_stella_fixed_seed" "$B/src/emucore/Console.cxx"
+# StellaLIBRETRO::getVideoBuffer() caches the TIA surface pointer forever, but the console (and its TIASurface) is rebuilt when
+# the host changes an option or the game is reset, leaving the cache pointing at freed memory: a use-after-free that valgrind
+# shows on Linux (a crash there; macOS and Windows get away with it). Look the pointer up on every call.
+python3 - "$B/src/os/libretro/StellaLIBRETRO.cxx" <<'PY'
+import sys
+p=sys.argv[1]; s=open(p).read()
+a="  if (!render_surface)\n  {\n    const FBSurface& surface ="
+assert a in s
+s=s.replace(a,"  // Parlor: never trust a cached pointer, the surface is recreated with the console.\n  {\n    const FBSurface& surface =",1)
+open(p,'w').write(s)
+PY

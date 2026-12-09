@@ -65,6 +65,20 @@ fn main() {
         println!("cargo:rustc-link-lib=framework={}", if os == "macos" { "OpenGL" } else { "OpenGLES" });
         println!("cargo:rustc-link-lib=framework=Foundation");
     }
+    // Windows (WGL) and Linux (EGL): same bridge, no GL headers or link-time GL needed (everything is loaded at run time).
+    if matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("windows") | Ok("linux")) {
+        let mut gl = cc::Build::new();
+        gl.file(root.join("csrc/parlor_gl_desktop.c"));
+        strict(&mut gl);
+        gl.compile("parlor_gl_desktop");
+        if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+            println!("cargo:rustc-link-lib=dl");
+        } else {
+            println!("cargo:rustc-link-lib=user32");
+            println!("cargo:rustc-link-lib=gdi32");
+        }
+    }
+    println!("cargo:rerun-if-changed=csrc/parlor_gl_desktop.c");
     println!("cargo:rerun-if-changed=csrc/parlor_gl.m");
     println!("cargo:rerun-if-changed=csrc/parlor_gl.h");
     println!("cargo:rerun-if-changed=csrc/parlor_ra.c");

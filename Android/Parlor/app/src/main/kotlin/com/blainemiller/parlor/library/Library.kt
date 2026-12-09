@@ -55,6 +55,9 @@ class LibraryStore(private val ctx: Context) {
             val o = cat.getJSONObject(i)
             val id = "starter-" + o.getString("id")
             if (byId(id) != null) continue
+            if (o.getString("system") == "parlor") {   // Parlor Arcade: a built-in core, no file; `file` names the core
+                add(Game(id, o.getString("title"), "parlor", o.getString("core"), "", System.currentTimeMillis(), starter = true)); continue
+            }
             val file = o.getString("file")
             val dir = File(gamesDir, id).also { it.mkdirs() }
             val dst = File(dir, file)

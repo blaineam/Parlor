@@ -2,16 +2,18 @@
 # Source patches applied to the out-of-tree copy of PPSSPP before building (usage: $0 <build-dir>).
 set -euo pipefail
 B="$1"
+# BSD sed (macOS) wants -i '', GNU sed (Linux, MSYS2) wants -i alone.
+sedi() { if sed --version >/dev/null 2>&1; then sed -i "$@"; else sed -i "" "$@"; fi; }
 # cpu_features' hwcaps.c needs Linux getauxval (<sys/auxv.h> or dlopen of libc.so); Apple has neither.
-sed -i '' 's/\$(filter win32,\$(PLATFORM_EXT))/$(filter win32 darwin,$(PLATFORM_EXT))/' "$B/libretro/Makefile.common"
+sedi 's/\$(filter win32,\$(PLATFORM_EXT))/$(filter win32 darwin,$(PLATFORM_EXT))/' "$B/libretro/Makefile.common"
 # "ios-arm64" / "tvos-arm64" also contain "arm64" and were swallowed by the generic Linux aarch64 branch: match that word exactly.
-sed -i '' 's/findstring arm64,\$(platform)/filter arm64,$(platform)/' "$B/libretro/Makefile"
+sedi 's/findstring arm64,\$(platform)/filter arm64,$(platform)/' "$B/libretro/Makefile"
 # The iOS/tvOS blocks carry 32-bit ARM leftovers that do not apply to arm64.
-sed -i '' 's/-dynamiclib -marm/-dynamiclib/; /CPUFLAGS += -DARMv5_ONLY -DARM/d' "$B/libretro/Makefile"
+sedi 's/-dynamiclib -marm/-dynamiclib/; /CPUFLAGS += -DARMv5_ONLY -DARM/d' "$B/libretro/Makefile"
 # system() is unavailable on iOS/tvOS (and a store app must not shell out): the "open ini file" helper just fails.
-sed -i '' 's/int retval = system(iniFile.c_str());/int retval = -1; \/\/ no system() on iOS\/tvOS/' "$B/Common/File/FileUtil.cpp"
+sedi 's/int retval = system(iniFile.c_str());/int retval = -1; \/\/ no system() on iOS\/tvOS/' "$B/Common/File/FileUtil.cpp"
 # Lua's os.execute: no shell on iOS/tvOS.
-sed -i '' 's/#define l_system(cmd)	system(cmd)/#define l_system(cmd)	(-1)/' "$B/ext/lua/loslib.c"
+sedi 's/#define l_system(cmd)	system(cmd)/#define l_system(cmd)	(-1)/' "$B/ext/lua/loslib.c"
 # No code generation, ever (hardened runtime / App Review 2.5.2 / no MAP_JIT): upstream only asks the host on iOS and says
 # "yes" on macOS and tvOS, which left the vertex-decoder JIT running. Answer false on every platform; this also keeps the CPU on the IR interpreter.
 python3 - "$B/libretro/libretro.cpp" <<'PY'
@@ -23,7 +25,7 @@ open(p,'w').write(s)
 PY
 grep -q "Parlor: never generate code" "$B/libretro/libretro.cpp"
 # Belt and braces: the vertex decoder JIT config default is off too.
-sed -i '' 's/coreParam.bUseVertexDecoderJit = System_GetPropertyBool(SYSPROP_CAN_JIT);/coreParam.bUseVertexDecoderJit = false;/' "$B/libretro/libretro.cpp"
+sedi 's/coreParam.bUseVertexDecoderJit = System_GetPropertyBool(SYSPROP_CAN_JIT);/coreParam.bUseVertexDecoderJit = false;/' "$B/libretro/libretro.cpp"
 # Booting is asynchronous (retro_run finishes it), but `gpu` already exists while the loader thread is still inside
 # mipsr4k.Reset(). retro_serialize*/retro_unserialize used `!gpu` as "not ready", so a frontend that serializes or restores
 # right after load (autosave / resume probes) fell through, and their trailing EmuThreadStart() launched the emulation
@@ -49,5 +51,13 @@ p=sys.argv[1]; s=open(p).read()
 a="\t\tProcessPendingInvalidates();\n\t\tjit->RunLoopUntil(globalTicks);\n\t\tbreak;"
 assert a in s
 s=s.replace(a,"\t\tProcessPendingInvalidates();\n\t\tif (!jit)\n\t\t\treturn MIPSInterpret_RunUntil(this, globalTicks);  // Parlor: never dereference a missing jit\n\t\tjit->RunLoopUntil(globalTicks);\n\t\tbreak;")
+open(p,'w').write(s)
+PY
+# MinGW clang on Windows arm64 has no MSVC _ReadStatusReg / ARM64_FPCR: use the inline-asm path there.
+python3 - "$B/Core/MIPS/MIPS.cpp" <<'PY'
+import sys
+p=sys.argv[1]; s=open(p).read()
+for t in ("return _ReadStatusReg", "_WriteStatusReg"):
+    s=s.replace("#if PPSSPP_PLATFORM(WINDOWS)\n\t"+t, "#if PPSSPP_PLATFORM(WINDOWS) && defined(_MSC_VER)\n\t"+t)
 open(p,'w').write(s)
 PY

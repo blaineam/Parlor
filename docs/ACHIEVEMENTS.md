@@ -75,3 +75,7 @@ Softcore: everything is allowed. Achievement progress (measured values, hit coun
 ## Tests
 
 `cargo test -p parlor-host --test cheevos` (set `PARLOR_CORES_DIR` to a folder of `*_libretro.dylib` if cores are not in `build/cores/macosx`; skipped otherwise). It runs mGBA on a Showcase ROM against a scripted fake RA server and checks: login/token, ROM hash request, achievement list and badges, rich presence, an unlock caused by emulated memory and its submission, offline queue plus no-stall, hardcore flag.
+
+## Windows and Linux
+
+The desktop app uses the same rcheevos shim (`parlor_ra.c`) through `crates/parlor-desktop/src/ra.rs`: the HTTP callback is `ureq` on worker threads, memory comes from `ph_core_memory` over the attached `Host`, the token is in Windows Credential Manager or the Secret Service (never a file), hardcore refuses state loads, cheats and rewind in the emulation thread. The HTTP cache, the offline outbox and the `.ra` sidecars are not ported. Details in docs/DESKTOP.md.

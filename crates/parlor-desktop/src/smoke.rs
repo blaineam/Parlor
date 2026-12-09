@@ -36,7 +36,7 @@ fn play(
     let d = std::env::temp_dir().join(format!("parlor-smoke-{}", std::process::id()));
     std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
     let d = d.to_string_lossy().into_owned();
-    let mut s = Session::open(core, rom, &d, &d)?;
+    let mut s = Session::open(core, rom, &d, &d, false)?;
     let mut rs = Resampler::new(s.audio_rate, 48_000.0, 2);
     let (mut frame, mut last, mut resampled) = (Frame::default(), Frame::default(), Vec::new());
     let mut pads = [PadState::default(); PORTS];

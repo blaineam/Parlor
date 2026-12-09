@@ -5,89 +5,119 @@ import android.annotation.SuppressLint
 import android.net.Uri
 import android.opengl.GLSurfaceView
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
 import com.blainemiller.parlor.library.*
-import androidx.activity.compose.BackHandler
 import java.io.File
 import kotlin.concurrent.thread
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.hypot
+
+/** How the window is shared between the picture and the pad (docs/ANDROID.md "Foldables"). */
+enum class Posture { Flat, Tabletop, Book }
 
 class MainActivity : ComponentActivity() {
     private var emu: Emulator? = null
     private var controllers: Controllers? = null
+    private var settingsPads: Controllers? = null    // outside a game: lists and configures pads
     private var gl: GLSurfaceView? = null
-    private var romName = ""
     private var error by mutableStateOf<String?>(null)
     private var started by mutableStateOf(false)
     private var hud by mutableStateOf("")
     private var padsConnected by mutableIntStateOf(0)
+    private var menuOpen by mutableStateOf(false)
+    private var disconnected by mutableStateOf<String?>(null)
+    private var fastOn by mutableStateOf(false)
     private val onQuest by lazy { Quest.isQuest(this) }
-    private enum class Screen { Library, Play, About, Credits }
+    private enum class Screen { Library, Play, About, Credits, Controllers }
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
     private lateinit var store: LibraryStore
     private var importer: Importer? = null
     private var current: Game? = null
+    private var skin by mutableStateOf<Skin?>(null)
+    private val prefs by lazy { getSharedPreferences("ui", MODE_PRIVATE) }
+    private var haptics by mutableStateOf(true)
+    private var hideTouchWithPad by mutableStateOf(true)
+    private val touchState = TouchState()
+    private val touchTick = mutableStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        Systems.load(this)
+        Systems.load(this); Skins.load(this); Looks.load(this)
         store = LibraryStore(this)
-        libState.coreIds = Systems.list.filter { it.corePath(this) != null }.map { it.id }.toSet()
-        libState.games = store.all()
+        haptics = prefs.getBoolean("haptics", true); hideTouchWithPad = prefs.getBoolean("hideTouchWithPad", true)
+        libState.coreIds = (Systems.list.filter { it.corePath(this) != null }.map { it.id } + (if (arcadeReady()) listOf("parlor") else emptyList())).toSet()
+        libState.games = store.all(); libState.shelf = prefs.getBoolean("shelf", true)
         thread { store.seedStarter(); runOnUiThread { libState.games = store.all() } }
-        val skin = Skin.parse(assets.open("skins/slate-gb.json").bufferedReader().readText())
-        setContent { Root(skin) }
+        setContent { Root() }
+        debugIntent(intent)
     }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); debugIntent(intent) }
+
+    /**
+     * Debug builds only (drives the emulator boot checks, docs/CORE-QA-ANDROID.md): `am start -n .../.MainActivity --es playfile <path>` copies a
+     * file the shell pushed into the library (system detected like an import) and starts it; `--es play <game id>` starts a library game.
+     */
+    private fun debugIntent(i: android.content.Intent?) {
+        if (!BuildConfig.DEBUG || i == null) return
+        i.getStringExtra("play")?.let { id -> thread { store.seedStarter(); runOnUiThread { libState.games = store.all(); store.byId(id)?.let { startGame(it) } } } }
+        i.getStringExtra("playfile")?.let { path ->
+            val f = File(path); if (!f.exists()) return
+            val head = f.inputStream().use { s -> val b = ByteArray(0x8100); b.copyOf(maxOf(s.read(b), 0)) }
+            val sys = Systems.detect(f.name, head) ?: return
+            val gid = "debug-" + f.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val g = store.byId(gid) ?: Game(gid, cleanTitle(f.name), sys.id, f.name, "", System.currentTimeMillis()).also {
+                File(store.gamesDir, gid).mkdirs(); f.copyTo(File(File(store.gamesDir, gid), f.name), overwrite = true); store.add(it)
+            }
+            libState.games = store.all(); startGame(g)
+        }
+    }
+
+    private fun arcadeReady() = File(applicationInfo.nativeLibraryDir, "libbumperbash_libretro.so").exists()
 
     private fun startGame(g: Game) {
         val sys = Systems.byId(g.systemId)
-        val core = sys?.corePath(this)
-        if (core == null) { libState.message = "${sys?.name ?: "This system"} is not playable in this beta build yet."; return }
+        val core = if (g.systemId == "parlor") File(applicationInfo.nativeLibraryDir, "lib${g.file}_libretro.so").takeIf { it.exists() }?.absolutePath else sys?.corePath(this)
+        if (core == null) { libState.message = "${sys?.name ?: "This system"} is not playable in this build yet."; return }
         libState.message = null
-        emu?.stop()
+        emu?.stop(); controllers?.close()
         val e = Emulator(core, File(filesDir, "system").also { it.mkdirs() }, File(filesDir, "saves").also { it.mkdirs() })
         val path = store.path(g)
         val disc = g.discs.size > 1 || path.extension.lowercase() in setOf("cue", "m3u", "chd", "iso", "img", "pbp")
-        error = if (disc) e.start(path.absolutePath, null, g.id) else e.start(path.name, path.readBytes(), g.id)
+        error = if (g.systemId == "parlor") e.start("", null, g.id) else if (disc) e.start(path.absolutePath, null, g.id) else e.start(path.absolutePath, path.readBytes(), g.id)   // the real path: fceumm and others open it by name first
         if (error != null) Log.e("Parlor", error!!)
-        emu = e; controllers = Controllers(e); romName = g.title; current = g; started = error == null
+        val c = Controllers(this, e)
+        c.onDisconnect = { port, name -> e.paused = true; disconnected = "Player ${port + 1}: $name" ; padsConnected = c.connected }
+        emu = e; controllers = c; current = g; started = error == null; skin = Skins.forSystem(g.systemId)
+        menuOpen = false; disconnected = null; fastOn = false
         store.touch(g.id); libState.games = store.all()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         screen = Screen.Play
@@ -95,7 +125,8 @@ class MainActivity : ComponentActivity() {
 
     private fun leaveGame() {
         emu?.let { it.paused = true; it.autosave(); it.stop() }
-        emu = null; controllers = null; started = false; gl = null; gameRenderer = null
+        controllers?.close()
+        emu = null; controllers = null; started = false; gl = null; gameRenderer = null; menuOpen = false; disconnected = null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         libState.games = store.all(); screen = Screen.Library
     }
@@ -119,151 +150,168 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Root(skin: Skin) {
+    private fun Root() {
         BackHandler(screen != Screen.Library) {
-            when (screen) { Screen.Play -> leaveGame(); Screen.Credits -> screen = Screen.About; else -> screen = Screen.Library }
+            when (screen) {
+                Screen.Play -> if (menuOpen) { menuOpen = false; emu?.paused = disconnected != null } else { menuOpen = true; emu?.paused = true }
+                Screen.Credits -> screen = Screen.About
+                Screen.Controllers -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { settingsPads?.close(); settingsPads = null; screen = Screen.About }
+                else -> screen = Screen.Library
+            }
         }
         when (screen) {
             Screen.Library -> LibraryScreen(libState, ::startGame, { pickFiles.launch(arrayOf("*/*")) }, { pickFolder.launch(null) },
-                { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true })
-            Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { screen = Screen.Library })
+                { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true },
+                { prefs.edit().putBoolean("shelf", it).apply() })
+            Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Library })
             Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
-            Screen.Play -> ParlorUi(skin)
+            Screen.Controllers -> ControllersScreen(
+                controllers ?: settingsPads!!, haptics, { haptics = it; prefs.edit().putBoolean("haptics", it).apply() },
+                hideTouchWithPad, { hideTouchWithPad = it; prefs.edit().putBoolean("hideTouchWithPad", it).apply() },
+                { if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { screen = Screen.About; settingsPads?.close(); settingsPads = null } })
+            Screen.Play -> PlayScreen()
         }
+    }
+
+    private fun openControllers() {
+        if (controllers == null && settingsPads == null) settingsPads = Controllers(this, Emulator("", File(filesDir, "system"), File(filesDir, "saves")))
+        screen = Screen.Controllers
     }
 
     @SuppressLint("RestrictedApi")   // lint false positive: ComponentActivity.dispatchKeyEvent is the public Activity override
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val em = emu
-        if (em != null && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) when (e.keyCode) {
+        if (screen == Screen.Play && em != null && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) when (e.keyCode) {
             KeyEvent.KEYCODE_F5 -> { em.quickSave(); return true }
             KeyEvent.KEYCODE_F7 -> { em.quickLoad(); return true }
         }
-        if (e.keyCode == KeyEvent.KEYCODE_TAB) { em?.fastForward = e.action == KeyEvent.ACTION_DOWN; return true }
-        if (controllers?.onKey(e) == true) return true
+        if (screen == Screen.Play && e.keyCode == KeyEvent.KEYCODE_TAB) { em?.fastForward = e.action == KeyEvent.ACTION_DOWN; return true }
+        val pads = if (screen == Screen.Controllers) (controllers ?: settingsPads) else controllers
+        if (screen != Screen.Library && screen != Screen.About && pads?.onKey(e) == true) return true
         return super.dispatchKeyEvent(e)
     }
 
-    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean = controllers?.onMotion(e) == true || super.dispatchGenericMotionEvent(e)
+    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean =
+        (screen == Screen.Play && controllers?.onMotion(e) == true) || super.dispatchGenericMotionEvent(e)
 
     override fun onPause() { super.onPause(); gl?.onPause(); emu?.let { it.paused = true; it.autosave() } }
-    override fun onResume() { super.onResume(); gl?.onResume(); emu?.paused = false }
-    override fun onDestroy() { emu?.stop(); super.onDestroy() }
+    override fun onResume() { super.onResume(); gl?.onResume(); emu?.paused = menuOpen || disconnected != null }
+    override fun onDestroy() { emu?.stop(); controllers?.close(); settingsPads?.close(); super.onDestroy() }
+
+    private var gameRenderer: GameRenderer? = null
+
+    private fun fit(r: SRect, aspect: Float, v: String = "center"): SRect {
+        val w = minOf(r.w, r.h * aspect); val h = w / aspect
+        return SRect(r.x + (r.w - w) / 2, when (v) { "bottom" -> r.y + r.h - h; "top" -> r.y; else -> r.y + (r.h - h) / 2 }, w, h)
+    }
 
     @Composable
-    private fun ParlorUi(skin: Skin) {
+    private fun PlayScreen() {
+        val sk = skin ?: return
         val cfg = LocalConfiguration.current
-        val landscape = cfg.screenWidthDp > cfg.screenHeightDp
-        val layout = remember(landscape) { skin.layout(landscape) }
         val density = LocalDensity.current
-        val pressed = remember { mutableStateMapOf<String, Boolean>() }
+        val dir = LocalLayoutDirection.current
+        val info by remember { WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity) }.collectAsState(initial = null)
+        val fold = info?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull()
+        val ins = WindowInsets.safeDrawing
+        val insL = ins.getLeft(density, dir).toFloat(); val insT = ins.getTop(density).toFloat()
+        val insR = ins.getRight(density, dir).toFloat(); val insB = ins.getBottom(density).toFloat()
         LaunchedEffect(started) {
             while (true) {
                 val e = emu; val r = gameRenderer
-                if (e != null && r != null) hud = "frames ${e.framesRun}  shown ${r.presented}  underruns ${e.underruns}  pads ${controllers?.connected ?: 0}"
+                if (BuildConfig.DEBUG && e != null && r != null) hud = "frames ${e.framesRun}  shown ${r.presented}  underruns ${e.underruns}  pads ${controllers?.connected ?: 0}  input 0x${Integer.toHexString(e.seenInput)}"
                 padsConnected = controllers?.connected ?: 0
                 kotlinx.coroutines.delay(500)
             }
         }
-        Box(Modifier.fillMaxSize().background(Color(layout.bg)).windowInsetsPadding(WindowInsets.safeDrawing)) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val cw = with(density) { maxWidth.toPx() }; val ch = with(density) { maxHeight.toPx() }
-                val geo = remember(layout, cw, ch) { SkinGeometry(layout, cw, ch) }
-                val sr = geo.screen()
-                if (started) {
-                    // The core's own aspect wins inside the skin's screen frame (letterboxed, centred).
-                    val a = emu!!.aspect
-                    val fw = minOf(sr.w, sr.h * a); val fh = fw / a
-                    AndroidView(
-                        factory = { ctx ->
-                            GLSurfaceView(ctx).apply {
-                                setEGLContextClientVersion(3); preserveEGLContextOnPause = true
-                                val r = GameRenderer(emu!!); gameRenderer = r; setRenderer(r); renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-                                gl = this
-                            }
-                        },
-                        modifier = Modifier
-                            .offset(with(density) { (sr.x + (sr.w - fw) / 2).toDp() }, with(density) { (sr.y + (sr.h - fh) / 2).toDp() })
-                            .size(with(density) { fw.toDp() }, with(density) { fh.toDp() }),
-                    )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
+            val safe = SRect(insL, insT, (w - insL - insR).coerceAtLeast(1f), (h - insT - insB).coerceAtLeast(1f))
+            val tablet = cfg.smallestScreenWidthDp >= 600
+            val landscape = w > h
+            val aspect = emu?.aspect ?: 1.5f
+            val padOnly = (padsConnected > 0 && hideTouchWithPad) || (onQuest && padsConnected > 0)
+            val posture = when {
+                fold == null -> Posture.Flat
+                fold.orientation == FoldingFeature.Orientation.HORIZONTAL && fold.state == FoldingFeature.State.HALF_OPENED -> Posture.Tabletop
+                fold.orientation == FoldingFeature.Orientation.VERTICAL && (fold.state == FoldingFeature.State.HALF_OPENED || fold.isSeparating) -> Posture.Book
+                else -> Posture.Flat
+            }
+            val hinge = fold?.bounds
+            // One plan: the layout whose background and decor are drawn, the pane the controls live in, and where the picture goes.
+            var layout: SLayout; var padPane: SRect; var picture: SRect
+            when {
+                posture == Posture.Tabletop && hinge != null && !padOnly -> {
+                    layout = sk.layout(false, tablet)
+                    val top = SRect(safe.x, safe.y, safe.w, (hinge.top - safe.y).coerceAtLeast(1f))
+                    padPane = SRect(safe.x, hinge.bottom.toFloat(), safe.w, (safe.y + safe.h - hinge.bottom).coerceAtLeast(1f))
+                    picture = fit(SRect(top.x + 8, top.y + 8, top.w - 16, top.h - 16), aspect, "bottom")
                 }
-                // Quest: the pointer ray is a single "finger", so the touch skin only helps until a pad or controller shows up.
-                if (!(onQuest && padsConnected > 0)) TouchOverlay(geo, layout, pressed)
-                Column(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                    if (hud.isNotEmpty()) Text(hud, color = Color(0xFF9A8FC8), fontSize = (if (onQuest) 14 else 10).sp)
-                    error?.let { Text(it, color = Color(0xFFFF5D6C), fontSize = 12.sp) }
+                posture == Posture.Book && hinge != null && !padOnly -> {
+                    layout = sk.layout(false, tablet)
+                    val left = SRect(safe.x, safe.y, (hinge.left - safe.x).coerceAtLeast(1f), safe.h)
+                    padPane = SRect(hinge.right.toFloat(), safe.y, (safe.x + safe.w - hinge.right).coerceAtLeast(1f), safe.h)
+                    picture = fit(SRect(left.x + 8, left.y + 8, left.w - 16, left.h - 16), aspect)
                 }
-                Row(Modifier.align(Alignment.TopStart).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for ((t, f) in listOf<Pair<String, () -> Unit>>(
-                        "Library" to { leaveGame() }, "Save" to { emu?.quickSave() }, "Load" to { emu?.quickLoad() }, "Reset" to { emu?.reset() })) {
-                        Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(Color(0x552B2F3A))
-                            .pointerInput(t) { awaitPointerEventScope { while (true) { val ev = awaitPointerEvent(); if (ev.changes.any { it.pressed.not() && it.previousPressed }) f() } } }
-                            .padding(horizontal = if (onQuest) 16.dp else 10.dp, vertical = if (onQuest) 10.dp else 5.dp)) { Text(t, color = Color(0xFFFFF3EA), fontSize = (if (onQuest) 16 else 11).sp) }
+                else -> {
+                    layout = sk.layout(landscape, tablet); padPane = safe
+                    picture = if (padOnly || layout.overlay) fit(safe, aspect) else {
+                        val g = SkinGeometry(layout, safe.w, safe.h, safe.x, safe.y); fit(g.screen(), aspect)
                     }
                 }
+            }
+            if (padOnly) layout = layout.copy(controls = layout.controls.filter { c -> c.inputs.any { it == "menu" || it == "fastForwardToggle" } }, decor = emptyList())
+            val geo = remember(layout, padPane) { SkinGeometry(layout, padPane.w, padPane.h, padPane.x, padPane.y) }
+            val c1 = Color(layout.bg); val c2 = layout.bg2?.let { Color(it) } ?: c1
+            Canvas(Modifier.fillMaxSize()) {
+                drawRect(Brush.verticalGradient(listOf(c1, c2)))
+                drawSkinDecor(geo)
+            }
+            if (started) AndroidView(
+                factory = { ctx ->
+                    GLSurfaceView(ctx).apply {
+                        setEGLContextClientVersion(3); preserveEGLContextOnPause = true
+                        val r = GameRenderer(emu!!); gameRenderer = r; setRenderer(r); renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+                        gl = this
+                    }
+                },
+                modifier = Modifier
+                    .offset(with(density) { picture.x.toDp() }, with(density) { picture.y.toDp() })
+                    .size(with(density) { picture.w.toDp() }, with(density) { picture.h.toDp() }).testTag("picture"),
+            )
+            SkinTouchLayer(geo, { emu }, touchState, touchTick, haptics, onMenu = { menuOpen = true; emu?.paused = true },
+                onFastToggle = { fastOn = !fastOn; emu?.fastForward = fastOn })
+            if (layout.controls.none { c -> c.inputs.contains("menu") }) MenuButton(Modifier.align(Alignment.TopStart).padding(4.dp))
+            Column(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                if (hud.isNotEmpty() && BuildConfig.DEBUG) Text(hud, color = Color(0xFF9A8FC8), fontSize = (if (onQuest) 14 else 10).sp)
+                error?.let { Text(it, color = Color(0xFFFF5D6C), fontSize = 12.sp) }
+            }
+            if (menuOpen) PauseMenu()
+            disconnected?.let { who ->
+                AlertDialog(onDismissRequest = {}, containerColor = Palette.panel,
+                    title = { Text("Controller disconnected", color = Palette.cream) },
+                    text = { Text("$who went away. The game is paused.", color = Palette.dim) },
+                    confirmButton = { TextButton({ disconnected = null; emu?.paused = menuOpen }) { Text("Resume", color = Palette.cream) } },
+                    dismissButton = { TextButton({ disconnected = null; leaveGame() }) { Text("Library", color = Palette.cream) } })
             }
         }
     }
 
-    private var gameRenderer: GameRenderer? = null
+    @Composable
+    private fun MenuButton(m: Modifier) = Pill("Menu", Color(0x552B2F3A), m.testTag("menu")) { menuOpen = true; emu?.paused = true }
 
     @Composable
-    private fun TouchOverlay(geo: SkinGeometry, layout: SLayout, pressed: MutableMap<String, Boolean>) {
-        val density = LocalDensity.current
-        val ext = with(density) { 10.dp.toPx() }
-        Canvas(
-            Modifier.fillMaxSize().pointerInput(geo) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val ev = awaitPointerEvent(PointerEventPass.Initial)
-                        var mask = 0
-                        val hit = HashSet<String>()
-                        for (p in ev.changes) {
-                            if (!p.pressed) continue
-                            // Each finger picks the control whose centre is nearest among those whose (extended) rect contains it.
-                            var best: SControl? = null; var bd = Float.MAX_VALUE
-                            for (c in layout.controls) {
-                                val r = geo.control(c)
-                                if (p.position.x in (r.x - ext)..(r.x + r.w + ext) && p.position.y in (r.y - ext)..(r.y + r.h + ext)) {
-                                    val d = hypot(p.position.x - (r.x + r.w / 2), p.position.y - (r.y + r.h / 2))
-                                    if (d < bd) { bd = d; best = c }
-                                }
-                            }
-                            val c = best ?: continue
-                            val r = geo.control(c)
-                            if (c.kind == "dpad") {
-                                val dx = p.position.x - (r.x + r.w / 2); val dy = p.position.y - (r.y + r.h / 2)
-                                if (hypot(dx, dy) > r.w * 0.12f) {
-                                    val ang = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble()))
-                                    if (abs(ang) < 67.5) mask = mask or Pad.RIGHT
-                                    if (abs(ang) > 112.5) mask = mask or Pad.LEFT
-                                    if (ang in 22.5..157.5) mask = mask or Pad.DOWN
-                                    if (ang in -157.5..-22.5) mask = mask or Pad.UP
-                                    hit += c.id
-                                }
-                            } else { for (i in c.inputs) mask = mask or Pad.byName(i); hit += c.id }
-                        }
-                        for (c in layout.controls) pressed[c.id] = c.id in hit
-                        emu?.touchMask?.set(mask)
-                    }
-                }
-            },
-        ) {
-            for (c in layout.controls) {
-                val r = geo.control(c); val down = pressed[c.id] == true
-                val fill = Color(if (down) c.pressed else c.fill).let { if (down) it.copy(alpha = 0.85f) else it }
-                val tl = Offset(r.x, r.y); val sz = Size(r.w, r.h)
-                when (c.shape) {
-                    "circle" -> { drawCircle(fill, r.w / 2, Offset(r.x + r.w / 2, r.y + r.h / 2)); drawCircle(Color(c.stroke), r.w / 2, Offset(r.x + r.w / 2, r.y + r.h / 2), style = Stroke(2f)) }
-                    else -> { val cr = CornerRadius(if (c.shape == "capsule") r.h / 2 else r.h / 4); drawRoundRect(fill, tl, sz, cr); drawRoundRect(Color(c.stroke), tl, sz, cr, style = Stroke(2f)) }
-                }
-                if (c.kind == "dpad") {
-                    val t = r.w / 3; val col = Color(0x55FFFFFF)
-                    drawRoundRect(col, Offset(r.x + t, r.y + r.h * 0.12f), Size(t, r.h * 0.76f), CornerRadius(8f))
-                    drawRoundRect(col, Offset(r.x + r.w * 0.12f, r.y + t), Size(r.w * 0.76f, t), CornerRadius(8f))
-                }
-                if (c.label.isNotEmpty()) drawContext.canvas.nativeCanvas.drawText(c.label, r.x + r.w / 2, r.y + r.h / 2 + r.h * 0.12f,
-                    android.graphics.Paint().apply { color = c.text.toInt(); textSize = r.h * (if (c.label.length > 1) 0.34f else 0.42f); textAlign = android.graphics.Paint.Align.CENTER; isAntiAlias = true; isFakeBoldText = true })
+    private fun PauseMenu() {
+        Box(Modifier.fillMaxSize().background(Color(0xCC0B0720)), contentAlignment = Alignment.Center) {
+            Column(Modifier.widthIn(max = 320.dp).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(current?.title ?: "", color = Palette.cream, fontSize = 18.sp, modifier = Modifier.padding(bottom = 6.dp))
+                Pill("Resume", Palette.violet, Modifier.testTag("resume")) { menuOpen = false; emu?.paused = disconnected != null }
+                Pill("Save state", Palette.panel, Modifier.testTag("save")) { emu?.quickSave(); menuOpen = false; emu?.paused = false }
+                Pill("Load state", Palette.panel, Modifier.testTag("load")) { emu?.quickLoad(); menuOpen = false; emu?.paused = false }
+                Pill("Reset", Palette.panel, Modifier.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
+                Pill(if (fastOn) "Fast forward: on" else "Fast forward: off", Palette.panel) { fastOn = !fastOn; emu?.fastForward = fastOn }
+                Pill("Controllers", Palette.panel, Modifier.testTag("controllers")) { menuOpen = false; screen = Screen.Controllers }
+                Pill("Back to library", Palette.panel, Modifier.testTag("library")) { leaveGame() }
             }
         }
     }

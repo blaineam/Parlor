@@ -139,6 +139,10 @@ Untrusted-peer hardening: decode rejects malformed/oversized frames (limits on s
 
 Browser guests for **any** game (not just Bumper Bash) are a different feature: the host streams its own picture and sound to the browser and the browser sends only controller input. See [REMOTE-SEAT.md](REMOTE-SEAT.md).
 
+## Windows and Linux
+
+The desktop app joins the same rooms with the same wire format (`roster.rs`, `room.rs`, `relay.rs`; docs/DESKTOP.md, "Round three"). Until Windows and Linux builds of the cores have their own golden-vector evidence, desktop hosts and joins only `verified` cores (Bumper Bash), so a desktop player can sit at a table with Apple, Android and browser players for that game. The platform strings in a hello are `windows-x64`, `windows-arm64`, `linux-x64`, `linux-arm64`. Evidence: a headless two-peer test through a local relay on every desktop CI run, and a two-process run of the original Bumper Bash through the deployed relay (`scripts/ci-netplay-selftest.sh`).
+
 ## Cross-platform parity (macOS and iOS)
 
 `same_build` used to mean "the same Parlor build on the same kind of device". The golden vectors pinned the Mac arm64 build only. On 2026-12-03 the same test binaries were built for `aarch64-apple-ios-sim` and run **inside the iOS Simulator** (`xcrun simctl spawn`, cores built by `scripts/build-core.sh <core> iphonesimulator`, `PARLOR_CORE_DIR=build/cores/iphonesimulator`). The golden vectors in `crates/parlor-host/tests/golden/` were generated on macOS and **reproduced bit for bit on iOS** for every allow-listed core: NES (fceumm: rhde, croom), Game Boy / Color (mGBA: tobu, geometrix; new vectors), Mega Drive (clownmdemu: FIREBRAWL, kleleatoms), Atari 2600 (stella: 2048, cyloid), Atari 7800 (prosystem: prism-chase), PC Engine (pce_fast: comet-orbs), the three Parlor Arcade originals and Bumper Bash (3600 frames, a hash every 60). The 900-frame sync-test in remote-play mode (`netplay_wide`) gives the same pass and fail set as macOS, including the known failures (annalog.nes, GBA).
