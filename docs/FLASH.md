@@ -182,3 +182,7 @@ a single code path; that is a product call.
 
 Reproduce: `rustup` toolchain with the tvOS std, then in a Ruffle checkout at the pinned commit
 `cargo check -p ruffle_core -p ruffle_render_wgpu --features ruffle_core/audio,ruffle_core/mp3,ruffle_core/aac --target aarch64-apple-tvos`.
+
+## 12. Verifying in the QA guest
+
+Never on the owner's Mac. Copy the repo and `Tether/swift/TetherKit` (the sibling path `project.yml` expects; `packaging/macos/TetherKit` works) into the Tart guest, build with `PARLOR_SKIP_HOST=1` against prebuilt `build/host/<sdk>/libparlor_host.a`, then run `ParlorFlashUI` (scheme) with `TEST_RUNNER_FLASHQA_ROOT=<dir>` holding `games/*.swf` and `probe-*.js` from `Apple/Parlor/Tests/FlashQA`. Debug builds take `--flash-probe-js/--flash-probe-out` to run a script inside the player page. The guest has no Simulator.app, so iOS input is XCUITest only.
