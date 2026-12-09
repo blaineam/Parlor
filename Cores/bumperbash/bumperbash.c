@@ -555,8 +555,8 @@ static void spawn(Game *g, int kind, int x, int y, int vx, int vy, int life, uin
 static void burst(Game *g, int x, int y, int n, int speed, uint16_t c1, uint16_t c2, int life) {
     for (int i = 0; i < n; i++) {
         int k = rndr(g, 16), sp = speed / 2 + rndr(g, speed);
-        spawn(g, PK_DOT, x, y, dcos(k) * sp / 256, dsin(k) * sp / 256, life / 2 + rndr(g, life), (i & 1) ? c1 : c2,
-              1 + rndr(g, 2));
+        int rl = rndr(g, life), rs = rndr(g, 2); /* fixed draw order (see the dash puff below) */
+        spawn(g, PK_DOT, x, y, dcos(k) * sp / 256, dsin(k) * sp / 256, life / 2 + rl, (i & 1) ? c1 : c2, 1 + rs);
     }
 }
 

@@ -1145,6 +1145,7 @@ mod tests {
         while Instant::now() < deadline {
             host.poll();
             while let Ok(ev) = guest.rx.try_recv() {
+                eprintln!("guest relay event: {}", format!("{ev:?}").chars().take(160).collect::<String>());
                 match ev {
                     relay::Event::Welcome { host: h, .. } => host_peer = Some(h),
                     relay::Event::Msg { data, .. } => {
@@ -1191,6 +1192,7 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(8));
         }
+        eprintln!("host guests: {:?}", host.table.guests().iter().map(|g| (g.id, g.state)).collect::<Vec<_>>());
         assert!(answered, "the host answered the offer through the relay");
         assert!(b.connected, "ICE and DTLS completed");
         assert!(got_seat_text, "the guest was told its seat: {:?}", b.text);
