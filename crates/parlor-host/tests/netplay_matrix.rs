@@ -94,8 +94,8 @@ fn bumperbash_native_matches_golden_vector() {
         std::fs::write(&file, serde_json::to_string(&got).unwrap() + "\n").unwrap();
     }
     let want: Vec<String> = serde_json::from_str(&std::fs::read_to_string(&file).expect("golden file")).unwrap();
-    println!("PARITY bumperbash {} hashes of 3600 frames x 4 players match the Apple and WASM vector", got.len());
     assert_eq!(got, want, "native Bumper Bash drifted from the golden vector");
+    println!("PARITY bumperbash {} hashes of 3600 frames x 4 players match the Apple and WASM vector", got.len());
 }
 
 /// Golden hash vectors for the Parlor Arcade originals (3600 frames x 4 players, one hash per second of

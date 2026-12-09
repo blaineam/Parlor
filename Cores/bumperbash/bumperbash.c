@@ -777,9 +777,13 @@ static void bots_update(Game *g, const int32_t *eff, int control) {
             b->dashT = 11;
             b->cool = b->speed > 0 ? 24 : 50;
             sfx(g, SFX_DASH, 0);
-            for (int k = 0; k < 5; k++)
-                spawn(g, PK_PUFF, b->x, b->y, -ddx * (100 + rndr(g, 200)) + (rndr(g, 120) - 60),
-                      -ddy * (100 + rndr(g, 200)) + (rndr(g, 120) - 60), 12 + rndr(g, 8), COL_WHITE, 5 * SUB);
+            for (int k = 0; k < 5; k++) {
+                /* Draw the random numbers in a fixed order: the order C evaluates call arguments in is unspecified, and a
+                 * different order on another compiler hands the values to other particles (a state hash that differs
+                 * between peers built with different compilers). This is the order the Apple build always produced. */
+                int r0 = rndr(g, 200), r1 = rndr(g, 120), r2 = rndr(g, 200), r3 = rndr(g, 120), r4 = rndr(g, 8);
+                spawn(g, PK_PUFF, b->x, b->y, -ddx * (100 + r0) + (r1 - 60), -ddy * (100 + r2) + (r3 - 60), 12 + r4, COL_WHITE, 5 * SUB);
+            }
         }
         /* friction (truncating division: no asymmetric drift) */
         {
@@ -804,8 +808,10 @@ static void bots_update(Game *g, const int32_t *eff, int control) {
         if (b->shield > 0) b->shield--;
         if (b->speed > 0) {
             b->speed--;
-            if ((g->frame & 3) == 0)
-                spawn(g, PK_DOT, b->x, b->y, rndr(g, 200) - 100, rndr(g, 200) - 100, 10, COL_PINK, 1);
+            if ((g->frame & 3) == 0) {
+                int r0 = rndr(g, 200), r1 = rndr(g, 200); /* fixed draw order, see the dash puff above */
+                spawn(g, PK_DOT, b->x, b->y, r0 - 100, r1 - 100, 10, COL_PINK, 1);
+            }
         }
         /* off the platform? */
         {
@@ -971,8 +977,8 @@ static void win_match(Game *g, int w) {
     for (int k = 0; k < 70; k++) {
         static const uint16_t cc[6] = {RGB(255, 84, 100), RGB(64, 156, 255), RGB(52, 214, 140), RGB(184, 112, 255),
                                        RGB(255, 255, 255), RGB(90, 230, 255)};
-        spawn(g, PK_CONFETTI, (rndr(g, SCR_W)) * SUB, -(rndr(g, 200)) * SUB, rndr(g, 400) - 200, rndr(g, 200),
-              200 + rndr(g, 120), cc[rndr(g, 6)], 1);
+        int r0 = rndr(g, SCR_W), r1 = rndr(g, 200), r2 = rndr(g, 400), r3 = rndr(g, 200), r4 = rndr(g, 120), r5 = rndr(g, 6); /* fixed draw order */
+        spawn(g, PK_CONFETTI, r0 * SUB, -r1 * SUB, r2 - 200, r3, 200 + r4, cc[r5], 1);
     }
 }
 
@@ -1069,8 +1075,8 @@ static void sim(Game *g, const int32_t raw[NBOT]) {
         if ((g->timer & 7) == 0) {
             static const uint16_t cc[6] = {RGB(255, 84, 100), RGB(64, 156, 255), RGB(52, 214, 140),
                                            RGB(184, 112, 255), RGB(255, 255, 255), RGB(90, 230, 255)};
-            spawn(g, PK_CONFETTI, rndr(g, SCR_W) * SUB, -10 * SUB, rndr(g, 300) - 150, rndr(g, 200), 220,
-                  cc[rndr(g, 6)], 1);
+            int r0 = rndr(g, SCR_W), r1 = rndr(g, 300), r2 = rndr(g, 200), r3 = rndr(g, 6); /* fixed draw order */
+            spawn(g, PK_CONFETTI, r0 * SUB, -10 * SUB, r1 - 150, r2, 220, cc[r3], 1);
         }
         {
             int back = 0;
