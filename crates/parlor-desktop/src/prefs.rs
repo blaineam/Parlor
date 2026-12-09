@@ -61,6 +61,8 @@ pub struct Prefs {
     pub layout: Layout,
     pub sort: Sort,
     pub filter: Filter,
+    /// Picture filter per system (Apple's per-system picture settings); a system not listed uses `filter`.
+    pub system_filter: std::collections::BTreeMap<String, Filter>,
     pub integer_scale: bool,
     pub resume: bool,
     pub rewind: String,
@@ -96,6 +98,7 @@ impl Default for Prefs {
             layout: Layout::Shelf,
             sort: Sort::Title,
             filter: Filter::Sharp,
+            system_filter: Default::default(),
             integer_scale: true,
             resume: true,
             rewind: RewindLevel::Short.as_str().into(),
@@ -119,6 +122,11 @@ impl Default for Prefs {
 }
 
 impl Prefs {
+    /// The picture filter for a system: its own choice, else the default.
+    pub fn filter_for(&self, system: &str) -> Filter {
+        self.system_filter.get(system).copied().unwrap_or(self.filter)
+    }
+
     pub fn load(p: &Paths) -> Prefs {
         std::fs::read(p.root.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     }

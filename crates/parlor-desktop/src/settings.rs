@@ -16,6 +16,8 @@ pub enum Page {
     Main,
     Controllers,
     Systems,
+    /// One system's picture (the system is `App::settings_system`).
+    System,
     About,
 }
 
@@ -120,12 +122,13 @@ impl App {
             ui.set_width(width);
             ui.horizontal(|ui| {
                 if page != Page::Main && ui_kit::flat_icon(ui, Glyph::Chevron, t("Back"), 18.0).clicked() {
-                    go = Some(Page::Main);
+                    go = Some(if page == Page::System { Page::Systems } else { Page::Main });
                 }
                 let title = match page {
                     Page::Main => t("Settings"),
                     Page::Controllers => t("Controllers and buttons"),
                     Page::Systems => t("Systems and cores"),
+                    Page::System => parlor_import::systems::system(&self.settings_system).map(|s| s.name.as_str()).unwrap_or(t("Systems and cores")),
                     Page::About => t("About Parlor"),
                 };
                 ui.label(RichText::new(title).size(21.0).strong().color(CREAM));
@@ -141,7 +144,13 @@ impl App {
                 match page {
                     Page::Main => self.settings_main(ui, &mut go),
                     Page::Controllers => self.settings_controllers(ui),
-                    Page::Systems => settings_systems(ui),
+                    Page::Systems => {
+                        if let Some(id) = settings_systems(ui) {
+                            self.settings_system = id;
+                            go = Some(Page::System);
+                        }
+                    }
+                    Page::System => self.settings_system_page(ui, ctx),
                     Page::About => settings_about(ui),
                 }
                 ui.add_space(8.0);
@@ -154,6 +163,67 @@ impl App {
             self.pads.capture = false;
             self.menu.remap_bit = None;
             self.sheet = Sheet::None;
+        }
+    }
+
+    /// A test card drawn with the filter the game uses (the same code path as the game window).
+    fn picture_preview(&mut self, ui: &mut egui::Ui, ctx: egui::Context, system: Option<&str>, filter: Filter) {
+        let (w, h): (usize, usize) = match system {
+            Some("gb") | Some("gbc") => (160, 144),
+            Some("gba") => (240, 160),
+            Some("lynx") => (160, 102),
+            _ => (256, 224),
+        };
+        let key = format!("{w}x{h}-{}", filter == Filter::Crt);
+        if self.card_tex.as_ref().map(|(k, _)| k != &key).unwrap_or(true) {
+            let img = egui::ColorImage::from_rgba_unmultiplied([w, h], &crate::picture::test_card(w, h));
+            let opt = if filter == Filter::Crt { egui::TextureOptions::LINEAR } else { egui::TextureOptions::NEAREST };
+            self.card_tex = Some((key, ctx.load_texture("picture-card", img, opt)));
+        }
+        let Some((_, tex)) = &self.card_tex else { return };
+        let width = ui.available_width().min(420.0);
+        let (rect, resp) = ui.allocate_exact_size(vec2(width, width * h as f32 / w as f32), Sense::hover());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, crate::i18n::tr("Picture preview")));
+        ui.painter().rect_filled(rect.expand(3.0), CornerRadius::same(R_SMALL), BOOTH_HI);
+        crate::picture::paint(ui.painter(), &self.shader, rect, tex.id(), [w as f32, h as f32], filter);
+        ui.add_space(6.0);
+    }
+
+    /// One system's picture: preview, filter and reset (Apple's `SystemPictureView`).
+    fn settings_system_page(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let t = crate::i18n::tr;
+        let id = self.settings_system.clone();
+        let Some(sys) = parlor_import::systems::system(&id) else { return };
+        let filter = self.prefs.filter_for(&id);
+        self.picture_preview(ui, ctx.clone(), Some(&id), filter);
+        let mut save = false;
+        section(ui, t("Picture"), VIOLET, Some(crate::i18n::tr("A test card drawn with the same filter the game uses. Changes apply to every game of this system.")), |ui| {
+            ui.horizontal(|ui| {
+                ui.set_min_height(42.0);
+                ui.label(RichText::new(t("Picture")).size(15.0).color(CREAM));
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    let mut cur = filter;
+                    egui::ComboBox::from_id_salt("sys-filter").selected_text(cur.label()).show_ui(ui, |ui| {
+                        for f in Filter::ALL {
+                            ui.selectable_value(&mut cur, f, f.label());
+                        }
+                    });
+                    if cur != filter {
+                        self.prefs.system_filter.insert(id.clone(), cur);
+                        save = true;
+                    }
+                });
+            });
+            let core = parlor_import::systems::core(&sys.default_core).map(|c| c.name.clone()).unwrap_or_else(|| t("No core in this build").to_string());
+            row(ui, t("Core"), Some(sys.summary.as_str()), &core, false);
+        });
+        section(ui, t("Reset"), RED, None, |ui| {
+            if row(ui, t("Reset to defaults"), None, "", true).clicked() && self.prefs.system_filter.remove(&id).is_some() {
+                save = true;
+            }
+        });
+        if save {
+            self.save_prefs();
         }
     }
 
@@ -187,6 +257,9 @@ impl App {
                 self.sheet = Sheet::Account;
             }
         });
+        let default_filter = self.prefs.filter;
+        let pctx = ui.ctx().clone();
+        self.picture_preview(ui, pctx, None, default_filter);
         section(ui, t("Look and feel"), MINT, Some(t("Picture changes apply right away, in the game and in the library.")), |ui| {
             ui.horizontal(|ui| {
                 ui.set_min_height(42.0);
@@ -371,7 +444,8 @@ impl App {
     }
 }
 
-fn settings_systems(ui: &mut egui::Ui) {
+fn settings_systems(ui: &mut egui::Ui) -> Option<String> {
+    let mut open = None;
     let t = crate::i18n::tr;
     section(ui, t("Systems"), CYAN, Some(t("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files.")), |ui| {
         for s in parlor_import::systems::systems() {
@@ -380,7 +454,14 @@ fn settings_systems(ui: &mut egui::Ui) {
             let width = ui.available_width();
             let sum = ui.painter().layout(s.summary.clone(), FontId::proportional(12.5), TEXT_MUTED, width - 110.0);
             let sh = sum.size().y;
-            let (rect, _) = ui.allocate_exact_size(vec2(width, 30.0 + sh + 8.0 + 14.0 + 10.0), Sense::hover());
+            let (rect, resp) = ui.allocate_exact_size(vec2(width, 30.0 + sh + 8.0 + 14.0 + 10.0), Sense::click());
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, s.name.as_str()));
+            if resp.hovered() {
+                ui.painter().rect_filled(rect.shrink2(vec2(-6.0, 2.0)), CornerRadius::same(R_SMALL), alpha(BOOTH_HI, 0.6));
+            }
+            if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                open = Some(s.id.clone());
+            }
             let p = ui.painter();
             p.circle_filled(pos2(rect.left() + 5.0, rect.top() + 17.0), 4.5, hex(&s.accent));
             p.text(pos2(rect.left() + 18.0, rect.top() + 17.0), Align2::LEFT_CENTER, &s.name, FontId::proportional(15.0), CREAM);
@@ -404,6 +485,7 @@ fn settings_systems(ui: &mut egui::Ui) {
             row(ui, &c.name, Some(line.as_str()), "", false);
         }
     });
+    open
 }
 
 fn settings_about(ui: &mut egui::Ui) {

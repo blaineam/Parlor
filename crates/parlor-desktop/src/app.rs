@@ -178,6 +178,9 @@ pub struct App {
     pub onboarding: bool,
     /// A running Identify / Fetch artwork lookup.
     pub ident: Option<crate::identify::Job>,
+    /// The system whose picture page is open in Settings, and the preview's test card texture.
+    pub settings_system: String,
+    pub card_tex: Option<(String, TextureHandle)>,
 }
 
 pub fn core_dirs() -> Vec<PathBuf> {
@@ -321,6 +324,8 @@ impl App {
             full: false,
             onboarding: false,
             ident: None,
+            settings_system: String::new(),
+            card_tex: None,
             opts,
         };
         a.scope = match a.opts.scope.as_deref() {
@@ -492,6 +497,7 @@ impl App {
             self.cheats = Some(CheatUi { store, system: cheat_system, names, job: None, add: None, status: String::new() });
         }
         self.menu = Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None };
+        let f0 = self.prefs.filter_for(&system);
         self.playing = Some(Playing {
             handle,
             game_id: id,
@@ -503,7 +509,7 @@ impl App {
             ff_toggle: false,
             last_notice: 0,
             tex: None,
-            tex_filter: self.prefs.filter,
+            tex_filter: f0,
             opts: vec![],
             opts_rev: 0,
         });

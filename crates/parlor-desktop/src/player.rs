@@ -223,7 +223,7 @@ impl App {
 
     /// Pulls the picture, notices, rumble and the core's options out of the emulation thread.
     fn sync_from_emu(&mut self, ctx: &egui::Context) {
-        let filter = self.prefs.filter;
+        let filter = self.playing.as_ref().map(|p| self.prefs.filter_for(&p.system_id)).unwrap_or(self.prefs.filter);
         let mut say: Option<String> = None;
         let rumble;
         let Some(p) = &mut self.playing else { return };
@@ -261,8 +261,8 @@ impl App {
 
     fn draw_game(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, ff: bool, rw: bool) {
         let integer = self.prefs.integer_scale;
-        let filter = self.prefs.filter;
         let Some(p) = &self.playing else { return };
+        let filter = self.prefs.filter_for(&p.system_id);
         let (error, aspect) = {
             let g = p.handle.shared.lock().unwrap();
             (g.error.clone(), if g.aspect > 0.0 { g.aspect } else { 4.0 / 3.0 })
@@ -285,39 +285,7 @@ impl App {
                 }
                 let r = Rect::from_center_size(avail.center(), size);
                 let painter = ui.painter();
-                painter.image(t.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
-                let (sx, sy) = (size.x / tex_w, size.y / tex_h);
-                // CRT and LCD are a real shader pass over the picture; the stripes and lines below are the fallback when it cannot be built.
-                let shaded = filter != Filter::Sharp && !self.shader.failed();
-                if shaded {
-                    painter.add(self.shader.callback(r, t.id(), [tex_w, tex_h], if filter == Filter::Crt { 0 } else { 1 }));
-                }
-                match filter {
-                    _ if shaded => {}
-                    Filter::Crt if sy >= 2.0 && tex_h <= 600.0 => {
-                        for y in 0..tex_h as u32 {
-                            let top = r.min.y + y as f32 * sy + sy * 0.62;
-                            painter.rect_filled(Rect::from_min_max(egui::pos2(r.min.x, top), egui::pos2(r.max.x, top + sy * 0.38)), 0.0, Color32::from_black_alpha(70));
-                        }
-                        // a soft vignette
-                        for k in 0..6 {
-                            let a = 22 - k * 3;
-                            painter.rect_stroke(r.shrink(k as f32 * size.y * 0.012), CornerRadius::same(18), Stroke::new(size.y * 0.02, Color32::from_black_alpha(a as u8)), egui::StrokeKind::Inside);
-                        }
-                    }
-                    Filter::Lcd if sx >= 3.0 && sy >= 3.0 && tex_w + tex_h <= 1400.0 => {
-                        let c = Color32::from_black_alpha(46);
-                        for x in 1..tex_w as u32 {
-                            let px = r.min.x + x as f32 * sx;
-                            painter.line_segment([egui::pos2(px, r.min.y), egui::pos2(px, r.max.y)], Stroke::new(1.0, c));
-                        }
-                        for y in 1..tex_h as u32 {
-                            let py = r.min.y + y as f32 * sy;
-                            painter.line_segment([egui::pos2(r.min.x, py), egui::pos2(r.max.x, py)], Stroke::new(1.0, c));
-                        }
-                    }
-                    _ => {}
-                }
+                crate::picture::paint(painter, &self.shader, r, t.id(), [tex_w, tex_h], filter);
                 let badge = if rw { Some(("\u{23ea}  Rewind", PINK)) } else if ff { Some(("\u{23e9}  Fast forward", CYAN)) } else { None };
                 if let Some((text, color)) = badge {
                     let font = FontId::proportional(15.0);
@@ -428,7 +396,7 @@ impl App {
             }
             Panel::Display => vec![
                 item(crate::i18n::tr("Back"), "", Act::Back),
-                item(crate::i18n::tr("Picture"), self.prefs.filter.label(), Act::Filter),
+                item(crate::i18n::tr("Picture"), self.prefs.filter_for(&p.system_id).label(), Act::Filter),
                 item(crate::i18n::tr("Whole-number scaling"), if self.prefs.integer_scale { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::Integer),
                 item(crate::i18n::tr("Resume where I left off"), if self.prefs.resume { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::ResumeOpt),
                 item(crate::i18n::tr("Rewind"), rewind_label(&self.prefs.rewind), Act::RewindOpt),
@@ -650,8 +618,11 @@ impl App {
                 self.finish_play();
             }
             Act::Filter => {
-                let i = Filter::ALL.iter().position(|f| *f == self.prefs.filter).unwrap_or(0) as i32;
-                self.prefs.filter = Filter::ALL[(i + d).rem_euclid(3) as usize];
+                // The pause menu changes this system's picture only, like Apple's per-system settings.
+                let sys = self.playing.as_ref().map(|p| p.system_id.clone()).unwrap_or_default();
+                let cur = self.prefs.filter_for(&sys);
+                let i = Filter::ALL.iter().position(|f| *f == cur).unwrap_or(0) as i32;
+                self.prefs.system_filter.insert(sys, Filter::ALL[(i + d).rem_euclid(3) as usize]);
                 self.save_prefs();
             }
             Act::Integer => {

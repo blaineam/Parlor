@@ -25,6 +25,7 @@ mod netcode;
 mod netsmoke;
 mod onboarding;
 mod pad;
+mod picture;
 mod ra;
 mod relay;
 mod room;
