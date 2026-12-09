@@ -9,13 +9,13 @@ use eframe::egui::{self, Color32, CornerRadius, Painter, Rect, Stroke};
 /// are the fallback when it cannot be built.
 pub fn paint(painter: &Painter, shader: &Chain, r: Rect, tex: egui::TextureId, tex_size: [f32; 2], filter: Filter) {
     let (tex_w, tex_h) = (tex_size[0], tex_size[1]);
-    painter.image(t.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+    painter.image(tex, r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
     let size = r.size();
     let (sx, sy) = (size.x / tex_w, size.y / tex_h);
     // CRT and LCD are a real shader pass over the picture; the stripes and lines below are the fallback when it cannot be built.
     let shaded = filter != Filter::Sharp && !shader.failed();
     if shaded {
-        painter.add(shader.callback(r, t.id(), [tex_w, tex_h], if filter == Filter::Crt { 0 } else { 1 }));
+        painter.add(shader.callback(r, tex, [tex_w, tex_h], if filter == Filter::Crt { 0 } else { 1 }));
     }
     match filter {
         _ if shaded => {}
