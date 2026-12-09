@@ -12,7 +12,7 @@ name: desktop
 
 on:
   push:
-    branches: [main, claude/parlor-desktop, claude/win-cores, claude/win-seats]
+    branches: [main, claude/parlor-desktop, claude/win-cores, claude/win-seats, claude/win-h264]
     tags: ["desktop-v*"]   # path filters do not apply to tags; Apple v* and android-v* tags never match
     paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/cores.lock", "scripts/core-recipes.sh", "scripts/shippable-cores.txt", "scripts/check-core-imports.sh", "scripts/patches/**", "scripts/virtual-pad.py", "Homebrew/**", "Showcase/roms/**", "data/systems.json", "Cargo.lock", ".github/workflows/desktop.yml"]
   pull_request:
@@ -343,8 +343,19 @@ jobs:
         run: |
           sudo apt-get update -qq
           # ALSA + udev for cpal/gilrs; Xvfb + Mesa llvmpipe for a real GL window; PulseAudio so there is an output device.
-          sudo apt-get install -y -qq libasound2-dev libudev-dev cmake nasm build-essential xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 \
+          sudo apt-get install -y -qq libasound2-dev libudev-dev cmake build-essential xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 \
             pulseaudio libasound2-plugins fonts-dejavu-core >/dev/null
+
+      # Linux remote-seat video uses Cisco's prebuilt libopenh264, loaded at run time (never built from source, never bundled). The tests
+      # need it present: fetched here from Cisco, checked against the hash the app itself accepts, and handed over with PARLOR_OPENH264.
+      - name: Cisco OpenH264 binary (tests only; the app never ships it)
+        run: |
+          mkdir -p "$RUNNER_TEMP/openh264"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/openh264/lib.bz2" http://ciscobinary.openh264.org/libopenh264-2.7.0-linux64.8.so.bz2
+          bunzip2 "$RUNNER_TEMP/openh264/lib.bz2"
+          echo "1522f873a482923c5ec018a4415e1866898197528828c50f90fd300c94620df3  $RUNNER_TEMP/openh264/lib" | sha256sum -c -
+          mv "$RUNNER_TEMP/openh264/lib" "$RUNNER_TEMP/openh264/libopenh264-2.7.0-linux64.8.so"
+          echo "PARLOR_OPENH264=$RUNNER_TEMP/openh264" >> "$GITHUB_ENV"
 
       - name: Format and tests
         run: |
