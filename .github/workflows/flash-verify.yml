@@ -4,6 +4,9 @@
 name: flash-verify
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/flash]
+    paths: [".github/workflows/flash-verify.yml"]
 
 permissions:
   contents: read
