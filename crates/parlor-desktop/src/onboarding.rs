@@ -15,7 +15,7 @@ impl App {
     pub fn onboarding_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let t = crate::i18n::tr;
         ui_kit::paint_backdrop(ui.painter(), ui.max_rect(), PINK);
-        let lit = if self.prefs.reduce_motion { 1.0 } else { ctx.animate_bool_with_time(egui::Id::new("onboarding-lit"), true, 0.6) };
+        let lit = if self.prefs.reduce_motion { 1.0 } else { ctx.animate_bool_with_time(ui.scope_id().with("onboarding-lit"), true, 0.6) };
         let mut open = false;
         egui::CentralPanel::default().frame(egui::Frame::new()).show(ui, |ui| {
             ui.set_opacity(0.2 + 0.8 * lit);

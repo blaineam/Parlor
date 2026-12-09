@@ -424,7 +424,7 @@ impl App {
             });
         });
         // A fade at the right edge says the row scrolls.
-        let more = out.state.offset().x + out.inner_rect.width() < out.content_size.x - 1.0;
+        let more = out.state.clamped_offset().x + out.inner_rect.width() < out.content_size.x - 1.0;
         if more {
             let r = Rect::from_min_max(pos2(out.inner_rect.right() - 48.0, out.inner_rect.top()), out.inner_rect.right_bottom());
             ui_kit::hgradient(ui.painter(), r, alpha(NAVY, 0.0), NAVY);
