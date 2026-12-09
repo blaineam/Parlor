@@ -73,3 +73,36 @@ Homebrew used to test them (none is bundled in the app; each is kept in `Homebre
 - mapview and sound_tst (`Homebrew/pokemini/`), the example programs of https://github.com/pokemon-mini/pokemini (`dev-misc/examples/`), distributed in a repository licensed GNU GPL version 3 or later ("PokeMini - Pokemon-Mini Emulator, Copyright (C) 2014 JustBurn": "either version 3 of the License, or (at your option) any later version").
 - snake128 (`Homebrew/jaguar/snake128.j64`), by 42Bastian, from https://github.com/42Bastian/JaguarDemos (`128/snake128`). The repository LICENSE reads: "This is free and unencumbered software released into the public domain. Anyone is free to copy, modify, publish, use, compile, sell, or distribute this software, either in source code form or as a compiled binary, for any purpose, commercial or non-commercial, and by any means. Any use of the source in whole or in part shall be credited." It is credited here.
 - Arduboy3D (MIT, James Howard) was fetched, run and removed again, because the Arduboy core cannot restore a save state (docs/CORES-LICENSING.md section 9).
+
+## Flash movies (2026-12-07)
+
+- Ruffle 0.6.0 web build ("selfhosted", `Apple/Parlor/Resources/Flash/ruffle/`): Flash Player emulator, dual licensed MIT OR Apache-2.0, used under the MIT terms. Copyright (c) 2018 Ruffle LLC and Ruffle contributors. It runs inside the app's own web view from files bundled in the app (nothing is downloaded; App Review 2.5.2). The MIT text below is also shown in the app (Systems, Flash Games, Licences), together with the Apache-2.0 text (`LICENSE_APACHE`, kept beside the runtime). Files: `ruffle.js`, `core.ruffle.c80159b526e567babaf5.js`, `826bb0938097485a2c9d.wasm`. Source: https://github.com/ruffle-rs/ruffle (release v0.6.0 web package).
+- Burrow Pop (`Homebrew/flash/burrowpop.swf`): original Parlor work (AGPL-3.0-or-later), written with the project's own SWF writer and ActionScript compiler (`Homebrew/flash/makeswf.py`, `burrowpop.py`; Python 3 only). No Adobe or Macromedia tool, font or asset is used; it is a test fixture and is not bundled in the app.
+
+Ruffle MIT licence text:
+
+Copyright (c) 2018 Ruffle LLC <ruffle@ruffle.rs> and Ruffle contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

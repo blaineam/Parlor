@@ -55,6 +55,7 @@ enum MediaGeometry {
         case .vb: return (90, 54)
         case .minicart: return (26, 30)
         case .jaguar: return (106, 76)
+        case .webcard: return (84, 58)
         case .sdcard: return (24, 32)
         case .gg: return (70, 71)
         case .atari2600: return (82, 98)
@@ -128,6 +129,9 @@ enum MediaGeometry {
         case .jaguar:
             // Large cartridge: wide shoulders over a narrower neck.
             return [MV(0, 0, 4), MV(106, 0, 4), MV(106, 62, 1), MV(100, 64, 0.8), MV(100, 76, 2), MV(6, 76, 2), MV(6, 64, 0.8), MV(0, 62, 1)]
+        case .webcard:
+            // A flat game card shaped like a small browser window: square body, soft corners, a slightly lifted title strip.
+            return [MV(0, 3, 2.5), MV(3, 0, 2.5), MV(81, 0, 2.5), MV(84, 3, 2.5), MV(84, 58, 2.5), MV(0, 58, 2.5)]
         case .hexcard:
             // A small rectangular program card with one clipped corner.
             return [MV(0, 0, 1.5), MV(80, 0, 1.5), MV(88, 8, 1), MV(88, 56, 2), MV(0, 56, 2)]
@@ -369,6 +373,13 @@ enum MediaDetails {
             // Ribbed top band, the label bay, a step under the shoulders and the small insertion arrow.
             for i in 0..<5 { p.groove(p.R(0.30, 0.035 + 0.02 * Double(i), 0.40, 0.008), radius: p.u * 0.002) }
             p.hline(0.0, 0.06, 0.80, dark: 0.4); p.hline(0.94, 1.0, 0.80, dark: 0.4)
+            bay(pad * 0.5)
+            p.tri(0.46, 0.54, 0.84, 0.93)
+        case .webcard:
+            // A title strip with three small round dots, a long slot like an address bar, then the label bay and a small insertion arrow.
+            p.hline(0.0, 1.0, 0.16, dark: 0.4)
+            for i in 0..<3 { p.hole(0.065 + 0.06 * Double(i), 0.08, 0.016) }
+            p.groove(p.R(0.28, 0.055, 0.64, 0.05), radius: p.u * 0.02)
             bay(pad * 0.5)
             p.tri(0.46, 0.54, 0.84, 0.93)
         case .hexcard:

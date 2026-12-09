@@ -313,6 +313,14 @@ enum SystemRegistry {
                    jitNote: "Plain interpreter core; JIT is irrelevant.", status: .experimental,
                    statusNote: "Heavy for a software emulator: about 3 times real time on an Apple silicon Mac, so phones and Apple TV may run below full speed. Rewind keeps few frames because each saved state is 2.6 MB. The keypad shows 1 to 4 only.",
                    summary: "Atari's 1993 64-bit console, played with a software renderer."),
+        SystemInfo(id: "flash", name: "Flash Games", shortName: "SWF", accent: "#C44DA8",
+                   extensions: ["swf"], hashDatabase: "Flash movies (no database)",
+                   defaultCore: "ruffle", alternates: [], aspect: 550.0 / 400.0,
+                   bios: BIOSPolicy(kind: .none, files: [], note: "Nothing to add: the player is built in."),
+                   performance: perf(.great, .great, .great, .experimental), jit: .none,
+                   jitNote: "Runs as WebAssembly inside the system web view; there is no emulator JIT to ask for.", status: .shipping,
+                   statusNote: "Plays .swf files on iPhone, iPad and Mac with the Ruffle player. Games cannot reach the internet unless you allow it for that game. Not on Apple TV yet: it has no web view. Rewind and save states do not apply; the game's own saves are kept for you.",
+                   summary: "Browser games from the 2000s, played offline from .swf files with the open source Ruffle player."),
     ]
 
     /// Cores. `bundled` mirrors scripts/shippable-cores.txt (a test checks that).
@@ -333,6 +341,7 @@ enum SystemRegistry {
         CoreEntry(id: "mednafen_vb", name: "Beetle VB", license: "GPL-2.0-or-later", systems: ["vb"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: true, version: "3d8052c", note: "Red and black by default, like the real display."),
         CoreEntry(id: "pokemini", name: "PokeMini", license: "GPL-3.0-or-later", systems: ["pokemini"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: true, version: "132111b", note: "Built-in free BIOS. Parlor uses the 3-shade LCD mode because the analogue ghosting buffer is not in the save state."),
         CoreEntry(id: "virtualjaguar", name: "Virtual Jaguar", license: "GPL-3.0-or-later", systems: ["jaguar"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: true, version: "941e0e3", note: "Software renderer; about 3x real time on an Apple silicon Mac, so experimental on phones. 2.6 MB per saved state."),
+        CoreEntry(id: "ruffle", name: "Ruffle", license: "MIT", systems: ["flash"], jit: .none, jitNote: "WebAssembly in the system web view.", bundled: true, autoResume: false, version: "0.6.0", note: "Not a libretro core: Ruffle's own web build (dual-licensed MIT OR Apache-2.0, taken under MIT) is bundled and runs in a web view with no network. iPhone, iPad and Mac only. See docs/FLASH.md."),
         CoreEntry(id: "blastem", name: "BlastEm", license: "GPL-3.0-or-later", systems: ["genesis", "sms"], jit: .none, jitNote: "Runs as an interpreter on ARM64.", bundled: false, autoResume: true, version: "1935a96", note: "Buildable alternate, not bundled: 22 MB of code (about 28x ClownMDEmu) for the same cartridge games. Choose it if auto-resume matters more than size."),
         CoreEntry(id: "clownmdemu", name: "ClownMDEmu", license: "AGPL-3.0-or-later", systems: ["genesis"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: false, version: "bd9ae56", note: "Default for Genesis: 0.8 MB, same license as Parlor. Its save states do not restore into a fresh process, so it keeps manual slots only (no auto-resume)."),
         CoreEntry(id: "atari800", name: "Atari800", license: "GPL-2.0-or-later", systems: ["atari800", "atari5200"], jit: .none, jitNote: "Interpreter only.", bundled: true, autoResume: true, version: "7.0.0 (87ed799)", note: "One core serves the Atari 8-bit computers and the 5200, with built-in AltirraOS replacement firmware (permissive notice, no BIOS files needed)."),
@@ -347,6 +356,10 @@ enum SystemRegistry {
         CoreEntry(id: "pizzapuck", name: "Pizza Puck", license: "AGPL-3.0-or-later", systems: ["parlor"], jit: .none, jitNote: "Plain C.", bundled: true, autoResume: true, version: "ours", note: "Parlor Arcade game core (hidden runtime slot \"parlor\"); not shown in the Cores list."),
         CoreEntry(id: "toppingpanic", name: "Topping Panic", license: "AGPL-3.0-or-later", systems: ["parlor"], jit: .none, jitNote: "Plain C.", bundled: true, autoResume: true, version: "ours", note: "Parlor Arcade game core (hidden runtime slot \"parlor\"); not shown in the Cores list."),
     ]
+
+    /// Cores that are not libretro frameworks: they ship as resources and run in a web view. They are bundled, but
+    /// not listed in scripts/shippable-cores.txt (which feeds the libretro embed step) and never loaded by CoreRunner.
+    static let webRuntimeCores: Set<String> = ["ruffle"]
 
     // MARK: Lookups
 

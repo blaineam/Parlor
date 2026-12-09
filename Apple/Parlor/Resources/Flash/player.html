@@ -1,0 +1,432 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Parlor Flash player</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+  #stage { position: absolute; inset: 0; }
+  #stage ruffle-player { display: block; width: 100%; height: 100%; }
+  /* The pointer drawn for controllers: a touch screen has none of its own. */
+  #cursor { position: absolute; left: 0; top: 0; width: 22px; height: 28px; pointer-events: none; display: none; z-index: 5;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); will-change: transform; }
+</style>
+<script>
+"use strict";
+
+// Parlor's Flash player page: Ruffle (https://ruffle.rs, MIT OR Apache-2.0) playing one local movie.
+//
+// Everything that touches the page's globals runs before Ruffle loads, which is why the patches are at the top of
+// this first script. The page is served by the app's own scheme handler and nothing else: the handler answers only
+// this page, the runtime and the one movie, a content rule list refuses http(s)/ws(s), and Ruffle itself is told not
+// to network. See docs/FLASH.md.
+
+function post(message) {
+  try { window.webkit.messageHandlers.parlor.postMessage(message); } catch (error) { /* not hosted */ }
+}
+function fail(message) {
+  post({ type: "error", message: String(message && message.message ? message.message : message) });
+}
+window.addEventListener("error", (event) => {
+  if (String(event.message || "").includes("panicked")) fail(event.message);
+});
+
+// ## Frames
+//
+// A WebGL canvas keeps its picture only until the frame that drew it ends. Kept, so a screenshot or a cover can read it.
+(function preserveDrawingBuffers() {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, attributes) {
+    if (type === "webgl" || type === "webgl2" || type === "experimental-webgl") {
+      attributes = Object.assign({}, attributes, { preserveDrawingBuffer: true });
+    }
+    return getContext.call(this, type, attributes);
+  };
+})();
+
+// ## Sound
+//
+// Every connection to a context's speakers goes through a gain that mute sets to silence, and that a recording can tap.
+window.parlorAudio = { taps: [], speakersOn: true };
+(function patchAudio() {
+  if (typeof AudioNode === "undefined") return;
+  const connect = AudioNode.prototype.connect;
+  const byContext = new WeakMap();
+  function tap(context) {
+    let found = byContext.get(context);
+    if (found) return found;
+    const bus = context.createGain();
+    const speakers = context.createGain();
+    speakers.gain.value = window.parlorAudio.speakersOn ? 1 : 0;
+    connect.call(bus, speakers);
+    connect.call(speakers, context.destination);
+    let record = null;
+    if (typeof context.createMediaStreamDestination === "function") {
+      record = context.createMediaStreamDestination();
+      connect.call(bus, record);
+    }
+    found = { context, bus, speakers, record };
+    byContext.set(context, found);
+    window.parlorAudio.taps.push(found);
+    return found;
+  }
+  AudioNode.prototype.connect = function (destination, output, input) {
+    if (typeof AudioDestinationNode !== "undefined" && destination instanceof AudioDestinationNode) {
+      const bus = tap(destination.context).bus;
+      if (output === undefined) connect.call(this, bus);
+      else connect.call(this, bus, output);
+      return destination;
+    }
+    return connect.apply(this, arguments);
+  };
+})();
+
+// ## Saves
+//
+// A movie keeps its Local Shared Objects (Flash's save files) in `localStorage`. The page starts with what the app
+// kept for this game and reports every change back, so the app can write it beside the game.
+window.parlorSaves = { dirty: false, timer: null };
+function savesSnapshot() {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      out[key] = localStorage.getItem(key);
+    }
+  } catch (error) { /* storage is not available: nothing to keep */ }
+  return out;
+}
+function restoreSaves(entries) {
+  try {
+    for (const key of Object.keys(entries || {})) localStorage.setItem(key, entries[key]);
+  } catch (error) { /* ignored */ }
+}
+function flushSaves(force) {
+  let signature;
+  try { signature = JSON.stringify(savesSnapshot()); } catch (error) { return; }
+  if (!force && signature === window.parlorSaves.last) return;
+  window.parlorSaves.last = signature;
+  post({ type: "saves", entries: signature });
+}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<svg id="cursor" viewBox="0 0 22 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M2 2 L2 22 L7 17.5 L10.5 25.5 L14 24 L10.5 16.2 L17.5 16 Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>
+<script>
+"use strict";
+
+const RUFFLE = new URL("ruffle/", location.href).href;
+const stage = document.getElementById("stage");
+const cursorEl = document.getElementById("cursor");
+
+let player = null;
+let settings = { scale: "showAll", network: false, quality: "high" };
+let metadata = { width: 550, height: 400 };
+
+// ## Ruffle
+//
+// Autoplay, no overlays, no menus, and no networking unless the person turned it on for this game: the movie is a
+// local file, it should start when opened, and whatever script it carries has no business reaching outside this page.
+function options(renderer) {
+  const result = {
+    autoplay: "on",
+    unmuteOverlay: "hidden",
+    splashScreen: false,
+    letterbox: "on",
+    contextMenu: "off",
+    menu: false,
+    warnOnUnsupportedContent: false,
+    showSwfDownload: false,
+    allowFullscreen: false,
+    allowNetworking: settings.network ? "all" : "none",
+    openUrlMode: settings.network ? "confirm" : "deny",
+    polyfills: false,
+    publicPath: RUFFLE,
+    quality: settings.quality,
+    scale: settings.scale,
+    forceScale: true,
+    logLevel: "warn",
+  };
+  if (renderer) result.preferredRenderer = renderer;
+  return result;
+}
+
+function loadScript() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = RUFFLE + "ruffle.js";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("The Flash player (Ruffle) could not be loaded."));
+    document.head.appendChild(script);
+  });
+}
+
+function canvas() {
+  return player && player.shadowRoot ? player.shadowRoot.querySelector("canvas") : null;
+}
+
+// One attempt with one renderer. Resolves once a canvas exists and has been drawn into for a moment, or with the
+// reason it never was. A GPU renderer that cannot compile its shaders panics on its first draw (the iOS Simulator
+// does); the caller then tries Ruffle's canvas renderer.
+function attempt(renderer) {
+  return new Promise((resolve) => {
+    window.RufflePlayer.config = Object.assign({}, window.RufflePlayer.config, options(renderer));
+    const candidate = window.RufflePlayer.newest().createPlayer();
+    stage.replaceChildren(candidate);
+    player = candidate;
+
+    let done = false;
+    const finish = (outcome) => {
+      if (done) return;
+      done = true;
+      clearInterval(watch);
+      resolve(outcome);
+    };
+    const panic = () => {
+      const screen = candidate.shadowRoot && candidate.shadowRoot.querySelector("#panic");
+      return screen ? (screen.textContent || "").trim().slice(0, 300) : null;
+    };
+
+    candidate.addEventListener("error", (event) => {
+      finish({ ok: false, reason: panic() || String((event && event.error) || "the movie could not be played") });
+    });
+    candidate.ruffle().load(Object.assign({ url: "movie.swf" }, options(renderer)))
+      .catch((error) => finish({ ok: false, reason: panic() || String(error) }));
+
+    let seen = 0;
+    const watch = setInterval(() => {
+      const reason = panic();
+      if (reason) { finish({ ok: false, reason, panicked: true }); return; }
+      if (canvas()) seen += 1;
+      if (seen >= 8) finish({ ok: true });
+    }, 50);
+  });
+}
+
+// ## Input from the app
+//
+// Keys and a pointer for controllers. Dispatched on the player and its canvas the way a keyboard and a mouse would
+// reach them, so the movie cannot tell the difference.
+const KEYS = {
+  ArrowUp: ["ArrowUp", 38], ArrowDown: ["ArrowDown", 40], ArrowLeft: ["ArrowLeft", 37], ArrowRight: ["ArrowRight", 39],
+  Space: [" ", 32], Enter: ["Enter", 13], Escape: ["Escape", 27],
+  KeyW: ["w", 87], KeyA: ["a", 65], KeyS: ["s", 83], KeyD: ["d", 68],
+  KeyX: ["x", 88], KeyZ: ["z", 90], KeyC: ["c", 67], KeyV: ["v", 86], KeyP: ["p", 80], KeyM: ["m", 77],
+  ShiftLeft: ["Shift", 16], ControlLeft: ["Control", 17],
+};
+const heldKeys = new Set();
+
+function sendKey(code, down) {
+  const spec = KEYS[code];
+  if (!spec || !player) return;
+  if (down === heldKeys.has(code)) return;
+  if (down) heldKeys.add(code); else heldKeys.delete(code);
+  const event = new KeyboardEvent(down ? "keydown" : "keyup", {
+    code, key: spec[0], keyCode: spec[1], which: spec[1], bubbles: true, cancelable: true, composed: true,
+  });
+  player.dispatchEvent(event);
+}
+
+function releaseKeys() { for (const code of Array.from(heldKeys)) sendKey(code, false); }
+
+let pointer = { x: 0.5, y: 0.5, down: false, visible: false };
+function placePointer(type) {
+  const target = canvas() || player;
+  if (!target) return;
+  const rect = target.getBoundingClientRect();
+  const x = rect.left + pointer.x * rect.width;
+  const y = rect.top + pointer.y * rect.height;
+  cursorEl.style.transform = `translate(${x - 2}px, ${y - 2}px)`;
+  cursorEl.style.display = pointer.visible ? "block" : "none";
+  if (!type) return;
+  const init = {
+    clientX: x, clientY: y, screenX: x, screenY: y, bubbles: true, cancelable: true, composed: true,
+    pointerId: 99, pointerType: "mouse", isPrimary: true, button: type === "pointermove" ? -1 : 0,
+    buttons: pointer.down ? 1 : 0,
+  };
+  target.dispatchEvent(new PointerEvent(type, init));
+  const legacy = type === "pointerdown" ? "mousedown" : type === "pointerup" ? "mouseup" : "mousemove";
+  target.dispatchEvent(new MouseEvent(legacy, init));
+}
+
+// ## The API the app calls
+
+window.parlorPlayer = {
+  // Called once by the app with the saves it kept and the playback settings.
+  async load(config) {
+    settings = Object.assign(settings, config.settings || {});
+    restoreSaves(config.saves);
+    window.parlorAudio.speakersOn = config.muted !== true;
+    window.RufflePlayer = window.RufflePlayer || {};
+    window.RufflePlayer.config = options(null);
+    try {
+      await loadScript();
+    } catch (error) {
+      fail(error);
+      return;
+    }
+
+    let outcome = await attempt(null);
+    if (!outcome.ok && outcome.panicked) outcome = await attempt("canvas");
+    if (!outcome.ok) { fail(outcome.reason); return; }
+
+    try { metadata = Object.assign({}, player.ruffle().metadata || {}); } catch (error) { /* keep the default */ }
+    player.setAttribute("tabindex", "0");
+    player.focus();
+    post({
+      type: "ready", width: metadata.width || 550, height: metadata.height || 400,
+      frameRate: metadata.frameRate || 0, swfVersion: metadata.swfVersion || 0,
+      hasAudio: window.parlorAudio.taps.length > 0,
+    });
+    window.parlorSaves.timer = setInterval(() => flushSaves(false), 3000);
+  },
+
+  setMuted(muted) {
+    window.parlorAudio.speakersOn = !muted;
+    for (const tap of window.parlorAudio.taps) tap.speakers.gain.setValueAtTime(muted ? 0 : 1, tap.context.currentTime);
+  },
+
+  pause() {
+    releaseKeys();
+    try { player.ruffle().pause(); } catch (error) { /* not ready */ }
+    for (const tap of window.parlorAudio.taps) { try { tap.context.suspend(); } catch (error) { /* ignored */ } }
+    flushSaves(true);
+  },
+
+  resume() {
+    for (const tap of window.parlorAudio.taps) { try { tap.context.resume(); } catch (error) { /* ignored */ } }
+    try { player.ruffle().play(); } catch (error) { /* not ready */ }
+    if (player) player.focus();
+  },
+
+  // `scale` is Ruffle's: showAll (fit, letterboxed), noBorder (fill, cropped), exactFit (stretch).
+  setScale(scale) {
+    settings.scale = scale;
+    try { player.ruffle().config = Object.assign({}, player.ruffle().config, { scale, forceScale: true }); } catch (error) { /* ignored */ }
+    window.RufflePlayer.config = Object.assign({}, window.RufflePlayer.config, { scale, forceScale: true });
+    placePointer(null);
+  },
+
+  key(code, down) { sendKey(code, !!down); },
+  releaseKeys,
+
+  // The controller's pointer, as fractions of the picture.
+  pointerMove(x, y, visible) {
+    pointer.x = Math.min(1, Math.max(0, x)); pointer.y = Math.min(1, Math.max(0, y)); pointer.visible = !!visible;
+    placePointer("pointermove");
+  },
+  pointerButton(down) {
+    if (pointer.down === !!down) return;
+    pointer.down = !!down;
+    placePointer(down ? "pointerdown" : "pointerup");
+  },
+  showPointer(visible) { pointer.visible = !!visible; placePointer(null); },
+
+  restart() {
+    releaseKeys();
+    if (player) player.ruffle().load(Object.assign({ url: "movie.swf" }, options(null)));
+  },
+
+  flush() { flushSaves(true); },
+
+  // The picture alone: no controls, no pointer. A data URL, sent back as a message.
+  screenshot(tag) {
+    const source = canvas();
+    if (!source) { post({ type: "screenshot", tag, data: null }); return; }
+    try { post({ type: "screenshot", tag, data: source.toDataURL("image/png") }); }
+    catch (error) { post({ type: "screenshot", tag, data: null }); }
+  },
+
+  // Recording: the canvas and the tapped sound into the system's encoder, a second at a time.
+  record: (settings) => recorder.start(settings),
+  stopRecording: () => recorder.stop(),
+  cancelRecording: () => recorder.cancel(),
+};
+
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushSaves(true); });
+window.addEventListener("pagehide", () => flushSaves(true));
+window.addEventListener("resize", () => placePointer(null));
+
+// ## Recording
+const recorder = {
+  media: null, sequence: 0, sending: Promise.resolve(), cancelled: false,
+
+  type() {
+    const candidates = [
+      'video/mp4;codecs="avc1.640033,mp4a.40.2"', 'video/mp4;codecs="avc1,mp4a"', "video/mp4",
+      'video/webm;codecs="vp9,opus"', "video/webm",
+    ];
+    return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
+  },
+
+  start(options) {
+    if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
+      post({ type: "recordingFailed", message: "Recording isn't available in this version of the system's web engine." });
+      return;
+    }
+    const source = canvas();
+    if (!source) { post({ type: "recordingFailed", message: "There's no picture to record yet." }); return; }
+    if (this.media) return;
+    const stream = source.captureStream(0);
+    const videoTrack = stream.getVideoTracks()[0];
+    const interval = 1000 / (options.framesPerSecond || 30);
+    let hasAudio = false;
+    for (const tap of window.parlorAudio.taps) {
+      if (tap.context.state === "suspended") tap.context.resume();
+      if (!tap.record) continue;
+      for (const track of tap.record.stream.getAudioTracks()) { stream.addTrack(track); hasAudio = true; }
+    }
+    const mimeType = this.type();
+    const config = { videoBitsPerSecond: options.videoBitsPerSecond || 6000000, audioBitsPerSecond: 192000 };
+    if (mimeType) config.mimeType = mimeType;
+    let media;
+    try { media = new MediaRecorder(stream, config); }
+    catch (error) { post({ type: "recordingFailed", message: "The recorder couldn't start: " + error }); return; }
+    this.media = media; this.sequence = 0; this.cancelled = false; this.sending = Promise.resolve();
+    media.ondataavailable = (event) => {
+      if (!event.data || event.data.size === 0 || this.cancelled) return;
+      const sequence = this.sequence++;
+      const blob = event.data;
+      this.sending = this.sending.then(async () => {
+        post({ type: "chunk", sequence, data: base64(new Uint8Array(await blob.arrayBuffer())) });
+      });
+    };
+    media.onerror = (event) => post({ type: "recordingFailed", message: "Recording failed: " + ((event && event.error) || "unknown error") });
+    media.onstop = () => {
+      this.sending.then(() => {
+        const cancelled = this.cancelled;
+        this.media = null;
+        post({ type: cancelled ? "recordingCancelled" : "recorded", mimeType: media.mimeType || mimeType, hasAudio });
+      });
+    };
+    media.start(1000);
+    const tick = () => {
+      if (media.state === "inactive") return;
+      if (media.state === "recording" && videoTrack && typeof videoTrack.requestFrame === "function") videoTrack.requestFrame();
+      setTimeout(tick, interval);
+    };
+    tick();
+    post({ type: "recording", mimeType: media.mimeType || mimeType, hasAudio });
+  },
+  stop() { if (this.media && this.media.state !== "inactive") this.media.stop(); },
+  cancel() { this.cancelled = true; this.stop(); },
+};
+
+function base64(bytes) {
+  let text = "";
+  const slice = 0x8000;
+  for (let index = 0; index < bytes.length; index += slice) {
+    text += String.fromCharCode.apply(null, bytes.subarray(index, index + slice));
+  }
+  return btoa(text);
+}
+
+post({ type: "page" });
+</script>
+</body>
+</html>

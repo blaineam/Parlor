@@ -24,7 +24,7 @@ final class ControllerAndTouchTests: XCTestCase {
             "gbc": [.a, .b, .start, .select], "gba": [.a, .b, .l, .r, .start, .select], "nds": [.a, .b, .x, .y, .l, .r, .start, .select],
             "pce": [.a, .b, .start, .select], "supergrafx": [.a, .b, .start, .select],
             "ngpc": [.a, .b, .start], "wswan": [.a, .b, .start, .select], "pokemini": [.a, .b, .l, .r, .select],
-            "vb": [.a, .b, .l, .r, .l2, .l3, .r2, .r3, .start, .select], "jaguar": [.a, .b, .y, .l, .r, .l2, .r2, .start, .select],
+            "vb": [.a, .b, .l, .r, .l2, .l3, .r2, .r3, .start, .select], "jaguar": [.a, .b, .y, .l, .r, .l2, .r2, .start, .select], "flash": [.a, .b, .x, .y, .l, .r, .start, .select],
         ]
         let registry = Set(SystemRegistry.systems.map(\.id))
         XCTAssertTrue(registry.isSubset(of: Set(need.keys)), "a system without an entry here has no skin check: \(registry.subtracting(need.keys))")

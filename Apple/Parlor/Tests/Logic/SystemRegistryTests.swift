@@ -75,7 +75,8 @@ final class SystemRegistryTests: XCTestCase {
     func testBundledMatchesShippableList() throws {
         let text = try String(contentsOf: root.appendingPathComponent("scripts/shippable-cores.txt"), encoding: .utf8)
         let listed = Set(text.split(separator: "\n").filter { !$0.hasPrefix("#") }.map { String($0).trimmingCharacters(in: .whitespaces) })
-        let bundled = Set(SystemRegistry.cores.filter(\.bundled).map(\.id))
+        // Ruffle is bundled as web resources, not as a libretro framework, so it is not in the embed list.
+        let bundled = Set(SystemRegistry.cores.filter(\.bundled).filter { !SystemRegistry.webRuntimeCores.contains($0.id) }.map(\.id))
         XCTAssertEqual(listed, bundled)
     }
 

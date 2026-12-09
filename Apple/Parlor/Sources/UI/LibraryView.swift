@@ -614,7 +614,9 @@ struct LibraryView: View {
             Button { netplayHost = g } label: { Label("Play with friends…", systemImage: "person.2.wave.2") }
         }
         #else
-        if !sync.isOffline {
+        if g.systemID == "flash" {
+            // A Flash game runs in this device's web view: there is no frame stream to share and no rollback to run.
+        } else if !sync.isOffline {
             if let why = NetplayAvailability.unavailableReason(g) {
                 // Games too heavy to run in step on two devices are still playable together: this one runs the game and
                 // the friend plays it by link, with or without Parlor. Offer that, not a dead end.
@@ -633,8 +635,8 @@ struct LibraryView: View {
         Button { g.isFavorite.toggle(); try? context.save() } label: { Label(g.isFavorite ? "Unfavorite" : "Favorite", systemImage: g.isFavorite ? "heart.slash" : "heart") }
         if sync.isEnabled, !g.fileName.isEmpty, !g.isNative { KeepToggleButton(game: g) }
         Button { editing = g } label: { Label("Edit info", systemImage: "pencil") }
-        if !g.isNative && g.starterID.isEmpty { Button { identifyingGame = g } label: { Label("Identify…", systemImage: "magnifyingglass") } }
-        if !g.coverIsCustom { Button { Task { await fetchArt(g) } } label: { Label("Fetch artwork", systemImage: "photo") } }
+        if !g.isNative && g.starterID.isEmpty && g.systemID != "flash" { Button { identifyingGame = g } label: { Label("Identify…", systemImage: "magnifyingglass") } }
+        if !g.coverIsCustom && g.systemID != "flash" { Button { Task { await fetchArt(g) } } label: { Label("Fetch artwork", systemImage: "photo") } }
         Button(role: .destructive) { delete(g) } label: { Label("Remove", systemImage: "trash") }
     }
 
@@ -776,6 +778,18 @@ struct EmptyLibrary: View {
     static func tvCanSync(_ s: SyncService.Status) -> Bool { switch s { case .idle, .problem: true; default: false } }
 }
 
+/// The player for a game: Flash games run in the web player, everything else in an emulator core.
+struct GamePlayer: View {
+    let game: Game
+    var body: some View {
+        #if os(tvOS)
+        PlayerView(game: game)
+        #else
+        if game.systemID == "flash" { FlashPlayerView(game: game) } else { PlayerView(game: game) }
+        #endif
+    }
+}
+
 /// Full-screen on iOS/tvOS, a sheet on macOS.
 struct PlayerPresenter: ViewModifier {
     @Binding var game: Game?
@@ -784,12 +798,12 @@ struct PlayerPresenter: ViewModifier {
         // The player fills the whole window (so Full Screen is the game, not a sheet inside a full-screen window).
         content.toolbar(game != nil ? .hidden : .automatic, for: .windowToolbar).overlay {
             if let g = game {
-                PlayerView(game: g).id(g.id).environment(\.playerClose, { game = nil })
+                GamePlayer(game: g).id(g.id).environment(\.playerClose, { game = nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black).ignoresSafeArea().transition(.opacity)
             }
         }
         #else
-        content.fullScreenCover(item: $game) { PlayerView(game: $0) }
+        content.fullScreenCover(item: $game) { GamePlayer(game: $0) }
         #endif
     }
 }

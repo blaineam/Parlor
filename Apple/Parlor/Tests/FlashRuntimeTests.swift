@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#if !os(tvOS)
+import XCTest
+import WebKit
+@testable import Parlor
+
+/// The Flash runtime's sealed web view: what its scheme handler will serve, what its page may connect to, and that the
+/// bundled Ruffle is all there.
+final class FlashRuntimeTests: XCTestCase {
+    func testBundledRuntimeIsComplete() {
+        XCTAssertTrue(FlashRuntime.isInstalled, "Resources/Flash/ruffle is missing a required file")
+        XCTAssertNotNil(FlashRuntime.pageURL)
+        XCTAssertTrue(FlashRuntime.licenceText("LICENSE_MIT")?.contains("Permission is hereby granted") == true)
+        XCTAssertTrue(FlashRuntime.licenceText("LICENSE_APACHE")?.contains("Apache License") == true)
+        XCTAssertNil(FlashRuntime.licenceText("../player.html"))
+    }
+
+    func testResolveStaysInsideTheRuntimeDirectory() throws {
+        let dir = try XCTUnwrap(FlashRuntime.runtimeDirectory)
+        XCTAssertNotNil(FlashSchemeHandler.resolve("ruffle.js", in: dir))
+        XCTAssertNil(FlashSchemeHandler.resolve("../player.html", in: dir))
+        XCTAssertNil(FlashSchemeHandler.resolve("ruffle.js/../../player.html", in: dir))
+        XCTAssertNil(FlashSchemeHandler.resolve("/etc/passwd", in: dir))
+        XCTAssertNil(FlashSchemeHandler.resolve("", in: dir))
+        XCTAssertNil(FlashSchemeHandler.resolve(".", in: dir))
+    }
+
+    func testResolveRefusesASiblingWithTheSamePrefix() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("flash-resolve-\(UUID().uuidString)")
+        let dir = root.appendingPathComponent("ruffle"), sibling = root.appendingPathComponent("ruffle-other")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: sibling, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: sibling.appendingPathComponent("secret.txt"))
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertNil(FlashSchemeHandler.resolve("../ruffle-other/secret.txt", in: dir))
+    }
+
+    func testBlockedPolicyConnectsNowhereButItself() {
+        let csp = FlashSchemeHandler.contentSecurityPolicy(network: .blocked)
+        XCTAssertTrue(csp.contains("default-src 'none'"))
+        XCTAssertTrue(csp.contains("connect-src parlor-flash: blob: data:"))
+        XCTAssertFalse(csp.contains("https:"))
+        XCTAssertFalse(csp.contains("http:"))
+        XCTAssertFalse(csp.contains("ws"))
+        XCTAssertTrue(csp.contains("frame-src 'none'"))
+        XCTAssertTrue(csp.contains("form-action 'none'"))
+    }
+
+    func testAllowedPolicyOpensConnectionsOnly() {
+        let csp = FlashSchemeHandler.contentSecurityPolicy(network: .allowed)
+        XCTAssertTrue(csp.contains("connect-src parlor-flash: blob: data: https: http: wss: ws:"))
+        XCTAssertTrue(csp.contains("frame-src 'none'"))
+        XCTAssertTrue(csp.contains("object-src 'none'"))
+    }
+
+    func testContentRulesCompileAndBlockEveryNetworkScheme() async throws {
+        let data = try XCTUnwrap(FlashContentRules.json.data(using: .utf8))
+        let rules = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        let filter = try XCTUnwrap((rules.first?["trigger"] as? [String: Any])?["url-filter"] as? String)
+        let regex = try NSRegularExpression(pattern: filter)
+        for url in ["http://a.example/x", "https://a.example/x", "ws://a.example", "wss://a.example", "ftp://a.example/f"] {
+            XCTAssertNotNil(regex.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)), url)
+        }
+        for url in ["parlor-flash://player/index.html", "blob:parlor-flash://player/1", "data:text/plain,hi"] {
+            XCTAssertNil(regex.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)), url)
+        }
+        let compiled = await FlashContentRules.compile()
+        XCTAssertNotNil(compiled, "WebKit rejected the rule list")
+    }
+
+    func testNetworkPolicyIsPerGameAndDefaultsToBlocked() {
+        let id = UUID()
+        let suite = UserDefaults(suiteName: "flash-test-\(id)")!
+        defer { UserDefaults.standard.removeObject(forKey: "flash.network.\(id)"); suite.removePersistentDomain(forName: "flash-test-\(id)") }
+        XCTAssertEqual(FlashNetworkPolicy.load(game: id.uuidString, defaults: suite), .blocked)
+        FlashNetworkPolicy.save(.allowed, game: id.uuidString, defaults: suite)
+        XCTAssertEqual(FlashNetworkPolicy.load(game: id.uuidString, defaults: suite), .allowed)
+        XCTAssertEqual(FlashNetworkPolicy.load(game: UUID().uuidString, defaults: suite), .blocked)
+    }
+
+    func testMimeTypes() {
+        XCTAssertEqual(FlashSchemeHandler.mimeType(for: "wasm"), "application/wasm")
+        XCTAssertEqual(FlashSchemeHandler.mimeType(for: "js"), "text/javascript")
+        XCTAssertEqual(FlashSchemeHandler.mimeType(for: "html"), "text/html")
+    }
+}
+#endif

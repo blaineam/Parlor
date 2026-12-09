@@ -1384,6 +1384,58 @@
       },
       "voice" : "chunk",
       "years" : "1993–1996"
+    },
+    {
+      "boot" : "insert",
+      "chime" : {
+        "notes" : [
+          64,
+          71,
+          76,
+          83
+        ],
+        "stepMs" : 100,
+        "wave" : "sine"
+      },
+      "era" : "web",
+      "id" : "flash",
+      "media" : {
+        "aspect" : 1.45,
+        "grip" : "none",
+        "kind" : "card",
+        "label" : [
+          0.1,
+          0.22,
+          0.8,
+          0.52
+        ],
+        "notch" : "none",
+        "outline" : "webcard",
+        "shoulder" : 0,
+        "size" : 0.95
+      },
+      "native" : {
+        "height" : 400,
+        "screens" : 1,
+        "width" : 550
+      },
+      "palette" : [
+        "#0E0A1A",
+        "#2A2340",
+        "#6C3F86",
+        "#C44DA8",
+        "#E6A5D6",
+        "#F3E7F0"
+      ],
+      "shell" : {
+        "body" : "#2A2340",
+        "ink" : "#F3E7F0",
+        "material" : "matte",
+        "plate" : "#C44DA8",
+        "shade" : "#161226"
+      },
+      "voice" : "clean",
+      "years" : "1996–2020"
     }
   ]
 }

@@ -198,6 +198,9 @@ struct SkinStage: View {
     var session: PlayerSession?
     /// Picture settings that shape the stage: safe areas and where the controls sit relative to the picture.
     var display = DisplaySettings()
+    /// A picture that is not the Metal game view (Flash games draw in a web view). Touches that miss every control then
+    /// reach it, as they reach the touch screen on a DS.
+    var customPicture: AnyView?
 
     @Environment(\.displayScale) private var displayScale
     @State private var art: UIImage?
@@ -224,15 +227,19 @@ struct SkinStage: View {
                             Color(red: 0.03, green: 0.02, blue: 0.08).frame(width: r.width, height: r.height).position(x: r.midX, y: r.midY)
                         }
                     }
-                    MetalGameView { view in attach(view) }
-                        .frame(width: screen.width, height: screen.height)
-                        .position(x: screen.midX, y: screen.midY)
-                        .accessibilityLabel("Game screen")
+                    if let customPicture {
+                        customPicture.frame(width: screen.width, height: screen.height).position(x: screen.midX, y: screen.midY)
+                    } else {
+                        MetalGameView { view in attach(view) }
+                            .frame(width: screen.width, height: screen.height)
+                            .position(x: screen.midX, y: screen.midY)
+                            .accessibilityLabel("Game screen")
+                    }
                     if let session {
                         PointerSurface(session: session).frame(width: screen.width, height: screen.height).position(x: screen.midX, y: screen.midY)
                         DSCursor(session: session).frame(width: screen.width, height: screen.height).position(x: screen.midX, y: screen.midY)
                     }
-                    SkinOverlay(controls: controls, settings: settings, input: input, suspended: suspended, passThrough: session != nil)
+                    SkinOverlay(controls: controls, settings: settings, input: input, suspended: suspended, passThrough: session != nil || customPicture != nil)
                 }
                 .frame(width: size.width, height: size.height)
                 .onAppear { session?.setScreenRegions(regions); session?.setViewSize(screen.size) }

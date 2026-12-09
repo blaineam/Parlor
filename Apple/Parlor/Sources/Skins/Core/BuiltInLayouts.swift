@@ -122,6 +122,14 @@ extension BuiltInSkins {
             s.rowA = [Shoulder(id: "l", pad: .l, label: "1", right: false), Shoulder(id: "r", pad: .r, label: "2", right: true)]
             s.rowB = [Shoulder(id: "l2", pad: .l2, label: "3", right: false), Shoulder(id: "r2", pad: .r2, label: "4", right: true)]
             s.select = "Pause"; s.start = "Option"
+        case .flash:
+            // A keyboard on a pad: the D-pad is the arrow keys, the four faces are the keys Flash games ask for most (Space, X, Z, C),
+            // Select is Esc and Start is Enter. L turns the stick and D-pad into a mouse pointer and R clicks, for point-and-click games.
+            s.aspect = 550.0 / 400.0
+            s.rowA = [Shoulder(id: "l", pad: .l, label: "Cursor", right: false), Shoulder(id: "r", pad: .r, label: "Click", right: true)]
+            s.face = [Face(id: "x", pad: .x, label: "Z", dx: 0, dy: -52, d: 58), Face(id: "b", pad: .b, label: "X", dx: 0, dy: 52, d: 58),
+                      Face(id: "y", pad: .y, label: "C", dx: -52, dy: 0, d: 58), Face(id: "a", pad: .a, label: "Space", dx: 52, dy: 0, d: 66)]
+            s.select = "Esc"; s.start = "Enter"
         case .pce: s.face = two("Ⅱ", "Ⅰ"); s.start = "Run"   // the pad has II left, I right; RetroPad A is button I
         case .master: s.face = two("1", "2"); s.select = nil
         case .atari7800: s.face = two("1", "2"); s.start = "Pause"
@@ -172,7 +180,7 @@ extension BuiltInSkins {
         let screen = SkinScreen(index: 0, frame: SkinRect(x: (W - sw) / 2, y: 60 * u, w: sw, h: sh), source: nil, anchor: top)
         var c: [SkinControl] = []
         c.append(pill("menu", .action(.menu), x: 16 * u, y: 14 * u, w: 70 * u, h: 32 * u, label: "Menu", p: p, anchor: top, haptic: .medium))
-        c.append(pill("ff", .action(.fastForwardToggle), x: W - 86 * u, y: 14 * u, w: 70 * u, h: 32 * u, label: "Fast", p: p, anchor: top, haptic: .medium))
+        if f != .flash { c.append(pill("ff", .action(.fastForwardToggle), x: W - 86 * u, y: 14 * u, w: 70 * u, h: 32 * u, label: "Fast", p: p, anchor: top, haptic: .medium)) }
         for (row, y) in [(s.rowA, bandTop), (s.rowB, bandTop2)] {
             for sh in row {
                 let w = 130 * u
@@ -215,7 +223,7 @@ extension BuiltInSkins {
         var c: [SkinControl] = []
         // Menu and Fast sit beside Select and Start at the bottom corners; shoulders take the top corners.
         c.append(pill("menu", .action(.menu), x: 114 * u, y: H - 46 * u, w: 56 * u, h: 32 * u, label: "Menu", p: p, anchor: lead, haptic: .medium))
-        c.append(pill("ff", .action(.fastForwardToggle), x: W - 170 * u, y: H - 46 * u, w: 56 * u, h: 32 * u, label: "Fast", p: p, anchor: trail, haptic: .medium))
+        if f != .flash { c.append(pill("ff", .action(.fastForwardToggle), x: W - 170 * u, y: H - 46 * u, w: 56 * u, h: 32 * u, label: "Fast", p: p, anchor: trail, haptic: .medium)) }
         for (row, y) in [(s.rowA, 14.0), (s.rowB, 60.0)] {
             for sh in row {
                 let w = 120 * u

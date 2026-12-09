@@ -81,11 +81,12 @@ final class NetplayDriver: @unchecked Sendable {
 
 enum NetplayAvailability {
     /// Whether a game's core is on the Rust allow-list (cores that pass the determinism checks get "Play with friends").
-    static func isAvailable(_ g: Game) -> Bool { pn_check_content(g.coreID, g.systemID, 0, nil, 0) == 0 }
+    static func isAvailable(_ g: Game) -> Bool { g.systemID != "flash" && pn_check_content(g.coreID, g.systemID, 0, nil, 0) == 0 }
 
     /// The plain-language reason remote play is off for this game's core (nil when it is available). Shown instead of
     /// silently hiding the option, so a blocked system says why.
     static func unavailableReason(_ g: Game) -> String? {
+        if g.systemID == "flash" { return "Flash games run in the system web view, which has no shared frames to roll back or stream." }
         var buf = [CChar](repeating: 0, count: 512)
         return pn_check_content(g.coreID, g.systemID, 0, &buf, buf.count) == 0 ? nil : String(cString: buf)
     }

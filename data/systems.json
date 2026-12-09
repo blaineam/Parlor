@@ -229,6 +229,20 @@
       "version" : "941e0e3"
     },
     {
+      "autoResume" : false,
+      "bundled" : true,
+      "id" : "ruffle",
+      "jit" : "none",
+      "jitNote" : "WebAssembly in the system web view.",
+      "license" : "MIT",
+      "name" : "Ruffle",
+      "note" : "Not a libretro core: Ruffle's own web build (dual-licensed MIT OR Apache-2.0, taken under MIT) is bundled and runs in a web view with no network. iPhone, iPad and Mac only. See docs/FLASH.md.",
+      "systems" : [
+        "flash"
+      ],
+      "version" : "0.6.0"
+    },
+    {
       "autoResume" : true,
       "bundled" : false,
       "id" : "blastem",
@@ -1352,6 +1366,39 @@
       "status" : "experimental",
       "statusNote" : "Heavy for a software emulator: about 3 times real time on an Apple silicon Mac, so phones and Apple TV may run below full speed. Rewind keeps few frames because each saved state is 2.6 MB. The keypad shows 1 to 4 only.",
       "summary" : "Atari's 1993 64-bit console, played with a software renderer."
+    },
+    {
+      "accent" : "#C44DA8",
+      "alternates" : [
+
+      ],
+      "aspect" : 1.375,
+      "bios" : {
+        "files" : [
+
+        ],
+        "kind" : "none",
+        "note" : "Nothing to add: the player is built in."
+      },
+      "defaultCore" : "ruffle",
+      "extensions" : [
+        "swf"
+      ],
+      "hashDatabase" : "Flash movies (no database)",
+      "id" : "flash",
+      "jit" : "none",
+      "jitNote" : "Runs as WebAssembly inside the system web view; there is no emulator JIT to ask for.",
+      "name" : "Flash Games",
+      "performance" : {
+        "appleTV" : "experimental",
+        "baseline" : "great",
+        "mac" : "great",
+        "newer" : "great"
+      },
+      "shortName" : "SWF",
+      "status" : "shipping",
+      "statusNote" : "Plays .swf files on iPhone, iPad and Mac with the Ruffle player. Games cannot reach the internet unless you allow it for that game. Not on Apple TV yet: it has no web view. Rewind and save states do not apply; the game's own saves are kept for you.",
+      "summary" : "Browser games from the 2000s, played offline from .swf files with the open source Ruffle player."
     }
   ]
 }
