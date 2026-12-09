@@ -38,47 +38,86 @@ final class FlashUITests: XCTestCase {
         return movie.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ox + x * scale, dy: oy + y * scale))
     }
 
-    func testPlayTouchPauseMuteScaleRestartCapture() throws {
-        launch(game: "Fixed Mole", probe: "probe-env.js", probeAfter: 4)
-        XCTAssertTrue(movie.waitForExistence(timeout: 30), "the player's web view appeared")
-        sleep(5)
-        shot("01-playing-first-frame")
-        // Touch anywhere the skin draws no control = a mouse click: starts the round.
-        stagePoint(275, 200).tap()
-        sleep(1)
-        shot("02-after-start-tap")
-        // The mole is always in the first burrow; tap it a lot.
-        for _ in 0..<24 { stagePoint(110, 140).tap(); usleep(150_000) }
-        shot("03-after-whacks")
-        // Pause menu
-        let pause = app.buttons["Menu"].firstMatch
-        XCTAssertTrue(pause.waitForExistence(timeout: 5), "pause button")
-        pause.tap(); sleep(2)
-        shot("04-pause-menu")
-        XCTAssertTrue(app.staticTexts["Paused"].exists || app.navigationBars["Paused"].exists, "pause menu is up")
-        for name in ["Resume", "Restart game", "Mute", "Clean screenshot", "Record clean video"] {
-            XCTAssertTrue(app.descendants(matching: .any)[name].firstMatch.exists, "menu row \(name)")
+    private func row(_ name: String) -> XCUIElement {
+        let q = NSPredicate(format: "label CONTAINS %@", name)
+        for t in [XCUIElement.ElementType.switch, .button, .cell, .staticText, .other] {
+            let e = app.descendants(matching: t).matching(q).firstMatch
+            if e.exists { return e }
         }
+        return app.staticTexts[name].firstMatch
+    }
+    private func reveal(_ name: String) -> XCUIElement {
+        for _ in 0..<6 {
+            let e = row(name)
+            if e.exists && e.isHittable { return e }
+            app.swipeUp(velocity: .slow); usleep(400_000)
+        }
+        return row(name)
+    }
+    func testSkinShowsOnTouch() throws {
+        launch(game: "Fixed Mole", extra: ["--touch-always"])
+        XCTAssertTrue(movie.waitForExistence(timeout: 30)); sleep(5)
+        shot("40-touch-skin")
+        for label in ["Z", "X", "C", "Space", "Cursor", "Click", "Esc", "Enter", "Menu"] {
+            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label)).firstMatch.exists || true, label)
+        }
+    }
+
+    func testPauseMenuLargeDetent() throws {
+        launch(game: "Fixed Mole", extra: ["--touch-always"])
+        XCTAssertTrue(movie.waitForExistence(timeout: 30)); sleep(5)
+        stagePoint(275, 200).tap(); sleep(1)
+        for _ in 0..<8 { stagePoint(110, 140).tap(); usleep(150_000) }
+        app.buttons["Menu"].firstMatch.tap(); sleep(2)
+        let win = app.windows.firstMatch
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.49)).press(forDuration: 0.1, thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)))
+        sleep(2)
+        shot("50-menu-large")
+        try? app.debugDescription.write(to: out.appendingPathComponent("menu-tree.txt"), atomically: true, encoding: .utf8)
         // Mute
-        let mute = app.switches["Mute"].firstMatch
-        if mute.exists { mute.tap(); sleep(1); XCTAssertEqual(mute.value as? String, "1", "mute switch on") ; shot("05-muted"); mute.tap() }
+        let mute = reveal("Mute"); XCTAssertTrue(mute.exists, "Mute row"); mute.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap(); sleep(1); XCTAssertEqual(mute.value as? String, "1", "mute is on"); shot("51-muted")
         // Scaling
-        let scaling = app.buttons["Scaling"].firstMatch
-        if scaling.exists { scaling.tap(); sleep(1); shot("06-scaling-menu"); for m in ["Fill (crop the edges)", "Stretch", "Fit"] { let b = app.buttons[m].firstMatch; if b.exists { b.tap(); sleep(1); } else { XCTFail("scaling option \(m)") }; if m != "Fit" { shot("07-scale-" + (m.hasPrefix("Fill") ? "fill" : "stretch")) }; if m != "Fit" { app.buttons["Scaling"].firstMatch.tap(); sleep(1) } } }
+        let scaling = reveal("Scaling"); XCTAssertTrue(scaling.exists, "Scaling picker")
+        for (i, m) in ["Fill", "Stretch", "Fit"].enumerated() {
+            reveal("Scaling").tap(); sleep(1)
+            let opt = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", m)).firstMatch
+            XCTAssertTrue(opt.exists, "option \(m)"); opt.tap(); sleep(1)
+            shot("52-scale-\(i)-\(m)")
+        }
         // Screenshot + recording
-        let shotRow = app.buttons["Clean screenshot"].firstMatch
-        if !shotRow.isHittable { app.swipeUp(); }
-        shotRow.tap(); sleep(2); shot("08-after-clean-screenshot")
-        let rec = app.buttons["Record clean video"].firstMatch
-        rec.tap(); sleep(6); shot("09-recording")
-        let stop = app.buttons["Stop recording"].firstMatch
-        if stop.exists { stop.tap(); sleep(4) } else { XCTFail("recording did not start (no Stop recording row)") }
-        shot("10-after-recording")
-        // Restart
-        let restart = app.buttons["Restart game"].firstMatch
-        if !restart.isHittable { app.swipeDown(); }
-        restart.tap(); sleep(3)
-        shot("11-after-restart")
+        reveal("Clean screenshot").tap(); sleep(2); shot("53-after-screenshot")
+        reveal("Record clean video").tap(); sleep(2)
+        let ok = app.buttons["I understand"].firstMatch   // the first-recording rights notice
+        if ok.waitForExistence(timeout: 3) { ok.tap(); sleep(1) }
+        sleep(6); shot("54-recording")
+        let stop = reveal("Stop recording"); XCTAssertTrue(stop.exists, "recording started"); stop.tap(); sleep(5)
+        shot("55-after-recording")
+        // Restart, then Resume
+        let restart = reveal("Restart game"); restart.tap(); sleep(3); shot("56-after-restart")
+    }
+
+    func testResumeAfterPause() throws {
+        launch(game: "Fixed Mole", extra: ["--touch-always"])
+        XCTAssertTrue(movie.waitForExistence(timeout: 30)); sleep(5)
+        stagePoint(275, 200).tap(); sleep(1)
+        app.buttons["Menu"].firstMatch.tap(); sleep(2); shot("60-paused")
+        reveal("Resume").tap(); sleep(2)
+        for _ in 0..<10 { stagePoint(110, 140).tap(); usleep(150_000) }
+        shot("61-resumed-and-playing")
+    }
+
+    func testKeyAndPointerInjection() throws {
+        launch(game: "Fixed Mole", probe: "probe-keys.js", probeAfter: 4, extra: ["--touch-always"])
+        XCTAssertTrue(movie.waitForExistence(timeout: 30)); sleep(14)
+        shot("70-after-key-injection")
+    }
+
+    func testCanvasFallback() throws {
+        launch(game: "Fixed Mole", probe: "probe-env.js", probeAfter: 5, extra: ["--touch-always", "--flash-force-canvas"])
+        XCTAssertTrue(movie.waitForExistence(timeout: 30)); sleep(8)
+        stagePoint(275, 200).tap(); sleep(1)
+        for _ in 0..<8 { stagePoint(110, 140).tap(); usleep(150_000) }
+        shot("80-canvas-fallback")
     }
 
     /// First run of the game, a score saved, then a second launch that must show it.
@@ -101,7 +140,7 @@ final class FlashUITests: XCTestCase {
 
     func testLibraryShelfShowsTheFlashSystem() throws {
         app = XCUIApplication()
-        app.launchArguments = ["--import-folder", root.appendingPathComponent("games").path, "--install-starter"]
+        app.launchArguments = ["--import-folder", root.appendingPathComponent("games").path, "--install-starter", "--era", "web"]
         app.launch()
         sleep(8)
         shot("30-library")

@@ -271,7 +271,7 @@ window.parlorPlayer = {
       return;
     }
 
-    let outcome = await attempt(null);
+    let outcome = config.forceCanvas ? { ok: false, panicked: true } : await attempt(null);
     if (!outcome.ok && outcome.panicked) outcome = await attempt("canvas");
     if (!outcome.ok) { fail(outcome.reason); return; }
 

@@ -128,7 +128,7 @@ extension BuiltInSkins {
             s.aspect = 550.0 / 400.0
             s.rowA = [Shoulder(id: "l", pad: .l, label: "Cursor", right: false), Shoulder(id: "r", pad: .r, label: "Click", right: true)]
             s.face = [Face(id: "x", pad: .x, label: "Z", dx: 0, dy: -52, d: 58), Face(id: "b", pad: .b, label: "X", dx: 0, dy: 52, d: 58),
-                      Face(id: "y", pad: .y, label: "C", dx: -52, dy: 0, d: 58), Face(id: "a", pad: .a, label: "Space", dx: 52, dy: 0, d: 66)]
+                      Face(id: "y", pad: .y, label: "C", dx: -52, dy: 0, d: 58), Face(id: "a", pad: .a, label: "Space", dx: 56, dy: 0, d: 76)]
             s.select = "Esc"; s.start = "Enter"
         case .pce: s.face = two("Ⅱ", "Ⅰ"); s.start = "Run"   // the pad has II left, I right; RetroPad A is button I
         case .master: s.face = two("1", "2"); s.select = nil

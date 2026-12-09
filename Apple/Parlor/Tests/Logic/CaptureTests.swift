@@ -159,10 +159,15 @@ private func drive(_ p: CapturePipeline, seconds: Double, fps: Double, coreRate:
     let start = CapturePipeline.now
     let n = Int(seconds * fps)
     var phase = 0.0
+    var pushedFrames = 0
     for i in 0..<n {
         let due = start + Double(i) / fps
         while CapturePipeline.now < due { Thread.sleep(forTimeInterval: 0.001) }
-        let frames = Int(coreRate / fps)
+        // Audio follows the wall clock like a real core's does: when building the pictures runs slower than real time (an
+        // unoptimised build in a VM drove 3 s of frames in 12 s), the sound still covers the time that passed, so audio and
+        // video end together. (It used to push a fixed block per picture, which left the audio a third as long.)
+        let frames = max(1, Int((CapturePipeline.now - start) * coreRate) - pushedFrames)
+        pushedFrames += frames
         var pcm = [Int16](repeating: 0, count: frames * 2)
         for k in 0..<frames { let v = Int16(sin(phase) * 8000); phase += 2 * .pi * 440 / coreRate; pcm[2 * k] = v; pcm[2 * k + 1] = v }
         pcm.withUnsafeBufferPointer { p.pushAudio($0.baseAddress!, frames: frames) }
@@ -206,9 +211,9 @@ final class CapturePipelineTests: XCTestCase {
         XCTAssertEqual(out, url)
         let asset = AVURLAsset(url: url)
         let dur = try await asset.load(.duration).seconds
+        let v = try await asset.loadTracks(withMediaType: .video), a = try await asset.loadTracks(withMediaType: .audio)
         XCTAssertGreaterThanOrEqual(drove, 2.9)
         XCTAssertEqual(dur, drove, accuracy: 0.5)
-        let v = try await asset.loadTracks(withMediaType: .video), a = try await asset.loadTracks(withMediaType: .audio)
         XCTAssertEqual(v.count, 1); XCTAssertEqual(a.count, 1)
         let size = try await v[0].load(.naturalSize)
         XCTAssertEqual(size.width, 640); XCTAssertEqual(size.height, 360)

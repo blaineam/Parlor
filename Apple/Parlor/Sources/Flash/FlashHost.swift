@@ -35,8 +35,12 @@ final class FlashHost: NSObject {
         self.movie = movie
         var entries: [String: Any] = [:]
         if let saves, let d = saves.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { entries = o }
+        var forceCanvas = false
+        #if DEBUG
+        forceCanvas = ProcessInfo.processInfo.arguments.contains("--flash-force-canvas")   // QA: take the canvas-renderer fallback
+        #endif
         config = [
-            "saves": entries, "muted": muted,
+            "saves": entries, "muted": muted, "forceCanvas": forceCanvas,
             "settings": ["scale": scale, "network": network == .allowed, "quality": "high"],
         ]
         let cfg = WKWebViewConfiguration()
