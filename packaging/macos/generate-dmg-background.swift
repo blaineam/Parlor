@@ -16,9 +16,13 @@ func c(_ hex: Int, _ a: CGFloat = 1) -> NSColor {
 }
 NSGradient(colors: [c(0x0B0720), c(0x1C1056), c(0x3A2490)], atLocations: [0, 0.6, 1], colorSpace: .sRGB)!
     .draw(in: NSRect(x: 0, y: 0, width: w, height: h), angle: -35)
-// Neon glows behind the two icon slots (pink left, teal right)
-NSGradient(colors: [c(0xFF4D9D, 0.22), c(0xFF4D9D, 0)])!.draw(in: NSRect(x: 40, y: 100, width: 250, height: 250), relativeCenterPosition: .zero)
-NSGradient(colors: [c(0x2EE6C8, 0.20), c(0x2EE6C8, 0)])!.draw(in: NSRect(x: 370, y: 100, width: 250, height: 250), relativeCenterPosition: .zero)
+// Neon glows behind the two icon slots (pink left, teal right). Radial from a centre point so the glow fades to nothing inside a circle:
+// NSGradient.draw(in: rect, relativeCenterPosition:) stops at the rect edge with the glow still visible, which showed as lit squares.
+func glow(_ hex: Int, _ a: CGFloat, center: NSPoint, radius: CGFloat) {
+    NSGradient(colors: [c(hex, a), c(hex, 0)])!.draw(fromCenter: center, radius: 0, toCenter: center, radius: radius, options: [])
+}
+glow(0xFF4D9D, 0.26, center: NSPoint(x: 165, y: 215), radius: 140)
+glow(0x2EE6C8, 0.24, center: NSPoint(x: 495, y: 215), radius: 140)
 icon.draw(in: NSRect(x: 380, y: -110, width: 420, height: 420), from: .zero, operation: .sourceOver, fraction: 0.06)
 
 let title = NSAttributedString(string: "Neon Parlor", attributes: [
@@ -27,6 +31,13 @@ title.draw(at: NSPoint(x: (CGFloat(w) - title.size().width) / 2, y: 330))
 let hint = NSAttributedString(string: "Drag Neon Parlor to Applications", attributes: [
     .font: NSFont.systemFont(ofSize: 14, weight: .regular), .foregroundColor: c(0xFFF3EA, 0.8)])
 hint.draw(at: NSPoint(x: (CGFloat(w) - hint.size().width) / 2, y: 62))
+
+// Finder draws icon labels in the system label colour (black in light appearance) and a script cannot change it, so each label sits on a
+// light plate: readable on the dark art. Icons are 100pt centred at y=215 (from the bottom), labels fall about 63pt below the icon centre.
+for x in [165, 495] {
+    let plate = NSBezierPath(roundedRect: NSRect(x: CGFloat(x) - 62, y: 138, width: 124, height: 24), xRadius: 12, yRadius: 12)
+    c(0xF3EEFF, 0.94).setFill(); plate.fill()
+}
 
 // Arrow between the two icon slots (app at x=165, Applications at x=495; icons are 100pt; y from the bottom: 215)
 let arrow = NSBezierPath()

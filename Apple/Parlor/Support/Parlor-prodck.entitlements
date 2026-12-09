@@ -9,4 +9,6 @@
 <!-- Silent pushes so CloudKit can wake the app when another device saves. Use "production" for TestFlight/App Store. -->
 <key>aps-environment</key><string>development</string>
 <key>com.apple.developer.icloud-container-environment</key><string>Production</string>
+<!-- Universal links: invite links https://tether-relay.wemiller.workers.dev/parlor/?c=CODE open the app (apple-app-site-association is served by the Tether relay Worker). -->
+<key>com.apple.developer.associated-domains</key><array><string>applinks:tether-relay.wemiller.workers.dev</string></array>
 </dict></plist>
