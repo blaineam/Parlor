@@ -114,7 +114,7 @@ impl App {
         let width = (screen.width() - 40.0).clamp(300.0, 580.0);
         let height = (screen.height() * 0.84 - 70.0).clamp(220.0, 780.0);
         self.settings_capture(ctx);
-        ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::NULL.with("settings-scrim"))).rect_filled(screen, 0.0, alpha(Color32::BLACK, 0.5));
+        ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::NULL.with("settings-scrim"))).rect_filled(screen, 0.0, alpha(Color32::BLACK, 0.5));
         let frame = egui::Frame::window(&ctx.global_style()).corner_radius(CornerRadius::same(24)).inner_margin(egui::Margin::symmetric(20, 14));
         egui::Window::new("settings").title_bar(false).frame(frame).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
             ui.set_width(width);
@@ -377,13 +377,14 @@ fn settings_systems(ui: &mut egui::Ui) {
         for s in parlor_import::systems::systems() {
             let core = parlor_import::systems::core(&s.default_core);
             let have = crate::app::core_file(&s.default_core).is_some();
-            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 62.0), Sense::hover());
+            let width = ui.available_width();
+            let sum = ui.painter().layout(s.summary.clone(), FontId::proportional(12.5), TEXT_MUTED, width - 110.0);
+            let sh = sum.size().y;
+            let (rect, _) = ui.allocate_exact_size(vec2(width, 30.0 + sh + 8.0 + 14.0 + 10.0), Sense::hover());
             let p = ui.painter();
             p.circle_filled(pos2(rect.left() + 5.0, rect.top() + 17.0), 4.5, hex(&s.accent));
             p.text(pos2(rect.left() + 18.0, rect.top() + 17.0), Align2::LEFT_CENTER, &s.name, FontId::proportional(15.0), CREAM);
-            let sum = p.with_clip_rect(rect).layout(s.summary.clone(), FontId::proportional(12.5), TEXT_MUTED, rect.width() - 110.0);
-            let sh = sum.size().y.min(32.0);
-            p.with_clip_rect(rect).galley(pos2(rect.left() + 18.0, rect.top() + 30.0), sum, TEXT_MUTED);
+            p.galley(pos2(rect.left() + 18.0, rect.top() + 30.0), sum, TEXT_MUTED);
             let core_line = core.map(|c| crate::i18n::fill("Core: {name}", &[("name", &c.name)])).unwrap_or_else(|| t("No core in this build").to_string());
             p.text(pos2(rect.left() + 18.0, rect.top() + 30.0 + sh + 8.0), Align2::LEFT_CENTER, core_line, FontId::proportional(12.0), TEXT_FAINT);
             let (label, col) = if have { (t("READY"), MINT) } else { (t("SOON"), TEXT_FAINT) };

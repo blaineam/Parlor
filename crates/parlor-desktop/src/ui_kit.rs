@@ -9,7 +9,7 @@ use crate::theme::*;
 use eframe::egui::{
     self,
     epaint::{Mesh, RectShape, Vertex},
-    pos2, vec2, Align2, Color32, CornerRadius, FontId, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind, TextureId, Ui,
+    pos2, vec2, Align2, Color32, CornerRadius, FontId, Painter, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, TextureId, Ui,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -374,6 +374,18 @@ pub fn side_row(ui: &mut Ui, icon: SideIcon, label: &str, count: Option<usize>, 
         }
     }
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// A centred sheet in Parlor's rounded style over a dimmed screen: no title bar, the title is drawn by `sheet_title`.
+pub fn sheet_window<'a>(ctx: &egui::Context, title: &'a str) -> egui::Window<'a> {
+    ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::NULL.with("sheet-scrim"))).rect_filled(ctx.content_rect(), 0.0, alpha(Color32::BLACK, 0.5));
+    let frame = egui::Frame::window(&ctx.global_style()).corner_radius(CornerRadius::same(24)).inner_margin(egui::Margin::symmetric(22, 16));
+    egui::Window::new(title).id(egui::Id::NULL.with("sheet").with(title)).title_bar(false).frame(frame).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+}
+
+pub fn sheet_title(ui: &mut Ui, title: &str) {
+    ui.label(RichText::new(title).size(21.0).strong().color(CREAM));
+    ui.add_space(6.0);
 }
 
 #[cfg(test)]

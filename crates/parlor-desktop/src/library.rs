@@ -207,7 +207,7 @@ impl App {
                 .show(ui, |ui| self.sidebar(ui));
         }
         egui::Panel::top("top").frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(18, 10))).show(ui, |ui| self.top_bar(ui, &mut act, side));
-        egui::CentralPanel::default().frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(18, 8))).show(ui, |ui| {
+        egui::CentralPanel::default().frame(egui::Frame::new().inner_margin(egui::Margin { left: 18, right: 28, top: 8, bottom: 8 })).show(ui, |ui| {
             if self.lib.games.is_empty() {
                 self.empty_state(ui, &mut act);
             } else if order.is_empty() {
@@ -903,7 +903,8 @@ impl App {
                 let have = Catalog::installed_ids(&self.lib);
                 let mut go = false;
                 let mut skip = false;
-                egui::Window::new(crate::i18n::tr("Starter pack")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                ui_kit::sheet_window(ctx, crate::i18n::tr("Starter pack")).show(ctx, |ui| {
+                    ui_kit::sheet_title(ui, crate::i18n::tr("Starter pack"));
                     ui.set_width(520.0);
                     ui.label(RichText::new(crate::i18n::tr("Free and open games to start with, from their authors. Pick the ones you want.")).color(TEXT_MUTED));
                     ui.add_space(6.0);
@@ -953,7 +954,8 @@ impl App {
                 let mut del = false;
                 let cores = parlor_import::systems::cores_for(&g.system_id);
                 let has_last_frame = self.paths.last_frame(&g.id).exists();
-                egui::Window::new(crate::i18n::tr("Edit game")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                ui_kit::sheet_window(ctx, crate::i18n::tr("Edit game")).show(ctx, |ui| {
+                    ui_kit::sheet_title(ui, crate::i18n::tr("Edit game"));
                     ui.set_width(460.0);
                     label_caps(ui, crate::i18n::tr("Title"));
                     ui.add(egui::TextEdit::singleline(&mut e.title).desired_width(f32::INFINITY));
@@ -1036,7 +1038,8 @@ impl App {
                 let title = self.lib.get(&id).map(|g| g.title.clone()).unwrap_or_default();
                 let mut yes = false;
                 let mut no = false;
-                egui::Window::new(crate::i18n::tr("Delete game")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                ui_kit::sheet_window(ctx, crate::i18n::tr("Delete game")).show(ctx, |ui| {
+                    ui_kit::sheet_title(ui, crate::i18n::tr("Delete game"));
                     ui.set_width(380.0);
                     ui.label(RichText::new(crate::i18n::fill("Delete {title} from this computer?", &[("title", &title)])).size(17.0).color(CREAM));
                     ui.label(RichText::new(crate::i18n::tr("Its file, saves and save states are removed. This cannot be undone.")).color(TEXT_MUTED));
@@ -1063,7 +1066,8 @@ impl App {
                 let sys = sys.clone();
                 let mut close = false;
                 let count = self.lib.games.iter().filter(|g| g.system_id == sys).count();
-                egui::Window::new(crate::i18n::tr("About this system")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+                ui_kit::sheet_window(ctx, crate::i18n::tr("About this system")).show(ctx, |ui| {
+                    ui_kit::sheet_title(ui, crate::i18n::tr("About this system"));
                     ui.set_width(480.0);
                     if let Some(s) = parlor_import::systems::system(&sys) {
                         let look = looks::look(&sys);
