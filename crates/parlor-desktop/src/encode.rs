@@ -3,10 +3,18 @@
 //! units, SPS and PPS in front of every keyframe, no B-frames: what `parlor-remote` packetises and a browser decodes), and the core's
 //! audio to 20 ms Opus packets at 48 kHz stereo. Runs on its own thread, fed through a bounded queue by the emulation thread, so a slow
 //! encode drops pictures instead of slowing the game.
+//!
+//! The H.264 encoder is the platform's own, never one built into Parlor: on Windows the Media Foundation H.264 encoder (`h264_mf.rs`,
+//! the GPU's encoder when the machine has one, Microsoft's software encoder otherwise; both licensed with the OS); elsewhere Cisco's
+//! prebuilt OpenH264 binary loaded at run time when it is present (`h264_oh.rs`). Without an encoder the seat's controller path still
+//! works and the host is told why video is off.
 use crate::audio::Resampler;
-use openh264::encoder::{BitRate, Complexity, Encoder, EncoderConfig, FrameRate, FrameType, IntraFramePeriod, Profile, RateControlMode, UsageType};
-use openh264::formats::YUVSource;
+#[cfg(windows)]
+use crate::h264_mf as backend;
+#[cfg(not(windows))]
+use crate::h264_oh as backend;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -27,11 +35,16 @@ pub struct EncCtl {
     pub key: AtomicBool,
     pub dropped: AtomicI64,
     pub seen: AtomicI64,
+    /// Why there is no video (no H.264 encoder on this machine), for the host's notice; taken once by `SeatHost::poll`.
+    pub error: Mutex<Option<String>>,
 }
 
 impl EncCtl {
     pub fn new(kbps: i64, height: i64, fps: i64) -> Arc<EncCtl> {
-        Arc::new(EncCtl { kbps: kbps.into(), height: height.into(), fps: fps.into(), key: AtomicBool::new(true), dropped: 0.into(), seen: 0.into() })
+        Arc::new(EncCtl { kbps: kbps.into(), height: height.into(), fps: fps.into(), key: AtomicBool::new(true), dropped: 0.into(), seen: 0.into(), error: Mutex::new(None) })
+    }
+    pub fn take_error(&self) -> Option<String> {
+        self.error.lock().ok().and_then(|mut e| e.take())
     }
 }
 
@@ -42,24 +55,6 @@ pub struct I420 {
     pub y: Vec<u8>,
     pub u: Vec<u8>,
     pub v: Vec<u8>,
-}
-
-impl YUVSource for I420 {
-    fn dimensions(&self) -> (usize, usize) {
-        (self.w, self.h)
-    }
-    fn strides(&self) -> (usize, usize, usize) {
-        (self.w, self.w / 2, self.w / 2)
-    }
-    fn y(&self) -> &[u8] {
-        &self.y
-    }
-    fn u(&self) -> &[u8] {
-        &self.u
-    }
-    fn v(&self) -> &[u8] {
-        &self.v
-    }
 }
 
 /// The size to encode: the source's own size when it is no taller than `max_h`, else scaled down to `max_h` keeping the aspect;
@@ -96,8 +91,13 @@ pub fn bgra_to_i420(bgra: &[u8], sw: usize, sh: usize, w: usize, h: usize) -> I4
     out
 }
 
+/// Whether this machine can encode H.264 for a seat (a Windows PC always can; elsewhere Cisco's library must be installed).
+pub fn video_available() -> bool {
+    backend::available()
+}
+
 pub struct Video {
-    enc: Encoder,
+    enc: backend::Enc,
     w: usize,
     h: usize,
     kbps: i64,
@@ -106,18 +106,7 @@ pub struct Video {
 
 impl Video {
     pub fn new(w: usize, h: usize, kbps: i64, fps: i64) -> Result<Video, String> {
-        // Constrained Baseline, real-time, bitrate rate control, a keyframe only on request or every 10 s: the settings the Apple
-        // pipeline uses (low latency, no B-frames), on the software encoder every PC has.
-        let cfg = EncoderConfig::new()
-            .bitrate(BitRate::from_bps((kbps.max(100) * 1000) as u32))
-            .max_frame_rate(FrameRate::from_hz(fps.max(1) as f32))
-            .usage_type(UsageType::ScreenContentRealTime)
-            .rate_control_mode(RateControlMode::Bitrate)
-            .profile(Profile::Baseline)
-            .complexity(Complexity::Low)
-            .skip_frames(false)
-            .intra_frame_period(IntraFramePeriod::from_num_frames((fps.max(1) * 10) as u32));
-        let enc = Encoder::with_api_config(openh264::OpenH264API::from_source(), cfg).map_err(|e| e.to_string())?;
+        let enc = backend::Enc::new(w, h, kbps, fps)?;
         Ok(Video { enc, w, h, kbps, fps })
     }
     pub fn size(&self) -> (usize, usize) {
@@ -127,16 +116,65 @@ impl Video {
         (self.kbps, self.fps)
     }
     pub fn force_key(&mut self) {
-        self.enc.force_intra_frame();
+        self.enc.force_keyframe();
     }
-    /// One Annex-B access unit, or None when the encoder skipped the picture.
+    /// One Annex-B access unit and whether it is a keyframe, or None when the encoder gave nothing for this picture.
     pub fn encode(&mut self, yuv: &I420) -> Option<(Vec<u8>, bool)> {
-        let bs = self.enc.encode(yuv).ok()?;
-        match bs.frame_type() {
-            FrameType::Skip | FrameType::Invalid => None,
-            t => Some((bs.to_vec(), matches!(t, FrameType::IDR | FrameType::I))),
+        self.enc.encode(yuv)
+    }
+}
+
+/// The NAL units of an Annex-B stream (start codes removed).
+pub fn annexb_nals(data: &[u8]) -> Vec<&[u8]> {
+    let mut starts = Vec::new(); // (start of the NAL payload, start of its start code)
+    let mut i = 0;
+    while i + 3 <= data.len() {
+        if data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1 {
+            let sc = if i > 0 && data[i - 1] == 0 { i - 1 } else { i };
+            starts.push((i + 3, sc));
+            i += 3;
+        } else {
+            i += 1;
         }
     }
+    let mut out = Vec::new();
+    for (n, &(p, _)) in starts.iter().enumerate() {
+        let end = starts.get(n + 1).map(|&(_, sc)| sc).unwrap_or(data.len());
+        if p < end {
+            out.push(&data[p..end]);
+        }
+    }
+    out
+}
+
+/// NAL types of an Annex-B access unit, in order.
+pub fn nal_types(au: &[u8]) -> Vec<u8> {
+    annexb_nals(au).iter().map(|n| n[0] & 0x1f).collect()
+}
+
+/// A browser can start decoding only at a keyframe that carries its own SPS and PPS: when `au` has an IDR slice but no parameter sets,
+/// puts `header` (Annex-B SPS and PPS) in front. Returns whether `au` is a keyframe.
+pub fn with_parameter_sets(au: Vec<u8>, header: &[u8]) -> (Vec<u8>, bool) {
+    let t = nal_types(&au);
+    let idr = t.contains(&5);
+    if idr && !(t.contains(&7) && t.contains(&8)) && !header.is_empty() {
+        let mut v = Vec::with_capacity(header.len() + au.len());
+        v.extend_from_slice(header);
+        v.extend_from_slice(&au);
+        return (v, true);
+    }
+    (au, idr)
+}
+
+/// I420 to NV12 (the layout Media Foundation encoders take): the Y plane, then U and V interleaved.
+pub fn i420_to_nv12(p: &I420) -> Vec<u8> {
+    let mut out = Vec::with_capacity(p.w * p.h * 3 / 2);
+    out.extend_from_slice(&p.y);
+    for (u, v) in p.u.iter().zip(p.v.iter()) {
+        out.push(*u);
+        out.push(*v);
+    }
+    out
 }
 
 pub struct Audio {
@@ -195,6 +233,9 @@ pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<Ato
     let mut audio = Audio::new(64).ok();
     let mut audio_pts: Option<u64> = None;
     let mut last_video = Instant::now() - Duration::from_secs(1);
+    // No encoder on this machine: say so once, and look again every few seconds (the player may have just installed it).
+    let mut retry_at = Instant::now();
+    let mut told = false;
     while !stop.load(Ordering::Relaxed) {
         let m = match rx.recv_timeout(Duration::from_millis(100)) {
             Ok(m) => m,
@@ -213,6 +254,9 @@ pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<Ato
                 if bgra.len() < (w * h * 4) as usize || w == 0 || h == 0 {
                     continue;
                 }
+                if video.is_none() && Instant::now() < retry_at {
+                    continue;
+                }
                 let (tw, th) = target_size(w, h, max_h as u32);
                 let rebuild = match &video {
                     None => true,
@@ -224,8 +268,17 @@ pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<Ato
                             video = Some(v);
                             ctl.key.store(true, Ordering::Relaxed);
                         }
-                        Err(_) => {
-                            ctl.dropped.fetch_add(1, Ordering::Relaxed);
+                        Err(e) => {
+                            // Not counted as drops: the link policy would take them for loss and shrink the picture for nothing.
+                            if !told {
+                                told = true;
+                                eprintln!("parlor: remote seat video is off: {e}");
+                                if let Ok(mut slot) = ctl.error.lock() {
+                                    *slot = Some(format!("Video is off for guests: {e}"));
+                                }
+                            }
+                            video = None;
+                            retry_at = Instant::now() + Duration::from_secs(5);
                             continue;
                         }
                     }
@@ -259,7 +312,6 @@ pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<Ato
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openh264::decoder::Decoder;
 
     fn gradient(w: usize, h: usize, shift: usize) -> Vec<u8> {
         let mut v = vec![255u8; w * h * 4];
@@ -295,36 +347,70 @@ mod tests {
         assert!(red.v[0] > 200 && red.u[0] < 120);
     }
 
-    /// The Apple test of the same name, for this encoder: Annex-B, the first unit a keyframe that starts with an SPS NAL.
+    /// The Apple test of the same name, for this encoder: Annex-B, the first unit a keyframe that starts with (or carries) an SPS and
+    /// a PPS, Baseline profile, no B-frames, a keyframe on request, and every unit decodable by the platform's own decoder.
     #[test]
-    fn the_encoder_makes_annexb_that_starts_with_an_sps_and_decodes() {
+    fn the_encoder_makes_annexb_with_sps_pps_and_an_idr_and_it_decodes() {
+        if !video_available() {
+            eprintln!("no H.264 encoder here: {}", backend::unavailable_message());
+            return;
+        }
         let (w, h) = (320usize, 240usize);
-        let mut v = Video::new(w, h, 1500, 60).unwrap();
-        let mut dec = Decoder::new().unwrap();
+        let mut v = Video::new(w, h, 1500, 30).unwrap();
+        let mut aus: Vec<Vec<u8>> = Vec::new();
         let mut keys = 0;
-        let mut decoded = 0;
         for i in 0..30 {
             let yuv = bgra_to_i420(&gradient(w, h, i * 3), w, h, w, h);
-            let (au, key) = v.encode(&yuv).expect("a picture");
-            assert_eq!(&au[..4], &[0, 0, 0, 1], "Annex-B start code");
-            if i == 0 {
-                assert!(key);
-                assert_eq!(au[4] & 0x1f, 7, "the first unit starts with an SPS NAL");
-                assert!(au.windows(5).any(|x| x[..4] == [0, 0, 0, 1] && x[4] & 0x1f == 8), "and carries the PPS");
-            }
-            if key {
-                keys += 1;
-            }
-            if let Ok(Some(d)) = dec.decode(&au) {
-                assert_eq!(d.dimensions(), (w, h));
-                decoded += 1;
+            if let Some((au, key)) = v.encode(&yuv) {
+                assert!(au.starts_with(&[0, 0, 0, 1]) || au.starts_with(&[0, 0, 1]), "Annex-B start code");
+                let t = nal_types(&au);
+                if aus.is_empty() {
+                    assert!(key, "the first unit is a keyframe");
+                    assert!(t.contains(&7) && t.contains(&8) && t.contains(&5), "SPS, PPS and an IDR slice in the first unit: {t:?}");
+                    let sps = annexb_nals(&au).into_iter().find(|n| n[0] & 0x1f == 7).unwrap();
+                    assert_eq!(sps[1], 66, "Baseline profile (profile_idc 66)");
+                }
+                if key {
+                    keys += 1;
+                }
+                aus.push(au);
             }
         }
+        assert!(aus.len() >= 25, "{} units from 30 pictures", aus.len());
         assert_eq!(keys, 1, "only the first picture is a keyframe");
-        assert!(decoded >= 25, "decoded {decoded} of 30");
         v.force_key();
-        let (_, key) = v.encode(&bgra_to_i420(&gradient(w, h, 99), w, h, w, h)).unwrap();
-        assert!(key, "a requested keyframe comes out as one");
+        let mut forced = false;
+        for i in 0..5 {
+            if let Some((au, key)) = v.encode(&bgra_to_i420(&gradient(w, h, 99 + i), w, h, w, h)) {
+                if key {
+                    assert!(nal_types(&au).contains(&7), "a requested keyframe carries its parameter sets");
+                    forced = true;
+                    aus.push(au);
+                    break;
+                }
+                aus.push(au);
+            }
+        }
+        assert!(forced, "a requested keyframe comes out as one");
+        let decoded = backend::decode_all(&aus);
+        assert!(decoded.len() >= 25, "decoded {} of {}", decoded.len(), aus.len());
+        assert!(decoded.iter().all(|&d| d == (w, h)), "{decoded:?}");
+    }
+
+    #[test]
+    fn annexb_helpers_find_nals_and_add_missing_parameter_sets() {
+        let idr = vec![0, 0, 0, 1, 0x65, 1, 2, 3];
+        let hdr = vec![0, 0, 0, 1, 0x67, 66, 0, 30, 0, 0, 0, 1, 0x68, 0xce];
+        assert_eq!(nal_types(&idr), vec![5]);
+        let (au, key) = with_parameter_sets(idr.clone(), &hdr);
+        assert!(key);
+        assert_eq!(nal_types(&au), vec![7, 8, 5]);
+        let (same, key) = with_parameter_sets(au.clone(), &hdr);
+        assert!(key && same == au, "units that already carry the sets are left alone");
+        let p = vec![0, 0, 1, 0x41, 9, 9];
+        assert_eq!(with_parameter_sets(p.clone(), &hdr), (p, false));
+        let nv = i420_to_nv12(&I420 { w: 2, h: 2, y: vec![1, 2, 3, 4], u: vec![10], v: vec![20] });
+        assert_eq!(nv, vec![1, 2, 3, 4, 10, 20]);
     }
 
     /// Apple: testOpusEncoderProducesTwentyMillisecondPackets (0.5 s of tone gives 25 packets, each a plausible size).

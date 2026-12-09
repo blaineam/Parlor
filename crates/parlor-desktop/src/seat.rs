@@ -585,6 +585,10 @@ impl SeatHost {
 
     /// Once a frame (or a few times a second): relay messages, engine events, expiry, link health.
     pub fn poll(&mut self) {
+        if let Some(m) = self.ctl.take_error() {
+            self.notices.push(m);
+            self.changed = true;
+        }
         if let Some(rx) = &self.pending_code {
             match rx.try_recv() {
                 Ok(Ok(code)) => {
@@ -1187,7 +1191,7 @@ mod tests {
                     got_input = true;
                 }
             }
-            if got_input && b.video.len() >= 10 && b.audio >= 10 {
+            if got_input && (b.video.len() >= 10 || !crate::encode::video_available()) && b.audio >= 10 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(8));
@@ -1198,8 +1202,13 @@ mod tests {
         assert!(got_seat_text, "the guest was told its seat: {:?}", b.text);
         assert!(b.text.iter().any(|t| t.contains(r#""layout":"nes""#) && t.contains(r#""seat":1"#)));
         assert!(got_input, "the guest's button reached player 2 in the game loop");
-        assert!(b.video.len() >= 10, "the guest got {} pictures", b.video.len());
-        assert!(b.video.iter().any(|f| f.windows(5).any(|w| w[..4] == [0, 0, 0, 1] && w[4] & 0x1f == 7)), "a keyframe with its SPS reached the guest");
+        if crate::encode::video_available() {
+            assert!(b.video.len() >= 10, "the guest got {} pictures", b.video.len());
+            assert!(b.video.iter().any(|f| f.windows(5).any(|w| w[..4] == [0, 0, 0, 1] && w[4] & 0x1f == 7)), "a keyframe with its SPS reached the guest");
+        } else {
+            // No H.264 encoder on this machine (Linux without Cisco's library): the seat still works without a picture, and the host was told.
+            eprintln!("no H.264 encoder here: the picture assertions are skipped, the input path is what this run proves");
+        }
         assert!(b.audio >= 10, "the guest heard {} audio packets", b.audio);
         // The host's pause bar and goodbye reach the guest too.
         host.set_paused(Some("menu"));

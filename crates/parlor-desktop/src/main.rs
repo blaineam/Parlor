@@ -29,6 +29,10 @@ mod seat;
 mod seat_policy;
 mod seat_ui;
 mod encode;
+#[cfg(windows)]
+mod h264_mf;
+#[cfg(not(windows))]
+mod h264_oh;
 mod roster;
 mod player;
 mod prefs;
