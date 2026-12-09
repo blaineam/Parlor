@@ -75,6 +75,12 @@ In-app boot (`scripts/android-smoke/app-boot.sh`, debug-only `--es playfile` int
 
 N64, PSP and DS are still not built (they need the EGL hardware-render bridge in the plan above), so Android ships 24 systems, not 27.
 
+## CI lane: arm64 app on a KVM emulator (2026-12-09, `.github/workflows/android-qa.yml`)
+
+No QA runs on a developer Mac. The AAB is arm64-v8a only, and GitHub has no arm64 hardware with virtualization: `ubuntu-24.04-arm` has no `/dev/kvm`, and `macos-14/15/26` arm64 runners are M1 VMs with `kern.hv_support: 0` (no Hypervisor.framework). `ubuntu-latest` (x86_64) has KVM, and the Android 14/15 `google_apis` x86_64 images ship `libndk_translation` (`ro.product.cpu.abilist = x86_64,arm64-v8a`), so the shipped arm64 `.so` files and APK run unmodified. The lane (manual dispatch, or a push to `claude/android-qa`) builds the host, every core in `Android/cores.txt`, `ph_smoke`, the debug APK and the signed release APK/AAB, then runs four emulator jobs (API 35): `core` (headless `run.sh` over every case plus `app-boot.sh` in the debug app), `release` (installs the signed release APK, checks the library renders, plays one starter game per system family it can scroll to, relaunches), `tablet` (Pixel Tablet profile) and `foldable` (Pixel Fold unfolded profile): library portrait and landscape, two cores booted in both orientations.
+
+Reading the numbers: the cores run through binary translation on a shared 4-vCPU VM, so `x_realtime` and HUD frame counts are lower bounds (Virtual Jaguar 0.6x here versus about 2x on a Mac; bsnes about 1x), and audio underruns are expected. Use the lane for pass/fail (boots, picture, audio produced, input reaches the core, state round trip), not for performance: a real-phone pass is still owed. `scripts/android-smoke/size-report.py` prints the AAB/APK size by component into the job summary.
+
 ## For `android-shell` (packaging)
 
 * `jniLibs/arm64-v8a/lib<id>_libretro.so` files are gitignored build output (like the host lib): CI must run `scripts/build-core-android.sh` for every id in `scripts/shippable-cores.txt` that has a 2D recipe (`mgba fceumm bsnes stella prosystem handy pce_fast pcsx_rearmed bumperbash gearsystem clownmdemu sliceshowdown pizzapuck toppingpanic`) before `bundleRelease`. **Skip `melonds`** (HW/JIT, not built for Android yet).
