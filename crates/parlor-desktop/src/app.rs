@@ -35,6 +35,10 @@ pub struct Options {
     pub link: Option<String>,
     /// Start with this picture filter (sharp, crt, lcd) for this run, for screenshots.
     pub filter: Option<String>,
+    /// Screenshots: start with this layout (wall, grid, list, shelf), scope (a system id, favorites, recent, arcade) or era (bit8, bit16, bit3d, handheld).
+    pub layout: Option<String>,
+    pub scope: Option<String>,
+    pub era: Option<String>,
     /// Game files or folders passed on the command line (Open with, drag onto the icon): added to the library.
     pub files: Vec<PathBuf>,
 }
@@ -55,6 +59,7 @@ pub enum Sheet {
     Info(String),
     Delete(String),
     Account,
+    Settings(crate::settings::Page),
     /// The join entry, or the room once there is one.
     Room,
 }
@@ -65,6 +70,13 @@ pub struct EditState {
     pub core: String,
     pub cover: Option<PathBuf>,
     pub reset_cover: bool,
+    pub publisher: String,
+    /// Typed as text so a half-typed year does not jump around; parsed on save.
+    pub year: String,
+    pub notes: String,
+    pub favorite: bool,
+    /// Use the saved last frame as the cover (Apple's "Use the last screenshot").
+    pub last_frame_cover: bool,
 }
 
 pub struct ImportJob {
@@ -149,6 +161,8 @@ pub struct App {
     pub covers: HashMap<String, Option<TextureHandle>>,
     pub query: String,
     pub scope: Scope,
+    /// The era strip's choice (None = all eras).
+    pub era: Option<crate::looks::Era>,
     pub focus: usize,
     pub scroll_to_focus: bool,
     pub cols: usize,
@@ -160,6 +174,16 @@ pub struct App {
     pub shot_requested: bool,
     pub shot_done: Arc<AtomicBool>,
     pub full: bool,
+    /// The first-launch screen is showing.
+    pub onboarding: bool,
+    /// A running Identify / Fetch artwork lookup.
+    pub ident: Option<crate::identify::Job>,
+    pub mirror: crate::mirror_sync::State,
+    /// A clip being recorded (GIF).
+    pub recorder: Option<crate::capture::Recorder>,
+    /// The system whose picture page is open in Settings, and the preview's test card texture.
+    pub settings_system: String,
+    pub card_tex: Option<(String, TextureHandle)>,
 }
 
 pub fn core_dirs() -> Vec<PathBuf> {
@@ -251,6 +275,13 @@ impl App {
                 _ => prefs.filter = crate::prefs::Filter::Sharp,
             }
         }
+        match opts.layout.as_deref() {
+            Some("wall") => prefs.layout = crate::prefs::Layout::Wall,
+            Some("grid") => prefs.layout = crate::prefs::Layout::Grid,
+            Some("list") => prefs.layout = crate::prefs::Layout::List,
+            Some("shelf") => prefs.layout = crate::prefs::Layout::Shelf,
+            _ => {}
+        }
         let net_name = if prefs.net_name.is_empty() { crate::i18n::tr("Player").to_string() } else { prefs.net_name.clone() };
         let catalog = Catalog::locate();
         if opts.seed {
@@ -282,6 +313,7 @@ impl App {
             covers: HashMap::new(),
             query: String::new(),
             scope: Scope::All,
+            era: None,
             focus: 0,
             scroll_to_focus: false,
             cols: 4,
@@ -293,8 +325,29 @@ impl App {
             shot_requested: false,
             shot_done: Arc::new(AtomicBool::new(false)),
             full: false,
+            onboarding: false,
+            ident: None,
+            mirror: Default::default(),
+            recorder: None,
+            settings_system: String::new(),
+            card_tex: None,
             opts,
         };
+        a.scope = match a.opts.scope.as_deref() {
+            None => Scope::All,
+            Some("favorites") => Scope::Favorites,
+            Some("recent") => Scope::Recent,
+            Some("arcade") => Scope::Arcade,
+            Some(s) => Scope::System(s.to_string()),
+        };
+        a.era = match a.opts.era.as_deref() {
+            Some("bit8") => Some(crate::looks::Era::Bit8),
+            Some("bit16") => Some(crate::looks::Era::Bit16),
+            Some("bit3d") => Some(crate::looks::Era::Bit3d),
+            Some("handheld") => Some(crate::looks::Era::Handheld),
+            _ => None,
+        };
+        a.apply_prefs(&cc.egui_ctx);
         a.ra_startup();
         if !a.opts.core.is_empty() {
             let l = Launch::bare(&a.opts.core, &a.opts.rom, a.paths.clone());
@@ -308,13 +361,21 @@ impl App {
         match a.opts.open.clone().as_deref() {
             Some("starter") => a.open_starter(),
             Some("account") => a.sheet = Sheet::Account,
+            Some("settings") => a.sheet = Sheet::Settings(crate::settings::Page::Main),
+            Some("controllers") => a.sheet = Sheet::Settings(crate::settings::Page::Controllers),
+            Some("systems") => a.sheet = Sheet::Settings(crate::settings::Page::Systems),
+            Some("about") => a.sheet = Sheet::Settings(crate::settings::Page::About),
             Some("join") => a.sheet = Sheet::Room,
             Some("room") => {
                 if let Some(id) = a.lib.games.iter().find(|g| g.core_id() == "bumperbash").map(|g| g.id.clone()) {
                     a.host_friends(&id);
                 }
             }
-            Some("info") => a.sheet = Sheet::Info(a.lib.games.first().map(|g| g.system_id.clone()).unwrap_or_else(|| "nes".into())),
+            Some("info") => a.sheet = Sheet::Info(match &a.scope { Scope::System(s) => s.clone(), _ => "nes".into() }),
+            Some("empty") => {
+                a.prefs.onboarded = true;
+                a.prefs.first_run_done = true;
+            }
             Some("edit") => {
                 if let Some(g) = a.lib.games.first().cloned() {
                     a.open_edit(&g.id);
@@ -346,7 +407,16 @@ impl App {
             let f = a.opts.files.clone();
             a.start_import(f);
         }
-        if a.playing.is_none() && a.lib.games.is_empty() && !a.prefs.first_run_done && a.sheet_is_none() && a.opts.files.is_empty() {
+        if !a.lib.games.is_empty() && !a.prefs.onboarded {
+            a.prefs.onboarded = true;
+            a.save_prefs();
+        }
+        let fresh = a.playing.is_none() && a.sheet_is_none() && a.opts.files.is_empty();
+        if a.opts.open.as_deref() == Some("onboarding") {
+            a.onboarding = true;
+        } else if fresh && a.needs_onboarding() {
+            a.onboarding = true;
+        } else if fresh && a.lib.games.is_empty() && !a.prefs.first_run_done {
             a.open_starter();
         }
         a
@@ -365,7 +435,7 @@ impl App {
 
     pub fn open_edit(&mut self, id: &str) {
         if let Some(g) = self.lib.get(id) {
-            self.sheet = Sheet::Edit(EditState { id: g.id.clone(), title: g.title.clone(), core: g.core_override.clone(), cover: None, reset_cover: false });
+            self.sheet = Sheet::Edit(EditState { id: g.id.clone(), title: g.title.clone(), core: g.core_override.clone(), cover: None, reset_cover: false, publisher: g.publisher.clone(), year: g.release_year.map(|y| y.to_string()).unwrap_or_default(), notes: g.notes.clone(), favorite: g.is_favorite, last_frame_cover: false });
         }
     }
 
@@ -432,6 +502,7 @@ impl App {
             self.cheats = Some(CheatUi { store, system: cheat_system, names, job: None, add: None, status: String::new() });
         }
         self.menu = Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None };
+        let f0 = self.prefs.filter_for(&system);
         self.playing = Some(Playing {
             handle,
             game_id: id,
@@ -443,7 +514,7 @@ impl App {
             ff_toggle: false,
             last_notice: 0,
             tex: None,
-            tex_filter: self.prefs.filter,
+            tex_filter: f0,
             opts: vec![],
             opts_rev: 0,
         });
@@ -451,6 +522,8 @@ impl App {
 
     /// Stops the running game (the session saves its battery file and state on the way out) and books the time played.
     pub fn finish_play(&mut self) {
+        self.stop_recording();
+        self.mirror.due = true;
         let Some(p) = self.playing.take() else { return };
         self.seat = None; // a seat session lasts as long as its game: guests are told and the table closes
         self.seat_ui.open = false;
@@ -506,9 +579,11 @@ impl App {
 
     /// Loads a cover (or the generated art falls back to the label) once per file.
     pub fn cover(&mut self, ctx: &egui::Context, g: &Game) -> Option<(egui::TextureId, [f32; 2])> {
-        let key = format!("{}|{}", g.id, g.cover_file_name);
+        let last = self.prefs.cover_last_frame && self.paths.last_frame(&g.id).exists();
+        let key = format!("{}|{}|{}", g.id, g.cover_file_name, last);
         if !self.covers.contains_key(&key) {
-            let tex = g.cover_path(&self.paths).and_then(|p| image::open(p).ok()).map(|img| {
+            let file = if last { Some(self.paths.last_frame(&g.id)) } else { g.cover_path(&self.paths) };
+            let tex = file.and_then(|p| image::open(p).ok()).map(|img| {
                 let img = img.thumbnail(360, 360).to_rgba8();
                 let size = [img.width() as usize, img.height() as usize];
                 ctx.load_texture(&key, egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
@@ -572,6 +647,8 @@ impl eframe::App for App {
 
         if self.playing.is_some() {
             self.player_ui(ui, &ctx, &navs);
+        } else if self.onboarding {
+            self.onboarding_ui(ui, &ctx);
         } else {
             self.library_ui(ui, &ctx, &navs);
         }
@@ -595,15 +672,29 @@ impl App {
                 self.toast = None;
             } else {
                 let text = t.clone();
-                egui::Area::new(egui::Id::NULL.with("toast")).anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -28.0)).order(egui::Order::Tooltip).show(ctx, |ui| {
-                    egui::Frame::new()
-                        .fill(theme::alpha(theme::INK, 0.92))
-                        .stroke(egui::Stroke::new(1.0, theme::alpha(theme::CYAN, 0.7)))
-                        .corner_radius(egui::CornerRadius::same(18))
-                        .inner_margin(egui::Margin::symmetric(18, 9))
+                // Fades in and out, like Apple's capsule toast.
+                let age = at.elapsed().as_secs_f32();
+                let fade = (age / 0.18).min(1.0).min(((3.6 - age) / 0.35).clamp(0.0, 1.0));
+                egui::Area::new(egui::Id::NULL.with("toast")).anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -28.0 + 8.0 * (1.0 - fade))).order(egui::Order::Tooltip).show(ctx, |ui| {
+                    ui.set_opacity(fade);
+                    let r = egui::Frame::new()
+                        .fill(theme::alpha(theme::BOOTH, 0.96))
+                        .stroke(egui::Stroke::new(1.0, theme::alpha(theme::LINE, 0.9)))
+                        .corner_radius(egui::CornerRadius::same(24))
+                        .shadow(egui::Shadow { offset: [0, 6], blur: 18, spread: 0, color: egui::Color32::from_black_alpha(120) })
+                        .inner_margin(egui::Margin { left: 30, right: 20, top: 10, bottom: 10 })
                         .show(ui, |ui| ui.label(egui::RichText::new(text).color(theme::CREAM)));
+                    ui.painter().circle_filled(egui::pos2(r.response.rect.left() + 15.0, r.response.rect.center().y), 4.0, theme::alpha(theme::PINK, fade));
                 });
             }
+        }
+        self.poll_identify();
+        self.poll_mirror();
+        if self.mirror.job.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(250));
+        }
+        if self.ident.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(100));
         }
         self.ra_toasts_ui(ctx);
         self.room_hud(ctx);

@@ -6,7 +6,7 @@ use crate::emu::Cmd;
 use crate::pad::{self, Nav, REMAPPABLE};
 use crate::prefs::Filter;
 use crate::theme::*;
-use eframe::egui::{self, vec2, Align2, Color32, CornerRadius, FontId, Key, Rect, RichText, Sense, Stroke, TextureOptions};
+use eframe::egui::{self, pos2, vec2, Align2, Color32, CornerRadius, FontId, Key, Rect, RichText, Sense, Stroke, TextureOptions};
 
 /// Player 1's keys; the layout matches the Apple app so muscle memory carries across.
 pub const P1: [(Key, u16); 12] = [
@@ -39,7 +39,7 @@ fn keys_mask(i: &egui::InputState, map: &[(Key, u16)]) -> u16 {
 
 #[derive(Clone, Copy, PartialEq)]
 enum Act {
-    Resume, Reset, Save, Load, Slot, JumpBack, Ff, Shot, Go(Panel), Exit, Back,
+    Resume, Reset, Save, Load, Slot, JumpBack, Ff, Shot, Record, Go(Panel), Exit, Back,
     Filter, Integer, ResumeOpt, RewindOpt, Opt(usize), Remap(u16), ProfileReset, Device(usize), Info,
     Cheat(usize), CheatAdd, CheatFind, DiscPick(u32),
 }
@@ -48,10 +48,19 @@ struct Item {
     label: String,
     value: String,
     act: Act,
+    /// A section heading drawn above this row (grouping the long main menu like Apple's pause sheet does).
+    head: &'static str,
 }
 
 fn item(label: &str, value: impl Into<String>, act: Act) -> Item {
-    Item { label: label.into(), value: value.into(), act }
+    Item { label: label.into(), value: value.into(), act, head: "" }
+}
+
+impl Item {
+    fn head(mut self, h: &'static str) -> Self {
+        self.head = h;
+        self
+    }
 }
 
 impl App {
@@ -86,6 +95,7 @@ impl App {
                 next_slot: i.key_pressed(Key::F6),
                 prev_slot: i.key_pressed(Key::F4),
                 shot: i.key_pressed(Key::F12),
+                clip: i.key_pressed(Key::F9),
                 ff_hold: i.key_down(Key::Tab),
                 rw_hold: i.key_down(Key::Backspace),
                 jump: i.key_pressed(Key::B),
@@ -110,7 +120,7 @@ impl App {
         }
 
         if typing {
-            hot = Hot { esc: false, save: false, load: false, next_slot: false, prev_slot: false, shot: false, ff_hold: false, rw_hold: false, jump: false, ff_toggle: false, shift: false };
+            hot = Hot { esc: false, save: false, load: false, next_slot: false, prev_slot: false, shot: false, clip: false, ff_hold: false, rw_hold: false, jump: false, ff_toggle: false, shift: false };
         }
         // Hotkeys and the menu's own keys.
         let mut menu_keys: Vec<Nav> = navs.to_vec();
@@ -147,6 +157,7 @@ impl App {
         let slot = self.prefs.slot;
         let mut commands: Vec<Cmd> = vec![];
         let mut toast: Option<String> = None;
+        let mut clip_toggle = false;
         let change_slot = |s: &mut u8, d: i32| {
             *s = ((*s as i32 - 1 + d).rem_euclid(4) + 1) as u8;
         };
@@ -172,11 +183,17 @@ impl App {
                 commands.push(Cmd::Screenshot(self.paths.root.join("Screenshots").join(format!("parlor-{}.png", parlor_import::library::now_ms()))));
             }
             if hot.jump {
-                commands.push(Cmd::JumpBack(10));
+                commands.push(Cmd::JumpBack(self.prefs.jump_secs));
+            }
+            if hot.clip {
+                clip_toggle = true;
             }
         }
         if let Some(t) = toast {
             self.say(t);
+        }
+        if clip_toggle {
+            self.toggle_recording();
         }
         // Held hotkeys and the pad's own menu button.
         let (mut ff, mut rw) = (false, false);
@@ -214,8 +231,9 @@ impl App {
 
     /// Pulls the picture, notices, rumble and the core's options out of the emulation thread.
     fn sync_from_emu(&mut self, ctx: &egui::Context) {
-        let filter = self.prefs.filter;
+        let filter = self.playing.as_ref().map(|p| self.prefs.filter_for(&p.system_id)).unwrap_or(self.prefs.filter);
         let mut say: Option<String> = None;
+        let mut stop_clip = false;
         let rumble;
         let Some(p) = &mut self.playing else { return };
         {
@@ -236,6 +254,11 @@ impl App {
                 let img = egui::ColorImage::from_rgba_unmultiplied([g.frame.width as usize, g.frame.height as usize], &rgba);
                 let opt = if filter == Filter::Crt { TextureOptions::LINEAR } else { TextureOptions::NEAREST };
                 p.tex_filter = filter;
+                if let Some(r) = &mut self.recorder {
+                    if r.offer(&g.frame.bgra, g.frame.width as usize, g.frame.height as usize) {
+                        stop_clip = true;
+                    }
+                }
                 match &mut p.tex {
                     Some(t) if !want_opts => t.set(img, opt),
                     _ => p.tex = Some(ctx.load_texture("game", img, opt)),
@@ -245,6 +268,9 @@ impl App {
         for (port, (s, w)) in rumble.iter().enumerate() {
             self.pads.rumble(port, *s, *w);
         }
+        if stop_clip {
+            self.stop_recording();
+        }
         if let Some(s) = say {
             self.say(s);
         }
@@ -252,8 +278,8 @@ impl App {
 
     fn draw_game(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, ff: bool, rw: bool) {
         let integer = self.prefs.integer_scale;
-        let filter = self.prefs.filter;
         let Some(p) = &self.playing else { return };
+        let filter = self.prefs.filter_for(&p.system_id);
         let (error, aspect) = {
             let g = p.handle.shared.lock().unwrap();
             (g.error.clone(), if g.aspect > 0.0 { g.aspect } else { 4.0 / 3.0 })
@@ -276,38 +302,12 @@ impl App {
                 }
                 let r = Rect::from_center_size(avail.center(), size);
                 let painter = ui.painter();
-                painter.image(t.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
-                let (sx, sy) = (size.x / tex_w, size.y / tex_h);
-                // CRT and LCD are a real shader pass over the picture; the stripes and lines below are the fallback when it cannot be built.
-                let shaded = filter != Filter::Sharp && !self.shader.failed();
-                if shaded {
-                    painter.add(self.shader.callback(r, t.id(), [tex_w, tex_h], if filter == Filter::Crt { 0 } else { 1 }));
-                }
-                match filter {
-                    _ if shaded => {}
-                    Filter::Crt if sy >= 2.0 && tex_h <= 600.0 => {
-                        for y in 0..tex_h as u32 {
-                            let top = r.min.y + y as f32 * sy + sy * 0.62;
-                            painter.rect_filled(Rect::from_min_max(egui::pos2(r.min.x, top), egui::pos2(r.max.x, top + sy * 0.38)), 0.0, Color32::from_black_alpha(70));
-                        }
-                        // a soft vignette
-                        for k in 0..6 {
-                            let a = 22 - k * 3;
-                            painter.rect_stroke(r.shrink(k as f32 * size.y * 0.012), CornerRadius::same(18), Stroke::new(size.y * 0.02, Color32::from_black_alpha(a as u8)), egui::StrokeKind::Inside);
-                        }
-                    }
-                    Filter::Lcd if sx >= 3.0 && sy >= 3.0 && tex_w + tex_h <= 1400.0 => {
-                        let c = Color32::from_black_alpha(46);
-                        for x in 1..tex_w as u32 {
-                            let px = r.min.x + x as f32 * sx;
-                            painter.line_segment([egui::pos2(px, r.min.y), egui::pos2(px, r.max.y)], Stroke::new(1.0, c));
-                        }
-                        for y in 1..tex_h as u32 {
-                            let py = r.min.y + y as f32 * sy;
-                            painter.line_segment([egui::pos2(r.min.x, py), egui::pos2(r.max.x, py)], Stroke::new(1.0, c));
-                        }
-                    }
-                    _ => {}
+                crate::picture::paint(painter, &self.shader, r, t.id(), [tex_w, tex_h], filter);
+                if self.recorder.is_some() {
+                    let c = avail.left_top() + vec2(26.0, 26.0);
+                    let pulse = (ui.input(|i| i.time) * 3.0).sin() as f32 * 0.5 + 0.5;
+                    painter.circle_filled(c, 7.0, alpha(RED, 0.6 + 0.4 * pulse));
+                    painter.text(c + vec2(14.0, 0.0), Align2::LEFT_CENTER, crate::i18n::tr("REC"), FontId::proportional(13.0), CREAM);
                 }
                 let badge = if rw { Some(("\u{23ea}  Rewind", PINK)) } else if ff { Some(("\u{23e9}  Fast forward", CYAN)) } else { None };
                 if let Some((text, color)) = badge {
@@ -347,33 +347,38 @@ impl App {
         let slot = self.prefs.slot;
         match self.menu.panel {
             Panel::Main => {
+                let t = crate::i18n::tr;
+                let has = |n: u8| self.paths.slot(&p.game_id, n).exists();
                 let mut v = vec![
-                    item(crate::i18n::tr("Resume"), "", Act::Resume),
-                    item(crate::i18n::tr("Reset game"), "", Act::Reset),
-                    item(crate::i18n::tr("Save state"), crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]), Act::Save),
-                    item(crate::i18n::tr("Load state"), crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]), Act::Load),
-                    item(crate::i18n::tr("State slot"), format!("{slot}"), Act::Slot),
+                    item(t("Resume"), "", Act::Resume),
+                    item(t("Reset game"), "", Act::Reset),
                 ];
                 if g.can_rewind {
-                    v.push(item(crate::i18n::tr("Rewind 10 seconds"), "", Act::JumpBack));
+                    v.push(item(&crate::i18n::fill("Rewind {n} seconds", &[("n", &self.prefs.jump_secs.to_string())]), "", Act::JumpBack));
                 }
-                v.push(item(crate::i18n::tr("Fast forward"), if p.ff_toggle { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::Ff));
+                v.push(item(t("Fast forward"), if p.ff_toggle { t("on") } else { t("off") }, Act::Ff));
+                v.push(item(t("Screenshot"), "", Act::Shot));
+                v.push(item(if self.recorder.is_some() { t("Stop recording") } else { t("Record a clip") }, if self.recorder.is_some() { t("recording") } else { "GIF" }, Act::Record));
+                v.push(item(t("Save state"), crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]), Act::Save).head(t("Save states")));
+                let load_value = if has(slot) { crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]) } else { crate::i18n::fill("slot {n}, empty", &[("n", &slot.to_string())]) };
+                v.push(item(t("Load state"), load_value, Act::Load));
+                v.push(item(t("State slot"), format!("{slot}"), Act::Slot));
                 if g.disc_count > 1 {
-                    v.push(item(crate::i18n::tr("Change disc"), format!("{} / {}", g.disc_index + 1, g.disc_count), Act::Go(Panel::Discs)));
+                    v.push(item(t("Change disc"), format!("{} / {}", g.disc_index + 1, g.disc_count), Act::Go(Panel::Discs)));
                 }
-                v.push(item(crate::i18n::tr("Screenshot"), "", Act::Shot));
+                let mut extra_head = t("Extras");
                 if let Some(c) = &self.cheats {
                     let on = c.store.cheats.iter().filter(|x| x.enabled).count();
-                    v.push(item(crate::i18n::tr("Cheats"), if on > 0 { format!("{on} {}", crate::i18n::tr("on")) } else { String::new() }, Act::Go(Panel::Cheats)));
+                    v.push(item(t("Cheats"), if on > 0 { format!("{on} {}", t("on")) } else { String::new() }, Act::Go(Panel::Cheats)).head(std::mem::take(&mut extra_head)));
                 }
                 if let Some(s) = crate::ra::client().and_then(|h| h.summary()) {
-                    let mode = if self.ra_hardcore_active() { crate::i18n::tr("Hardcore") } else { crate::i18n::tr("Softcore") };
-                    v.push(item(crate::i18n::tr("Achievements"), format!("{}/{} \u{b7} {mode}", s.unlocked, s.total), Act::Go(Panel::Achievements)));
+                    let mode = if self.ra_hardcore_active() { t("Hardcore") } else { t("Softcore") };
+                    v.push(item(t("Achievements"), format!("{}/{} \u{b7} {mode}", s.unlocked, s.total), Act::Go(Panel::Achievements)).head(std::mem::take(&mut extra_head)));
                 }
-                v.push(item(crate::i18n::tr("Core options"), if p.opts.is_empty() { crate::i18n::tr("none").to_string() } else { format!("{}", p.opts.len()) }, Act::Go(Panel::Options)));
-                v.push(item(crate::i18n::tr("Controllers"), crate::i18n::fill("{n} connected", &[("n", &self.pads.connected().to_string())]), Act::Go(Panel::Controllers)));
-                v.push(item(crate::i18n::tr("Display and play"), "", Act::Go(Panel::Display)));
-                v.push(item(crate::i18n::tr("Exit to library"), "", Act::Exit));
+                v.push(item(t("Core options"), if p.opts.is_empty() { t("none").to_string() } else { format!("{}", p.opts.len()) }, Act::Go(Panel::Options)).head(t("Settings")));
+                v.push(item(t("Controllers"), crate::i18n::fill("{n} connected", &[("n", &self.pads.connected().to_string())]), Act::Go(Panel::Controllers)));
+                v.push(item(t("Display and play"), "", Act::Go(Panel::Display)));
+                v.push(item(t("Exit to library"), "", Act::Exit).head(" "));
                 v
             }
             Panel::Options => {
@@ -415,7 +420,7 @@ impl App {
             }
             Panel::Display => vec![
                 item(crate::i18n::tr("Back"), "", Act::Back),
-                item(crate::i18n::tr("Picture"), self.prefs.filter.label(), Act::Filter),
+                item(crate::i18n::tr("Picture"), self.prefs.filter_for(&p.system_id).label(), Act::Filter),
                 item(crate::i18n::tr("Whole-number scaling"), if self.prefs.integer_scale { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::Integer),
                 item(crate::i18n::tr("Resume where I left off"), if self.prefs.resume { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::ResumeOpt),
                 item(crate::i18n::tr("Rewind"), rewind_label(&self.prefs.rewind), Act::RewindOpt),
@@ -616,7 +621,8 @@ impl App {
             }
             Act::Slot => self.prefs.slot = ((slot as i32 - 1 + d).rem_euclid(4) + 1) as u8,
             Act::JumpBack => {
-                send(self, Cmd::JumpBack(10));
+                let secs = self.prefs.jump_secs;
+                send(self, Cmd::JumpBack(secs));
                 self.close_menu();
             }
             Act::Ff => {
@@ -629,6 +635,10 @@ impl App {
                 send(self, Cmd::Screenshot(path));
                 self.close_menu();
             }
+            Act::Record => {
+                self.toggle_recording();
+                self.close_menu();
+            }
             Act::Go(p) => self.go(p),
             Act::Back => self.go(if self.menu.panel == Panel::Remap { Panel::Controllers } else { Panel::Main }),
             Act::Exit => {
@@ -636,8 +646,11 @@ impl App {
                 self.finish_play();
             }
             Act::Filter => {
-                let i = Filter::ALL.iter().position(|f| *f == self.prefs.filter).unwrap_or(0) as i32;
-                self.prefs.filter = Filter::ALL[(i + d).rem_euclid(3) as usize];
+                // The pause menu changes this system's picture only, like Apple's per-system settings.
+                let sys = self.playing.as_ref().map(|p| p.system_id.clone()).unwrap_or_default();
+                let cur = self.prefs.filter_for(&sys);
+                let i = Filter::ALL.iter().position(|f| *f == cur).unwrap_or(0) as i32;
+                self.prefs.system_filter.insert(sys, Filter::ALL[(i + d).rem_euclid(3) as usize]);
                 self.save_prefs();
             }
             Act::Integer => {
@@ -735,7 +748,16 @@ impl App {
                 ui.add_space(8.0);
                 egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 190.0).max(160.0)).show(ui, |ui| {
                     for (i, it) in items.iter().enumerate() {
+                        if !it.head.is_empty() {
+                            ui.add_space(6.0);
+                            if it.head.trim().is_empty() {
+                                ui.add_space(2.0);
+                            } else {
+                                ui.label(RichText::new(it.head.to_uppercase()).size(11.5).color(TEXT_FAINT));
+                            }
+                        }
                         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
+                        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, it.label.clone()));
                         let on = i == self.menu.idx;
                         if on {
                             ui.painter().rect_filled(r, CornerRadius::same(9), alpha(PINK, 0.20));
@@ -748,7 +770,19 @@ impl App {
                         }
                         let ink = if matches!(it.act, Act::Info) { TEXT_MUTED } else { CREAM };
                         ui.painter().text(r.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, ellipsis(&it.label, 40), FontId::proportional(16.0), ink);
-                        if !it.value.is_empty() {
+                        if it.act == Act::Slot {
+                            // Four slot pills; the filled one is selected, a dot marks a slot with a saved state.
+                            let cur = self.prefs.slot;
+                            for n in 1..=4u8 {
+                                let c = pos2(r.right() - 14.0 - (4 - n) as f32 * 30.0, r.center().y);
+                                let sel = n == cur;
+                                ui.painter().circle_filled(c, 12.0, if sel { PINK } else { alpha(BOOTH_HI, 0.9) });
+                                ui.painter().text(c, Align2::CENTER_CENTER, n.to_string(), FontId::proportional(13.5), if sel { INK } else { CREAM });
+                                if self.paths.slot(&self.playing.as_ref().map(|p| p.game_id.clone()).unwrap_or_default(), n).exists() {
+                                    ui.painter().circle_filled(c + vec2(9.0, -9.0), 3.0, CYAN);
+                                }
+                            }
+                        } else if !it.value.is_empty() {
                             let arrows = matches!(it.act, Act::Opt(_) | Act::Slot | Act::Filter | Act::RewindOpt);
                             let v = if arrows && on { format!("\u{25c0}  {}  \u{25b6}", it.value) } else { it.value.clone() };
                             ui.painter().text(r.right_center() - vec2(12.0, 0.0), Align2::RIGHT_CENTER, ellipsis(&v, 46), FontId::proportional(14.5), if on { CYAN } else { TEXT_MUTED });
@@ -775,7 +809,7 @@ impl App {
 }
 
 struct Hot {
-    esc: bool, save: bool, load: bool, next_slot: bool, prev_slot: bool, shot: bool,
+    esc: bool, save: bool, load: bool, next_slot: bool, prev_slot: bool, shot: bool, clip: bool,
     ff_hold: bool, rw_hold: bool, jump: bool, ff_toggle: bool, shift: bool,
 }
 
@@ -791,7 +825,7 @@ fn rewind_label(s: &str) -> &'static str {
     }
 }
 
-fn bit_name(bit: u16) -> &'static str {
+pub fn bit_name(bit: u16) -> &'static str {
     REMAPPABLE.iter().find(|(_, b)| *b == bit).map(|(n, _)| *n).unwrap_or("Button")
 }
 

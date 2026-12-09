@@ -417,6 +417,12 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-linux.png --shot-after 60
           test -s library-linux.png && test -s menu-linux.png
 
+      - name: Every screen as a picture (library layouts and widths, settings, pages), for the parity review
+        run: |
+          export PARLOR_CORES="$PWD/build/cores/linux"
+          xvfb-run -a -s "-screen 0 1600x1300x24" bash scripts/desktop-screens.sh ./target/release/parlor "$RUNNER_TEMP/screens" linux shots
+          ls -l shots
+
       - uses: actions/upload-artifact@v7
         with:
           name: parlor-desktop-linux
@@ -430,6 +436,7 @@ jobs:
             join-linux.png
             room-linux.png
             lcd-linux.png
+            shots/*.png
             target/release/parlor
           retention-days: 14
 
@@ -525,6 +532,7 @@ jobs:
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --open room --shot room-windows-${{ matrix.arch }}.png --shot-after 300
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-windows-${{ matrix.arch }}.png --shot-after 60
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-windows-${{ matrix.arch }}.png --shot-after 60
+          bash scripts/desktop-screens.sh $EXE "$RUNNER_TEMP/screens" windows-${{ matrix.arch }} shots
 
 
       - uses: actions/upload-artifact@v7
@@ -540,6 +548,7 @@ jobs:
             join-windows-*.png
             room-windows-*.png
             lcd-windows-*.png
+            shots/*.png
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v7

@@ -9,6 +9,7 @@ pub mod cue;
 pub mod detect;
 pub mod gather;
 pub mod hash;
+pub mod identify;
 pub mod import;
 pub mod library;
 pub mod pathx;

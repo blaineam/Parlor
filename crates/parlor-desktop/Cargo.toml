@@ -16,6 +16,8 @@ path = "src/main.rs"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 parlor-host = { path = "../parlor-host" }
 parlor-import = { path = "../parlor-import" }
+# The sync-across-platforms folder format (docs/MIRROR.md), shared with the Apple and Android apps.
+parlor-mirror = { path = "../parlor-mirror" }
 parlor-netplay = { path = "../parlor-netplay" }
 # Remote seats: WebRTC out to a friend's browser (str0m, see parlor-remote), one H.264 encode shared by every guest (the OS's own on Windows,
 # Cisco's prebuilt OpenH264 loaded at run time elsewhere, see below), Opus audio (libopus built from source, static). Nothing is downloaded
