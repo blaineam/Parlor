@@ -92,3 +92,68 @@ JNIEXPORT void JNICALL JNI(sramWrite)(JNIEnv *e, jclass c, jlong h, jbyteArray d
   ph_sram_write(H(h), (const uint8_t *)p, (size_t)n);
   (*e)->ReleaseByteArrayElements(e, data, p, JNI_ABORT);
 }
+
+// ---- netplay (parlor-netplay via the pn_* ABI; the app owns the relay socket) ----
+#define S(x) ((PNSession *)(intptr_t)(x))
+JNIEXPORT void JNICALL JNI(enterNetplayMode)(JNIEnv *e, jclass c, jlong h) { ph_enter_netplay_mode(H(h)); }
+JNIEXPORT jlong JNICALL JNI(pnNew)(JNIEnv *e, jclass c, jstring cfg) {
+  const char *p = (*e)->GetStringUTFChars(e, cfg, 0);
+  PNSession *s = pn_new(p);
+  (*e)->ReleaseStringUTFChars(e, cfg, p);
+  return (jlong)(intptr_t)s;
+}
+JNIEXPORT void JNICALL JNI(pnFree)(JNIEnv *e, jclass c, jlong s) { if (s) pn_free(S(s)); }
+JNIEXPORT jint JNICALL JNI(pnTick)(JNIEnv *e, jclass c, jlong s, jlong core, jintArray masks, jlong now) {
+  jsize n = masks ? (*e)->GetArrayLength(e, masks) : 0;
+  uint16_t m[8] = {0};
+  if (n > 8) n = 8;
+  if (n > 0) { jint v[8]; (*e)->GetIntArrayRegion(e, masks, 0, n, v); for (jsize i = 0; i < n; i++) m[i] = (uint16_t)v[i]; }
+  return pn_tick(S(s), H(core), m, (size_t)n, (uint64_t)now);
+}
+JNIEXPORT void JNICALL JNI(pnHandle)(JNIEnv *e, jclass c, jlong s, jlong from, jbyteArray text, jlong now) {
+  jsize n = (*e)->GetArrayLength(e, text); jbyte *p = (*e)->GetByteArrayElements(e, text, 0);
+  pn_handle(S(s), (int64_t)from, (const char *)p, (size_t)n, (uint64_t)now);
+  (*e)->ReleaseByteArrayElements(e, text, p, JNI_ABORT);
+}
+// Next outgoing message as UTF-8 bytes (null when none); to[0] = -1 for broadcast.
+JNIEXPORT jbyteArray JNICALL JNI(pnNextOut)(JNIEnv *e, jclass c, jlong s, jlong now, jlongArray to) {
+  size_t cap = 20000; char *buf = malloc(cap); int64_t t = -1;
+  size_t n = pn_next_out(S(s), (uint64_t)now, &t, buf, cap);
+  if (n > cap) { free(buf); cap = n; buf = malloc(cap); n = pn_next_out(S(s), (uint64_t)now, &t, buf, cap); }
+  jbyteArray r = NULL;
+  if (n > 0 && n <= cap) {
+    r = (*e)->NewByteArray(e, (jsize)n); (*e)->SetByteArrayRegion(e, r, 0, (jsize)n, (jbyte *)buf);
+    jlong tv = (jlong)t; (*e)->SetLongArrayRegion(e, to, 0, 1, &tv);
+  }
+  free(buf); return r;
+}
+JNIEXPORT jbyteArray JNICALL JNI(pnStatus)(JNIEnv *e, jclass c, jlong s) {
+  size_t cap = 8192; char *buf = malloc(cap);
+  size_t n = pn_status(S(s), buf, cap);
+  if (n > cap) { free(buf); cap = n; buf = malloc(cap); n = pn_status(S(s), buf, cap); }
+  jbyteArray r = NULL;
+  if (n > 0 && n <= cap) { size_t len = strnlen(buf, n); r = (*e)->NewByteArray(e, (jsize)len); (*e)->SetByteArrayRegion(e, r, 0, (jsize)len, (jbyte *)buf); }
+  free(buf); return r;
+}
+JNIEXPORT jdouble JNICALL JNI(pnTimeScale)(JNIEnv *e, jclass c, jlong s) { return pn_time_scale(S(s)); }
+// The reason (plain language) a game cannot be played remotely, or null when it can.
+JNIEXPORT jstring JNICALL JNI(pnCheckContent)(JNIEnv *e, jclass c, jstring core, jstring sys) {
+  const char *a = (*e)->GetStringUTFChars(e, core, 0), *b = (*e)->GetStringUTFChars(e, sys, 0);
+  char buf[512]; buf[0] = 0;
+  int r = pn_check_content(a, b, 0, buf, sizeof buf);
+  (*e)->ReleaseStringUTFChars(e, core, a); (*e)->ReleaseStringUTFChars(e, sys, b);
+  return r == 0 ? NULL : (*e)->NewStringUTF(e, buf);
+}
+JNIEXPORT jstring JNICALL JNI(pnCheckPeers)(JNIEnv *e, jclass c, jstring core, jstring sys, jstring csv) {
+  const char *a = (*e)->GetStringUTFChars(e, core, 0), *b = (*e)->GetStringUTFChars(e, sys, 0), *d = (*e)->GetStringUTFChars(e, csv, 0);
+  char buf[512]; buf[0] = 0;
+  int r = pn_check_peers(a, b, d, buf, sizeof buf);
+  (*e)->ReleaseStringUTFChars(e, core, a); (*e)->ReleaseStringUTFChars(e, sys, b); (*e)->ReleaseStringUTFChars(e, csv, d);
+  return r == 0 ? NULL : (*e)->NewStringUTF(e, buf);
+}
+JNIEXPORT jint JNICALL JNI(pnMaxPlayers)(JNIEnv *e, jclass c, jstring core) {
+  const char *a = (*e)->GetStringUTFChars(e, core, 0);
+  int n = pn_core_max_players(a);
+  (*e)->ReleaseStringUTFChars(e, core, a);
+  return n;
+}

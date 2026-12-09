@@ -65,7 +65,7 @@ No storage permission is requested. Hash-database identification (No-Intro DATs,
 * **Outputs:** `./gradlew bundleRelease` -> `app/build/outputs/bundle/release/app-release.aab` (upload this); `./gradlew assembleRelease` -> APK for sideloading. Without the signing env vars both are produced unsigned (CI never does this; unsigned cannot be uploaded or installed).
 * **targetSdk 36** (Play requires 36 for new apps and updates since 2026-08-31, [source](https://developer.android.com/google/play/requirements/target-sdk)), minSdk 26, arm64-v8a only, R8 + resource shrinking, JNI keep rules in `proguard-rules.pro`.
 * **16 KB pages:** `scripts/check-android-16k.sh` checks every `.so` (jniLibs, CMake output, or the APK/AAB you pass: `scripts/check-android-16k.sh Android/Parlor/app/build/outputs/bundle/release/app-release.aab`). It runs in CI before upload.
-* **Permissions:** none. No `INTERNET` until the online milestone adds netplay; when it does, re-answer Data safety (`docs/PLAY-DATA-SAFETY.md`). No storage permission, ever: the Storage Access Framework hands over exactly what the user picks.
+* **Permissions:** `INTERNET` only, for Play with friends (the relay); Data safety is answered in `docs/PLAY-DATA-SAFETY.md`. No camera permission: scanning a friend's code uses Google's code scanner. No storage permission, ever: the Storage Access Framework hands over exactly what the user picks.
 
 ### Upload key and the five GitHub secrets (owner, once)
 

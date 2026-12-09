@@ -1,16 +1,16 @@
 # Play Console declarations: answer sheet for the beta AAB
 
-Valid for the manifest of the first closed-test AAB: **no `INTERNET`, no storage, no location, no camera/mic, no ads ID**. Re-check against the merged manifest before every release that adds a permission (`Android/Parlor/app/src/main/AndroidManifest.xml`; the check is: `aapt2 dump permissions app-release.apk`, or `bundletool dump manifest`).
+Valid for the manifest that adds remote play ("Play with friends"): **`INTERNET` only** (no storage, no location, no camera/mic, no ads ID). The earlier beta manifest had no permissions at all; the answers below replace its "no data collected" sheet and must be published before the AAB with `INTERNET` goes live. Re-check against the merged manifest before every release that adds a permission (`Android/Parlor/app/src/main/AndroidManifest.xml`; the check is: `aapt2 dump permissions app-release.apk`, or `bundletool dump manifest`).
 
 | Console section | Answer | Why |
 |---|---|---|
 | Privacy policy URL | https://wemiller.com/privacy/ | required even when nothing is collected |
 | App access | All functionality available without special access. Add instruction text: "No accounts or sign-in. Open the app and tap a bundled game on the shelf." | avoids login-wall rejections |
 | Ads | No | none in the code |
-| Data safety: collect or share data | **No data collected, no data shared.** All game files, saves and settings stay in app-private storage on the device. | the beta has no network permission, no analytics, no crash SDK |
-| Data safety: encrypted in transit | not applicable (no transmission) | |
+| Data safety: collect or share data | Data **shared** only while a player uses Play with friends, and only through the relay (our free Tether relay on Cloudflare Workers, which keeps nothing and logs nothing): **Device or other IDs: none. App activity / other user-generated content:** the display name the player typed and the game controls (button presses) sent to the other players in the room, real-time only, not stored, not used for ads or analytics. The relay and its network host see the IP address needed to carry the connection. Collection by us: **none**. Game files, saves and settings stay in app-private storage. | `INTERNET` is used only by the room (WebSocket to the relay and one `GET /api/new`); no analytics, no crash SDK, no ads |
+| Data safety: encrypted in transit | **Yes**: HTTPS and WSS only (`https://tether-relay.wemiller.workers.dev`, fixed in the code; a link cannot name another host) | |
 | Data safety: deletion | not applicable; uninstalling deletes everything | |
-| Content rating (IARC) | Category: Game. Violence: cartoon/fantasy yes (user-supplied and bundled games), no realistic violence, sexual content no, language no, drugs no, gambling no, horror no. **User interaction: no** in this beta (no netplay yet). Shares location: no. Purchases: no. Expect Teen / PEGI 12 / ESRB T. | rate what a player can reach |
+| Content rating (IARC) | Category: Game. Violence: cartoon/fantasy yes (user-supplied and bundled games), no realistic violence, sexual content no, language no, drugs no, gambling no, horror no. **User interaction: yes** (remote play with friends; players see each other's chosen display name only; no free-text chat, no photos, no voice). Shares location: no. Purchases: no. Expect Teen / PEGI 12 / ESRB T. | rate what a player can reach |
 | Target audience | 13+ only (13-15, 16-17, 18+). Not for children. | keeps it out of Families policy |
 | News / government / health / financial / COVID / social-dating / gambling / AI-generated | No to all | |
 | Advertising ID | No (no AD_ID permission) | |
@@ -18,12 +18,15 @@ Valid for the manifest of the first closed-test AAB: **no `INTERNET`, no storage
 | Store contact | Email and website only; no address or phone shown | owner wants no public address |
 | Category and tags | Games > Arcade; tags from Play's list: Emulator, Retro, Controller support, Offline | |
 
-## When the online milestone lands (not in this beta)
+## What remote play changed (this manifest)
 
-Adding `INTERNET` changes the answers: IP addresses seen by the relay and third-party hosts, display name and game id passing through the relay (real-time, not stored), RetroAchievements username and unlock activity shared with retroachievements.org only after login, HTTPS/WSS only so "encrypted in transit: yes". Use the mapping in `docs/ASC-NOTES.md`, set IARC "users can interact: yes", restore the netplay paragraph in `play-metadata.md`, and publish the new answers before the AAB that has the permission goes live.
+Adding `INTERNET` changed the answers (done above): IP addresses seen by the relay and third-party hosts, display name and game id passing through the relay (real-time, not stored), RetroAchievements username and unlock activity shared with retroachievements.org only after login, HTTPS/WSS only so "encrypted in transit: yes". Use the mapping in `docs/ASC-NOTES.md`, set IARC "users can interact: yes", restore the netplay paragraph in `play-metadata.md`, and publish the new answers before the AAB that has the permission goes live.
 
 ## Policy checks for an emulator (do before pressing Submit)
 
 * Copy and screenshots show only the bundled homebrew; no box art or BIOS paths. Console names appear only in the description's "Supported systems" list (with the trademark line).
 * Cores ship inside the AAB (loaded from `nativeLibraryDir`); nothing executable is downloaded.
 * `ANTI_PIRACY.md` contact is linked from the privacy page.
+
+* **Camera:** the in-app "Scan a code" button uses Google's code scanner (Play services `play-services-code-scanner`), which shows its own camera screen and hands back only the decoded text. The app declares **no `CAMERA` permission** and receives no image. Not yet verified on a physical device. On a phone without Play services the button says it cannot open the scanner and typing the code still works.
+* **Third-party SDK disclosure:** ZXing core (draws the invite QR; Apache-2.0), OkHttp (the WebSocket; Apache-2.0), Google code scanner (Play services; Google's terms).

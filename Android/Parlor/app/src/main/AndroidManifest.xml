@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- No storage permission: user content comes in through the Storage Access Framework. -->
     <!-- No INTERNET yet: netplay (Tether relay) will add it in the netplay milestone. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Parlor"
         android:icon="@mipmap/ic_launcher"

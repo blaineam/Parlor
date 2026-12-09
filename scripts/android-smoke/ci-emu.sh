@@ -26,6 +26,18 @@ for m in re.finditer(r'<node [^>]*>',x):
 " "$1")"
   [ -n "$xy" ] && adb shell input tap $xy
 }
+# tap_re <regex>: like tap_desc, but the argument is a regex matched against the text or content-desc value (for strings with apostrophes, which the dump may escape)
+tap_re() {
+  local xy; xy="$(dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); w=sys.argv[1]
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if re.search(r'(content-desc|text)=\"'+w+r'\"',t):
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" "$1")"
+  [ -n "$xy" ] && adb shell input tap $xy
+}
 install_apk() { adb uninstall $PKG >/dev/null 2>&1; adb install -r -g "$1" 2>&1 | tail -1; }
 
 case "$MODE" in
@@ -57,7 +69,7 @@ link)
   # cold start, room link
   adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -n $PKG/.MainActivity -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-cold.txt"; sleep 4
   ui="$(dump)"; echo "$ui" > "$OUT/link-cold.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-cold-room.png"
-  grep -q 'K7QM' "$OUT/link-cold.xml" && grep -q 'join-screen\|Join a friend' "$OUT/link-cold.xml" && echo "LINK PASS cold room link shows code K7QM" || { echo "LINK FAIL cold room link"; rc=1; }
+  grep -q 'K7QM' "$OUT/link-cold.xml" && grep -q 'Join a booth' "$OUT/link-cold.xml" && echo "LINK PASS cold room link shows code K7QM" || { echo "LINK FAIL cold room link"; rc=1; }
   # warm start (app already running on the join sheet), seat link with a secret
   adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -n $PKG/.MainActivity -d "https://tether-relay.wemiller.workers.dev/seat/?c=ZX92#s=ABCD2345" >/dev/null; sleep 3
   ui="$(dump)"; echo "$ui" > "$OUT/link-warm.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-warm-seat.png"
@@ -76,6 +88,60 @@ link)
   tap_desc "About"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/about.png"
   adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
   grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link offers Parlor" || { echo "LINK FAIL https link does not offer Parlor"; rc=1; }
+  ;;
+netplay)
+  # Remote play against the DEPLOYED Tether relay with a stand-in peer: the Parlor desktop build (Linux x86_64, original Bumper Bash core)
+  # run headless as `--net-selftest`. A: this app hosts and the peer joins. B: the peer hosts and this app joins through a link.
+  # Each side runs the real room, relay and rollback netcode; a peer exits 0 only when the match ran to the end with no desync.
+  # Both are Bumper Bash, whose allow-list status is "verified" (Android arm64 under translation vs Linux x86_64 must agree).
+  exec > >(tee -a "$OUT/netplay.txt") 2>&1
+  PEER="$ROOT/qa-peer"; chmod +x "$PEER/parlor"
+  install_apk "$APKDIR/app-debug.apk"
+  long_desc() {   # long-press the centre of the first node whose content-desc equals the argument
+    local xy; xy="$(dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); w=sys.argv[1]
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if re.search(r'content-desc=\"'+re.escape(w)+r'\"',t):
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" "$1")"
+    [ -n "$xy" ] && adb shell input swipe $xy $xy 900
+  }
+  has() { dump | grep -qE "$1"; }
+  waitfor() { local i; for i in $(seq 1 "${2:-30}"); do has "$1" && return 0; sleep 2; done; return 1; }
+  SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  # ---- A: the app hosts ----
+  adb logcat -c; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12
+  long_desc "Bumper Bash, Parlor Arcade"; sleep 2; $SH "$OUT/a1-game-menu.png"
+  tap_desc "Play with friends"; sleep 3
+  CODE=""; for i in $(seq 1 40); do CODE="$(adb logcat -d -s Parlor:I | sed -n 's/.*netplay room \([A-Z0-9]*\).*/\1/p' | tail -1)"; [ -n "$CODE" ] && break; sleep 1; done
+  if [ -z "$CODE" ]; then echo "NETPLAY FAIL A: the app never opened a room"; rc=1; $SH "$OUT/a-fail.png"; else
+    echo "NETPLAY room $CODE (app hosts)"; sleep 2; $SH "$OUT/a2-host-lobby-alone.png"
+    has "$CODE" && echo "NETPLAY PASS A: the room code is on screen" || { echo "NETPLAY FAIL A: code not on screen"; rc=1; }
+    "$PEER/parlor" --net-selftest join --code "$CODE" --core "$PEER/bumperbash_libretro.so" --core-id bumperbash --frames 600 --out "$OUT/peer-a.txt" >"$OUT/peer-a.log" 2>&1 &
+    GP=$!
+    waitfor "READY" 30 && echo "NETPLAY PASS A: the stand-in guest took a seat and is ready" || { echo "NETPLAY FAIL A: the guest never showed up in the booth"; rc=1; }
+    tap_re "I(&apos;|')m ready"; sleep 2; $SH "$OUT/a3-host-lobby-two.png"
+    tap_desc "Start the game"; sleep 6; $SH "$OUT/a4-host-playing.png"
+    wait $GP; GR=$?; tail -5 "$OUT/peer-a.log"
+    [ $GR -eq 0 ] && echo "NETPLAY PASS A: the match ran to the end with no desync (guest exit 0)" || { echo "NETPLAY FAIL A: guest exit $GR"; rc=1; }
+  fi
+  # ---- B: the peer hosts, the app joins from an invite link ----
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
+  "$PEER/parlor" --net-selftest host --core "$PEER/bumperbash_libretro.so" --core-id bumperbash --frames 600 --out "$OUT/peer-b.txt" >"$OUT/peer-b.log" 2>&1 &
+  HP=$!
+  PC=""; for i in $(seq 1 60); do PC="$(sed -n 's/^ROOM //p' "$OUT/peer-b.log" | head -1)"; [ -n "$PC" ] && break; sleep 1; done
+  if [ -z "$PC" ]; then echo "NETPLAY FAIL B: the stand-in host never got a room"; rc=1; kill $HP 2>/dev/null; else
+    echo "NETPLAY room $PC (stand-in hosts)"
+    adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=$PC" >/dev/null; sleep 4; $SH "$OUT/b1-join.png"
+    tap_desc "Join"; sleep 6; $SH "$OUT/b2-guest-lobby.png"
+    waitfor "I(&apos;|')m ready" 15 && tap_re "I(&apos;|')m ready"; sleep 4; $SH "$OUT/b3-guest-ready.png"
+    sleep 6; $SH "$OUT/b4-guest-playing.png"
+    wait $HP; HR=$?; tail -5 "$OUT/peer-b.log"
+    [ $HR -eq 0 ] && echo "NETPLAY PASS B: the app joined from a link and the match ran with no desync (host exit 0)" || { echo "NETPLAY FAIL B: host exit $HR"; rc=1; }
+  fi
+  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
   ;;
 release)
   REL="$(ls "$APKDIR"/app-release*.apk 2>/dev/null | head -1)"
