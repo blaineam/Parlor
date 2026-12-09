@@ -12,7 +12,7 @@ PKG=com.blainemiller.parlor
 OUT="$ROOT/build/android/app-boot"; mkdir -p "$OUT"
 # core | rom | control to press (id)
 CASES=(
- "fceumm|Showcase/roms/nes/rhde.nes|start" "bsnes|Homebrew/snes/aurora-veil.sfc|start" "stella|Showcase/roms/atari2600/2048.bin|start"
+ "fceumm|Showcase/roms/nes/rhde.nes|start" "bsnes|Homebrew/snes/aurora-veil.sfc|start" "stella|Showcase/roms/atari2600/pong.a26|start"
  "prosystem|Homebrew/atari7800/prism.a78|start" "handy|Homebrew/lynx/lantern.lnx|a" "pce_fast|Homebrew/pce/meteor-parade.pce|start"
  "mgba|Showcase/roms/gb/tobu.gb|start" "mgba|Showcase/roms/gba/the-hat-chooses-the-wizard.gba|start" "gearsystem|Homebrew/sms/gem-grotto.sms|start"
  "gearsystem|Showcase/roms/gg/waternet.gg|start" "clownmdemu|Showcase/roms/genesis/FIREBRAWL.bin|start"
@@ -23,7 +23,8 @@ CASES=(
 WANT=("$@")
 # CI runs the arm64 app on an x86_64 emulator through binary translation, so frame counts are far below a phone's: tunable floors.
 MIN_FRAMES="${BOOT_MIN_FRAMES:-150}"; MIN_SHOWN="${BOOT_MIN_SHOWN:-60}"; WAIT="${BOOT_WAIT:-7}"
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml; }
+# uiautomator dump fails sporadically on a busy emulator ("could not get idle state"): retry until it yields a tree.
+dump() { local i o; for i in 1 2 3 4; do o="$(adb shell "uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml" 2>/dev/null)"; [[ "$o" == *"<node "* ]] && break; sleep 1; done; echo "$o"; }
 # prints "x y" of the first node whose content-desc or text contains $1
 find_node() { python3 -I -c "
 import sys,re
@@ -54,7 +55,7 @@ for cs in "${CASES[@]}"; do
   xy="$(find_node "Control $ctl:" <<<"$ui")"
   if [ -n "$xy" ]; then read -r x y <<<"$xy"; adb shell input swipe "$x" "$y" "$x" "$y" 600; sleep 1; fi
   ui="$(dump)"; read -r f1 s1 u1 p1 i1 <<<"$(hud <<<"$ui")"
-  adb exec-out screencap -p > "$OUT/${core}-${b}${BOOT_TAG:+-$BOOT_TAG}.png"
+  bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/${core}-${b}${BOOT_TAG:+-$BOOT_TAG}.png"
   # Menu -> Save state -> Menu -> Load state
   state=0
   mxy="$(find_node "Control menu:" <<<"$ui")"

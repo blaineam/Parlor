@@ -26,9 +26,9 @@ core)
   ;;
 layout)
   install_apk "$APKDIR/app-debug.apk"
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8; adb exec-out screencap -p > "$OUT/library-portrait.png"
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-portrait.png"
   adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
-  adb exec-out screencap -p > "$OUT/library-landscape.png"
+  bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-landscape.png"
   dump > "$OUT/library-landscape.xml"
   adb shell settings put system user_rotation 0; sleep 2
   BOOT_MIN_FRAMES=30 BOOT_MIN_SHOWN=10 BOOT_WAIT=12 bash "$ROOT/scripts/android-smoke/app-boot.sh" mgba fceumm 2>&1 | tee "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
@@ -43,7 +43,7 @@ release)
   install_apk "$REL" | tee -a "$OUT/release.txt"
   adb shell dumpsys package $PKG | grep -E "versionName|versionCode|targetSdk|primaryCpuAbi|flags=" | head -6 | tee -a "$OUT/release.txt"
   adb logcat -c; adb shell am start -W -n $PKG/.MainActivity | tee -a "$OUT/release.txt"; sleep 8
-  ui="$(dump)"; echo "$ui" > "$OUT/library.xml"; adb exec-out screencap -p > "$OUT/release-library.png"
+  ui="$(dump)"; echo "$ui" > "$OUT/library.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/release-library.png"
   python3 -I - "$OUT/library.xml" <<'PY' | tee -a "$OUT/release.txt"
 import re,sys
 x=open(sys.argv[1]).read()
@@ -53,25 +53,27 @@ print("RELEASE Add games button:", "Add games" in x, " About:", ">About<" in x o
 print("RELEASE not-in-build cards:", sum('core not in this build' in c for c in d))
 PY
   grep -q "Add games" "$OUT/library.xml" || { echo "RELEASE FAIL: library did not render"; rc=1; }
-  # play: tap the first visible game card, wait, verify the process is alive and nothing crashed, screenshot
-  for n in 1 2 3; do
+  # play one game per system family: relaunch, scroll the shelf k screens, tap the first card whose system has not been played yet
+  played="|"
+  for k in 0 1 2 3 4 5 6 7 8; do
+    adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
+    for ((j=0;j<k;j++)); do adb shell input swipe 540 1900 540 500 300; sleep 1; done
     ui="$(dump)"
     xy="$(python3 -I -c "
 import re,sys
-x=sys.stdin.read(); k=int(sys.argv[1]); c=0
+x=sys.stdin.read(); played=sys.argv[1]
 for m in re.finditer(r'<node [^>]*>',x):
-    t=m.group(0); d=re.search(r'content-desc=\"([^\"]+, [^\"]+)\"',t); bb=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t)
-    if d and bb and 'Control' not in d.group(1) and 'core not' not in d.group(1):
-        c+=1
-        if c==k:
-            a=[int(v) for v in bb.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2, d.group(1)); break
-" "$n" <<<"$ui")"
-    [ -n "$xy" ] || { echo "RELEASE note: card $n not visible"; continue; }
-    read -r x y name <<<"$xy"; adb shell input tap "$x" "$y"; sleep 8
-    adb exec-out screencap -p > "$OUT/release-play-$n.png"
+    t=m.group(0); d=re.search(r'content-desc=\"([^\"]+), ([^\"]+)\"',t); bb=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t)
+    if d and bb and not d.group(1).startswith('Control') and 'core not' not in d.group(2) and '|'+d.group(2)+'|' not in played:
+        a=[int(v) for v in bb.groups()]
+        if a[3]-a[1] > 150 and a[2] > a[0]: print((a[0]+a[2])//2,(a[1]+a[3])//2,d.group(2),'::',d.group(1)); break
+" "$played" <<<"$ui")"
+    [ -n "$xy" ] || continue
+    read -r x y rest <<<"$xy"; sysn="${rest%% :: *}"; name="${rest##* :: }"; played="$played$sysn|"
+    adb logcat -c; adb shell input tap "$x" "$y"; sleep 8
+    bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/release-play-$k.png"
     pid="$(adb shell pidof $PKG | tr -d '\r')"; crash="$(adb logcat -d | grep -E "FATAL EXCEPTION|E Parlor|Fatal signal" | head -2 | cut -c1-160)"
-    if [ -n "$pid" ] && [ -z "$crash" ]; then echo "RELEASE PASS played '$name' pid=$pid"; else echo "RELEASE FAIL '$name' pid=${pid:-dead} $crash"; rc=1; fi
-    adb shell input keyevent KEYCODE_BACK; sleep 2
+    if [ -n "$pid" ] && [ -z "$crash" ]; then echo "RELEASE PASS played '$name' [$sysn] pid=$pid" | tee -a "$OUT/release.txt"; else echo "RELEASE FAIL '$name' [$sysn] pid=${pid:-dead} $crash" | tee -a "$OUT/release.txt"; rc=1; fi
   done
   adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
   adb shell pidof $PKG >/dev/null && echo "RELEASE PASS relaunch alive" || { echo "RELEASE FAIL relaunch"; rc=1; }
