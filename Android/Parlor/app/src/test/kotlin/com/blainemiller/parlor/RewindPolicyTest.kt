@@ -23,7 +23,7 @@ class RewindPolicyTest {
     }
     @Test fun budgetGrowsToHoldSeveralStates() {
         val p = RewindPolicy.plan("psx", RewindLevel.SHORT, 60.0, 4_000_000)!!
-        assertEquals(32_000_000L, p.budgetBytes)
+        assertEquals(32L shl 20, p.budgetBytes)
         assertEquals(1, RewindPolicy.stepsPerTick(1)); 
     }
     @Test fun parse() { assertEquals(RewindLevel.LONG, RewindLevel.parse("long")); assertNull(RewindLevel.parse("x")) }
