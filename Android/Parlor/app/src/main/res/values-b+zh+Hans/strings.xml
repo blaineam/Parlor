@@ -39,8 +39,6 @@
     <string name="ok">好</string>
     <string name="stop">停止</string>
     <string name="menu">菜单</string>
-    <string name="save_state">保存状态</string>
-    <string name="load_state">读取状态</string>
     <string name="reset">重置</string>
     <string name="ff_on">快进：开</string>
     <string name="ff_off">快进：关</string>
@@ -117,4 +115,22 @@
     <string name="np_ms">%1$d MS</string>
     <string name="np_play_friends">和朋友一起玩</string>
     <string name="np_menu_leave">离开对局</string>
+    <string name="slots_title">存档状态</string>
+    <string name="slot_n">存档位 %1$d</string>
+    <string name="slot_empty">空</string>
+    <string name="slot_saved">保存于 %1$s</string>
+    <string name="slot_save">保存</string>
+    <string name="slot_load">读取</string>
+    <string name="toast_saved">已保存到存档位 %1$d</string>
+    <string name="toast_loaded">已读取存档位 %1$d</string>
+    <string name="toast_slot_empty">存档位 %1$d 是空的</string>
+    <string name="toast_load_fail">无法读取存档位 %1$d</string>
+    <string name="rewind_hold">倒带</string>
+    <string name="rewind_hold_a11y">按住倒带</string>
+    <string name="rewind_badge">倒带中 %1$s 秒</string>
+    <string name="rewind_jump">回退 %1$d 秒</string>
+    <string name="rewind_jump_sub">最多可回到约 %1$d 秒前</string>
+    <string name="rewind_none">暂时没有可回到的画面</string>
+    <string name="rewind_off">此游戏已关闭倒带</string>
+    <string name="toast_jumped">已回退 %1$d 秒</string>
 </resources>

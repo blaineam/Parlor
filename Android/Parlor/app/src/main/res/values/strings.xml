@@ -39,8 +39,6 @@
     <string name="ok">OK</string>
     <string name="stop">Stop</string>
     <string name="menu">Menu</string>
-    <string name="save_state">Save state</string>
-    <string name="load_state">Load state</string>
     <string name="reset">Reset</string>
     <string name="ff_on">Fast forward: on</string>
     <string name="ff_off">Fast forward: off</string>
@@ -117,4 +115,22 @@
     <string name="np_ms">%1$d MS</string>
     <string name="np_play_friends">Play with friends</string>
     <string name="np_menu_leave">Leave the match</string>
+    <string name="slots_title">Save states</string>
+    <string name="slot_n">Slot %1$d</string>
+    <string name="slot_empty">Empty</string>
+    <string name="slot_saved">Saved %1$s</string>
+    <string name="slot_save">Save</string>
+    <string name="slot_load">Load</string>
+    <string name="toast_saved">Saved to slot %1$d</string>
+    <string name="toast_loaded">Loaded slot %1$d</string>
+    <string name="toast_slot_empty">Slot %1$d is empty</string>
+    <string name="toast_load_fail">Couldn\'t load slot %1$d</string>
+    <string name="rewind_hold">Rewind</string>
+    <string name="rewind_hold_a11y">Hold to rewind</string>
+    <string name="rewind_badge">Rewinding %1$s s</string>
+    <string name="rewind_jump">Go back %1$d seconds</string>
+    <string name="rewind_jump_sub">Reaches back about %1$d seconds</string>
+    <string name="rewind_none">Nothing to go back to yet</string>
+    <string name="rewind_off">Rewind is off for this game</string>
+    <string name="toast_jumped">Went back %1$d seconds</string>
 </resources>

@@ -37,6 +37,17 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     /** Remote play session; when set the core is stepped by it (rollback netcode), not by the plain run loop. Set before [start]. */
     @Volatile var netplay: com.blainemiller.parlor.netplay.NetplayDriver? = null
     @Volatile var fastForward = false
+    /** The system id (rewind profile) and the player's rewind level; set before [start]. */
+    var systemId: String? = null
+    var rewindLevel: RewindLevel? = null
+    @Volatile var rewindPlan: RewindPolicy.Plan? = null; private set
+    /** True while the rewind control is held: the loop steps backward through captured states instead of running. */
+    @Volatile var rewindHeld = false
+    @Volatile var rewinding = false; private set
+    @Volatile var rewoundFrames = 0L; private set
+    val rewoundSeconds get() = rewoundFrames / fps
+    private var fps = 60.0
+    private val rewindOn get() = rewindPlan != null && netplay == null
     @Volatile var paused = false
 
     // Frame handoff to the GL thread (double-buffered under a lock).
@@ -75,10 +86,32 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         if (netplay == null) File(saveDir, "$romKey.srm").takeIf { it.exists() }?.let { Native.sramWrite(h, it.readBytes()) }
         // Resume: restore the autosave state if present.
         if (netplay == null) File(saveDir, "$romKey.auto.state").takeIf { it.exists() }?.let { Log.i(TAG, "resume rc=" + Native.loadState(h, it.readBytes())) }
+        fps = av[5].takeIf { it > 1 } ?: 60.0
+        migrateSlots()
+        if (netplay == null) configureRewind()
         Log.i(TAG, "av base=${av[0].toInt()}x${av[1].toInt()} fps=${av[5]} rate=${av[6]} aspect=$aspect")
         running = true
         thread = Thread(::loop, "parlor-emu").also { it.priority = Thread.MAX_PRIORITY; it.start() }
         return null
+    }
+
+    private fun configureRewind() {
+        val level = rewindLevel ?: RewindPolicy.profile(systemId).defaultLevel
+        val plan = RewindPolicy.plan(systemId, level, fps, Native.serializeSize(h))
+        rewindPlan = plan
+        if (plan == null) Native.rewindConfigure(h, 0, 0, 0, 0, 0, 0)
+        else Native.rewindConfigure(h, plan.fineInterval, plan.coarseInterval, plan.budgetBytes, plan.finePercent, plan.fineMaxFrames, plan.coarseMaxFrames)
+        Log.i(TAG, "rewind level=$level plan=$plan")
+    }
+
+    /** Whole seconds of history the jump can reach right now (0 = nothing yet, or rewind is off). */
+    fun jumpReachSeconds(): Int = synchronized(runLock) { if (h == 0L || !rewindOn || rewindPlan?.jumpAvailable != true) 0 else Native.rewindReach(h, 0).toInt() }
+    fun holdAvailable(): Boolean = synchronized(runLock) { h != 0L && rewindOn && rewindPlan?.holdAvailable == true && Native.rewindAvailable(h) == 1 }
+
+    /** Jump back by up to [seconds]; returns the seconds actually jumped (0 = nothing older). */
+    fun jumpBack(seconds: Int): Double = synchronized(runLock) {
+        if (h == 0L || !rewindOn) return 0.0
+        (Native.rewindJump(h, Math.round(seconds * fps)) / fps).also { Log.i(TAG, "rewind jump asked=$seconds got=${"%.1f".format(it)} s") }
     }
 
     private fun loop() {
@@ -101,8 +134,14 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
             if (paused && netplay == null) { Thread.sleep(20); next = System.nanoTime(); continue }
             val back = back!!
             val np = netplay
+            val goBack = rewindHeld && rewindOn && rewindPlan?.holdAvailable == true
+            if (!goBack && rewinding) { synchronized(runLock) { Native.rewindEnd(h) }; Log.i(TAG, "rewind ended after ${"%.1f".format(rewoundFrames / fps)} s"); rewinding = false; rewoundFrames = 0 }
             val s = synchronized(runLock) {
-                if (np != null) {
+                if (goBack) {
+                    rewinding = true
+                    val steps = RewindPolicy.stepsPerTick(rewindPlan!!.fineInterval)
+                    if (Native.rewindStep(h, steps) == 1) { rewoundFrames += steps * rewindPlan!!.fineInterval.coerceAtLeast(1); Native.frame(h, lastSeq, back, dims) } else -1L
+                } else if (np != null) {
                     // One network frame: the session decides whether the core advances (rollback) or waits for a remote input.
                     val masks = IntArray(np.localSlots.size) { i -> if (i == 0) touchMask.get() or padMasks[0].get() else padMasks[minOf(i, 7)].get() }
                     seenInput = seenInput or masks.fold(0) { a, b -> a or b }
@@ -128,8 +167,9 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
                     frameW = dims[0]; frameH = dims[1]; frameSeq = s
                 }
             }
-            if (fastForward && np == null) { synchronized(runLock) { Native.audio(h, pcm, 4096) }; continue }
-            while (true) {
+            if (goBack) { synchronized(runLock) { while (Native.audio(h, pcm, 4096) > 0) { } } }   // rewinding is silent
+            else if (fastForward && np == null) { synchronized(runLock) { Native.audio(h, pcm, 4096) }; continue }
+            while (!goBack) {
                 val n = synchronized(runLock) { Native.audio(h, pcm, 4096) }
                 if (n <= 0) break
                 track.write(pcm, 0, n * 2, AudioTrack.WRITE_BLOCKING)
@@ -157,15 +197,25 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
 
     fun reset() { synchronized(runLock) { if (h != 0L && netplay == null) Native.reset(h) } }
 
-    fun quickSave(slot: Int = 0): Boolean = synchronized(runLock) {
-        if (netplay != null) return false
+    private fun slotFile(slot: Int) = File(saveDir, "$romKey.slot$slot.state")
+    /** Slots are 1..[SLOTS]. An older build saved to slot 0: that file becomes slot 1 if slot 1 is empty. */
+    private fun migrateSlots() { val old = slotFile(0); if (old.exists() && !slotFile(1).exists()) old.renameTo(slotFile(1)) }
+    /** When the slot was last saved (epoch millis), or 0 for an empty slot. */
+    fun slotTime(slot: Int): Long = slotFile(slot).takeIf { it.exists() }?.lastModified() ?: 0L
+
+    fun quickSave(slot: Int = 1): Boolean = synchronized(runLock) {
+        if (netplay != null || h == 0L) return false
         val s = Native.saveState(h) ?: return false
-        File(saveDir, "$romKey.slot$slot.state").writeBytes(s); true
+        val f = slotFile(slot); val tmp = File(saveDir, "$romKey.slot$slot.tmp")
+        tmp.writeBytes(s); tmp.renameTo(f)   // a state is never half written
+        true
     }
-    fun quickLoad(slot: Int = 0): Boolean = synchronized(runLock) {
-        if (netplay != null) return false
-        val f = File(saveDir, "$romKey.slot$slot.state"); if (!f.exists()) return false
-        Native.loadState(h, f.readBytes()) == 0
+    fun quickLoad(slot: Int = 1): Boolean = synchronized(runLock) {
+        if (netplay != null || h == 0L) return false
+        val f = slotFile(slot); if (!f.exists()) return false
+        val ok = Native.loadState(h, f.readBytes()) == 0
+        if (ok && rewindOn) Native.rewindClear(h)
+        ok
     }
 
     /** SRAM + auto-state; called from onPause because Android may kill the process without onDestroy. */
@@ -189,5 +239,5 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         Native.close(h); h = 0
     }
 
-    companion object { const val TAG = "Parlor" }
+    companion object { const val TAG = "Parlor"; const val SLOTS = 3 }
 }

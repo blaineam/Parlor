@@ -62,6 +62,41 @@ core)
     bash "$ROOT/scripts/android-smoke/app-boot.sh" 2>&1 | tee "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
   cp "$ROOT"/build/android/app-boot/*.png "$OUT/" 2>/dev/null
   ;;
+slots)
+  # Save-state slots and rewind on a real game: hold to rewind, save to slot 1, jump back, load slot 1 (screenshots + logcat + the state file).
+  install_apk "$APKDIR/app-debug.apk"
+  exec > >(tee -a "$OUT/slots.txt") 2>&1
+  SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  ROM="Showcase/roms/nes/rhde.nes"; b="$(basename "$ROM")"
+  adb push -q "$ROOT/$ROM" /data/local/tmp/ && adb shell "cat /data/local/tmp/$b | run-as $PKG sh -c 'mkdir -p files/debug; cat > files/debug/$b'"
+  adb shell run-as $PKG sh -c 'rm -f files/saves/*.state' 2>/dev/null
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity --es playfile "/data/user/0/$PKG/files/debug/$b" >/dev/null
+  sleep 16; $SH "$OUT/s1-playing.png"
+  center() { dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); w=sys.argv[1]
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if re.search(r'(content-desc|text)=\"'+w+r'\"',t):
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" "$1"; }
+  RW="$(center 'Hold to rewind')"
+  if [ -z "$RW" ]; then echo "SLOTS FAIL: no Rewind control on screen"; rc=1; else
+    adb shell input swipe $RW $RW 4000 &   # a 4 s press = hold to rewind
+    SW=$!; sleep 2.5; $SH "$OUT/s2-rewinding.png"; wait $SW; sleep 1
+    adb logcat -d -s Parlor:I | grep -q "rewind ended after" && echo "SLOTS PASS: hold to rewind ran ($(adb logcat -d -s Parlor:I | grep 'rewind ended after' | tail -1 | sed 's/.*rewind/rewind/'))" || { echo "SLOTS FAIL: hold to rewind never ran"; rc=1; }
+  fi
+  tap_re "Menu"; sleep 2; $SH "$OUT/s3-pause-menu.png"
+  tap_desc "Save slot 1"; sleep 1; $SH "$OUT/s4-saved-toast.png"; sleep 2
+  SZ="$(adb shell run-as $PKG sh -c 'ls -l files/saves/*.slot1.state 2>/dev/null' | awk '{print $5}' | tail -1)"
+  [ "${SZ:-0}" -gt 1000 ] && echo "SLOTS PASS: slot 1 written ($SZ bytes)" || { echo "SLOTS FAIL: slot 1 not written"; rc=1; }
+  tap_re "Menu"; sleep 2; $SH "$OUT/s5-pause-saved.png"
+  tap_re "Go back 30 seconds"; sleep 1; $SH "$OUT/s6-jumped.png"; sleep 2
+  adb logcat -d -s Parlor:I | grep -q "rewind jump asked=30 got=[1-9]" && echo "SLOTS PASS: jump back moved ($(adb logcat -d -s Parlor:I | grep 'rewind jump' | tail -1 | sed 's/.*rewind/rewind/'))" || { echo "SLOTS FAIL: jump back did not move"; rc=1; }
+  tap_re "Menu"; sleep 2; tap_desc "Load slot 1"; sleep 1; $SH "$OUT/s7-loaded.png"
+  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
+  ;;
 layout)
   install_apk "$APKDIR/app-debug.apk"
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-portrait.png"

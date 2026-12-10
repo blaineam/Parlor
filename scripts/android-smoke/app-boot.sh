@@ -68,14 +68,14 @@ for cs in "${CASES[@]}"; do
   if [ -n "$xy" ]; then read -r x y <<<"$xy"; adb shell input swipe "$x" "$y" "$x" "$y" 600; sleep 1; fi
   ui="$(dump)"; read -r f1 s1 u1 p1 i1 <<<"$(hud <<<"$ui")"
   bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/${core}-${b}${BOOT_TAG:+-$BOOT_TAG}.png"
-  # Menu -> Save state -> Menu -> Load state
+  # Menu -> Save slot 1
   state=0
   mxy="$(find_node "|Menu" <<<"$ui")"
   if [ -n "$mxy" ]; then
     read -r x y <<<"$mxy"; adb shell input tap "$x" "$y"; sleep 1
-    ui2="$(dump)"; sxy="$(find_node "Save state" <<<"$ui2")"
+    ui2="$(dump)"; sxy="$(find_node "Save slot 1" <<<"$ui2")"
     if [ -n "$sxy" ]; then read -r x y <<<"$sxy"; adb shell input tap "$x" "$y"; sleep 1
-      state="$(adb shell run-as $PKG sh -c "ls -l files/saves/debug-*.slot0.state 2>/dev/null" | awk -v n="$b" '$NF ~ n {print $5}' | tail -1)"; state="${state:-0}"
+      state="$(adb shell run-as $PKG sh -c "ls -l files/saves/debug-*.slot1.state 2>/dev/null" | awk -v n="$b" '$NF ~ n {print $5}' | tail -1)"; state="${state:-0}"
     fi
   fi
   err="$(adb logcat -d | grep -E "E Parlor|FATAL EXCEPTION" | head -1 | cut -c1-120)"
