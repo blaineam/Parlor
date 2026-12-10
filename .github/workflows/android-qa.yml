@@ -128,11 +128,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with: { name: qa-apks, path: qa-apks }
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with: { name: qa-libs, path: qa-libs }
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with: { name: qa-peer, path: qa-peer }
       - name: Runtime libraries for the stand-in peer, KVM for the emulator
         run: |
@@ -179,9 +179,9 @@ jobs:
           - { name: foldable,     profile: pixel_fold,   mode: layout }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with: { name: qa-apks, path: qa-apks }
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with: { name: qa-libs, path: qa-libs }
       - name: Place cores and ph_smoke where the scripts look
         run: |
