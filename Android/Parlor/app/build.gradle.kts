@@ -24,7 +24,7 @@ android {
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     buildFeatures { compose = true; buildConfig = true }
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets"))
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets").get().asFile)
     packaging {
         // Cores are dlopen()ed by file path, so they must exist on disk (see docs/ANDROID.md).
         jniLibs { useLegacyPackaging = true }
