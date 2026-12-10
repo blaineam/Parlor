@@ -174,6 +174,7 @@ jobs:
           - { name: phone-release, profile: pixel_6,     mode: release }
           - { name: phone-link,   profile: pixel_6,      mode: link }
           - { name: phone-slots,  profile: pixel_6,      mode: slots }
+          - { name: phone-cheats, profile: pixel_6,      mode: cheats }
           - { name: tablet,       profile: pixel_tablet, mode: layout }
           - { name: foldable,     profile: pixel_fold,   mode: layout }
     steps:

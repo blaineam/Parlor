@@ -95,6 +95,12 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         return null
     }
 
+    /** Pushes a cheat list to the running core (not during remote play). Returns how each enabled cheat was applied. */
+    fun applyCheats(systemId: String, list: List<com.blainemiller.parlor.cheats.Cheat>): Map<String, com.blainemiller.parlor.cheats.CheatMode> = synchronized(runLock) {
+        if (h == 0L || netplay != null) emptyMap() else com.blainemiller.parlor.cheats.CheatCodec.apply(h, systemId, list)
+    }
+    fun coreHandle(): Long = h
+
     private fun configureRewind() {
         val level = rewindLevel ?: RewindPolicy.profile(systemId).defaultLevel
         val plan = RewindPolicy.plan(systemId, level, fps, Native.serializeSize(h))
@@ -215,6 +221,7 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         val f = slotFile(slot); if (!f.exists()) return false
         val ok = Native.loadState(h, f.readBytes()) != 0   // ph_unserialize: 1 = loaded
         if (ok && rewindOn) Native.rewindClear(h)
+        Log.i(TAG, "slot $slot load ok=$ok")
         ok
     }
 
