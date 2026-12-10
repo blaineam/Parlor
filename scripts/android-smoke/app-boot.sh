@@ -24,7 +24,19 @@ WANT=("$@")
 # CI runs the arm64 app on an x86_64 emulator through binary translation, so frame counts are far below a phone's: tunable floors.
 MIN_FRAMES="${BOOT_MIN_FRAMES:-150}"; MIN_SHOWN="${BOOT_MIN_SHOWN:-60}"; WAIT="${BOOT_WAIT:-7}"
 # uiautomator dump fails sporadically on a busy emulator ("could not get idle state"): retry until it yields a tree.
-dump() { local i o; for i in 1 2 3 4; do o="$(adb shell "uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml" 2>/dev/null)"; [[ "$o" == *"<node "* ]] && break; sleep 1; done; echo "$o"; }
+anr_wait() { # tap "Wait" on the runner's "Pixel Launcher isn't responding" dialog
+  local xy; xy="$(python3 -I -c "
+import re,sys
+x=sys.stdin.read()
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if re.search(r'text=\"Wait\"',t):
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" <<<"$1")"; [ -n "$xy" ] && adb shell input tap $xy >/dev/null 2>&1
+}
+dump() { local i o; for i in 1 2 3 4 5 6; do o="$(adb shell "uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml" 2>/dev/null)"
+  if [[ "$o" == *"isn't responding"* || "$o" == *"isn&apos;t responding"* ]]; then anr_wait "$o"; sleep 2; continue; fi
+  [[ "$o" == *"<node "* ]] && break; sleep 1; done; echo "$o"; }
 # prints "x y" of the first node whose content-desc or text contains $1
 find_node() { python3 -I -c "
 import sys,re

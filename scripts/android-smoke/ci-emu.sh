@@ -13,8 +13,18 @@ adb shell getprop ro.product.cpu.abilist | tee "$OUT/abilist.txt"
 adb shell getprop ro.product.model >> "$OUT/abilist.txt"
 adb shell wm size >> "$OUT/abilist.txt"; adb shell wm density >> "$OUT/abilist.txt"
 APKDIR="$ROOT/qa-apks"
+anr_wait() { # tap "Wait" on the runner's "Pixel Launcher isn't responding" dialog
+  local xy; xy="$(python3 -I -c "
+import re,sys
+x=sys.stdin.read()
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if re.search(r'text=\"Wait\"',t):
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" <<<"$1")"; [ -n "$xy" ] && adb shell input tap $xy >/dev/null 2>&1
+}
 dump() { local i o; for i in 1 2 3 4 5 6; do o="$(adb shell "uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml" 2>/dev/null)"
-  if [[ "$o" == *"isn't responding"* || "$o" == *"isn&apos;t responding"* ]]; then adb shell input keyevent KEYCODE_ENTER >/dev/null 2>&1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 2; continue; fi
+  if [[ "$o" == *"isn't responding"* || "$o" == *"isn&apos;t responding"* ]]; then anr_wait "$o"; sleep 2; continue; fi
   [[ "$o" == *"<node "* ]] && break; sleep 2; done; echo "$o"; }
 # tap_desc <content-desc-or-text>: taps the centre of the first node whose content-desc or text equals the argument
 tap_desc() {
