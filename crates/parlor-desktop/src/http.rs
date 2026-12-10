@@ -4,9 +4,13 @@
 use std::time::Duration;
 
 fn agent() -> ureq::Agent {
+    agent_for(15)
+}
+
+fn agent_for(secs: u64) -> ureq::Agent {
     ureq::Agent::config_builder()
         .tls_config(ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::Rustls).build())
-        .timeout_global(Some(Duration::from_secs(15)))
+        .timeout_global(Some(Duration::from_secs(secs)))
         .http_status_as_error(false)
         .build()
         .into()
@@ -17,6 +21,14 @@ pub fn get(url: &str, user_agent: &str) -> Result<(u16, Vec<u8>), String> {
     let mut r = agent().get(url).header("User-Agent", user_agent).call().map_err(|e| e.to_string())?;
     let status = r.status().as_u16();
     let body = r.body_mut().with_config().limit(8 << 20).read_to_vec().map_err(|e| e.to_string())?;
+    Ok((status, body))
+}
+
+/// A larger download (a game database list), with a longer time allowance and a size limit in bytes.
+pub fn get_big(url: &str, user_agent: &str, limit: u64, secs: u64) -> Result<(u16, Vec<u8>), String> {
+    let mut r = agent_for(secs).get(url).header("User-Agent", user_agent).call().map_err(|e| e.to_string())?;
+    let status = r.status().as_u16();
+    let body = r.body_mut().with_config().limit(limit).read_to_vec().map_err(|e| e.to_string())?;
     Ok((status, body))
 }
 

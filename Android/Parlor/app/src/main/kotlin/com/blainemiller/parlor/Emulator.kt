@@ -34,6 +34,8 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     private val lastRumble = IntArray(8)
     /** Debug aid: every port-0 button bit seen since the game started (the boot checks press a control and read this). */
     @Volatile var seenInput = 0; private set
+    /** Remote play session; when set the core is stepped by it (rollback netcode), not by the plain run loop. Set before [start]. */
+    @Volatile var netplay: com.blainemiller.parlor.netplay.NetplayDriver? = null
     @Volatile var fastForward = false
     @Volatile var paused = false
 
@@ -58,6 +60,8 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         Log.i(TAG, "open core $corePath")
         h = Native.open(corePath, systemDir.absolutePath, saveDir.absolutePath)
         if (h == 0L) return "open: " + Native.lastError()
+        // Remote play: the deterministic core configuration must be set before the game loads.
+        if (netplay != null) Native.enterNetplayMode(h)
         if (Native.load(h, romName, rom) != 0) return "load: " + Native.lastError()
         this.romName = romName
         romKey = (saveKey ?: romName.substringAfterLast('/').substringBeforeLast('.')).replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -67,9 +71,10 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         back = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
         front = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
         // Battery save restore.
-        File(saveDir, "$romKey.srm").takeIf { it.exists() }?.let { Native.sramWrite(h, it.readBytes()) }
+        // Remote play never restores a battery save or an autosave: every player starts from the same power-on state.
+        if (netplay == null) File(saveDir, "$romKey.srm").takeIf { it.exists() }?.let { Native.sramWrite(h, it.readBytes()) }
         // Resume: restore the autosave state if present.
-        File(saveDir, "$romKey.auto.state").takeIf { it.exists() }?.let { Log.i(TAG, "resume rc=" + Native.loadState(h, it.readBytes())) }
+        if (netplay == null) File(saveDir, "$romKey.auto.state").takeIf { it.exists() }?.let { Log.i(TAG, "resume rc=" + Native.loadState(h, it.readBytes())) }
         Log.i(TAG, "av base=${av[0].toInt()}x${av[1].toInt()} fps=${av[5]} rate=${av[6]} aspect=$aspect")
         running = true
         thread = Thread(::loop, "parlor-emu").also { it.priority = Thread.MAX_PRIORITY; it.start() }
@@ -88,23 +93,33 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         val pcm = ShortArray(4096 * 2)
         val dims = IntArray(2)
         var lastSeq = 0L
-        val frameNs = (1e9 / (av[5].takeIf { it > 1 } ?: 60.0)).toLong()
+        val baseFrameNs = (1e9 / (av[5].takeIf { it > 1 } ?: 60.0)).toLong()
+        var frameNs = baseFrameNs
         var next = System.nanoTime()
         var lastUnder = 0
         while (running) {
-            if (paused) { Thread.sleep(20); next = System.nanoTime(); continue }
+            if (paused && netplay == null) { Thread.sleep(20); next = System.nanoTime(); continue }
             val back = back!!
+            val np = netplay
             val s = synchronized(runLock) {
-                val mask = touchMask.get() or padMasks[0].get()
-                seenInput = seenInput or mask
-                val t = touchSticks; val s0 = padSticks[0]
-                fun pick(i: Int) = if (t.get(i) != 0) t.get(i) else s0.get(i)
-                Native.input(h, 0, mask, pick(0), pick(1), pick(2), pick(3))
-                for (p in 1 until 8) { val s = padSticks[p]; Native.input(h, p, padMasks[p].get(), s.get(0), s.get(1), s.get(2), s.get(3)) }
-                Native.run(h)
-                onRumble?.let { cb -> for (p in 0 until 8) { val r = Native.rumble(h, p); if (r != lastRumble[p]) { lastRumble[p] = r; cb(p, r ushr 16, r and 0xFFFF) } } }
-                framesRun++
-                Native.frame(h, lastSeq, back, dims)
+                if (np != null) {
+                    // One network frame: the session decides whether the core advances (rollback) or waits for a remote input.
+                    val masks = IntArray(np.localSlots.size) { i -> if (i == 0) touchMask.get() or padMasks[0].get() else padMasks[minOf(i, 7)].get() }
+                    seenInput = seenInput or masks.fold(0) { a, b -> a or b }
+                    frameNs = (baseFrameNs * np.timeScale).toLong()
+                    if (np.tick(h, masks) == 1) { framesRun++; Native.frame(h, lastSeq, back, dims) } else -1L
+                } else {
+                    val mask = touchMask.get() or padMasks[0].get()
+                    seenInput = seenInput or mask
+                    val t = touchSticks; val s0 = padSticks[0]
+                    fun pick(i: Int) = if (t.get(i) != 0) t.get(i) else s0.get(i)
+                    Native.input(h, 0, mask, pick(0), pick(1), pick(2), pick(3))
+                    for (p in 1 until 8) { val s = padSticks[p]; Native.input(h, p, padMasks[p].get(), s.get(0), s.get(1), s.get(2), s.get(3)) }
+                    Native.run(h)
+                    onRumble?.let { cb -> for (p in 0 until 8) { val r = Native.rumble(h, p); if (r != lastRumble[p]) { lastRumble[p] = r; cb(p, r ushr 16, r and 0xFFFF) } } }
+                    framesRun++
+                    Native.frame(h, lastSeq, back, dims)
+                }
             }
             if (s >= 0) {
                 lastSeq = s
@@ -113,7 +128,7 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
                     frameW = dims[0]; frameH = dims[1]; frameSeq = s
                 }
             }
-            if (fastForward) { synchronized(runLock) { Native.audio(h, pcm, 4096) }; continue }
+            if (fastForward && np == null) { synchronized(runLock) { Native.audio(h, pcm, 4096) }; continue }
             while (true) {
                 val n = synchronized(runLock) { Native.audio(h, pcm, 4096) }
                 if (n <= 0) break
@@ -140,13 +155,15 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         }
     }
 
-    fun reset() { synchronized(runLock) { if (h != 0L) Native.reset(h) } }
+    fun reset() { synchronized(runLock) { if (h != 0L && netplay == null) Native.reset(h) } }
 
     fun quickSave(slot: Int = 0): Boolean = synchronized(runLock) {
+        if (netplay != null) return false
         val s = Native.saveState(h) ?: return false
         File(saveDir, "$romKey.slot$slot.state").writeBytes(s); true
     }
     fun quickLoad(slot: Int = 0): Boolean = synchronized(runLock) {
+        if (netplay != null) return false
         val f = File(saveDir, "$romKey.slot$slot.state"); if (!f.exists()) return false
         Native.loadState(h, f.readBytes()) == 0
     }
@@ -154,7 +171,7 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     /** SRAM + auto-state; called from onPause because Android may kill the process without onDestroy. */
     fun autosave() {
         synchronized(runLock) {
-        if (h == 0L) return
+        if (h == 0L || netplay != null) return
         try {
             Native.sramRead(h)?.let { File(saveDir, "$romKey.srm").writeBytes(it) }
             Native.saveState(h)?.let { File(saveDir, "$romKey.auto.state").writeBytes(it) }
@@ -168,6 +185,7 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         running = false
         thread?.join(2000)
         autosave()
+        netplay?.close()
         Native.close(h); h = 0
     }
 

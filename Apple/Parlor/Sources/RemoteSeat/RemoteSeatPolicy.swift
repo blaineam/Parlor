@@ -241,6 +241,20 @@ enum RemoteSeatPolicy {
     }
 
     /// Layout name sent to the browser so its touch pad shows only the buttons this system has.
+    /// A tick in the guest page needs both switches: the app-wide Haptics setting and the touch controls' own.
+    static func hapticsAllowed(global: Bool, touch: Bool) -> Bool { global && touch }
+
+    /// Keyframe requests (a guest lost a frame, or its page stalled) reach the encoder at most this often: each one costs a frame of
+    /// 30 to 40 KB that every guest receives.
+    static let keyframeGap = 0.4
+
+    /// What to do with a keyframe request: nil = one is already waiting, fold this into it; otherwise how many seconds to wait before
+    /// asking the encoder (0 = now). Requests inside the gap are delayed, never dropped: a dropped one left a frozen guest waiting for
+    /// the next scheduled keyframe.
+    static func keyframeDelay(now: Double, last: Double, pending: Bool) -> Double? {
+        pending ? nil : max(0, last + keyframeGap - now)
+    }
+
     static func layout(forCore core: String) -> String {
         let c = core.lowercased()
         if c.contains("fceumm") || c.contains("nes") && !c.contains("snes") || c.contains("nestopia") { return "nes" }
