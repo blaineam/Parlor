@@ -191,3 +191,8 @@ It needs the owner's go-ahead because the feedback email and beta text become vi
 4. TestFlight > Parlor > the build > What to Test: paste the text for each language.
 5. TestFlight > External Groups > Friends > add the build, tick Beta App Review, then **Submit for Review** (or `POST /v1/betaAppReviewSubmissions` with the build id).
 6. After approval, add testers by email or switch on Friends > Public Link (off by default) and share it.
+
+### Review notes checklist for every version (Guideline 4.7.4)
+- The review notes (`appstore-metadata.md`, `## review_notes`) carry the 4.7.4 index of games or software not embedded in the binary. Today it is NONE: everything we provide is embedded, the rest is the user's own imported files, and the online features carry metadata, cheat text and messages only. Re-read it for every version: if a version ever offers or links to anything outside the bundle, the index must list each item with title, developer and URL.
+- Flash movies (.swf) run a bundled Ruffle runtime in a web view served offline from a private scheme, with the network blocked by default. The line "there is no web view" in the review notes is only true for builds without Flash. When a build that includes Flash is submitted, replace that sentence with: "Flash movie support runs a bundled, offline runtime inside the app: no web content is loaded, no code is downloaded, and the user supplies the movies."
+
