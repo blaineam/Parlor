@@ -15,7 +15,7 @@ name: android-qa
 
 on:
   push:
-    branches: [claude/android-qa, claude/android-parity-polish, claude/android-netplay]
+    branches: ["claude/android-*"]
     paths: [".github/workflows/android-qa.yml", "scripts/android-smoke/**", "Android/**", "crates/parlor-netplay/**", "crates/parlor-host/**"]
   workflow_dispatch:
 

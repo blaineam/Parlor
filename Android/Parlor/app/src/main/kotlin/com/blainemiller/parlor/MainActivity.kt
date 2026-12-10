@@ -335,7 +335,7 @@ class MainActivity : ComponentActivity() {
             SkinTouchLayer(geo, { emu }, touchState, touchTick, haptics, onMenu = { menuOpen = true; emu?.paused = true },
                 onFastToggle = { fastOn = !fastOn; emu?.fastForward = fastOn })
             if (layout.controls.none { c -> c.inputs.contains("menu") }) MenuButton(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp))
-            Column(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp)) {
+            Column(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 40.dp, end = 4.dp)) {
                 if (hud.isNotEmpty() && BuildConfig.DEBUG) Text(hud, color = Color(0xFF9A8FC8), fontSize = (if (onQuest) 14 else 10).sp)
                 error?.let { Text(it, color = Color(0xFFFF5D6C), fontSize = 12.sp) }
             }
