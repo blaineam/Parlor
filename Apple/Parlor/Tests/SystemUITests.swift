@@ -39,17 +39,14 @@ final class SystemUITests: XCTestCase {
     }
 
     func testHandheldFormsMatchTheRealProportions() {
-        XCTAssertEqual(WallPiece.of(systemID: "gb"), .handheld(.portrait))
-        XCTAssertEqual(WallPiece.of(systemID: "gbc"), .handheld(.portrait))
-        XCTAssertEqual(WallPiece.of(systemID: "wswan"), .handheld(.portrait))
-        XCTAssertEqual(WallPiece.of(systemID: "gba"), .handheld(.landscape))
-        XCTAssertEqual(WallPiece.of(systemID: "gg"), .handheld(.landscape))
-        XCTAssertEqual(WallPiece.of(systemID: "lynx"), .handheld(.landscape))
-        XCTAssertEqual(WallPiece.of(systemID: "psp"), .handheld(.wide))
-        XCTAssertEqual(WallPiece.of(systemID: "nds"), .handheld(.clamshell))
-        XCTAssertLessThan(HandheldForm.portrait.aspect, 1)
-        XCTAssertGreaterThan(HandheldForm.landscape.aspect, 1.5)
-        XCTAssertGreaterThan(HandheldForm.wide.aspect, HandheldForm.landscape.aspect)
+        let want: [(String, HandheldForm)] = [("gb", .gameBoy), ("gbc", .gameBoyColor), ("wswan", .wonderSwan), ("ngpc", .pocketColor), ("pokemini", .mini),
+                                              ("gba", .advance), ("gg", .gameGear), ("lynx", .lynx), ("psp", .psp), ("nds", .clamshell)]
+        for (id, form) in want { XCTAssertEqual(WallPiece.of(systemID: id), .handheld(form), id) }
+        XCTAssertEqual(Set(want.map(\.1)).count, want.count, "every shipped handheld has a body of its own")
+        XCTAssertLessThan(HandheldForm.gameBoy.aspect, 1)
+        XCTAssertLessThan(HandheldForm.pocketColor.aspect, HandheldForm.gameBoy.aspect)
+        XCTAssertGreaterThan(HandheldForm.advance.aspect, 1.5)
+        XCTAssertGreaterThan(HandheldForm.psp.aspect, HandheldForm.advance.aspect)
     }
 
     /// A handheld never taller than its cabinet cell (rows stay aligned), and every part sits inside its body.
