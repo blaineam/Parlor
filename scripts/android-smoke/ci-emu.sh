@@ -89,7 +89,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   fi
   tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/s3-pause-menu.png"
   tap_desc "Save slot 1"; sleep 1; $SH "$OUT/s4-saved-toast.png"; sleep 2
-  SZ="$(adb shell run-as $PKG sh -c 'ls -l files/saves/*.slot1.state 2>/dev/null' | awk '{print $5}' | tail -1)"
+  SZ="$(adb shell run-as $PKG ls -l files/saves 2>&1 | tee "$OUT/saves-ls.txt" | grep 'slot1.state' | awk '{print $5}' | tail -1)"
   [ "${SZ:-0}" -gt 1000 ] && echo "SLOTS PASS: slot 1 written ($SZ bytes)" || { echo "SLOTS FAIL: slot 1 not written"; rc=1; }
   tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/s5-pause-saved.png"
   tap_re "Go back 30 seconds"; sleep 1; $SH "$OUT/s6-jumped.png"; sleep 2
