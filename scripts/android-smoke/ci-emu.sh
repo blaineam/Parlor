@@ -123,6 +123,8 @@ for m in re.finditer(r'<node [^>]*>',x):
     [ -n "$xy" ] && adb shell input swipe $xy $xy 900
   }
   has() { dump | grep -qE "$1"; }
+  inapp() { adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | grep -q "$PKG"; }
+  scroll_down() { inapp && adb shell input swipe 540 1900 540 600 300; sleep 1; }
   waitfor() { local i; for i in $(seq 1 "${2:-30}"); do has "$1" && return 0; sleep 2; done; return 1; }
   SH="bash $ROOT/scripts/android-smoke/shot.sh"
   # ---- A: the app hosts ----
@@ -136,8 +138,8 @@ for m in re.finditer(r'<node [^>]*>',x):
     "$PEER/parlor" --net-selftest join --code "$CODE" --core "$PEER/bumperbash_libretro.so" --core-id bumperbash --frames 600 --out "$OUT/peer-a.txt" >"$OUT/peer-a.log" 2>&1 &
     GP=$!
     waitfor "Guest" 30 && echo "NETPLAY PASS A: the stand-in guest took a seat and is ready" || { echo "NETPLAY FAIL A: the guest never showed up in the booth"; rc=1; }
-    $SH "$OUT/a3-host-lobby-two.png"; adb shell input swipe 540 1900 540 600 300; sleep 1
-    tap_re "I(&apos;|')m ready"; sleep 2; adb shell input swipe 540 1900 540 600 300; sleep 1
+    $SH "$OUT/a3-host-lobby-two.png"; scroll_down
+    tap_re "I(&apos;|')m ready"; sleep 2; scroll_down
     tap_re "Start the game"; sleep 6; $SH "$OUT/a4-host-playing.png"
     wait $GP; GR=$?; tail -5 "$OUT/peer-a.log"
     [ $GR -eq 0 ] && echo "NETPLAY PASS A: the match ran to the end with no desync (guest exit 0)" || { echo "NETPLAY FAIL A: guest exit $GR"; rc=1; }
@@ -150,8 +152,9 @@ for m in re.finditer(r'<node [^>]*>',x):
   if [ -z "$PC" ]; then echo "NETPLAY FAIL B: the stand-in host never got a room"; rc=1; kill $HP 2>/dev/null; else
     echo "NETPLAY room $PC (stand-in hosts)"
     adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=$PC" >/dev/null; sleep 3
+    inapp || { adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=$PC" >/dev/null; sleep 3; }
     tap_desc "Join"; sleep 3
-    adb shell input swipe 540 1900 540 600 300; sleep 1
+    scroll_down
     waitfor "I(&apos;|')m ready" 10 && tap_re "I(&apos;|')m ready"; sleep 2
     $SH "$OUT/b2-guest-lobby.png"; sleep 5; $SH "$OUT/b3-guest-playing.png"
     wait $HP; HR=$?; tail -5 "$OUT/peer-b.log"
