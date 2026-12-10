@@ -48,16 +48,21 @@ Made for the couch:
 
 Connect up to eight controllers at once. Press a button on a new one and it takes the next seat.
 
+Play with friends:
+
+Host a game or join one inside the app with a code, an invite link or a QR scan. Friends without the app can join from a browser. There are no accounts and no chat.
+
 Play it your way:
 
-- Clean touch controls for phone and tablet
-- Save states, plus auto-save and auto-resume when you come back
+- Touch controls drawn like each system's own pad, for phones, tablets and foldables
+- Three save slots per game, hold-to-rewind, plus auto-save and auto-resume when you come back
+- Cheat codes, with an optional downloadable community database
 - Battery saves that work like the real thing
 - Sharp pixels that stay crisp at any size
 
 Built the quiet way:
 
-No ads. No tracking. No accounts. Your games and saves stay on your device. The internet is used only when you play with friends: a free relay passes the button presses between you and keeps nothing.
+No ads. No tracking. No accounts. Your games and saves stay on your device. The internet is used only when you play with friends or ask for cheat codes: a free relay passes the button presses between you and keeps nothing.
 
 Free and open source:
 
@@ -65,10 +70,11 @@ Neon Parlor is free, forever, and open source under the AGPL. Read the code, see
 
 <!-- Play with friends (invite link / QR, free relay, logs nothing) shipped with the INTERNET permission; docs/PLAY-DATA-SAFETY.md has the Data safety answers.
   RESTORE when the matching feature ships in the AAB (docs/ANDROID-LAUNCH.md section 0 beta bar):
-  * Custom skins, cheats, optional RetroAchievements login, cover art lookup: deferred, do not list until built. -->
+  * Custom skins, optional RetroAchievements login, cover art lookup: still deferred on Android, do not list until built.
+  * 0.3.0: in-app play with friends, invite links, cheats, three save slots and rewind are now in the build and listed above. -->
 
 ## whats_new
-Beta: welcome to Neon Parlor. Import games you own (files or a whole folder), play the included free homebrew, connect controllers, and save and resume anywhere.
+Beta update: play with friends inside the app (host or join with a code, a link or a QR), cheat codes with an optional community database, three save slots and hold-to-rewind, and a library that looks like the iPhone app with era shelves and console-shaped touch pads.
 
 ## category
 Games > Arcade   <!-- Play has no "emulator" category. Games > Arcade is where the established open-source emulators sit; Tools is the fallback if Google recategorises. Tags (max 5): Emulator, Retro, Controller support, Multiplayer (netplay has shipped; drop Offline). Pick from Play's fixed tag list in Console > Store settings; use only the ones it offers. -->

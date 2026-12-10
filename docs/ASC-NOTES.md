@@ -18,7 +18,7 @@ Emulator-style players that run games belong where players look for games. Apple
 
 ### URLs
 - Privacy policy: https://wemiller.com/privacy/ (responds 200).
-- Support and marketing URL: **https://github.com/blaineam/Parlor**. `https://wemiller.com/apps/parlor/` returned 404 on 2026-12-03 because the portfolio mirror has not shipped. Once it is live, change `marketing_url` and `support_url` in `appstore-metadata.md` (and the 8 translations, which copy them) and re-run `rocket meta Parlor --locale all`.
+- Support and marketing URL: **https://github.com/blaineam/Parlor**. `https://wemiller.com/apps/parlor/` returned 404 on 2026-12-03 because the portfolio mirror has not shipped. It answered 200 on 2026-12-10, so for 1.1.0 `marketing_url` and `support_url` in `appstore-metadata.md` and the 8 translations point there; `rocket meta Parlor --locale all` pushes them with the 1.1.0 version.
 
 ### Pricing and availability
 - Free (`rocket price Parlor free --apply`, applied and read back).
@@ -53,7 +53,7 @@ Questionnaire answers, with reasoning:
 | Social media | No | |
 | Advertising | No | |
 | Loot boxes, gambling | No | |
-| Unrestricted web access | **No** | There is no web view and no browser. |
+| Unrestricted web access | **No** | There is no browser and no way to open a web page. From 1.1.0 Flash movies (iPhone, iPad, Mac) play in a sealed web view from a private in-app scheme with the network blocked by default, so this answer stays No; answer honestly if ASC asks about web views. |
 | Parental controls, age assurance | No | |
 
 Owner: a stricter reading (since players can load any game they own) could justify 16+ or 17+; a looser one (rating only what we ship) would give 9+. 12+ is the middle path. Change it in ASC > App Information > Age Rating if you disagree.
@@ -197,4 +197,5 @@ It needs the owner's go-ahead because the feedback email and beta text become vi
 ### Review notes checklist for every version (Guideline 4.7.4)
 - The review notes (`appstore-metadata.md`, `## review_notes`) carry the 4.7.4 index of games or software not embedded in the binary. Today it is NONE: everything we provide is embedded, the rest is the user's own imported files, and the online features carry metadata, cheat text and messages only. Re-read it for every version: if a version ever offers or links to anything outside the bundle, the index must list each item with title, developer and URL.
 - Flash movies (.swf) run a bundled Ruffle runtime in a web view served offline from a private scheme, with the network blocked by default. The line "there is no web view" in the review notes is only true for builds without Flash. When a build that includes Flash is submitted, replace that sentence with: "Flash movie support runs a bundled, offline runtime inside the app: no web content is loaded, no code is downloaded, and the user supplies the movies."
-
+- **Applied for 1.1.0** (the first version with Flash): the review notes now say "there is no browser" and carry the Flash sentence above, plus the Ruffle-is-bundled line in the first paragraph and a Flash mention in index item (2). Flash is not on Apple TV, so the Apple TV listing, which shares the description, names it only with "iPhone, iPad and Mac".
+- Re-check for every version: the 4.7.4 index paragraph is still present and still says NONE; the web-view/Flash sentence matches what the build contains; the systems line in the description equals the `shipping` systems in `data/systems.json` (28 entries in 1.1.0: 27 shipping and Atari Jaguar marked experimental).

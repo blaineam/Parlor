@@ -2,7 +2,7 @@
 
 <!-- it · hand-translated for Neon Parlor.
      Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
-     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=46300efaa935 keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=ae3519c1e419 -->
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=7b56a94e743d keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=18b9818bafef -->
 
 ## name
 Neon Parlor
@@ -15,7 +15,7 @@ Neon Parlor è un lettore di giochi retro pensato per giocare con gli amici. Por
 
 I tuoi giochi, la tua libreria:
 
-Importa i file di gioco che possiedi legalmente o che sono liberamente distribuibili da File, iCloud Drive o con il trascinamento. Neon Parlor li ordina su uno scaffale, cerca le copertine quando glielo chiedi e ti lascia modificare ogni dettaglio o aggiungere le tue immagini. Non è incluso nulla se non giochi homebrew con licenza libera e i giochi originali di Parlor Arcade, così puoi giocare subito dopo aver aperto l'app.
+Importa i file di gioco che possiedi legalmente o che sono liberamente distribuibili da File, iCloud Drive o con il trascinamento. Neon Parlor li ordina su uno scaffale o su una parete da sala giochi (i portatili sono disegnati come portatili), cerca le copertine quando glielo chiedi e ti lascia modificare ogni dettaglio o aggiungere le tue immagini. Non è incluso nulla se non giochi homebrew con licenza libera e i giochi originali di Parlor Arcade, così puoi giocare subito dopo aver aperto l'app.
 
 Sistemi supportati:
 
@@ -26,13 +26,13 @@ Atari: Atari 2600, Atari 5200, Atari 7800, Atari Jaguar, Atari 8-bit, Atari Lynx
 NEC: PC Engine / TurboGrafx-16, PC Engine SuperGrafx
 SNK: Neo Geo Pocket
 Bandai: WonderSwan
-Piattaforme aperte: CHIP-8, Uzebox
+Piattaforme aperte: CHIP-8, Uzebox, filmati Flash (.swf, su iPhone, iPad e Mac)
 
 I nomi dei prodotti sono marchi dei rispettivi proprietari e sono usati solo per descrivere la compatibilità. Neon Parlor non è affiliato a nessuno di loro né approvato da loro.
 
 Pensato per il divano:
 
-Collega fino a otto controller contemporaneamente. Premi un tasto su un nuovo controller e prende il posto successivo; i comandi di ogni giocatore vengono ricordati per controller. Su Apple TV tutta la libreria si gestisce dal divano.
+Collega fino a otto controller contemporaneamente. Premi un tasto su un nuovo controller e prende il posto successivo; i comandi di ogni giocatore vengono ricordati per controller. Su Apple TV tutta la libreria si gestisce dal divano. I giochi recenti e i preferiti compaiono nel Top Shelf della schermata Home.
 
 Gioca con gli amici, ovunque:
 
@@ -40,7 +40,8 @@ Avvia una partita, condividi un link d'invito o un codice QR e gli amici si unis
 
 Gioca a modo tuo:
 
-- Comandi touch puliti con feedback aptico e un creatore di skin per disegnare layout e aspetto
+- Comandi touch disegnati come il pad di ogni sistema, con feedback aptico, layout per dispositivi pieghevoli e un creatore di skin per disegnare i tuoi
+- Vibrazione dei controller, riassegnazione dei tasti e fino a quattro giocatori su una tastiera
 - Salvataggi con anteprime, più salvataggio e ripresa automatici
 - Codici trucco, con un database di codici scaricabile (facoltativo)
 - Accesso facoltativo a RetroAchievements per ottenere obiettivi della community nei giochi supportati
@@ -61,15 +62,19 @@ emulatore,retro,arcade,8 bit,16 bit,portatile,controller,multigiocatore,coop,div
 Giochi retro, insieme. Porta i tuoi giochi, prendi un controller e invita gli amici con un link. Gratis e open source, senza pubblicità né account, funziona offline.
 
 ## whats_new
-Giocare con gli amici tramite link è molto meglio: video più fluido a lunga distanza, comandi sullo schermo adatti a ogni console, un elenco di giochi condiviso per scegliere insieme e gli amici che hanno Parlor possono entrare direttamente dall’app. Le notifiche dei traguardi non coprono più il gioco. Una partita ripresa non va più persa se esci subito dopo esserci tornato.
+Novità: i filmati Flash. Importa i file .swf che possiedi e giocaci offline su iPhone, iPad e Mac, con touch, controller, tastiera o mouse.
 
-Le copertine non si sovrappongono più nella libreria e la griglia ora mostra ogni custodia per intero. Su Apple TV, scendendo dal pulsante info di uno scaffale si arriva ai suoi giochi, e le informazioni sul sistema sono anche nel menu che appare tenendo premuto un gioco.
+Novità su Apple TV: il Top Shelf mostra nella schermata Home i giochi giocati di recente e i preferiti; selezionane uno per entrare subito in partita.
+
+I sistemi portatili ora sembrano portatili sulla parete della libreria. Sono supportati altri undici sistemi (l'elenco completo è nella descrizione), compreso Atari Jaguar come esperimento.
+
+Controller: vibrazione, riassegnazione dei tasti, zone morte e quattro giocatori su una tastiera. I comandi touch sono disegnati come il pad di ogni sistema e si adattano ai dispositivi pieghevoli e a iPhone Duo. Gli amici che entrano da un browser ricevono un pad adatto al gioco e toccare un link d'invito apre l'app. Bumper Bash si può giocare anche da soli contro un avversario controllato dal computer.
 
 ## marketing_url
-https://github.com/blaineam/Parlor
+https://wemiller.com/apps/parlor/
 
 ## support_url
-https://github.com/blaineam/Parlor
+https://wemiller.com/apps/parlor/
 
 ## privacy_policy_url
 https://wemiller.com/privacy/
