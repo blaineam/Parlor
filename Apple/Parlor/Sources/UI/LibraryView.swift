@@ -241,6 +241,7 @@ struct LibraryView: View {
         .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
         .sheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
+        .modifier(TopShelfHooks(games: games, play: play))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
         .alert("Remote play isn't available for this game", isPresented: Binding(get: { netplayUnavailable != nil }, set: { if !$0 { netplayUnavailable = nil } })) {
             Button("OK", role: .cancel) {}
