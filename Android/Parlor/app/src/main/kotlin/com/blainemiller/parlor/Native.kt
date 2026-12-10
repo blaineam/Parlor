@@ -24,6 +24,23 @@ object Native {
     external fun loadState(h: Long, data: ByteArray): Int
     external fun sramRead(h: Long): ByteArray?
     external fun sramWrite(h: Long, data: ByteArray)
+
+    // ---- remote play (parlor-netplay): sans-IO, the app owns the relay socket ----
+    /** Switch the core to its deterministic configuration; call after [open], before [load]. */
+    external fun enterNetplayMode(h: Long)
+    external fun pnNew(configJson: String): Long
+    external fun pnFree(s: Long)
+    /** 1 advanced a frame, 0 stalled, 2 waiting for the host's state, -1 failed. */
+    external fun pnTick(s: Long, core: Long, masks: IntArray, nowMs: Long): Int
+    external fun pnHandle(s: Long, from: Long, text: ByteArray, nowMs: Long)
+    /** Next message for the relay as UTF-8 (null when none); to[0] = peer id or -1 for everyone. */
+    external fun pnNextOut(s: Long, nowMs: Long, to: LongArray): ByteArray?
+    external fun pnStatus(s: Long): ByteArray?
+    external fun pnTimeScale(s: Long): Double
+    /** Plain-language reason this game cannot be played remotely, or null when it can. */
+    external fun pnCheckContent(core: String, system: String): String?
+    external fun pnCheckPeers(core: String, system: String, platformsCsv: String): String?
+    external fun pnMaxPlayers(core: String): Int
 }
 
 /** libretro RETRO_DEVICE_ID_JOYPAD_* bit positions (same wire format as Apple and netplay). */

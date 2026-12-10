@@ -57,22 +57,21 @@ Play it your way:
 
 Built the quiet way:
 
-No ads. No tracking. No accounts. This beta does not use the internet at all: everything stays on your device.
+No ads. No tracking. No accounts. Your games and saves stay on your device. The internet is used only when you play with friends: a free relay passes the button presses between you and keeps nothing.
 
 Free and open source:
 
 Neon Parlor is free, forever, and open source under the AGPL. Read the code, see exactly which freely licensed games and emulation cores are inside, and send improvements at github.com/blaineam/Parlor. We do not include, host or link to commercial games or BIOS files, and we never will.
 
-<!-- RESTORE when the matching feature ships in the AAB (docs/ANDROID-LAUNCH.md section 0 beta bar):
-  * Play with friends, anywhere (invite link / QR, free relay, logs nothing): needs the online session and the INTERNET permission,
-    and a Data safety re-check (docs/PLAY-DATA-SAFETY.md).
+<!-- Play with friends (invite link / QR, free relay, logs nothing) shipped with the INTERNET permission; docs/PLAY-DATA-SAFETY.md has the Data safety answers.
+  RESTORE when the matching feature ships in the AAB (docs/ANDROID-LAUNCH.md section 0 beta bar):
   * Custom skins, cheats, optional RetroAchievements login, cover art lookup: deferred, do not list until built. -->
 
 ## whats_new
 Beta: welcome to Neon Parlor. Import games you own (files or a whole folder), play the included free homebrew, connect controllers, and save and resume anywhere.
 
 ## category
-Games > Arcade   <!-- Play has no "emulator" category. Games > Arcade is where the established open-source emulators sit; Tools is the fallback if Google recategorises. Tags (max 5): Emulator, Retro, Controller support, Offline (add Multiplayer when netplay ships). Pick from Play's fixed tag list in Console > Store settings; use only the ones it offers. -->
+Games > Arcade   <!-- Play has no "emulator" category. Games > Arcade is where the established open-source emulators sit; Tools is the fallback if Google recategorises. Tags (max 5): Emulator, Retro, Controller support, Multiplayer (netplay has shipped; drop Offline). Pick from Play's fixed tag list in Console > Store settings; use only the ones it offers. -->
 
 ## contact
 email: the support address already used for the other apps (owner picks in Console)

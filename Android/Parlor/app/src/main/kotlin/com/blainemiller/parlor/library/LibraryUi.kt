@@ -98,10 +98,11 @@ fun visibleGames(all: List<Game>, query: String, filter: String?, recentOnly: Bo
 @Composable
 fun LibraryScreen(
     st: LibraryState, onPlay: (Game) -> Unit, onAddFiles: () -> Unit, onAddFolder: () -> Unit,
-    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, onLayout: (Boolean) -> Unit = {}, onJoin: () -> Unit = {},
+    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, onLayout: (Boolean) -> Unit = {}, onJoin: () -> Unit = {}, onHost: (Game) -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Game?>(null) }
+    var removing by remember { mutableStateOf<String?>(null) }
     val shown = visibleGames(st.games, st.query, st.filter, st.recentOnly, st.era) { Looks.of(it)?.era ?: if (it == "parlor") "bit8" else "handheld" }
     val recent = st.games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
     val present = Systems.list.filter { s -> s.id != "parlor" && st.games.any { it.systemId == s.id } }
@@ -157,11 +158,22 @@ fun LibraryScreen(
     }
     }
     confirm?.let { g ->
-        AlertDialog(onDismissRequest = { confirm = null }, containerColor = Palette.panel,
+        // Long-press on a game: Play with friends (or the plain reason it is not available for this one), and Remove.
+        val why = remember(g.id) { com.blainemiller.parlor.netplay.NetplayDriver.unavailableReason(com.blainemiller.parlor.netplay.coreIdOf(g), g.systemId) }
+        val playable = g.systemId in st.coreIds
+        AlertDialog(onDismissRequest = { confirm = null; removing = null }, containerColor = Palette.panel,
             title = { Text(g.title, color = Palette.cream) },
-            text = { Text(stringResource(R.string.remove_body), color = Palette.dim) },
-            confirmButton = { TextButton({ onRemove(g); confirm = null }) { Text(stringResource(R.string.remove), color = Palette.red) } },
-            dismissButton = { TextButton({ confirm = null }) { Text(stringResource(R.string.keep), color = Palette.cream) } })
+            text = {
+                if (removing == g.id) Text(stringResource(R.string.remove_body), color = Palette.dim)
+                else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (why != null || !playable) Text(why ?: stringResource(R.string.no_core), color = Palette.dim, fontSize = 13.sp, modifier = Modifier.testTag("friends-why"))
+                    Pill(stringResource(R.string.np_play_friends), if (why == null && playable) Palette.pink else Palette.boothHi, Modifier.fillMaxWidth().testTag("friends-host")) {
+                        if (why == null && playable) { onHost(g); confirm = null }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ if (removing == g.id) { onRemove(g); confirm = null; removing = null } else removing = g.id }) { Text(stringResource(R.string.remove), color = Palette.red) } },
+            dismissButton = { TextButton({ confirm = null; removing = null }) { Text(stringResource(R.string.keep), color = Palette.cream) } })
     }
     st.report?.let { r ->
         AlertDialog(onDismissRequest = { st.report = null }, containerColor = Palette.panel,

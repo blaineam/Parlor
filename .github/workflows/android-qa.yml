@@ -10,12 +10,13 @@ name: android-qa
 #
 # Jobs: build (host + all cores in Android/cores.txt + debug APK + release APK/AAB + ph_smoke + size report)
 #       -> emulator matrix: core (per-core smoke + debug-app boot per core), release (signed APK), tablet, foldable.
+#       peer + netplay: remote play against the deployed Tether relay with a stand-in peer (the desktop build, headless).
 # Never uploads to Play; releases stay a human decision. Triggers: manual dispatch, or a push to the QA branch.
 
 on:
   push:
-    branches: [claude/android-qa, claude/android-parity-polish]
-    paths: [".github/workflows/android-qa.yml", "scripts/android-smoke/**", "Android/**"]
+    branches: [claude/android-qa, claude/android-parity-polish, claude/android-netplay]
+    paths: [".github/workflows/android-qa.yml", "scripts/android-smoke/**", "Android/**", "crates/parlor-netplay/**", "crates/parlor-host/**"]
   workflow_dispatch:
 
 permissions:
@@ -98,6 +99,68 @@ jobs:
         with: { name: qa-apks, path: qa-apks/*, retention-days: 14 }
       - uses: actions/upload-artifact@v7
         with: { name: qa-libs, path: qa-libs/, retention-days: 14 }
+
+  # The stand-in peer for remote play: the Parlor desktop build (Linux x86_64) and the original Bumper Bash core, run headless
+  # as `parlor --net-selftest` (docs/DESKTOP.md). Same bits the desktop workflow tests.
+  peer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libasound2-dev libudev-dev cmake build-essential >/dev/null
+      - run: cargo build --locked --release -p parlor-desktop
+      - run: ./scripts/build-core-desktop.sh bumperbash linux
+      - name: Collect
+        run: |
+          mkdir -p qa-peer
+          cp target/release/parlor build/cores/linux/bumperbash_libretro.so qa-peer/
+      - uses: actions/upload-artifact@v7
+        with: { name: qa-peer, path: qa-peer/*, retention-days: 7 }
+
+  netplay:
+    needs: [build, peer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: qa-apks, path: qa-apks }
+      - uses: actions/download-artifact@v7
+        with: { name: qa-libs, path: qa-libs }
+      - uses: actions/download-artifact@v7
+        with: { name: qa-peer, path: qa-peer }
+      - name: Runtime libraries for the stand-in peer, KVM for the emulator
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libasound2t64 libudev1 >/dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          mkdir -p Android/Parlor/app/src/main/jniLibs
+          cp -r qa-libs/jniLibs/arm64-v8a Android/Parlor/app/src/main/jniLibs/
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 8192M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/android-smoke/ci-emu.sh netplay qa-out/phone-netplay
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## phone-netplay"; echo '```'; grep -hE "NETPLAY" qa-out/phone-netplay/*.txt 2>/dev/null | head -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: qa-out-phone-netplay, path: qa-out/, retention-days: 14 }
 
   emulator:
     needs: build

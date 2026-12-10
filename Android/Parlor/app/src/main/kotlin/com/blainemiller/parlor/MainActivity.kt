@@ -43,6 +43,11 @@ import androidx.core.view.WindowCompat
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.blainemiller.parlor.library.*
+import com.blainemiller.parlor.netplay.NetplayDriver
+import com.blainemiller.parlor.netplay.coreIdOf
+import com.blainemiller.parlor.netplay.NetplayFlow
+import com.blainemiller.parlor.netplay.NetplayHud
+import com.blainemiller.parlor.netplay.NetplayModel
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -75,6 +80,11 @@ class MainActivity : ComponentActivity() {
     private var hideTouchWithPad by mutableStateOf(true)
     private val touchState = TouchState()
     private val touchTick = mutableStateOf(0)
+    /** "Play with friends": the relay lobby, roster and netcode session (docs/NETPLAY.md). */
+    private val netplay by lazy {
+        NetplayModel(prefs, { core, crc, _ -> libState.games.firstOrNull { coreIdOf(it) == core && (crc.isEmpty() || it.crc32.equals(crc, true)) } }, ::coreIdOf)
+            .also { it.onLaunch = { g, d -> startGame(g, d) } }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,6 +109,7 @@ class MainActivity : ComponentActivity() {
         i.data = null   // handled: a recreate must not reopen it
         invite = inv
         if (screen == Screen.Play) leaveGame()
+        if (!inv.seat) netplay.leave()   // a fresh invite starts from the join screen, pre-filled
         screen = Screen.Join
     }
 
@@ -123,13 +134,14 @@ class MainActivity : ComponentActivity() {
 
     private fun arcadeReady() = File(applicationInfo.nativeLibraryDir, "libbumperbash_libretro.so").exists()
 
-    private fun startGame(g: Game) {
+    private fun startGame(g: Game, np: NetplayDriver? = null) {
         val sys = Systems.byId(g.systemId)
         val core = if (g.systemId == "parlor") File(applicationInfo.nativeLibraryDir, "lib${g.file}_libretro.so").takeIf { it.exists() }?.absolutePath else sys?.corePath(this)
         if (core == null) { libState.message = "${sys?.name ?: "This system"} is not playable in this build yet."; return }
         libState.message = null
         emu?.stop(); controllers?.close()
         val e = Emulator(core, File(filesDir, "system").also { it.mkdirs() }, File(filesDir, "saves").also { it.mkdirs() })
+        e.netplay = np   // remote play: the session steps the core and nothing is restored or saved
         val path = store.path(g)
         val disc = g.discs.size > 1 || path.extension.lowercase() in setOf("cue", "m3u", "chd", "iso", "img", "pbp")
         error = if (g.systemId == "parlor") e.start("", null, g.id) else if (disc) e.start(path.absolutePath, null, g.id) else e.start(path.absolutePath, path.readBytes(), g.id)   // the real path: fceumm and others open it by name first
@@ -138,17 +150,19 @@ class MainActivity : ComponentActivity() {
         c.onDisconnect = { port, name -> e.paused = true; disconnected = "Player ${port + 1}: $name" ; padsConnected = c.connected }
         emu = e; controllers = c; current = g; started = error == null; skin = Skins.forSystem(g.systemId)
         menuOpen = false; disconnected = null; fastOn = false
-        store.touch(g.id); libState.games = store.all()
+        if (np == null) { store.touch(g.id); libState.games = store.all() }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         screen = Screen.Play
     }
 
-    private fun leaveGame() {
+    /** Leaves the running game. In remote play this also leaves the room, unless the room itself ended ([toRoom]: show why). */
+    private fun leaveGame(toRoom: Boolean = false) {
+        if (netplay.phase != NetplayModel.Phase.Menu && !toRoom) netplay.leave()
         emu?.let { it.paused = true; it.autosave(); it.stop() }
         controllers?.close()
         emu = null; controllers = null; started = false; gl = null; gameRenderer = null; menuOpen = false; disconnected = null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        libState.games = store.all(); screen = Screen.Library
+        libState.games = store.all(); screen = if (toRoom) Screen.Join else Screen.Library
     }
 
     private fun runImport(make: (Importer) -> List<Source>) {
@@ -171,11 +185,13 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Root() {
+        // The room ended while a match was on screen (host left, connection lost): leave the game and show why.
+        LaunchedEffect(netplay.phase) { if (netplay.phase == NetplayModel.Phase.Ended && screen == Screen.Play) leaveGame(toRoom = true) }
         BackHandler(screen != Screen.Library) {
             when (screen) {
                 Screen.Play -> if (menuOpen) { menuOpen = false; emu?.paused = disconnected != null } else { menuOpen = true; emu?.paused = true }
                 Screen.Credits -> screen = Screen.About
-                Screen.Join -> { invite = null; screen = Screen.Library }
+                Screen.Join -> { netplay.leave(); invite = null; screen = Screen.Library }
                 Screen.Controllers -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { settingsPads?.close(); settingsPads = null; screen = Screen.About }
                 else -> screen = Screen.Library
             }
@@ -183,14 +199,16 @@ class MainActivity : ComponentActivity() {
         when (screen) {
             Screen.Library -> LibraryScreen(libState, ::startGame, { pickFiles.launch(arrayOf("*/*")) }, { pickFolder.launch(null) },
                 { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true },
-                { prefs.edit().putBoolean("shelf", it).apply() }, { invite = null; screen = Screen.Join })
+                { prefs.edit().putBoolean("shelf", it).apply() }, { netplay.leave(); invite = null; screen = Screen.Join },
+                { g -> netplay.leave(); invite = null; netplay.host(g); screen = Screen.Join })
             Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Library })
             Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
             Screen.Controllers -> ControllersScreen(
                 controllers ?: settingsPads!!, haptics, { haptics = it; prefs.edit().putBoolean("haptics", it).apply() },
                 hideTouchWithPad, { hideTouchWithPad = it; prefs.edit().putBoolean("hideTouchWithPad", it).apply() },
                 { if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { screen = Screen.About; settingsPads?.close(); settingsPads = null } })
-            Screen.Join -> com.blainemiller.parlor.netplay.JoinScreen(invite) { invite = null; screen = Screen.Library }
+            Screen.Join -> if (invite?.seat == true) com.blainemiller.parlor.netplay.JoinScreen(invite) { invite = null; screen = Screen.Library }
+                else NetplayFlow(netplay, invite) { netplay.leave(); invite = null; screen = Screen.Library }
             Screen.Play -> PlayScreen()
         }
     }
@@ -303,11 +321,12 @@ class MainActivity : ComponentActivity() {
             )
             SkinTouchLayer(geo, { emu }, touchState, touchTick, haptics, onMenu = { menuOpen = true; emu?.paused = true },
                 onFastToggle = { fastOn = !fastOn; emu?.fastForward = fastOn })
-            if (layout.controls.none { c -> c.inputs.contains("menu") }) MenuButton(Modifier.align(Alignment.TopStart).padding(4.dp))
-            Column(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+            if (layout.controls.none { c -> c.inputs.contains("menu") }) MenuButton(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp))
+            Column(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp)) {
                 if (hud.isNotEmpty() && BuildConfig.DEBUG) Text(hud, color = Color(0xFF9A8FC8), fontSize = (if (onQuest) 14 else 10).sp)
                 error?.let { Text(it, color = Color(0xFFFF5D6C), fontSize = 12.sp) }
             }
+            if (netplay.phase == NetplayModel.Phase.Playing) NetplayHud(netplay)
             if (menuOpen) PauseMenu()
             disconnected?.let { who ->
                 AlertDialog(onDismissRequest = {}, containerColor = Palette.panel,
@@ -330,12 +349,15 @@ class MainActivity : ComponentActivity() {
                 Text(current?.title ?: "", color = Palette.cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 6.dp))
                 val w = Modifier.fillMaxWidth()
                 Pill(stringResource(R.string.resume), Palette.pink, w.testTag("resume")) { menuOpen = false; emu?.paused = disconnected != null }
-                Pill(stringResource(R.string.save_state), Palette.boothHi, w.testTag("save")) { emu?.quickSave(); menuOpen = false; emu?.paused = false }
-                Pill(stringResource(R.string.load_state), Palette.boothHi, w.testTag("load")) { emu?.quickLoad(); menuOpen = false; emu?.paused = false }
-                Pill(stringResource(R.string.reset), Palette.boothHi, w.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
-                Pill(stringResource(if (fastOn) R.string.ff_on else R.string.ff_off), Palette.boothHi, w) { fastOn = !fastOn; emu?.fastForward = fastOn }
+                // Remote play: save states, reset and fast-forward would put the players out of step, so the menu leaves them out.
+                if (netplay.phase != NetplayModel.Phase.Playing) {
+                    Pill(stringResource(R.string.save_state), Palette.boothHi, w.testTag("save")) { emu?.quickSave(); menuOpen = false; emu?.paused = false }
+                    Pill(stringResource(R.string.load_state), Palette.boothHi, w.testTag("load")) { emu?.quickLoad(); menuOpen = false; emu?.paused = false }
+                    Pill(stringResource(R.string.reset), Palette.boothHi, w.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
+                    Pill(stringResource(if (fastOn) R.string.ff_on else R.string.ff_off), Palette.boothHi, w) { fastOn = !fastOn; emu?.fastForward = fastOn }
+                }
                 Pill(stringResource(R.string.controllers), Palette.boothHi, w.testTag("controllers")) { menuOpen = false; screen = Screen.Controllers }
-                Pill(stringResource(R.string.to_library), Palette.boothHi, w.testTag("library")) { leaveGame() }
+                Pill(stringResource(if (netplay.phase == NetplayModel.Phase.Playing) R.string.np_menu_leave else R.string.to_library), Palette.boothHi, w.testTag("library")) { leaveGame() }
             }
         }
     }

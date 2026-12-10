@@ -57,14 +57,29 @@ Android), no commercial games, no network except what a feature below declares.
 
 ## Netplay (owner requirement: join and host from inside the app)
 
-The Apple app's lobby, roster, ready/start and seat logic is `Apple/Parlor/Sources/Netplay` over TetherKit (Swift); the rollback engine is the
-Rust crate `parlor-netplay` with the `pn_*` C ABI in `parlor-host`, and the desktop apps already drive that ABI. Android has none of the
-three pieces: no `INTERNET` permission, no relay client, no `pn_*` JNI. This branch ships the entry points (invite links open the app, a
-join screen, a Join button in the header). The in-app room needs a Kotlin relay client (OkHttp WebSocket, the Tether message format),
-`parlor_jni.c` additions for `pn_*`, the lobby UI, QR (ZXing core, no camera permission for showing a QR; scanning needs CameraX and was
-not built), and an emulator test against the deployed relay. It is the next slice and is not done.
+Built on branch `claude/android-netplay` (stacked on the polish PR). The pieces, each mirroring the Apple one:
+
+| Apple | Android |
+|---|---|
+| TetherKit `RelayClient` | `netplay/Relay.kt`: OkHttp WebSocket, `GET /api/new`, ping 20 s, reconnect 0.5 s doubling to 8 s, 12 tries |
+| `NetplayModel` + `RosterLogic` + `NetplayWire` | `netplay/NetplayModel.kt`, `netplay/Roster.kt` (unit-tested in `RosterTest`) |
+| `NetplayDriver` over `pn_*` | `netplay/NetplayDriver.kt` over new JNI in `parlor_jni.c`; `Emulator` steps the core with `pn_tick` while a match runs |
+| `RoomView`, `NetplayFlow`, `NetplayHUD` | `netplay/NetplayScreens.kt` (join, connecting, room with booth seats, ticket with QR and code, share, ready/start, couch count, HUD) |
+| `Lobby.inviteQR` | `netplay/Qr.kt` (ZXing core, drawn as vector squares) |
+| "Play with friends" on a game | long-press a game: Play with friends, or the plain reason the allow-list gives |
+
+Remote play turns off what would put players out of step: save states, reset, fast-forward, pause, battery save and autosave restore, rumble.
+All strings are in the 9 languages; the room, seats, code and HUD carry TalkBack labels. Scan a code uses Google's code scanner (no camera
+permission in this app) and is **not verified on a physical device**.
+
+Honest gaps: (1) the **platform vocabulary** has no `android-arm64` evidence in `crates/parlor-netplay/data/allowlist.json`, so a core with
+status `same_build` plays Android-with-Android only, and a table mixing Android with Apple or desktop is refused with the allow-list's own
+reason; `verified` cores (Bumper Bash) play across all platforms. Adding Android to a `platforms` list needs golden-hash evidence from the
+Rust side. (2) The reasons the allow-list returns are English only (they come from Rust). (3) Remote **seat** invites (`/seat/`, a friend's
+phone as a controller) still open the browser guest page; the seat client is a separate slice. (4) A locked phone suspends the app and
+stalls the others (the screen is kept awake during a match, as on iPhone).
 
 ## Verification
 
-CI `android-qa.yml` (KVM emulator): lanes `phone-core`, `phone-release`, `phone-link` (invite links), `tablet`, `foldable`. Screenshots are
+CI `android-qa.yml` (KVM emulator): lanes `phone-core`, `phone-release`, `phone-link` (invite links), `tablet`, `foldable`, and `netplay`: the app hosts a room and a stand-in guest (the desktop build, headless, original Bumper Bash) joins through the deployed relay; then the stand-in hosts and the app joins from a `neonparlor://join` link; each match must end with no desync (peer exit 0). Screenshots are
 artifacts (`qa-out-*`). Local builds are not run on the Mac.
