@@ -685,14 +685,14 @@ struct LibraryView: View {
 
 // MARK: - Library pieces
 
-/// Cabinet cell that lights up on focus (tvOS) or hover (Mac).
+/// Wall cell (a cabinet, or a handheld for handheld systems) that lights up on focus (tvOS) or hover (Mac).
 private struct WallCell: View {
     let game: Game
     @Environment(\.isFocused) private var focused
     @State private var hover = false
     var body: some View {
         VStack(spacing: 4) {
-            CabinetView(game: game, lit: focused || hover)
+            WallPieceView(game: game, lit: focused || hover)
             CabinetFloorShadow(color: game.system?.neon ?? Palette.violet).padding(.horizontal, 6).offset(y: -8).padding(.bottom, -8)
             Text(game.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity)
         }
