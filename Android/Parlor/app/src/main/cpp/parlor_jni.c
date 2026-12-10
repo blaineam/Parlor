@@ -93,6 +93,20 @@ JNIEXPORT void JNICALL JNI(sramWrite)(JNIEnv *e, jclass c, jlong h, jbyteArray d
   (*e)->ReleaseByteArrayElements(e, data, p, JNI_ABORT);
 }
 
+// ---- rewind (parlor-host rewind.rs): hold-to-rewind and jump back ----
+JNIEXPORT jint JNICALL JNI(serializeSize)(JNIEnv *e, jclass c, jlong h) { return (jint)ph_serialize_size(H(h)); }
+JNIEXPORT void JNICALL JNI(rewindConfigure)(JNIEnv *e, jclass c, jlong h, jint fine, jint coarse, jlong budget, jint finePct, jlong fineMax, jlong coarseMax) {
+  ph_rewind_configure(H(h), (uint32_t)fine, (uint32_t)coarse, (size_t)budget, (uint32_t)finePct, (uint64_t)fineMax, (uint64_t)coarseMax);
+}
+JNIEXPORT void JNICALL JNI(rewindClear)(JNIEnv *e, jclass c, jlong h) { ph_rewind_clear(H(h)); }
+JNIEXPORT jint JNICALL JNI(rewindAvailable)(JNIEnv *e, jclass c, jlong h) { return ph_rewind_available(H(h)); }
+JNIEXPORT jint JNICALL JNI(rewindStep)(JNIEnv *e, jclass c, jlong h, jint steps) { return ph_rewind_step(H(h), (uint32_t)steps); }
+JNIEXPORT jint JNICALL JNI(rewindEnd)(JNIEnv *e, jclass c, jlong h) { return ph_rewind_end(H(h)); }
+JNIEXPORT jlong JNICALL JNI(rewindJump)(JNIEnv *e, jclass c, jlong h, jlong frames) { return (jlong)ph_rewind_jump(H(h), (uint64_t)frames); }
+JNIEXPORT jdouble JNICALL JNI(rewindReach)(JNIEnv *e, jclass c, jlong h, jint fine) {
+  double coarse = 0, fin = 0; ph_rewind_stats(H(h), &coarse, &fin); return fine ? fin : coarse;
+}
+
 // ---- netplay (parlor-netplay via the pn_* ABI; the app owns the relay socket) ----
 #define S(x) ((PNSession *)(intptr_t)(x))
 JNIEXPORT void JNICALL JNI(enterNetplayMode)(JNIEnv *e, jclass c, jlong h) { ph_enter_netplay_mode(H(h)); }

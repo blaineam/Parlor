@@ -39,8 +39,6 @@
     <string name="ok">OK</string>
     <string name="stop">Ferma</string>
     <string name="menu">Menu</string>
-    <string name="save_state">Salva stato</string>
-    <string name="load_state">Carica stato</string>
     <string name="reset">Reimposta</string>
     <string name="ff_on">Avanzamento rapido: sì</string>
     <string name="ff_off">Avanzamento rapido: no</string>
@@ -117,4 +115,22 @@
     <string name="np_ms">%1$d MS</string>
     <string name="np_play_friends">Gioca con gli amici</string>
     <string name="np_menu_leave">Lascia la partita</string>
+    <string name="slots_title">Salvataggi rapidi</string>
+    <string name="slot_n">Slot %1$d</string>
+    <string name="slot_empty">Vuoto</string>
+    <string name="slot_saved">Salvato %1$s</string>
+    <string name="slot_save">Salva</string>
+    <string name="slot_load">Carica</string>
+    <string name="toast_saved">Salvato nello slot %1$d</string>
+    <string name="toast_loaded">Slot %1$d caricato</string>
+    <string name="toast_slot_empty">Lo slot %1$d è vuoto</string>
+    <string name="toast_load_fail">Impossibile caricare lo slot %1$d</string>
+    <string name="rewind_hold">Riavvolgi</string>
+    <string name="rewind_hold_a11y">Tieni premuto per riavvolgere</string>
+    <string name="rewind_badge">Riavvolgimento %1$s s</string>
+    <string name="rewind_jump">Torna indietro di %1$d secondi</string>
+    <string name="rewind_jump_sub">Arriva a circa %1$d secondi indietro</string>
+    <string name="rewind_none">Ancora nulla a cui tornare</string>
+    <string name="rewind_off">Il riavvolgimento è disattivato per questo gioco</string>
+    <string name="toast_jumped">Tornato indietro di %1$d secondi</string>
 </resources>

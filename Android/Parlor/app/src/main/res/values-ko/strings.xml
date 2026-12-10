@@ -39,8 +39,6 @@
     <string name="ok">확인</string>
     <string name="stop">중지</string>
     <string name="menu">메뉴</string>
-    <string name="save_state">상태 저장</string>
-    <string name="load_state">상태 불러오기</string>
     <string name="reset">리셋</string>
     <string name="ff_on">빨리 감기: 켬</string>
     <string name="ff_off">빨리 감기: 끔</string>
@@ -117,4 +115,22 @@
     <string name="np_ms">%1$d MS</string>
     <string name="np_play_friends">친구와 함께 플레이</string>
     <string name="np_menu_leave">대전에서 나가기</string>
+    <string name="slots_title">세이브 스테이트</string>
+    <string name="slot_n">슬롯 %1$d</string>
+    <string name="slot_empty">비어 있음</string>
+    <string name="slot_saved">저장: %1$s</string>
+    <string name="slot_save">저장</string>
+    <string name="slot_load">불러오기</string>
+    <string name="toast_saved">슬롯 %1$d에 저장했어요</string>
+    <string name="toast_loaded">슬롯 %1$d을(를) 불러왔어요</string>
+    <string name="toast_slot_empty">슬롯 %1$d은(는) 비어 있어요</string>
+    <string name="toast_load_fail">슬롯 %1$d을(를) 불러올 수 없어요</string>
+    <string name="rewind_hold">되감기</string>
+    <string name="rewind_hold_a11y">길게 눌러 되감기</string>
+    <string name="rewind_badge">되감는 중 %1$s초</string>
+    <string name="rewind_jump">%1$d초 전으로</string>
+    <string name="rewind_jump_sub">약 %1$d초 전까지 가능해요</string>
+    <string name="rewind_none">아직 되돌아갈 곳이 없어요</string>
+    <string name="rewind_off">이 게임은 되감기가 꺼져 있어요</string>
+    <string name="toast_jumped">%1$d초 전으로 돌아갔어요</string>
 </resources>

@@ -22,6 +22,14 @@ object Native {
     external fun rumble(h: Long, port: Int): Int
     external fun saveState(h: Long): ByteArray?
     external fun loadState(h: Long, data: ByteArray): Int
+    external fun serializeSize(h: Long): Int
+    external fun rewindConfigure(h: Long, fine: Int, coarse: Int, budget: Long, finePct: Int, fineMax: Long, coarseMax: Long)
+    external fun rewindClear(h: Long)
+    external fun rewindAvailable(h: Long): Int
+    external fun rewindStep(h: Long, steps: Int): Int
+    external fun rewindEnd(h: Long): Int
+    external fun rewindJump(h: Long, frames: Long): Long
+    external fun rewindReach(h: Long, fine: Int): Double
     external fun sramRead(h: Long): ByteArray?
     external fun sramWrite(h: Long, data: ByteArray)
 

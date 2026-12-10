@@ -39,8 +39,6 @@
     <string name="ok">OK</string>
     <string name="stop">Detener</string>
     <string name="menu">Menú</string>
-    <string name="save_state">Guardar estado</string>
-    <string name="load_state">Cargar estado</string>
     <string name="reset">Reiniciar</string>
     <string name="ff_on">Avance rápido: sí</string>
     <string name="ff_off">Avance rápido: no</string>
@@ -117,4 +115,22 @@
     <string name="np_ms">%1$d MS</string>
     <string name="np_play_friends">Jugar con amigos</string>
     <string name="np_menu_leave">Salir de la partida</string>
+    <string name="slots_title">Estados guardados</string>
+    <string name="slot_n">Ranura %1$d</string>
+    <string name="slot_empty">Vacío</string>
+    <string name="slot_saved">Guardado %1$s</string>
+    <string name="slot_save">Guardar</string>
+    <string name="slot_load">Cargar</string>
+    <string name="toast_saved">Guardado en la ranura %1$d</string>
+    <string name="toast_loaded">Ranura %1$d cargada</string>
+    <string name="toast_slot_empty">La ranura %1$d está vacía</string>
+    <string name="toast_load_fail">No se pudo cargar la ranura %1$d</string>
+    <string name="rewind_hold">Rebobinar</string>
+    <string name="rewind_hold_a11y">Mantén pulsado para rebobinar</string>
+    <string name="rewind_badge">Rebobinando %1$s s</string>
+    <string name="rewind_jump">Retroceder %1$d segundos</string>
+    <string name="rewind_jump_sub">Llega unos %1$d segundos atrás</string>
+    <string name="rewind_none">Aún no hay nada a lo que volver</string>
+    <string name="rewind_off">El rebobinado está desactivado en este juego</string>
+    <string name="toast_jumped">Retrocediste %1$d segundos</string>
 </resources>

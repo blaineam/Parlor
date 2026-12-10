@@ -15,6 +15,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +73,11 @@ class MainActivity : ComponentActivity() {
     private var menuOpen by mutableStateOf(false)
     private var disconnected by mutableStateOf<String?>(null)
     private var fastOn by mutableStateOf(false)
+    /** A short capsule at the top of the game ("Saved to slot 1"), cleared after a moment. */
+    private var toast by mutableStateOf<String?>(null)
+    private var toastSeq = 0
+    private var rewoundSec by mutableStateOf(0.0)
+    private var slotTick by mutableStateOf(0)   // bumped on every save so the pause menu re-reads the slot times
     private val onQuest by lazy { Quest.isQuest(this) }
     private enum class Screen { Library, Play, About, Credits, Controllers, Join }
     private var invite by mutableStateOf<com.blainemiller.parlor.netplay.Invite?>(null)
@@ -141,6 +153,7 @@ class MainActivity : ComponentActivity() {
         libState.message = null
         emu?.stop(); controllers?.close()
         val e = Emulator(core, File(filesDir, "system").also { it.mkdirs() }, File(filesDir, "saves").also { it.mkdirs() })
+        e.systemId = g.systemId
         e.netplay = np   // remote play: the session steps the core and nothing is restored or saved
         val path = store.path(g)
         val disc = g.discs.size > 1 || path.extension.lowercase() in setOf("cue", "m3u", "chd", "iso", "img", "pbp")
@@ -222,8 +235,8 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val em = emu
         if (screen == Screen.Play && em != null && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) when (e.keyCode) {
-            KeyEvent.KEYCODE_F5 -> { em.quickSave(); return true }
-            KeyEvent.KEYCODE_F7 -> { em.quickLoad(); return true }
+            KeyEvent.KEYCODE_F5 -> { saveSlot(1); return true }
+            KeyEvent.KEYCODE_F7 -> { loadSlot(1); return true }
         }
         if (screen == Screen.Play && e.keyCode == KeyEvent.KEYCODE_TAB) { em?.fastForward = e.action == KeyEvent.ACTION_DOWN; return true }
         val pads = if (screen == Screen.Controllers) (controllers ?: settingsPads) else controllers
@@ -327,6 +340,7 @@ class MainActivity : ComponentActivity() {
                 error?.let { Text(it, color = Color(0xFFFF5D6C), fontSize = 12.sp) }
             }
             if (netplay.phase == NetplayModel.Phase.Playing) NetplayHud(netplay)
+            RewindControl()
             if (menuOpen) PauseMenu()
             disconnected?.let { who ->
                 AlertDialog(onDismissRequest = {}, containerColor = Palette.panel,
@@ -338,8 +352,71 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Hold to rewind: the emulation thread steps backward through captured states while the pill is pressed. */
+    @Composable
+    private fun BoxScope.RewindControl() {
+        val e = emu ?: return
+        val can = started && netplay.phase != NetplayModel.Phase.Playing && e.rewindPlan?.holdAvailable == true
+        LaunchedEffect(e, can) { while (can) { rewoundSec = if (e.rewinding) e.rewoundSeconds else 0.0; kotlinx.coroutines.delay(100) } }
+        Column(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            toast?.let { t -> Text(t, color = Palette.cream, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xE60B0A1A)).border(1.dp, Palette.cyan, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
+            if (rewoundSec > 0.05) Text(stringResource(R.string.rewind_badge, "%.1f".format(rewoundSec)), color = Palette.cream, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xE60B0A1A)).border(1.dp, Palette.pink, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
+        }
+        if (can && !menuOpen) {
+            val a11y = stringResource(R.string.rewind_hold_a11y)
+            Text(stringResource(R.string.rewind_hold), color = Palette.cream, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 4.dp, top = 52.dp)
+                    .clip(RoundedCornerShape(50)).background(Color(0x99100E26)).border(1.dp, Palette.boothHi, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp)
+                    .testTag("rewind").semantics { contentDescription = a11y }
+                    .pointerInput(e) { detectTapGestures(onPress = { e.rewindHeld = true; try { tryAwaitRelease() } finally { e.rewindHeld = false } }) })
+        }
+    }
+
+    private fun showToast(m: String) { toast = m; val n = ++toastSeq; Handler(Looper.getMainLooper()).postDelayed({ if (n == toastSeq) toast = null }, 2200) }
+    private fun saveSlot(n: Int) { if (emu?.quickSave(n) == true) { slotTick++; showToast(getString(R.string.toast_saved, n)) } }
+    private fun loadSlot(n: Int): Boolean {
+        val e = emu ?: return false
+        if (e.slotTime(n) == 0L) { showToast(getString(R.string.toast_slot_empty, n)); return false }
+        return if (e.quickLoad(n)) { showToast(getString(R.string.toast_loaded, n)); true } else { showToast(getString(R.string.toast_load_fail, n)); false }
+    }
+
     @Composable
     private fun MenuButton(m: Modifier) = Pill(stringResource(R.string.menu), Color(0x99100E26), m.testTag("menu")) { menuOpen = true; emu?.paused = true }
+
+    @Composable
+    private fun SlotsSection() {
+        val e = emu ?: return
+        Text(stringResource(R.string.slots_title), color = Palette.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        for (n in 1..Emulator.SLOTS) {
+            val t = remember(slotTick, n) { e.slotTime(n) }
+            val label = stringResource(R.string.slot_n, n)
+            val sub = if (t == 0L) stringResource(R.string.slot_empty) else stringResource(R.string.slot_saved, android.text.format.DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, color = Palette.cream, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(sub, color = Palette.dim, fontSize = 12.sp)
+                }
+                Pill(stringResource(R.string.slot_save), Palette.boothHi, Modifier.testTag("save$n").semantics { contentDescription = "Save slot $n" }) { saveSlot(n); menuOpen = false; emu?.paused = false }
+                Pill(stringResource(R.string.slot_load), if (t == 0L) Palette.panel else Palette.boothHi, Modifier.testTag("load$n").semantics { contentDescription = "Load slot $n" }) { if (loadSlot(n)) { menuOpen = false; emu?.paused = false } }
+            }
+        }
+    }
+
+    @Composable
+    private fun JumpRow() {
+        val e = emu ?: return
+        val plan = e.rewindPlan
+        val reach = remember(menuOpen) { e.jumpReachSeconds() }
+        val secs = RewindPolicy.JUMP_SECONDS
+        val sub = when { plan == null || !plan.jumpAvailable -> stringResource(R.string.rewind_off); reach < 1 -> stringResource(R.string.rewind_none); else -> stringResource(R.string.rewind_jump_sub, reach) }
+        val ok = plan?.jumpAvailable == true && reach >= 1
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Pill(stringResource(R.string.rewind_jump, secs), if (ok) Palette.boothHi else Palette.panel, Modifier.fillMaxWidth().testTag("jump")) {
+                if (ok) { val got = e.jumpBack(secs); if (got > 0) { showToast(getString(R.string.toast_jumped, Math.round(got).toInt())); menuOpen = false; e.paused = false } else showToast(getString(R.string.rewind_none)) }
+            }
+            Text(sub, color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+        }
+    }
 
     @Composable
     private fun PauseMenu() {
@@ -351,8 +428,8 @@ class MainActivity : ComponentActivity() {
                 Pill(stringResource(R.string.resume), Palette.pink, w.testTag("resume")) { menuOpen = false; emu?.paused = disconnected != null }
                 // Remote play: save states, reset and fast-forward would put the players out of step, so the menu leaves them out.
                 if (netplay.phase != NetplayModel.Phase.Playing) {
-                    Pill(stringResource(R.string.save_state), Palette.boothHi, w.testTag("save")) { emu?.quickSave(); menuOpen = false; emu?.paused = false }
-                    Pill(stringResource(R.string.load_state), Palette.boothHi, w.testTag("load")) { emu?.quickLoad(); menuOpen = false; emu?.paused = false }
+                    SlotsSection()
+                    JumpRow()
                     Pill(stringResource(R.string.reset), Palette.boothHi, w.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
                     Pill(stringResource(if (fastOn) R.string.ff_on else R.string.ff_off), Palette.boothHi, w) { fastOn = !fastOn; emu?.fastForward = fastOn }
                 }

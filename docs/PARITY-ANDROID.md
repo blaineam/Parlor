@@ -35,8 +35,8 @@ Android), no commercial games, no network except what a feature below declares.
 | Empty state | illustration, text, Add | glyph, text, Add | done |
 | Grid / tablet layouts | sidebar on iPad/Mac, readable column | readable column (max 1100 dp); no sidebar | M |
 | Pause menu | sheet with states, cheats, rewind, options, screenshots | dim overlay with 7 pills | L |
-| Save states | 4 slots + auto, thumbnails | one quick slot + autosave | M |
-| Rewind | per-system policy | none | L (host supports it; needs UI and the policy table) |
+| Save states | 3 slots + auto, thumbnails | 3 slots with save/load and when saved, autosave; no thumbnails, no "bring back my earlier spot", no iCloud slots | S |
+| Rewind | per-system policy | hold to rewind (a pill on the game) and "Go back 30 seconds" in the pause menu, per-system policy ported (`RewindPolicy.kt`); level fixed at the system default until Settings lands (no Off/Short/Long picker, no 10/60 s step); off during remote play | S |
 | Fast forward | hold / toggle | toggle, Tab key | done |
 | Cheats | manager, libretro-database lookup | none | L (needs network permission and the cheat engine JNI) |
 | RetroAchievements | sign in, hardcore, toasts | none | XL |
