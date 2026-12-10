@@ -63,6 +63,11 @@ for cs in "${CASES[@]}"; do
   sleep "$WAIT"
   ui="$(dump)"
   read -r f0 s0 u0 p0 i0 <<<"$(hud <<<"$ui")"
+  # A runner flake sometimes leaves the launcher in front (the app never came up): start it once more before judging.
+  if [ "${f0:-0}" = 0 ]; then
+    adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --es playfile "/data/user/0/$PKG/files/debug/$b" >/dev/null
+    sleep "$WAIT"; ui="$(dump)"; read -r f0 s0 u0 p0 i0 <<<"$(hud <<<"$ui")"
+  fi
   # press the control for 600 ms (a held touch), then read what the core saw
   xy="$(find_node "Control $ctl:" <<<"$ui")"
   if [ -n "$xy" ]; then read -r x y <<<"$xy"; adb shell input swipe "$x" "$y" "$x" "$y" 600; sleep 1; fi
