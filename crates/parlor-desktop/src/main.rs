@@ -13,6 +13,7 @@ mod i18n;
 mod identify;
 mod audio;
 mod cabinet;
+mod handheld;
 mod capture;
 mod emu;
 mod friends;

@@ -4,6 +4,7 @@
 //! media shelves, a wall of cabinets, a cover grid or a list. Controller-first: every action has a pad button, a key and a click.
 use crate::app::{App, EditState, Scope, Sheet};
 use crate::cabinet;
+use crate::handheld;
 use crate::looks::{self, Era};
 use crate::media;
 use crate::pad::Nav;
@@ -804,11 +805,23 @@ impl App {
             let sys = parlor_import::systems::system(&g.system_id);
             let color = sys.map(|s| hex(&s.accent)).unwrap_or(PINK);
             let label = sys.map(|s| s.short_name.clone()).unwrap_or_else(|| crate::i18n::tr("Arcade").to_string());
+            // Every piece fills the cabinet's cell, so a handheld in a row of cabinets lines up with them.
             let cab = Rect::from_min_size(rect.min, vec2(cw, cab_h));
-            cabinet::floor_shadow(p, pos2(cab.center().x, cab.bottom() + 1.0), cw);
-            cabinet::paint_cabinet(p, cab, color, &label, cover, &g.title, lit);
+            let kind = handheld::piece_for(&g.system_id);
+            let shadow_w = if let handheld::Piece::Handheld(f) = kind { cw * f.width_fraction() } else { cw };
+            cabinet::floor_shadow(p, pos2(cab.center().x, cab.bottom() + 1.0), shadow_w);
+            let piece = match kind {
+                handheld::Piece::Cabinet => {
+                    cabinet::paint_cabinet(p, cab, color, &label, cover, &g.title, lit);
+                    cab
+                }
+                handheld::Piece::Handheld(form) => {
+                    let body = sys.map(|s| hex(&looks::look(&s.id).shell.body)).unwrap_or(PINK);
+                    handheld::paint_handheld(p, cab, form, body, color, &label, cover, &g.title, lit)
+                }
+            };
             if focused {
-                p.rect_stroke(cab.expand(3.0), CornerRadius::same(10), Stroke::new(2.5, CYAN), egui::StrokeKind::Outside);
+                p.rect_stroke(piece.expand(3.0), CornerRadius::same(10), Stroke::new(2.5, CYAN), egui::StrokeKind::Outside);
             }
             title_text(p, pos2(rect.center().x, cab.bottom() + 8.0), &g.title, cw - 4.0, 13.5, if lit { CREAM } else { Color32::from_rgb(0xE6, 0xE1, 0xF4) }, true, 2);
             if g.is_favorite {

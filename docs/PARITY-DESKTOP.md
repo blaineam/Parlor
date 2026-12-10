@@ -32,7 +32,7 @@ Priority A is the visible polish of the first screen; B is whole screens that ex
 | 5 | Shelf header: media icon, name in the system's voice, years, count, info button for About | accent bar, name, years; About is a tiny text button on the chip row | A | ported (icon, count, info button) |
 | 6 | Continue playing: resume cards (cover, title, "Resume") | a row of full media tiles | A | ported |
 | 7 | Parlor Arcade shelf: rounded cover tiles, not cartridges | cartridges | A | ported |
-| 8 | Wall layout (upright arcade cabinets) | missing | A | ported (`cabinet.rs`) |
+| 8 | Wall layout (upright arcade cabinets) | missing | A | ported (`cabinet.rs`; handhelds in `handheld.rs`) |
 | 9 | Layout menu (Wall, Grid, List, Shelves) and sort in one menu | four loose buttons and a combo box | A | ported |
 | 10 | Mac and iPad sidebar: All games, Recently played, Favorites, systems with counts, Join a friend, Settings, "Free and open source" | none | A | ported as a collapsible left panel in wide windows |
 | 11 | Empty library: glyph, "The wall is empty", Add games, "Add the starter games" | text only | A | ported |

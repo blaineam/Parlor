@@ -12,6 +12,7 @@ shot() {
 }
 shot library-wide --seed --layout shelf --size 1280x800
 shot library-wall --seed --layout wall --size 1280x800
+shot library-wall-handheld --seed --layout wall --era handheld --size 1280x800
 shot library-grid --seed --layout grid --size 1280x800
 shot library-list --seed --layout list --size 1280x800
 shot library-nes --seed --layout shelf --scope nes --size 1280x800
@@ -20,6 +21,7 @@ shot library-narrow --seed --layout shelf --size 760x900
 shot library-phone --seed --layout shelf --size 390x844
 shot library-tablet --seed --layout shelf --size 820x1100
 shot library-wall-phone --seed --layout wall --size 390x844
+shot library-wall-handheld-phone --seed --layout wall --era handheld --size 390x844
 DATA="$data-empty" shot onboarding --size 1280x800
 DATA="$data-empty" shot library-empty --open empty --size 1280x800
 DATA="$data-empty" shot starter --open starter --size 1280x800

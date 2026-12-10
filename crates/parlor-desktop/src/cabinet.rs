@@ -79,4 +79,12 @@ mod tests {
     fn the_design_grid_is_100_by_168() {
         assert!((super::ASPECT - 100.0 / 168.0).abs() < 1e-6);
     }
+
+    /// Handhelds stand in the cabinet's cell, so no form may be taller than the cabinet is.
+    #[test]
+    fn no_handheld_is_taller_than_the_cabinet_cell() {
+        for f in crate::handheld::Form::ALL {
+            assert!(f.width_fraction() / f.aspect() <= 1.0 / super::ASPECT, "{f:?}");
+        }
+    }
 }
