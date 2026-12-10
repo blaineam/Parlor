@@ -20,7 +20,7 @@ Neon Parlor is a retro game player built for playing with friends. Bring the cla
 
 Your games, your library:
 
-Import game files you legally own, or that are freely distributable, from Files, iCloud Drive or a drag and drop. Neon Parlor keeps them in a tidy shelf, can look up cover art when you ask, and lets you edit any detail or add your own art. Nothing is included except freely licensed homebrew games and the original Parlor Arcade games, so you can start playing the moment you open the app.
+Import game files you legally own, or that are freely distributable, from Files, iCloud Drive or a drag and drop. Neon Parlor keeps them on a tidy shelf or an arcade wall (handhelds are drawn as handhelds), can look up cover art when you ask, and lets you edit any detail or add your own art. Nothing is included except freely licensed homebrew games and the original Parlor Arcade games, so you can start playing the moment you open the app.
 
 Supported systems:
 
@@ -31,13 +31,13 @@ Atari: Atari 2600, Atari 5200, Atari 7800, Atari Jaguar, Atari 8-bit, Atari Lynx
 NEC: PC Engine / TurboGrafx-16, PC Engine SuperGrafx
 SNK: Neo Geo Pocket
 Bandai: WonderSwan
-Open-source and hobby systems: CHIP-8, Uzebox, .swf movies
+Open-source and hobby systems: CHIP-8, Uzebox, Flash movies (.swf, on iPhone, iPad and Mac)
 
 Product names are trademarks of their respective owners and are used only to describe compatibility. Neon Parlor is not affiliated with or endorsed by any of them.
 
 Made for the couch:
 
-Connect up to eight controllers at once. Press a button on a new one and it takes the next seat, with each player's controls remembered per controller. On Apple TV the whole library works from the sofa.
+Connect up to eight controllers at once. Press a button on a new one and it takes the next seat, with each player's controls remembered per controller. On Apple TV the whole library works from the sofa, and your recent games and favorites show on the Top Shelf of the Home Screen.
 
 Play with friends, anywhere:
 
@@ -45,7 +45,8 @@ Start a game, share an invite link or QR code, and friends join from their own d
 
 Play it your way:
 
-- Clean touch controls with haptics, and a skin maker to design your own layout and look
+- Touch controls drawn like each system's own pad, with haptics, layouts for foldables, and a skin maker to design your own
+- Controller rumble, button remapping and up to four players on one keyboard
 - Save states with thumbnails, plus auto-save and auto-resume when you come back
 - Cheat codes, with an optional downloadable code database
 - Optional RetroAchievements login to earn community achievements in supported games
@@ -66,9 +67,13 @@ emulator,retro,arcade,8-bit,16-bit,handheld,controller,multiplayer,co-op,couch,h
 Retro games, together. Bring your own games, pick up a controller, and invite friends with a link. Free and open source, no ads, no accounts, works offline.
 
 ## whats_new
-Playing with friends by link is much better: smoother video on long-distance connections, on-screen controls that match each system, a shared game list so you can pick together, and friends who have Parlor can join inside the app. Achievement pop-ups no longer cover the game. A resumed game is no longer lost if you leave right after returning to it.
+New: Flash movies. Import .swf files you own and play them offline on iPhone, iPad and Mac, with touch, controller, keyboard or mouse.
 
-Cover art no longer overlaps in your library, and the grid now shows each box in full. On Apple TV, moving down from a shelf’s info button goes to that shelf’s games, and “About” a system is also in a game’s press-and-hold menu.
+New on Apple TV: the Top Shelf shows the games you played last and your favorites on the Home Screen; select one to jump straight in.
+
+Handheld systems now look like handhelds on the library wall. Eleven more systems are supported (see the description for the full list), including Atari Jaguar as an experiment.
+
+Controllers: rumble, button remapping, dead zones and four players on one keyboard. Touch controls are drawn like each system's own pad and fit foldables and iPhone Duo. Friends who join from a browser get a pad that matches the game, and tapping an invite link opens the app. Bumper Bash can be played alone against a computer player.
 
 ## review_notes
 Neon Parlor is a free, open-source retro game player (App Review Guideline 4.7). It contains NO commercial games and NO BIOS or firmware, and it never downloads or runs executable code: the emulation cores are frameworks that ship inside the app bundle and are covered by the app's code signature. The same is true of the Flash movie runtime (Ruffle, MIT or Apache-2.0): it ships as bundled files and is never downloaded or updated.
@@ -86,10 +91,10 @@ Optional online features, all off until the user chooses them: (1) RetroAchievem
 The user can import game files they own through the system Files picker. We do not provide, search for or link to any ROM or BIOS download, and there is no browser. Flash movie support (iPhone, iPad and Mac, not Apple TV) runs a bundled, offline runtime inside the app: no web content is loaded, no code is downloaded, and the user supplies the movies. The runtime is served from a private in-app scheme and its network access is blocked by default (a per-game "Allow network" switch in the pause menu, off by default, lets a movie the user imported reach its own data; it does not open pages or links). Content policy: ANTI_PIRACY.md. Source code and license (AGPL-3.0-or-later): https://github.com/blaineam/Parlor
 
 ## marketing_url
-https://github.com/blaineam/Parlor
+https://wemiller.com/apps/parlor/
 
 ## support_url
-https://github.com/blaineam/Parlor
+https://wemiller.com/apps/parlor/
 
 ## privacy_policy_url
 https://wemiller.com/privacy/

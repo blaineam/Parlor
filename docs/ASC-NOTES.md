@@ -18,7 +18,7 @@ Emulator-style players that run games belong where players look for games. Apple
 
 ### URLs
 - Privacy policy: https://wemiller.com/privacy/ (responds 200).
-- Support and marketing URL: **https://github.com/blaineam/Parlor**. `https://wemiller.com/apps/parlor/` returned 404 on 2026-12-03 because the portfolio mirror has not shipped. Once it is live, change `marketing_url` and `support_url` in `appstore-metadata.md` (and the 8 translations, which copy them) and re-run `rocket meta Parlor --locale all`.
+- Support and marketing URL: **https://github.com/blaineam/Parlor**. `https://wemiller.com/apps/parlor/` returned 404 on 2026-12-03 because the portfolio mirror has not shipped. It answered 200 on 2026-12-10, so for 1.1.0 `marketing_url` and `support_url` in `appstore-metadata.md` and the 8 translations point there; `rocket meta Parlor --locale all` pushes them with the 1.1.0 version.
 
 ### Pricing and availability
 - Free (`rocket price Parlor free --apply`, applied and read back).

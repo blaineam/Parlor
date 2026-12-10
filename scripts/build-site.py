@@ -154,7 +154,7 @@ FEAT = [
  ("library", "YOUR LIBRARY", "c1", "Bring what you own. Parlor sorts it out.", [
    ("IMPORT ANYTHING", "Files, iCloud Drive, drag and drop, whole folders and zips. Disc games (cue/bin, m3u multi-disc sets, CHD, PSP images) become one game."),
    ("COVERS AND LABELS", "Cover art on request from the libretro community thumbnails. Cartridges, cards and discs on the shelves wear a printed label made from each game's cover. Edit any detail or choose your own art."),
-   ("SHELVES, GRID, LIST, WALL", "Show your collection the way you like, with favorites, filters by system and era, and search."),
+   ("SHELVES, GRID, LIST, WALL", "Show your collection the way you like, with favorites, filters by system and era, and search. On the wall, handheld systems are drawn as handhelds, not arcade cabinets."),
    ("STARTER PACK", "A starter pack of freely licensed homebrew and the original Parlor Arcade games, so there is something to play on first launch."),
    ("FLASH MOVIES (.SWF)", "New on iPhone, iPad and Mac: import .swf movies you own and play them in a sealed, offline player with touch, controller, keyboard and mouse. A movie cannot reach the internet unless you allow it for that game. Not on Apple TV, Android, Windows or Linux yet."),
    ("OPT-IN CARTRIDGE SCANS", "If you want real cartridge and disc art, Parlor can look it up when you ask. Off unless you turn it on. See how it works in the docs.")]),
@@ -177,7 +177,7 @@ FEAT = [
    ("REMOTE SEATS", "Stream a friend's player into your game when a core cannot do rollback. In a browser the friend gets a pad drawn like the system's own controller (a NES pad, an N64 with its stick and C buttons, a PlayStation pad), in portrait or landscape, with haptics they can switch off. Hosted from Apple devices, Windows and Linux."),
    ("ONLINE FOR DS AND PSP", "Community online servers for Nintendo DS and PSP multiplayer.")]),
  ("sync", "EVERYWHERE", "c1", "One app, every screen.", [
-   ("iPHONE, iPAD, MAC, APPLE TV", "Built natively for each, with a couch-first library on Apple TV. Each Apple TV profile gets its own library."),
+   ("iPHONE, iPAD, MAC, APPLE TV", "Built natively for each, with a couch-first library on Apple TV, where the Top Shelf shows your recent games and favorites on the Home Screen. Each Apple TV profile gets its own library."),
    ("ICLOUD SYNC (OPTIONAL)", "Library, covers, saves, save states, settings and game files follow you between devices through your own iCloud."),
    ("WORKS OFFLINE", "On a plane, in the car, in a cabin. Everything works once your games are on the device."),
    ("WINDOWS AND LINUX", "The same app, not a cut-down one: the era shelves, the wall, settings, cheats, RetroAchievements, play with friends and remote seats. A direct download from GitHub Releases."),
@@ -185,10 +185,18 @@ FEAT = [
    ("ANDROID BETA", "A closed beta on Google Play shares the same engine and looks like the iPhone app: library, Classic touch skins, controllers, play with friends, cheats, save slots and rewind. Not yet: Nintendo 64, Nintendo DS, PSP, Flash, RetroAchievements and the skin maker. <a href=\"{UP}android/\">Join it</a>."),
    ("AIRPLAY", "Send the game to the TV from iPhone, iPad or Mac while your device stays free.")]),
 ]
-fb = "".join(cat(*c) for c in FEAT)
+NEWS = ("new", "NEW IN 1.1", "c3", "What changed since 1.0.", [
+   ("FLASH MOVIES", "Play .swf movies you own on iPhone, iPad and Mac, offline and sealed."),
+   ("MORE SYSTEMS", f"{N_SYSTEMS} systems in all, from SG-1000 and Atari 5200 to WonderSwan, Virtual Boy and CHIP-8."),
+   ("HANDHELDS LOOK LIKE HANDHELDS", "On the library wall, Game Boy, DS, Lynx and the other handhelds are drawn as handhelds."),
+   ("APPLE TV TOP SHELF", "Your recent games and favorites on the Home Screen. Select one to start playing."),
+   ("BETTER BROWSER PADS", "A friend's phone shows a pad drawn like the system's own controller, and the picture no longer freezes on still screens."),
+   ("ANDROID CATCHES UP", "Play with friends in the app, cheats, save slots and rewind arrive in the next Android beta build."),
+   ("WINDOWS, LINUX AND MAC DOWNLOADS", "The same app on Windows and Linux, and a notarized Mac build that does not need the App Store.")])
+fb = "".join(cat(*c) for c in [NEWS] + FEAT)
 features = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">FEATURES</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">The whole <em>arcade</em>.</h1>
 <p class="lede">Everything {{NAME}} does, in one place. The <a href="{{UP}}">overview</a> has the short version.</p>
-<ul class="chips px">{"".join(f'<li><a href="#{i}">{t.split(" ")[-1] if t=="YOUR LIBRARY" else t}</a></li>' for i, t, _, _, _ in FEAT)}</ul></div>{fb}{CLOSING}"""
+<ul class="chips px">{"".join(f'<li><a href="#{i}">{t.split(" ")[-1] if t=="YOUR LIBRARY" else t}</a></li>' for i, t, _, _, _ in [NEWS] + FEAT)}</ul></div>{fb}{CLOSING}"""
 page("features/index.html", f"Features · {NAME}", f"Everything {NAME} does: library, playing, controls, play with friends and sync.", features, "features", 1)
 
 # ---------------------------------------------------------------- systems
@@ -235,7 +243,7 @@ couch = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">COU
 <p class="lede">The best games are the ones where somebody is yelling across the room. {{NAME}} is made for that.</p></div>
 <section><div class="wrap story"><div><p class="kicker c2 px">PLAYER SELECT</p><h2 class="px">Everybody just joins.</h2><p>Connect up to eight controllers at once. Press a button on a new one and it takes the next seat, with each player's controls remembered per controller. No menus when a friend shows up.</p></div><div class="art free">{SEATS}</div></div></section>
 <section><div class="wrap"><p class="kicker c3 px">FIVE WAYS TO PLAY</p><h2 class="px">Wherever the party is.</h2><div class="grid">
-{card("THE BIG SCREEN", "Apple TV runs everything on its own, with your library synced through iCloud. No phone needed.", "c1")}
+{card("THE BIG SCREEN", "Apple TV runs everything on its own, with your library synced through iCloud. Your recent games and favorites sit on the Top Shelf. No phone needed.", "c1")}
 {card("THROW IT TO THE TV", "AirPlay from iPhone, iPad or Mac. The TV shows only the game, and your device stays free.", "c2")}
 {card("PASS THE PHONE", "On-screen controls for quick two-player rounds anywhere. Bring a controller for more.", "c3")}
 {card("ACROSS TOWN OR OCEANS", "Send a link. Games run in sync on each device and hide lag by rewinding a few frames, the way fighting-game fans like it.", "c4")}
