@@ -79,7 +79,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The scanner pulls in an old Fragment; the activity-result APIs the file pickers use need 1.3 or newer (lint: InvalidFragmentVersionForActivityResult).
     implementation("androidx.fragment:fragment:1.8.5")
-    testImplementation(kotlin("test"))
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
     testImplementation("org.json:json:20240303")
 }
 
