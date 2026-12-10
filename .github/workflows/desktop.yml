@@ -86,7 +86,7 @@ jobs:
           echo "pin=${pin:-local}" >> "$GITHUB_OUTPUT"
       - name: Cached build
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: out
           key: core-v1-${{ matrix.target }}-${{ matrix.core }}-${{ steps.pin.outputs.pin }}-${{ hashFiles('scripts/build-core-desktop.sh', 'scripts/core-recipes.sh', 'scripts/check-core-imports.sh', format('Cores/{0}/*.c', matrix.core)) }}-${{ hashFiles(format('scripts/patches/{0}.sh', matrix.core), format('Cores/{0}/*.c', matrix.core)) }}
