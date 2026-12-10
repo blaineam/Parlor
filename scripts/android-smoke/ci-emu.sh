@@ -62,6 +62,47 @@ core)
     bash "$ROOT/scripts/android-smoke/app-boot.sh" 2>&1 | tee "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
   cp "$ROOT"/build/android/app-boot/*.png "$OUT/" 2>/dev/null
   ;;
+cheats)
+  # Cheats on a real game: add a Game Genie code (validated by the Rust engine), switch it on, then look the game up in the community database.
+  install_apk "$APKDIR/app-debug.apk"
+  exec > >(tee -a "$OUT/cheats.txt") 2>&1
+  SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  ROM="Showcase/roms/nes/rhde.nes"; b="Super Mario Bros.nes"
+  adb push -q "$ROOT/$ROM" /data/local/tmp/smb.nes && adb shell "cat /data/local/tmp/smb.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > \"files/debug/$b\"'"
+  adb shell run-as $PKG sh -c 'rm -rf files/cheats' 2>/dev/null
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
+  sleep 14
+  has() { dump | grep -qE "$1"; }
+  tap_class() {   # tap the Nth (1-based) node of an Android class
+    local xy; xy="$(dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); cls=sys.argv[1]; n=int(sys.argv[2]); k=0
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if 'class=\"'+cls+'\"' in t:
+        k+=1
+        if k==n:
+            b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" "$1" "$2")"
+    [ -n "$xy" ] && adb shell input tap $xy
+  }
+  tap_re "Control menu: Menu"; sleep 2; tap_re "Cheats"; sleep 2; $SH "$OUT/c1-cheats-empty.png"
+  has "No codes yet" && echo "CHEATS PASS: the cheat manager opens with no codes" || { echo "CHEATS FAIL: the cheat manager did not open"; rc=1; }
+  tap_re "Add code"; sleep 2
+  tap_class android.widget.EditText 1; sleep 1; adb shell input text "Infinite%slives"; sleep 1
+  tap_class android.widget.EditText 2; sleep 1; adb shell input text "SXIOPO"; sleep 2
+  adb shell input keyevent KEYCODE_BACK; sleep 1; $SH "$OUT/c2-editor.png"
+  has "Recognised" && echo "CHEATS PASS: the Rust engine recognised the Game Genie code" || { echo "CHEATS FAIL: the code was not recognised"; rc=1; }
+  tap_re "Save"; sleep 2; $SH "$OUT/c3-list.png"
+  tap_class android.widget.Switch 1; sleep 2; $SH "$OUT/c4-enabled.png"
+  has "(CORE|MEMORY)" && echo "CHEATS PASS: the code is applied to the running core" || { echo "CHEATS FAIL: the code was not applied"; rc=1; }
+  adb shell run-as $PKG cat files/cheats/debug-Super_Mario_Bros.nes.json 2>/dev/null | head -c 300 | tee "$OUT/cheats-store.json"; echo
+  tap_re "Download codes"; sleep 2
+  tap_re "Look up codes for .*"; for i in $(seq 1 15); do sleep 2; has "(Added|No community codes|Couldn.t reach|Super Mario Bros)" && break; done; $SH "$OUT/c5-download.png"
+  if has "Couldn.t reach"; then echo "CHEATS FAIL: the cheat database was unreachable"; rc=1; else echo "CHEATS PASS: the community database answered"; fi
+  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
+  ;;
 slots)
   # Save-state slots and rewind on a real game: hold to rewind, save to slot 1, jump back, load slot 1 (screenshots + logcat + the state file).
   install_apk "$APKDIR/app-debug.apk"

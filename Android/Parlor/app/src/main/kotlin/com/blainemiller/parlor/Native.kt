@@ -23,6 +23,10 @@ object Native {
     external fun saveState(h: Long): ByteArray?
     external fun loadState(h: Long, data: ByteArray): Int
     external fun serializeSize(h: Long): Int
+    external fun chtParse(text: String): String?
+    external fun cheatAnalyze(h: Long, system: String, code: String): String?
+    external fun cheatSet(h: Long, index: Int, on: Int, system: String, code: String): Int
+    external fun cheatClear(h: Long)
     external fun rewindConfigure(h: Long, fine: Int, coarse: Int, budget: Long, finePct: Int, fineMax: Long, coarseMax: Long)
     external fun rewindClear(h: Long)
     external fun rewindAvailable(h: Long): Int

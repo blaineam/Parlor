@@ -54,6 +54,9 @@ import com.blainemiller.parlor.netplay.NetplayDriver
 import com.blainemiller.parlor.netplay.coreIdOf
 import com.blainemiller.parlor.netplay.NetplayFlow
 import com.blainemiller.parlor.netplay.NetplayHud
+import com.blainemiller.parlor.cheats.CheatStore
+import com.blainemiller.parlor.cheats.CheatSystems
+import com.blainemiller.parlor.cheats.CheatsScreen
 import com.blainemiller.parlor.netplay.NetplayModel
 import java.io.File
 import kotlin.concurrent.thread
@@ -79,7 +82,7 @@ class MainActivity : ComponentActivity() {
     private var rewoundSec by mutableStateOf(0.0)
     private var slotTick by mutableStateOf(0)   // bumped on every save so the pause menu re-reads the slot times
     private val onQuest by lazy { Quest.isQuest(this) }
-    private enum class Screen { Library, Play, About, Credits, Controllers, Join }
+    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats }
     private var invite by mutableStateOf<com.blainemiller.parlor.netplay.Invite?>(null)
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
@@ -159,6 +162,7 @@ class MainActivity : ComponentActivity() {
         val disc = g.discs.size > 1 || path.extension.lowercase() in setOf("cue", "m3u", "chd", "iso", "img", "pbp")
         error = if (g.systemId == "parlor") e.start("", null, g.id) else if (disc) e.start(path.absolutePath, null, g.id) else e.start(path.absolutePath, path.readBytes(), g.id)   // the real path: fceumm and others open it by name first
         if (error != null) Log.e("Parlor", error!!)
+        else if (np == null && CheatSystems.hostId(g.systemId) != null) e.applyCheats(g.systemId, CheatStore(File(filesDir, "cheats"), g.id).cheats)
         val c = Controllers(this, e)
         c.onDisconnect = { port, name -> e.paused = true; disconnected = "Player ${port + 1}: $name" ; padsConnected = c.connected }
         emu = e; controllers = c; current = g; started = error == null; skin = Skins.forSystem(g.systemId)
@@ -205,6 +209,7 @@ class MainActivity : ComponentActivity() {
                 Screen.Play -> if (menuOpen) { menuOpen = false; emu?.paused = disconnected != null } else { menuOpen = true; emu?.paused = true }
                 Screen.Credits -> screen = Screen.About
                 Screen.Join -> { netplay.leave(); invite = null; screen = Screen.Library }
+                Screen.Cheats -> { screen = Screen.Play; emu?.paused = disconnected != null }
                 Screen.Controllers -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { settingsPads?.close(); settingsPads = null; screen = Screen.About }
                 else -> screen = Screen.Library
             }
@@ -214,6 +219,8 @@ class MainActivity : ComponentActivity() {
                 { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true },
                 { prefs.edit().putBoolean("shelf", it).apply() }, { netplay.leave(); invite = null; screen = Screen.Join },
                 { g -> netplay.leave(); invite = null; netplay.host(g); screen = Screen.Join })
+            Screen.Cheats -> current?.let { g -> val st = remember(g.id) { CheatStore(File(filesDir, "cheats"), g.id) }
+                CheatsScreen(g.title, g.systemId, st, { l -> emu?.applyCheats(g.systemId, l) ?: emptyMap() }, { screen = Screen.Play; emu?.paused = disconnected != null }) }
             Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Library })
             Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
             Screen.Controllers -> ControllersScreen(
@@ -430,6 +437,7 @@ class MainActivity : ComponentActivity() {
                 if (netplay.phase != NetplayModel.Phase.Playing) {
                     SlotsSection()
                     JumpRow()
+                    Pill(stringResource(R.string.cheats), Palette.boothHi, w.testTag("cheats")) { menuOpen = false; screen = Screen.Cheats }
                     Pill(stringResource(R.string.reset), Palette.boothHi, w.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
                     Pill(stringResource(if (fastOn) R.string.ff_on else R.string.ff_off), Palette.boothHi, w) { fastOn = !fastOn; emu?.fastForward = fastOn }
                 }
