@@ -94,8 +94,8 @@ for m in re.finditer(r'<node [^>]*>',x):
   tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/s5-pause-saved.png"
   tap_re "Go back 30 seconds"; sleep 1; $SH "$OUT/s6-jumped.png"; sleep 2
   adb logcat -d -s Parlor:I | grep -q "rewind jump asked=30 got=[1-9]" && echo "SLOTS PASS: jump back moved ($(adb logcat -d -s Parlor:I | grep 'rewind jump' | tail -1 | sed 's/.*rewind/rewind/'))" || { echo "SLOTS FAIL: jump back did not move"; rc=1; }
-  tap_re "Control menu: Menu"; sleep 2; tap_desc "Load slot 1"; sleep 0.5; LD="$(dump)"; $SH "$OUT/s7-loaded.png"
-  grep -q "Loaded slot 1" <<<"$LD" && echo "SLOTS PASS: Load slot 1 loaded the state" || { echo "SLOTS FAIL: Load slot 1 did not report a loaded state"; rc=1; }
+  tap_re "Control menu: Menu"; sleep 2; tap_desc "Load slot 1"; sleep 1; $SH "$OUT/s7-loaded.png"
+  adb logcat -d -s Parlor:I | grep -q "slot 1 load ok=true" && echo "SLOTS PASS: Load slot 1 loaded the state" || { echo "SLOTS FAIL: Load slot 1 did not load the state"; rc=1; }
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
   ;;
 layout)
