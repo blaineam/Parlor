@@ -87,14 +87,14 @@ for m in re.finditer(r'<node [^>]*>',x):
     SW=$!; sleep 2.5; $SH "$OUT/s2-rewinding.png"; wait $SW; sleep 1
     adb logcat -d -s Parlor:I | grep -q "rewind ended after" && echo "SLOTS PASS: hold to rewind ran ($(adb logcat -d -s Parlor:I | grep 'rewind ended after' | tail -1 | sed 's/.*rewind/rewind/'))" || { echo "SLOTS FAIL: hold to rewind never ran"; rc=1; }
   fi
-  tap_re "Menu"; sleep 2; $SH "$OUT/s3-pause-menu.png"
+  tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/s3-pause-menu.png"
   tap_desc "Save slot 1"; sleep 1; $SH "$OUT/s4-saved-toast.png"; sleep 2
   SZ="$(adb shell run-as $PKG sh -c 'ls -l files/saves/*.slot1.state 2>/dev/null' | awk '{print $5}' | tail -1)"
   [ "${SZ:-0}" -gt 1000 ] && echo "SLOTS PASS: slot 1 written ($SZ bytes)" || { echo "SLOTS FAIL: slot 1 not written"; rc=1; }
-  tap_re "Menu"; sleep 2; $SH "$OUT/s5-pause-saved.png"
+  tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/s5-pause-saved.png"
   tap_re "Go back 30 seconds"; sleep 1; $SH "$OUT/s6-jumped.png"; sleep 2
   adb logcat -d -s Parlor:I | grep -q "rewind jump asked=30 got=[1-9]" && echo "SLOTS PASS: jump back moved ($(adb logcat -d -s Parlor:I | grep 'rewind jump' | tail -1 | sed 's/.*rewind/rewind/'))" || { echo "SLOTS FAIL: jump back did not move"; rc=1; }
-  tap_re "Menu"; sleep 2; tap_desc "Load slot 1"; sleep 1; $SH "$OUT/s7-loaded.png"
+  tap_re "Control menu: Menu"; sleep 2; tap_desc "Load slot 1"; sleep 1; $SH "$OUT/s7-loaded.png"
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
   ;;
 layout)
