@@ -213,7 +213,7 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     fun quickLoad(slot: Int = 1): Boolean = synchronized(runLock) {
         if (netplay != null || h == 0L) return false
         val f = slotFile(slot); if (!f.exists()) return false
-        val ok = Native.loadState(h, f.readBytes()) == 0
+        val ok = Native.loadState(h, f.readBytes()) != 0   // ph_unserialize: 1 = loaded
         if (ok && rewindOn) Native.rewindClear(h)
         ok
     }
