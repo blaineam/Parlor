@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -25,7 +24,7 @@ android {
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     buildFeatures { compose = true; buildConfig = true }
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets"))
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets").get().asFile)
     packaging {
         // Cores are dlopen()ed by file path, so they must exist on disk (see docs/ANDROID.md).
         jniLibs { useLegacyPackaging = true }
@@ -59,8 +58,9 @@ android {
     // arm64-v8a only. Play serves ABI splits; nothing else needs configuring.
     bundle { abi { enableSplit = true } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
 }
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
@@ -79,7 +79,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The scanner pulls in an old Fragment; the activity-result APIs the file pickers use need 1.3 or newer (lint: InvalidFragmentVersionForActivityResult).
     implementation("androidx.fragment:fragment:1.8.5")
-    testImplementation(kotlin("test"))
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
     testImplementation("org.json:json:20240303")
 }
 
