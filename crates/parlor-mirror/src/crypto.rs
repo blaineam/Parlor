@@ -5,7 +5,7 @@
 use crate::error::{MirrorError, Result};
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit as HmacKeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -38,7 +38,7 @@ pub fn derive(passphrase: &str, salt: &[u8], kdf: &KdfParams) -> Result<Keys> {
     let mut master = [0u8; 32];
     a.hash_password_into(passphrase.as_bytes(), salt, &mut master).map_err(|e| MirrorError::BadArgument(e.to_string()))?;
     let sub = |label: &[u8]| -> [u8; 32] {
-        let mut m = <Hmac<Sha256> as Mac>::new_from_slice(&master).unwrap();
+        let mut m = <Hmac<Sha256> as HmacKeyInit>::new_from_slice(&master).unwrap();
         m.update(label);
         m.finalize().into_bytes().into()
     };
@@ -46,7 +46,7 @@ pub fn derive(passphrase: &str, salt: &[u8], kdf: &KdfParams) -> Result<Keys> {
 }
 
 pub fn hmac_hex(key: &[u8; 32], msg: &[u8]) -> String {
-    let mut m = <Hmac<Sha256> as Mac>::new_from_slice(key).unwrap();
+    let mut m = <Hmac<Sha256> as HmacKeyInit>::new_from_slice(key).unwrap();
     m.update(msg);
     crate::storage::hex(&m.finalize().into_bytes())
 }
@@ -61,7 +61,7 @@ fn nonce(prefix: &[u8], i: u64) -> XNonce {
     let mut n = [0u8; 24];
     n[..16].copy_from_slice(prefix);
     n[16..].copy_from_slice(&i.to_be_bytes());
-    *XNonce::from_slice(&n)
+    XNonce::from(n)
 }
 
 pub fn seal(keys: &Keys, plain: &[u8]) -> Vec<u8> {
