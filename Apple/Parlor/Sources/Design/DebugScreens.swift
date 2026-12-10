@@ -23,7 +23,8 @@ enum DebugSeed {
     @MainActor static func insert(into context: ModelContext) {
         guard ((try? context.fetchCount(FetchDescriptor<Game>())) ?? 0) == 0 else { return }
         let rows: [(String, String, Bool)] = [("Bumper Bash", NativeRuntime.systemID, true), ("Tobu Tobu Girl", "gb", false), ("Nova Drift", "nes", false), ("Lantern Run", "snes", false),
-                                              ("Tidepool", "gba", false), ("Neon Alley", "genesis", false), ("Moonwake", "psx", false), ("Pocket Orchard", "gbc", false)]
+                                              ("Tidepool", "gba", false), ("Neon Alley", "genesis", false), ("Moonwake", "psx", false), ("Pocket Orchard", "gbc", false),
+                                              ("Harbor Lights", "psp", false), ("Two Lanterns", "nds", false), ("Pixel Bay", "gg", false)]
         for (i, r) in rows.enumerated() {
             let g = Game(title: r.0, systemID: r.1, fileName: "")
             if r.2 { g.collection = GameCollection.arcade }
