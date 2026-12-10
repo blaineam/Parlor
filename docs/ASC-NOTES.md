@@ -122,6 +122,8 @@ Content rules (owner, 2026-12-04): short system names (NES, SNES, N64, PSP, Game
 | iPad 13" (2064 x 2752) | 5 | cabinet wall, cover grid, Play with friends, Controllers, Settings sheet over the wall |
 | Apple TV (3840 x 2160) | 4 | cabinet wall with system chips, cover grid, NES-only cabinets, Game Boy Color covers |
 
+tvOS Top Shelf (not in 1.0.1 review notes yet): a Top Shelf extension (`com.blainemiller.parlor.TopShelf`) shows the player's own recent and favorite games from a shared App Group and opens them through `neonparlor://play`. It needs the App Group and the extension App ID registered first (docs/TVOS-TOP-SHELF.md); nothing in it touches the network, so App Privacy answers do not change.
+
 Not captured, on purpose:
 - **Game running and pause menu on iPhone/iPad/Apple TV.** Re-tried with a shut-down simulator fleet and a 45 s wait: the Parlor Arcade cores are not available in the simulator builds ("Can't start this game"), so the frame is a black error card. Never upload that. The Mac script captures the game and the pause menu with the real frame (needs the owner's unlocked desktop).
 - Systems and cores screen: shows full console names and "SOON / No core in this build" rows.
