@@ -29,7 +29,7 @@ Android), no commercial games, no network except what a feature below declares.
 | Era scrubber | All / 8-bit / 16-bit / 32/64-bit / Handheld | same, filters the shelf | done |
 | Shelves | era header with years, system row (name, count, info), media on planks | era header with years, system row (accent, name, count), planks | S (system info sheet: M) |
 | Media art | 25 traced outlines, moulded details, materials, printed labels from covers | 25 outlines + details + gloss/translucent + generated label; discs and caddies plain | M: disc and caddy construction, covers (no cover store on Android) |
-| Layouts | Wall (cabinets), Grid, List, Shelves | Shelf and Grid | M: List, Wall |
+| Layouts | Wall (cabinets), Grid, List, Shelves | Shelf and Grid | M: List, Wall (no wall yet, so no handheld pieces either: `WallPiece` in `Core/WallPiece.swift` is the table to port) |
 | Sort, favorites, per-game editor, identify, cover chooser | yes | none | L |
 | Starter pack onboarding | first-run offer sheet | starter games seeded silently | M |
 | Empty state | illustration, text, Add | glyph, text, Add | done |

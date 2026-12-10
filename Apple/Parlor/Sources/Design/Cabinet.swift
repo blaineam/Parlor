@@ -52,6 +52,8 @@ struct CoverView: View {
 /// a plain control panel with one stick and two buttons, coin door with two lit slots, and the system colour as thin side art.
 /// Pure vector, one flat colour per part, no gradients except the marquee backlight; `lit` adds the only glow (focus or hover).
 struct CabinetView: View {
+    /// Width / height of the cabinet's design grid; every wall piece fills this cell.
+    static let aspect: CGFloat = 100.0 / 168.0
     let game: Game
     var lit = false
     private var color: Color { game.system?.neon ?? Palette.violet }
@@ -98,7 +100,7 @@ struct CabinetView: View {
             .frame(width: geo.size.width, height: 168 * u)
             .neonGlow(color, radius: 14, strength: lit ? 0.8 : 0)
         }
-        .aspectRatio(100.0 / 168.0, contentMode: .fit)
+        .aspectRatio(Self.aspect, contentMode: .fit)
         .accessibilityHidden(true)
     }
 

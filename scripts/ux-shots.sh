@@ -23,6 +23,7 @@ shot() { # name, args...
 xcrun simctl uninstall "$UDID" $BID; xcrun simctl install "$UDID" "$APP"
 WAIT=2 shot onboarding
 shot library-wall --seed-demo --layout wall
+shot library-wall-handheld --seed-demo --layout wall --era handheld
 shot library-grid --seed-demo --layout grid
 shot library-list --seed-demo --layout list
 shot library-shelves --seed-demo --layout shelf

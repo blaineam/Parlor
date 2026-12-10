@@ -173,6 +173,15 @@ targets:
   ParlorTV:
     templates: [ParlorApp]
     platform: tvOS
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: com.blainemiller.parlor
+            CFBundleURLSchemes: [neonparlor]
+    dependencies:
+      - target: ParlorTopShelf
+        embed: true
     sources:
       - path: Resources/Assets-tvOS.xcassets
     settings:
@@ -186,6 +195,25 @@ targets:
       - name: Embed libretro cores
         basedOnDependencyAnalysis: false
         script: '"$SRCROOT/../../scripts/embed-cores.sh"'
+  ParlorTopShelf:
+    type: tv-app-extension
+    platform: tvOS
+    sources:
+      - path: TopShelf
+      - path: Sources/TopShelf/TopShelfModel.swift
+    info:
+      path: TopShelf/Info.plist
+      properties:
+        CFBundleDisplayName: Parlor
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.tv-top-shelf
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.TopShelf
+        CODE_SIGN_ENTITLEMENTS: Support/Parlor-TopShelf.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
   ParlorTests:
     type: bundle.unit-test
     platform: iOS
@@ -240,6 +268,7 @@ targets:
       - path: Sources/Core/CoreOptions.swift
       - path: Sources/Core/OnlinePlay.swift
       - path: Sources/Core/SystemLooks.swift
+      - path: Sources/TopShelf/TopShelfModel.swift
       - path: Sources/Core/CoreCatalog.swift
       - path: Sources/Input/Core
       - path: Sources/Capture/Core
