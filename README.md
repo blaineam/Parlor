@@ -101,6 +101,10 @@ To run on your own device, set your team and an iCloud container in `Apple/Parlo
 
 Start with [docs/DESIGN.md](docs/DESIGN.md) for how it fits together and [docs/UX.md](docs/UX.md) for how it should feel.
 
+## Optional extras
+
+Parlor is free and stays free. On iPhone and iPad there are three optional colour packs for the touch controls (one free pack of your choice, the rest $1.99 each, or all of them with a Player Won subscription). Nothing that was free is behind them. Details: [docs/PACKS.md](docs/PACKS.md).
+
 ## Privacy, plainly
 
 Parlor collects nothing. The things that do touch the internet (cover art lookup, the cheat database, RetroAchievements, playing with friends, iCloud sync, and the opt-in cartridge scans in [docs/MEDIA-SCANS.md](docs/MEDIA-SCANS.md)) only run when you use them. Privacy policy: https://wemiller.com/privacy/

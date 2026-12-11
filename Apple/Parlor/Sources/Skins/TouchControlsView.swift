@@ -15,6 +15,8 @@ struct TouchControlsView: View {
     @State private var error: String?
     @State private var store = SkinStore.shared
     @State private var maker: MakerRoute?
+    @State private var showPacks = false
+    private var packs: PackStore { PackStore.shared }
     private struct MakerRoute: Identifiable { let id = UUID(); let start: SkinMakerRoot.Start }
     private let prefs = TouchPrefs()
 
@@ -62,7 +64,7 @@ struct TouchControlsView: View {
                 skinRow(id: nil, title: level == .global ? "Automatic" : "Inherit", subtitle: nil, skin: nil)
                 skinRow(id: "none", title: "No skin", subtitle: "Plain full-screen game", skin: nil)
                 ForEach(store.skins(for: system)) { s in
-                    skinRow(id: s.id, title: s.name, subtitle: s.origin == .builtIn ? "Included" : s.origin == .importedForeign ? "Imported" : "Installed", skin: s)
+                    skinRow(id: s.id, title: s.name, subtitle: subtitle(for: s), skin: s)
                         .swipeActions { if s.origin != .builtIn { Button("Delete", role: .destructive) { store.delete(s); if overrides.skinID == s.id { overrides.skinID = nil } } } }
                 }
                 Button { maker = MakerRoute(start: .new(system: system)) } label: { ParlorRow(title: "Make a skin…", symbol: "paintbrush.pointed", tint: Palette.cyan) }.parlorRows()
@@ -90,6 +92,7 @@ struct TouchControlsView: View {
         .onChange(of: level) { _, _ in overrides = prefs.overrides(scope) ?? TouchOverrides() }
         .onChange(of: pickedSystem) { _, _ in overrides = prefs.overrides(scope) ?? TouchOverrides() }
         .onChange(of: overrides) { _, new in prefs.save(new == TouchOverrides() ? nil : new, scope: scope) }
+        .sheet(isPresented: $showPacks) { PackSheet() }
         .fullScreenCover(item: $maker) { r in SkinMakerRoot(start: r.start) { maker = nil; store.reload() } }
         .fileImporter(isPresented: $importing, allowedContentTypes: Self.skinTypes, allowsMultipleSelection: true) { r in
             switch r {
@@ -102,12 +105,18 @@ struct TouchControlsView: View {
         }
     }
 
+    private func subtitle(for s: Skin) -> String {
+        if let pack = PackCatalog.pack(forSkinID: s.id) { return pack.title + (packs.entitlements.isUnlocked(pack) ? "" : " pack") }
+        return s.origin == .builtIn ? "Included" : s.origin == .importedForeign ? "Imported" : "Installed"
+    }
+
     static var skinTypes: [UTType] {
         [UTType(filenameExtension: "deltaskin"), .parlorSkin, .zip].compactMap { $0 }
     }
 
     private func skinRow(id: String?, title: String, subtitle: String?, skin: Skin?) -> some View {
-        Button { overrides.skinID = id } label: {
+        let locked = skin.map { !packs.entitlements.allowsSkin(id: $0.id) } ?? false
+        return Button { if locked { showPacks = true } else { overrides.skinID = id } } label: {
             HStack(spacing: 12) {
                 if let skin, let img = SkinRenderer.preview(skin: skin, orientation: .portrait, size: CGSize(width: 54, height: 117)) {
                     Image(uiImage: img).resizable().frame(width: 54, height: 117).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -116,13 +125,14 @@ struct TouchControlsView: View {
                 }
                 VStack(alignment: .leading) { Text(title).font(PFont.body).foregroundStyle(Palette.text); if let subtitle { Text(subtitle).font(PFont.caption).foregroundStyle(Palette.textMuted) } }
                 Spacer()
+                if locked { Image(systemName: "lock.fill").foregroundStyle(Palette.textMuted).accessibilityLabel("Locked, part of a pack") }
                 if overrides.skinID == id { Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.pink).neonGlow(Palette.pink, radius: 6, strength: 0.6) }
             }
         }
         .parlorRows()
         .accessibilityAddTraits(overrides.skinID == id ? .isSelected : [])
         .contextMenu {
-            if let skin {
+            if let skin, packs.entitlements.allowsSkin(id: skin.id) {
                 if skin.origin != .builtIn { Button { maker = MakerRoute(start: .edit(skin)) } label: { Label("Edit", systemImage: "slider.horizontal.3") } }
                 Button { maker = MakerRoute(start: .duplicate(skin)) } label: { Label(skin.origin == .builtIn ? "Customise a copy" : "Duplicate", systemImage: "plus.square.on.square") }
                 if skin.origin != .builtIn { ShareLink(item: SkinFile(skin: skin), preview: SharePreview(skin.name)) { Label("Share…", systemImage: "square.and.arrow.up") } }

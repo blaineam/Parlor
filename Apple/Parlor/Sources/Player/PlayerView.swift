@@ -215,7 +215,7 @@ struct PlayerView: View {
     private var chosenSkin: Skin? {
         guard let sys = session.system?.id else { return nil }
         let r = TouchPrefs().resolve(system: sys, game: game.id.uuidString)
-        if let id = r.skinID, id != "none", let s = SkinStore.shared.skin(id: id), s.supports(system: sys) { return s }
+        if let id = r.skinID, id != "none", PackStore.shared.entitlements.allowsSkin(id: id), let s = SkinStore.shared.skin(id: id), s.supports(system: sys) { return s }
         if r.skinID == "none" { return nil }
         return SkinStore.shared.skins(for: sys).first
     }

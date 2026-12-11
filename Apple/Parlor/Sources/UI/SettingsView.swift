@@ -25,6 +25,7 @@ struct SettingsView: View {
                     NavigationLink { ControllersView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Controllers and buttons", subtitle: "Players, remapping, hotkeys", glyph: "glyph-controller", tint: Palette.cyan) }
                     #if os(iOS)
                     NavigationLink { TouchControlsView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Touch controls and skins", subtitle: "Pick, import or tune a skin", glyph: "glyph-skin", tint: Palette.pink) }
+                    NavigationLink { PackView() } label: { ParlorRow(title: "Colour packs", subtitle: "Optional extras for your touch controls", symbol: "paintpalette", tint: Palette.violet) }
                     #endif
                 }
                 ParlorSection("Library", tint: Palette.pink) {

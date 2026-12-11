@@ -20,13 +20,20 @@ settings:
 packages:
   TetherKit:
     path: ../../../Tether/swift/TetherKit
+  MillerSuite:
+    path: ../../../_shared/MillerSuite
 targetTemplates:
   ParlorApp:
     type: application
     dependencies:
       - package: TetherKit
+      - package: MillerSuite
     sources:
       - path: Sources
+      # Packs and Player Won: Apple Root CA G3 (public, fingerprint-checked) verifies subscription receipts offline; the support note is in nine languages.
+      - path: Resources/AppleRootCA-G3.cer
+        buildPhase: resources
+      - path: Resources/Localizable.xcstrings
       - path: Resources/StarterPack
         type: folder
         buildPhase: resources
@@ -260,6 +267,7 @@ targets:
     sources:
       - path: Tests/Logic
       - path: Sources/Skins/Core
+      - path: Sources/Store/Core
       - path: Sources/Player/Core
       - path: Sources/Core/SystemRegistry.swift
       - path: Sources/Core/AutosavePolicy.swift
