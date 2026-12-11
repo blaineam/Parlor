@@ -108,12 +108,4 @@ struct PackSheet: View {
         .parlorScreen(tint: Palette.pink, floor: false)
     }
 }
-
-extension Color {
-    /// `#RRGGBB` or `#RRGGBBAA` skin colours (alpha ignored: a swatch is opaque).
-    init(skinHex h: String) {
-        let v = UInt32(h.dropFirst().prefix(6), radix: 16) ?? 0
-        self.init(hex: v)
-    }
-}
 #endif
