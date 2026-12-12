@@ -61,6 +61,7 @@ object RaService {
     private lateinit var prefs: android.content.SharedPreferences
     private lateinit var vault: RaVault
     private lateinit var network: RaNetwork
+    private lateinit var snapshots: RaSnapshots
     private val workers = Executors.newCachedThreadPool()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private var started = false
@@ -77,6 +78,12 @@ object RaService {
     val toasts = mutableStateListOf<RaToast>()
     var pending by mutableIntStateOf(0); private set
     var hardcoreOn by mutableStateOf(false); private set
+    /** Games played once with RetroAchievements on, most recent first: their lists can be read outside a game and offline. */
+    var savedGames by mutableStateOf<List<RaSnapshot>>(emptyList()); private set
+    /** Top scores of the leaderboard last asked for; null while loading, [lbFailed] when the fetch did not answer. */
+    var lbEntries by mutableStateOf<List<RaEntry>?>(null); private set
+    var lbFailed by mutableStateOf(false); private set
+    private var lbWanted = -1
     /** The player resets the emulated system when hardcore switches on mid-game. */
     @Volatile var onResetRequested: (() -> Unit)? = null
     private var username: String?
@@ -89,9 +96,12 @@ object RaService {
         prefs = app.getSharedPreferences("ra", Context.MODE_PRIVATE)
         vault = RaVault(app)
         enabled = prefs.getBoolean("enabled", true); hardcoreWanted = prefs.getBoolean("hardcore", false); showNotifications = prefs.getBoolean("toasts", true)
-        network = RaNetwork(File(app.filesDir, "ra").also { it.mkdirs() }) { u -> vault.token(u) }
+        val raDir = File(app.filesDir, "ra").also { it.mkdirs() }
+        network = RaNetwork(raDir) { u -> vault.token(u) }
+        snapshots = RaSnapshots(raDir); RaBadges.dir = File(raDir, "badges").also { it.mkdirs() }
         network.onOutboxChanged = { n -> main.post { pending = n } }
         pending = network.outbox().size
+        refreshSaved()
         val clause = Native.raStart()
         network.userAgent = "Parlor/${com.blainemiller.parlor.BuildConfig.VERSION_NAME} $clause"
         started = true
@@ -120,6 +130,7 @@ object RaService {
     fun signOut() {
         Native.raUnload(); Native.raLogout()
         username?.let { vault.delete(it) }
+        snapshots.clear(); savedGames = emptyList()
         username = null; login = RaLogin.SignedOut; gameState = RaGameState.None; summary = null
     }
     val hasSavedAccount get() = username != null
@@ -178,6 +189,30 @@ object RaService {
     }
     fun richPresence(): String = if (gameState == RaGameState.Ready) Native.raRichPresence() else ""
 
+    fun leaderboards(): List<RaBoard> {
+        if (gameState != RaGameState.Ready) return emptyList()
+        val a = Native.raLeaderboards()
+        return (0 until a.size / 4).map { i -> val o = i * 4; RaBoard(a[o].toIntOrNull() ?: 0, a[o + 2], a[o + 3], a[o + 1] == "1") }
+    }
+    /** Asks RetroAchievements for the top 10 (needs a connection; the answer arrives as an event). */
+    fun fetchLeaderboard(id: Int) { lbWanted = id; lbEntries = null; lbFailed = false; if (gameState == RaGameState.Ready) Native.raFetchLeaderboard(id, 10) else lbFailed = true }
+
+    private fun refreshSaved() { savedGames = snapshots.all() }
+    fun savedGame(gameId: Int): RaSnapshot? = savedGames.firstOrNull { it.summary.gameId == gameId }
+
+    /** Keeps the list as it is now (and the badge pictures) so it opens offline and outside the game. */
+    private fun saveSnapshot() {
+        val sum = summary ?: return
+        val list = achievements()
+        if (list.isEmpty()) return
+        val snap = RaSnapshot(sum, list, System.currentTimeMillis())
+        workers.execute {
+            runCatching { snapshots.save(snap) }
+            (listOf(sum.badge) + list.map { it.badge }).filter { it.isNotEmpty() && !RaBadges.has(it) }.forEach { RaBadges.bitmap(it) }
+            main.post { refreshSaved() }
+        }
+    }
+
     private fun refreshedSummary(): RaSummary? = Native.raGame()?.let { g ->
         RaSummary(g[0].toInt(), g[7], g[8], g[1].toInt(), g[2].toInt(), g[3].toInt(), g[4].toInt(), g[5] != "0")
     }
@@ -216,10 +251,11 @@ object RaService {
                 summary = refreshedSummary(); gameState = RaGameState.Ready
                 deferredProgress?.let { Native.raRestoreProgress(it); deferredProgress = null }
                 hardcoreOn = Native.raHardcore() == 1
+                saveSnapshot()
                 Log.i(TAG, "ra game ready hardcore=$hardcoreOn")
                 summary?.let { push(RaToast(RaToast.Kind.Info, it.title, str(R.string.ra_toast_loaded, it.unlocked, it.total, str(if (hardcoreOn) R.string.ra_hardcore_word else R.string.ra_softcore_word)), badge = it.badge)) }
             } else gameState = RaGameState.Unavailable(RaGameState.Reason.Server)
-            3 -> { push(RaToast(RaToast.Kind.Achievement, title, text, points, url)); summary = refreshedSummary() ?: summary; Log.i(TAG, "ra unlocked $id") }
+            3 -> { push(RaToast(RaToast.Kind.Achievement, title, text, points, url)); summary = refreshedSummary() ?: summary; saveSnapshot(); Log.i(TAG, "ra unlocked $id") }
             4 -> push(RaToast(RaToast.Kind.Leaderboard, str(R.string.ra_lb_started), title))
             5 -> push(RaToast(RaToast.Kind.Warning, str(R.string.ra_lb_failed), title))
             6 -> push(RaToast(RaToast.Kind.Leaderboard, str(R.string.ra_lb_submitted), title))
@@ -227,6 +263,11 @@ object RaService {
             17 -> push(RaToast(RaToast.Kind.Completed, str(R.string.ra_completed), title))
             18 -> push(RaToast(RaToast.Kind.Warning, str(R.string.ra_server_error), text))
             19 -> push(RaToast(RaToast.Kind.Warning, str(R.string.ra_offline), str(R.string.ra_offline_sub)))
+            21 -> if (id != lbWanted) Unit else if (result == 0) {
+                val a = Native.raLeaderboardEntries()
+                lbEntries = (0 until a.size / 3).map { i -> RaEntry(a[i * 3].toIntOrNull() ?: 0, a[i * 3 + 1], a[i * 3 + 2]) }; lbFailed = false
+                Log.i(TAG, "ra leaderboard $id entries=${lbEntries?.size}")
+            } else { lbEntries = null; lbFailed = true; Log.i(TAG, "ra leaderboard $id failed") }
             20 -> push(RaToast(RaToast.Kind.Info, str(R.string.ra_online), str(R.string.ra_online_sub)))
         }
     }

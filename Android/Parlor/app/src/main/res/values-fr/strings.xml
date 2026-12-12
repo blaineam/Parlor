@@ -296,4 +296,17 @@
     <string name="seat_code">Place dans la salle %1$s</string>
     <string name="seat_failed">La page de la place n\'a pas pu être ouverte. Vérifiez votre connexion et réessayez.</string>
     <string name="side_label">Barre latérale : %1$s</string>
+    <string name="ra_tab_ach">Succès</string>
+    <string name="ra_tab_lb">Classements</string>
+    <string name="ra_lb_rules">Règles</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">Les scores les plus bas sont mieux classés.</string>
+    <string name="ra_lb_loading">Chargement… (nécessite une connexion)</string>
+    <string name="ra_lb_unreachable">Les scores n\'ont pas pu être chargés. Ils nécessitent une connexion.</string>
+    <string name="ra_lb_none">Pas encore de scores.</string>
+    <string name="ra_lb_a11y">Rang %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">Vos jeux</string>
+    <string name="ra_saved_none">Jouez une fois à un jeu avec RetroAchievements activé et sa liste apparaîtra ici, même hors ligne.</string>
+    <string name="ra_saved_note">Liste de votre dernière session</string>
+    <string name="ra_saved_a11y">%1$s, %2$d succès sur %3$d</string>
 </resources>

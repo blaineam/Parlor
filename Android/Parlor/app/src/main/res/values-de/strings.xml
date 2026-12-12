@@ -296,4 +296,17 @@
     <string name="seat_code">Platz in Raum %1$s</string>
     <string name="seat_failed">Die Platzseite konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="side_label">Seitenleiste: %1$s</string>
+    <string name="ra_tab_ach">Erfolge</string>
+    <string name="ra_tab_lb">Bestenlisten</string>
+    <string name="ra_lb_rules">Regeln</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">Niedrigere Werte stehen weiter oben.</string>
+    <string name="ra_lb_loading">Wird geladen … (braucht eine Verbindung)</string>
+    <string name="ra_lb_unreachable">Die Ergebnisse konnten nicht geladen werden. Sie brauchen eine Verbindung.</string>
+    <string name="ra_lb_none">Noch keine Ergebnisse.</string>
+    <string name="ra_lb_a11y">Platz %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">Deine Spiele</string>
+    <string name="ra_saved_none">Spiele ein Spiel einmal mit eingeschaltetem RetroAchievements, dann erscheint seine Liste hier, auch offline.</string>
+    <string name="ra_saved_note">Liste aus deiner letzten Sitzung</string>
+    <string name="ra_saved_a11y">%1$s, %2$d von %3$d Erfolgen</string>
 </resources>
