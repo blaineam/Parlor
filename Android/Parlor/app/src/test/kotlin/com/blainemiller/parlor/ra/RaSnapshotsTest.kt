@@ -14,7 +14,7 @@ class RaSnapshotsTest {
         listOf(RaAchievement(1, "Always on", "Two seconds in", 5, 0, true, false, 1700000000, "", "http://x/Badge/00001.png"),
                RaAchievement(2, "Hidden", "Find it", 5, 1, false, false, 0, "3/10", "http://x/Badge/00002.png")), at)
 
-    private fun tmp() = File.createTempFile("ra", "d").let { it.delete(); it.mkdirs(); it }
+    private fun tmp() = File.createTempFile("rasnap", "d").let { it.delete(); it.mkdirs(); it }
 
     @Test fun roundTripsEverythingTheListShows() {
         val s = snap(4242, 100)
