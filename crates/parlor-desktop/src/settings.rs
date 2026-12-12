@@ -527,13 +527,18 @@ impl App {
     }
 }
 
+/// Ruffle's licence texts, the same files the Apple app shows (docs/FLASH.md section 13, THIRD_PARTY_NOTICES.md).
+const RUFFLE_MIT: &str = include_str!("../../../Apple/Parlor/Resources/Flash/ruffle/LICENSE_MIT");
+const RUFFLE_APACHE: &str = include_str!("../../../Apple/Parlor/Resources/Flash/ruffle/LICENSE_APACHE");
+
 fn settings_systems(ui: &mut egui::Ui) -> Option<String> {
     let mut open = None;
     let t = crate::i18n::tr;
     section(ui, t("Systems"), CYAN, Some(t("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files.")), |ui| {
         for s in parlor_import::systems::systems() {
             let core = parlor_import::systems::core(&s.default_core);
-            let have = crate::app::core_file(&s.default_core).is_some();
+            // Flash is played by the Ruffle player that ships beside the program, not by a core file.
+            let have = if core.map(|c| c.is_external()).unwrap_or(false) { crate::flash::locate().is_some() } else { crate::app::core_file(&s.default_core).is_some() };
             let width = ui.available_width();
             let sum = ui.painter().layout(s.summary.clone(), FontId::proportional(12.5), TEXT_MUTED, width - 110.0);
             let sh = sum.size().y;
@@ -585,6 +590,20 @@ fn settings_about(ui: &mut egui::Ui) {
         ui.label(RichText::new(t("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with or endorsed by any of them.")).size(13.0).color(TEXT_MUTED));
         ui.add_space(8.0);
     });
+    section(ui, t("Flash games"), VIOLET, None, |ui| {
+        ui.add_space(4.0);
+        ui.label(RichText::new(t("Flash games play with Ruffle, an open source Flash player (MIT or Apache-2.0). It runs offline in its own window. Parlor includes no Flash games.")).size(13.5).color(CREAM));
+        ui.add_space(6.0);
+        if let Some(p) = crate::flash::pin() {
+            ui.label(RichText::new(format!("Ruffle {}", p.version)).small().color(TEXT_FAINT));
+        }
+        egui::CollapsingHeader::new(RichText::new(t("Ruffle licence (MIT)")).size(13.0).color(TEXT_MUTED)).id_salt("ruffle-mit").show(ui, |ui| {
+            ui.label(RichText::new(RUFFLE_MIT).small().color(TEXT_FAINT));
+        });
+        egui::CollapsingHeader::new(RichText::new(t("Ruffle licence (Apache-2.0)")).size(13.0).color(TEXT_MUTED)).id_salt("ruffle-apache").show(ui, |ui| {
+            ui.label(RichText::new(RUFFLE_APACHE).small().color(TEXT_FAINT));
+        });
+    });
     section(ui, t("Free and open source"), MINT, None, |ui| {
         if row(ui, t("Source code"), Some(t("Opens in your web browser")), "github.com/blaineam/Parlor", true).clicked() {
             crate::link::open_in_browser("https://github.com/blaineam/Parlor");
@@ -600,6 +619,11 @@ mod tests {
         let d = crate::prefs::Prefs::default();
         assert!(UI_SCALES.iter().any(|(s, _)| (*s - d.ui_scale).abs() < 0.001));
         assert!(JUMP_STEPS.contains(&d.jump_secs));
+    }
+    #[test]
+    fn the_ruffle_licences_are_in_the_credits() {
+        assert!(RUFFLE_MIT.contains("Permission is hereby granted") && RUFFLE_MIT.contains("Ruffle"));
+        assert!(RUFFLE_APACHE.contains("Apache License") && RUFFLE_APACHE.contains("Version 2.0"));
     }
     #[test]
     fn jump_steps_are_the_ones_apple_offers() {

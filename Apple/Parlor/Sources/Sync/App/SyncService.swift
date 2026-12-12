@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import CloudKit
 import Foundation
 import Network
 import Observation
@@ -40,6 +41,22 @@ enum RomState: Equatable {
     case remoteUploadFailed(String, device: String)
 }
 
+/// Shown while this device is picking a game up from another one (Handoff, the Continue shelf, the "Continue on this device" card).
+struct HandoffProgress: Equatable {
+    var gameID: String
+    var title: String
+    var device: String
+    var stage: HandoffStage
+}
+
+/// Shown over the player when another device took this game over: this one paused and stopped saving.
+struct HandoverNotice: Equatable {
+    var gameID: String
+    var title: String
+    var deviceName: String
+    var at: Date
+}
+
 /// Owns the sync engine, schedules passes (launch, foreground, after saves, connectivity regained, every 5 min),
 /// transfers ROMs on demand, and publishes status for the UI. All sync is opt-in and best-effort; play never waits on it.
 @MainActor @Observable
@@ -63,6 +80,16 @@ final class SyncService {
     private(set) var cloudROMSizes: [String: Int64] = [:]
     /// Set by Handoff / the Continue shelf; the library presents the game then clears it.
     var pendingLaunch: UUID?
+    /// Another device has a newer state of a game and the app is open here: a card offers to continue it on this device.
+    private(set) var offer: ContinueOffer?
+    private var dismissedOffers: [String: Date] = [:]
+    /// This device is picking a game up (progress card). nil when nothing is being picked up.
+    private(set) var handoff: HandoffProgress?
+    /// This device gave its running game to another one (shown over the player).
+    private(set) var handover: HandoverNotice?
+    /// Push registration state, for Settings and the log.
+    private(set) var pushStatus: PushStatus = .unknown
+    enum PushStatus: Equatable { case unknown, registered, failed(String), unavailable }
 
     private var engine: SyncEngine?
     private var cloud: SyncBackend?
@@ -73,7 +100,12 @@ final class SyncService {
     private let monitor = NWPathMonitor()
     private(set) var online = true
     private(set) var expensive = false
-    private let handoff = HandoffAdvertiser()
+    private let advertiser = HandoffAdvertiser()
+    private var gate = PushGate()
+    private var lastRunningUpload: Date?
+    private var runTicker: Task<Void, Never>?
+    private var handoffTask: Task<Void, Never>?
+    private var lastSeenAuto: [String: String] = [:]
     private let local = FileLocalStore.shared
 
     var isEnabled: Bool { engine != nil }
@@ -105,6 +137,52 @@ final class SyncService {
         refreshDerived()
         syncSoon(delay: 0.5)
         Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(300)); self.syncSoon(delay: 0) } }
+        // Push is the fast path; where it is unconfirmed (Apple TV, a refused registration) the app polls while it is open and idle.
+        Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(30)); self.pollIfPushUnconfirmed() } }
+        NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { UserDefaults.standard.removeObject(forKey: Self.pushVerifiedKey); self?.rebuild(); self?.syncSoon(delay: 1) }
+        }
+    }
+
+    // MARK: push (silent CloudKit notifications)
+    static let pushVerifiedKey = "sync.pushVerifiedAt"
+    private var pushSeen = false
+
+    /// Ask the system for silent pushes and make sure our zone subscription exists. Safe to call often (verified at most daily).
+    private func registerPush() {
+        guard let ck = cloud as? CKCloudStore else { pushStatus = .unavailable; return }
+        PushRegistration.register()
+        let last = UserDefaults.standard.object(forKey: Self.pushVerifiedKey) as? Date
+        guard SubscriptionPolicy.shouldVerify(lastVerified: last, now: Date()) else { if pushStatus == .unknown { pushStatus = .registered }; return }
+        Task {
+            if let why = await ck.ensureSubscription() { pushStatus = .failed(why) }
+            else { pushStatus = .registered; UserDefaults.standard.set(Date(), forKey: Self.pushVerifiedKey) }
+        }
+    }
+
+    /// Whether the app should poll: push has not been seen on this device and nothing is playing.
+    private func pollIfPushUnconfirmed() {
+        guard engine != nil, online, SyncHooks.runningGameID == nil else { return }
+        #if os(tvOS)
+        let confirmed = pushSeen
+        #else
+        let confirmed = pushSeen && pushStatus == .registered
+        #endif
+        if !confirmed { syncSoon(delay: 0) }
+    }
+
+    /// A silent push from our subscription arrived (any platform). Coalesces bursts into one pass and returns when it is done,
+    /// so the system's background-fetch completion handler is not called early. Never throws; at most ~25 s.
+    func receivedPush() async {
+        pushSeen = true
+        guard engine != nil else { return }
+        switch gate.received(at: Date(), passRunning: running) {
+        case .runIn(let d):
+            try? await Task.sleep(for: .seconds(d)); gate.started(); await syncNow()
+        case .coalesced, .afterCurrent:
+            try? await Task.sleep(for: .seconds(1))
+            for _ in 0..<25 where running { try? await Task.sleep(for: .seconds(1)) }
+        }
     }
 
     func rebuild() {
@@ -117,6 +195,7 @@ final class SyncService {
         let url = LibraryPaths.dir("Sync").appendingPathComponent("ledger.json")
         engine = SyncEngine(cloud: store, local: local, deviceID: SyncConfig.deviceID, deviceName: SyncConfig.deviceName, ledgerURL: url, eagerStateLimit: 12)
         status = .idle
+        registerPush()
     }
 
     func setEnabled(_ on: Bool) { SyncConfig.enabled = on; rebuild(); syncSoon(delay: 0.2) }
@@ -152,6 +231,34 @@ final class SyncService {
         dedupe?()
         if status == .idle { await transferROMs() }
         KeepService.shared.reconcile()   // fetch kept games that are missing (new, or purged by the OS)
+        await afterPass()
+        if gate.finished(at: Date()) { await receivedPush() }
+    }
+
+    /// After every pass: fetch what a newer remote state needs ahead of time, and let go of a game another device took over.
+    private func afterPass() async {
+        guard let engine, status == .idle else { return }
+        let remote = await engine.remoteEntries()
+        let autos = remote.filter { $0.id.kind == .autoState && !$0.id.isAlt }
+        let changed = autos.filter { lastSeenAuto[$0.id.raw] != $0.hash }
+        for e in autos { lastSeenAuto[e.id.raw] = e.hash }
+        if !changed.isEmpty {
+            let games = libraryGames
+            let kept = KeepService.shared
+            let locals = await Task.detached { FileLocalStore.shared.autoSummaries() }.value
+            let plan = PrefetchPlanner.plan(
+                changed: changed, thisDevice: SyncConfig.deviceID,
+                games: games.map { .init(id: $0.id, coreTag: $0.coreTag, romPresent: $0.romPresent, romInCloud: cloudROMs.contains($0.id), kept: kept.isKept($0.id), hasContent: $0.hasContent) },
+                localAutoAt: Dictionary(locals.map { ($0.gameID, $0.modifiedAt) }, uniquingKeysWith: max),
+                runningGameID: SyncHooks.runningGameID, net: netState, allowCellular: SyncConfig.allowCellular)
+            if !plan.isEmpty {
+                _ = await engine.fetchAll(plan.states)
+                for id in Set(plan.states.compactMap(\.gameID)) { await seedLastFrame(id) }   // the shelf and the Top Shelf show the other device's last picture
+                for id in plan.roms { if let g = games.first(where: { $0.id == id }) { Task { try? await self.ensureROM(g) } } }
+                refreshDerived()
+            }
+        }
+        await checkHandover()
     }
 
     private func refreshAfterPass() async {
@@ -179,6 +286,7 @@ final class SyncService {
             let inLibrary = Set(games.map(\.id))
             resumePoints = ResumeResolver.points(local: locals.filter { inLibrary.contains($0.gameID) }, remote: r.filter { inLibrary.contains($0.id.gameID ?? "") },
                                                  thisDevice: SyncConfig.deviceID, coreTag: { tags[$0] })
+            offer = ContinueOfferPolicy.evaluate(points: resumePoints, runningGameID: SyncHooks.runningGameID, dismissed: dismissedOffers, now: Date())
             for g in games where g.hasContent {
                 if let s = romStates[g.id], Self.isBusy(s) { continue }
                 if case .uploadFailed? = romStates[g.id], g.romPresent { continue }   // stays until a retry succeeds
@@ -318,6 +426,13 @@ final class SyncService {
         await refreshAfterPass()
     }
 
+    /// Put the auto state's synced thumbnail where the "last frame" cover lives, when this device has none yet.
+    private func seedLastFrame(_ gameID: String) async {
+        guard let engine, let u = UUID(uuidString: gameID), let t = await engine.remoteEntry(.auto(gameID))?.thumbnail else { return }
+        let url = LibraryPaths.stateDir(u).appendingPathComponent("lastframe.jpg")
+        if !FileManager.default.fileExists(atPath: url.path) { try? t.write(to: url, options: .atomic) }
+    }
+
     /// Download one save-state slot on demand (pause menu). Returns nil on success, else why it could not be fetched.
     func fetchSlot(gameID: String, slot: Int, coreTag: String) async -> String? {
         guard let engine else { return "Sync is off." }
@@ -331,37 +446,149 @@ final class SyncService {
 
     // MARK: continuity
     /// Prepare a game to resume on this device: ROM + the newest auto state, then the caller presents the player.
-    func prepareResume(gameID: String, waitForNewerThan: Date? = nil) async throws {
+    /// `waitForNewerThan`: the version the sending device announced (Handoff); we wait for it a few seconds. Progress is published in `handoff`
+    /// for the "Picking up ..." card, and throws CancellationError when the player taps Cancel.
+    func prepareResume(gameID: String, waitForNewerThan: Date? = nil, device: String = "") async throws {
         guard let g = library?().first(where: { $0.id == gameID }) else { return }
-        try await ensureROM(g)
-        guard let engine else { return }
-        if let want = waitForNewerThan {   // Handoff: the other device is uploading right now; give it a few seconds
-            for _ in 0..<6 {
-                await syncNow()
-                if let e = await engine.remoteEntry(.auto(gameID)), e.modifiedAt >= want.addingTimeInterval(-1) { break }
-                try? await Task.sleep(for: .seconds(2))
-            }
+        handoff = HandoffProgress(gameID: gameID, title: g.title, device: device, stage: .checking)
+        defer { handoff = nil }
+        func stage(_ s: HandoffStage) { if handoff?.gameID == gameID { handoff?.stage = s } }
+        // The game file and the sender's last autosave arrive in parallel; the first is bounded by the network, the second by the sender.
+        if !g.romPresent { stage(.gameFile) }
+        async let rom: Void = ensureROM(g)
+        var arrived = true
+        if let engine {
+            let out = await HandoffWait.run(want: waitForNewerThan,
+                remoteModifiedAt: { await engine.remoteEntry(.auto(gameID))?.modifiedAt },
+                refresh: { await self.syncNow() },
+                report: { s in if case .checking = s, !g.romPresent { return }; stage(s) },
+                sleep: { try? await Task.sleep(for: .seconds($0)) })
+            arrived = out.arrived
         }
+        try await rom
+        try Task.checkCancellation()
+        guard let engine else { return }
+        stage(.state)
         if let e = await engine.remoteEntry(.auto(gameID)) {
             let have = try? local.read(.auto(gameID))
             if have == nil || have!.modifiedAt < e.modifiedAt { _ = await engine.fetchNow(.auto(gameID)) }
         }
+        if !arrived {
+            let who = device.isEmpty ? "the other device" : device
+            SyncHooks.setLaunchNotice("The newest save from \(who) hadn't arrived yet, so the game starts from what is on this device.", for: gameID)
+            stage(.usedOlder(who))
+        } else { stage(.ready) }
+        try Task.checkCancellation()
         refreshDerived()
     }
+
+    /// Cancel on the "Picking up ..." card.
+    func cancelHandoff() { handoffTask?.cancel(); if let id = handoff?.gameID { cancelROM(id) }; handoff = nil }
+
+    /// Start picking a game up (Continue shelf, the offer card): shows progress, then asks the library to open it.
+    func pickUp(gameID: String, device: String, then open: @escaping @MainActor () -> Void) {
+        handoffTask?.cancel()
+        handoffTask = Task {
+            do { try await prepareResume(gameID: gameID, device: device); if !Task.isCancelled { open() } }
+            catch is CancellationError { }
+            catch { SyncHooks.setLaunchNotice("Couldn't fetch the latest save. Starting from what's on this device.", for: gameID); open() }
+        }
+    }
+
+    func dismissOffer() { if let o = offer { dismissedOffers[o.gameID] = o.modifiedAt; offer = nil } }
 
     func resolve(_ c: ConflictRecord, keepAlt: Bool) {
         guard let engine else { return }
         Task { try? await engine.resolve(c.id, keepAlt ? .keepAlt : .keepPrimary); await syncNow() }
     }
 
-    func sessionStarted(_ m: SyncHooks.Meta) { handoff.advertise(m) }
-    func sessionEnded(_ m: SyncHooks.Meta) { handoff.stop(); syncSoon(delay: 1) }
+    func sessionStarted(_ m: SyncHooks.Meta) {
+        advertiser.advertise(m)
+        offer = nil; handover = nil; lastRunningUpload = nil
+        runTicker?.cancel()
+        // While a game runs: every 5 s ask the cadence whether the autosave is due in the cloud, and whether another device took the game over.
+        runTicker = Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(5)); await self.runningTick() } }
+    }
+    func sessionEnded(_ m: SyncHooks.Meta) {
+        advertiser.stop(); runTicker?.cancel(); runTicker = nil
+        handover = nil
+        Task { await uploadRunning(.stopped, gameID: m.gameID); syncSoon(delay: 1) }
+    }
 
     func handleHandoff(_ activity: NSUserActivity) {
         guard let g = activity.userInfo?["gameID"] as? String, let id = UUID(uuidString: g) else { return }
         let t = (activity.userInfo?["modifiedAt"] as? Double).map { Date(timeIntervalSince1970: $0) }
-        Task { try? await prepareResume(gameID: g, waitForNewerThan: t); pendingLaunch = id }
+        let from = activity.userInfo?["deviceName"] as? String ?? ""
+        handoffTask?.cancel()
+        handoffTask = Task {
+            do { try await prepareResume(gameID: g, waitForNewerThan: t, device: from); if !Task.isCancelled { pendingLaunch = id } }
+            catch is CancellationError { }
+            catch { pendingLaunch = id }
+        }
     }
+
+    // MARK: the running game: prompt upload and handover
+
+    private func runningTick() async {
+        guard let gid = SyncHooks.runningGameID, !SyncHooks.isYielded, !SyncHooks.isPaused else { return }
+        await uploadRunning(.tick, gameID: gid)
+        await checkHandover()
+    }
+
+    private func autoStateBytes(_ gameID: String) -> Int {
+        guard let u = UUID(uuidString: gameID) else { return 0 }
+        let url = LibraryPaths.stateDir(u).appendingPathComponent("auto.state")
+        return ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.intValue ?? 0
+    }
+
+    /// Flush (for the timer) and send the running game's autosave when the cadence says it is time. Called on the timer, on pause,
+    /// when the app leaves the foreground, when the game stops, right before a Handoff and right after this device took a game over.
+    func uploadRunning(_ trigger: UploadCadence.Trigger, gameID: String? = nil) async {
+        guard let engine, let gid = gameID ?? SyncHooks.runningGameID else { return }
+        let wrote = SyncHooks.lastWriteAt ?? .distantPast
+        let dirty = trigger == .tick ? true : wrote > (lastRunningUpload ?? .distantPast)
+        let input = UploadCadence.Input(trigger: trigger, now: Date(), lastUploadAt: lastRunningUpload, dirty: dirty, stateBytes: autoStateBytes(gid),
+                                        net: netState, allowCellular: SyncConfig.allowCellular, syncEnabled: true, yielded: SyncHooks.isYielded)
+        guard UploadCadence().decide(input) == .upload else { return }
+        if trigger == .tick { SyncHooks.flushRunningSession() }
+        lastRunningUpload = Date()
+        let epoch = SyncHooks.sessionStart ?? Date()
+        let claimed = SyncHooks.claimedAt
+        let me = SyncConfig.deviceID
+        let lastWrite = SyncHooks.lastWriteAt
+        let outcome = await engine.pushRunning(.auto(gid)) { remote in
+            HandoverPolicy.evaluate(HandoverContext(thisDevice: me, sessionStartedAt: epoch, lastLocalWriteAt: lastWrite, claimedAt: claimed), remoteAuto: remote) == .continueHere
+        }
+        if outcome == .pushed || outcome == .unchanged { _ = await engine.pushRunning(.sram(gid)) { _ in false } }   // a diverged battery save is left to the normal keep-both pass
+        if outcome == .offline { lastRunningUpload = nil }
+        refreshDerived()
+    }
+
+    /// If another device's session is newer than this one's, give the game up: stop writing, pause, make the cloud's state the local one
+    /// (this device's own is saved to Backups first) and say so over the player.
+    func checkHandover() async {
+        guard let engine, let gid = SyncHooks.runningGameID, !SyncHooks.isYielded, let start = SyncHooks.sessionStart else { return }
+        let entry = await engine.remoteEntry(.auto(gid))
+        let ctx = HandoverContext(thisDevice: SyncConfig.deviceID, sessionStartedAt: start, lastLocalWriteAt: SyncHooks.lastWriteAt, claimedAt: SyncHooks.claimedAt)
+        guard case .yield(_, let name, let at) = HandoverPolicy.evaluate(ctx, remoteAuto: entry) else { return }
+        SyncHooks.setYielded(true)          // first: from here this device writes no autosave
+        SyncHooks.pauseRunningSession()
+        _ = await engine.adoptRemote(.auto(gid))
+        let title = library?().first(where: { $0.id == gid })?.title ?? ""
+        handover = HandoverNotice(gameID: gid, title: title, deviceName: name, at: at)
+    }
+
+    /// "Play here instead": this device takes the game back. The cloud's version is saved to Backups first, then this device's session
+    /// becomes the newest one and the other device lets go in turn.
+    func playHereInstead() {
+        guard let h = handover, let engine else { return }
+        if let cur = try? local.read(.auto(h.gameID)) { try? local.backup(.auto(h.gameID), data: cur.data, entry: cur.meta, reason: "replaced-by-claim") }
+        SyncHooks.claim()
+        handover = nil
+        Task { await engine.markDirty(.auto(h.gameID)); SyncHooks.flushRunningSession(); lastRunningUpload = nil; await uploadRunning(.claimed, gameID: h.gameID) }
+    }
+    /// "Close this game" on the handover card.
+    func acknowledgeHandover() { handover = nil }
 
     // MARK: lifecycle: autosave on background/quit, then push
     private func observeLifecycle() {
@@ -379,14 +606,20 @@ final class SyncService {
 
     private func willBackground() {
         SyncHooks.flushRunningSession()          // autosave + SRAM to disk right now
-        SyncHooks.setBackgrounded(true)          // lets this pass upload the running game's files
         #if os(iOS) || os(tvOS)
         let bg = BGBox()
         bg.id = UIApplication.shared.beginBackgroundTask(withName: "parlor.sync") { UIApplication.shared.endBackgroundTask(bg.id) }
-        Task { if let e = engine { await e.markDirty(.auto(SyncHooks.runningGameID ?? "")) }; await syncNow(); UIApplication.shared.endBackgroundTask(bg.id) }
+        Task { await finishForBackground(); UIApplication.shared.endBackgroundTask(bg.id) }
         #else
-        Task { await syncNow() }
+        Task { await finishForBackground() }
         #endif
+    }
+    /// Leaving the foreground: send the autosave, check nobody took the game over, then let the pass include the running game's files.
+    private func finishForBackground() async {
+        await uploadRunning(.backgrounded)
+        await checkHandover()
+        if !SyncHooks.isYielded { SyncHooks.setBackgrounded(true) }
+        await syncNow()
     }
     private func didForeground() { SyncHooks.setBackgrounded(false); refreshDerived(); syncSoon(delay: 0.5) }
 }
@@ -400,7 +633,7 @@ final class HandoffAdvertiser: NSObject, NSUserActivityDelegate {
         meta = m
         let a = NSUserActivity(activityType: SyncService.activityType)
         a.title = "Play \(m.title)"
-        a.userInfo = ["gameID": m.gameID, "modifiedAt": Date().timeIntervalSince1970]
+        a.userInfo = ["gameID": m.gameID, "modifiedAt": Date().timeIntervalSince1970, "deviceName": SyncConfig.deviceName]
         a.requiredUserInfoKeys = ["gameID", "modifiedAt"]
         a.isEligibleForHandoff = true
         a.delegate = self
@@ -413,14 +646,15 @@ final class HandoffAdvertiser: NSObject, NSUserActivityDelegate {
         SyncHooks.flushRunningSession()
         userActivity.addUserInfoEntries(from: ["modifiedAt": Date().timeIntervalSince1970])
         Task { @MainActor in
-            if let id = SyncHooks.runningGameID { SyncHooks.setBackgrounded(true); await SyncService.shared.engineMark(id) }
+            if let id = SyncHooks.runningGameID { await SyncService.shared.engineMark(id) }
+            await SyncService.shared.uploadRunning(.handoffRequested)
             await SyncService.shared.syncNow()
         }
     }
 }
 
 extension SyncService {
-    func engineMark(_ gameID: String) async { await engine?.markDirty(.auto(gameID)); await engine?.markDirty(.sram(gameID)) }
+    func engineMark(_ gameID: String) async { guard !SyncHooks.isYielded else { return }; await engine?.markDirty(.auto(gameID)); await engine?.markDirty(.sram(gameID)) }
 }
 
 #if os(iOS) || os(tvOS)
