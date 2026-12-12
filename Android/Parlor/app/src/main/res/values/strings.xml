@@ -335,4 +335,17 @@
     <string name="np_allow_blocked_gba">Remote play is off for Game Boy Advance games on the %1$s core: its emulation does not replay a frame identically after a saved state is loaded (a few CPU cycles of drift, and the sound generator is not restored exactly), so a rollback would drift.</string>
     <string name="np_allow_platform">The %1$s core has not been proven to play identically on these different kinds of device, so everyone needs to be on the same kind of device for this game.</string>
     <string name="np_allow_native">The %1$s core works for remote play between devices running the same version of Parlor, but not yet with browser guests.</string>
+    <string name="ra_tab_ach">Achievements</string>
+    <string name="ra_tab_lb">Leaderboards</string>
+    <string name="ra_lb_rules">Rules</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">Lower scores rank higher.</string>
+    <string name="ra_lb_loading">Loading… (needs a connection)</string>
+    <string name="ra_lb_unreachable">The scores couldn\'t be loaded. They need a connection.</string>
+    <string name="ra_lb_none">No scores yet.</string>
+    <string name="ra_lb_a11y">Rank %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">Your games</string>
+    <string name="ra_saved_none">Play a game once with RetroAchievements on and its list shows here, even offline.</string>
+    <string name="ra_saved_note">Showing the list from your last session</string>
+    <string name="ra_saved_a11y">%1$s, %2$d of %3$d achievements</string>
 </resources>

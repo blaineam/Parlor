@@ -335,4 +335,17 @@
     <string name="np_allow_blocked_gba">コア「%1$s」でのゲームボーイアドバンスのリモートプレイは使えません。ステート読み込み後に同じフレームを再現できず（CPU サイクルが数回ずれ、サウンド生成も正確には復元されません）、ロールバックでずれが生じるためです。</string>
     <string name="np_allow_platform">コア「%1$s」がこれらの異なる種類の端末で同一に動作することは確認されていないため、このゲームでは全員が同じ種類の端末を使う必要があります。</string>
     <string name="np_allow_native">コア「%1$s」のリモートプレイは同じバージョンの Parlor を使う端末同士では動作しますが、ブラウザーのゲストとはまだ使えません。</string>
+    <string name="ra_tab_ach">実績</string>
+    <string name="ra_tab_lb">リーダーボード</string>
+    <string name="ra_lb_rules">ルール</string>
+    <string name="ra_lb_top">トップ10</string>
+    <string name="ra_lb_lower">スコアが低いほど上位です。</string>
+    <string name="ra_lb_loading">読み込み中…（接続が必要です）</string>
+    <string name="ra_lb_unreachable">スコアを読み込めませんでした。接続が必要です。</string>
+    <string name="ra_lb_none">まだスコアがありません。</string>
+    <string name="ra_lb_a11y">%1$d位、%2$s、%3$s</string>
+    <string name="ra_saved_title">あなたのゲーム</string>
+    <string name="ra_saved_none">RetroAchievements をオンにして一度遊ぶと、そのゲームの一覧がオフラインでもここに表示されます。</string>
+    <string name="ra_saved_note">前回のセッションの一覧を表示しています</string>
+    <string name="ra_saved_a11y">%1$s、実績 %3$d 件中 %2$d 件</string>
 </resources>

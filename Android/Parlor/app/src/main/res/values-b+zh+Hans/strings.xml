@@ -335,4 +335,17 @@
     <string name="np_allow_blocked_gba">%1$s 内核上的 Game Boy Advance 游戏已关闭远程游玩：读取存档后无法逐帧一致地重放（CPU 周期有少量偏差，声音发生器也无法精确还原），回滚会产生偏差。</string>
     <string name="np_allow_platform">尚未证明 %1$s 内核在这些不同类型的设备上表现一致，因此这个游戏需要所有人使用同一类设备。</string>
     <string name="np_allow_native">%1$s 内核可在使用相同 Parlor 版本的设备之间远程游玩，但暂不支持浏览器访客。</string>
+    <string name="ra_tab_ach">成就</string>
+    <string name="ra_tab_lb">排行榜</string>
+    <string name="ra_lb_rules">规则</string>
+    <string name="ra_lb_top">前 10 名</string>
+    <string name="ra_lb_lower">分数越低排名越高。</string>
+    <string name="ra_lb_loading">正在加载…（需要网络连接）</string>
+    <string name="ra_lb_unreachable">无法加载分数。需要网络连接。</string>
+    <string name="ra_lb_none">暂无分数。</string>
+    <string name="ra_lb_a11y">第 %1$d 名，%2$s，%3$s</string>
+    <string name="ra_saved_title">你的游戏</string>
+    <string name="ra_saved_none">开启 RetroAchievements 玩过一次后，该游戏的列表会显示在这里，离线也可查看。</string>
+    <string name="ra_saved_note">显示上次游玩时的列表</string>
+    <string name="ra_saved_a11y">%1$s，%3$d 个成就中的 %2$d 个</string>
 </resources>

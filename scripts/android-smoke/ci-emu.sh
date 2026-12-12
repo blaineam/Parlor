@@ -167,6 +167,13 @@ for m in re.finditer(r'<node [^>]*>',x):
   adb logcat -d -s Parlor:I | grep -q "ra unlocked 1" && echo "RA PASS: rcheevos unlocked achievement 1" || { echo "RA FAIL: no unlock in the log"; rc=1; }
   grep -q "^awardachievement: .*a=1" "$MOCKLOG" && echo "RA PASS: the unlock reached the server" || { echo "RA FAIL: the unlock was not submitted"; rc=1; }
   grep -q "t=MASKED" "$MOCKLOG" && echo "RA PASS: requests carry the token (masked in this log)" || true
+  # leaderboards: the tab lists the game's board, opening it asks the stand-in server for the top 10
+  tap_desc "Leaderboards"; sleep 2; $SH "$OUT/r5b-leaderboards.png"
+  has "Fast Lap" && echo "RA PASS: the leaderboards tab lists the game's leaderboard" || { echo "RA FAIL: no leaderboard listed"; rc=1; }
+  tap_re "Fast Lap"; sleep 4; $SH "$OUT/r5c-leaderboard-top.png"
+  if has "Ace" && has "Bea" && has "1234"; then echo "RA PASS: the leaderboard shows the top scores from the server"; else echo "RA FAIL: the top scores did not show"; rc=1; fi
+  grep -q "^lbinfo: .*i=9" "$MOCKLOG" && echo "RA PASS: the top 10 was requested for leaderboard 9" || { echo "RA FAIL: no lbinfo request"; rc=1; }
+  tap_desc "Back"; sleep 1; tap_desc "Achievements"; sleep 1
   # hardcore on: the game resets and cheats / state loading are locked
   tap_desc "Hardcore mode"; sleep 3; $SH "$OUT/r6-hardcore.png"
   adb logcat -d -s Parlor:I | grep -q "ra reset requested" && echo "RA PASS: switching hardcore on reset the game" || { echo "RA FAIL: hardcore did not reset the game"; rc=1; }
@@ -178,7 +185,17 @@ for m in re.finditer(r'<node [^>]*>',x):
   grep -q "ra-vault" "$OUT/app-files.txt" && echo "RA PASS: the token is sealed in the vault file" || { echo "RA FAIL: no vault file"; rc=1; }
   grep -q "^login2: .*t=MASKED" "$MOCKLOG" && echo "RA PASS: the next launch signed in again from the vault token alone (no password)" || { echo "RA FAIL: the saved session did not sign in again"; rc=1; }
   grep -q "hardcore: cheats locked" "$OUT/logcat-parlor.txt" && echo "RA PASS: cheats are locked in hardcore" || { echo "RA FAIL: cheats were not locked in hardcore"; rc=1; }
-  kill $MOCK 2>/dev/null
+  # offline list outside a game: the server is gone, the game is not running, and the list and the badge pictures still show from disk
+  kill $MOCK 2>/dev/null; sleep 1
+  adb shell "run-as $PKG ls files/ra/snapshots files/ra/badges" > "$OUT/ra-snapshots.txt" 2>&1
+  grep -q "4242.json" "$OUT/ra-snapshots.txt" && echo "RA PASS: the game's list was saved after the session" || { echo "RA FAIL: no saved list"; rc=1; }
+  [ "$(grep -c '\.img' "$OUT/ra-snapshots.txt")" -ge 2 ] && echo "RA PASS: the badge pictures were saved to disk" || { echo "RA FAIL: badges not on disk"; rc=1; }
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" >/dev/null; sleep 8
+  tap_desc "About"; sleep 2; tap_re "RetroAchievements"; sleep 2; $SH "$OUT/r9-your-games.png"
+  has "Your games" && has "Fixture Quest" && echo "RA PASS: Your games lists the game outside a running game" || { echo "RA FAIL: Your games is empty"; rc=1; }
+  tap_re "Fixture Quest"; sleep 3; $SH "$OUT/r10-offline-list.png"
+  if has "Always on" && has "1 of 1" && has "from your last session"; then echo "RA PASS: the saved list opens offline with the server off"; else echo "RA FAIL: the saved list did not open"; rc=1; fi
   ;;
 settings)
   # Settings: the "go back" length, a system's rewind level, one core option saved and applied to the next game, and the Controllers and

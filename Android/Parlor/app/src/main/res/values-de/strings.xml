@@ -335,4 +335,17 @@
     <string name="np_allow_blocked_gba">Online-Spiel ist für Game-Boy-Advance-Spiele mit dem Kern %1$s aus: Die Emulation wiederholt ein Bild nach dem Laden eines Spielstands nicht identisch (einige CPU-Zyklen Abweichung, der Tongenerator wird nicht exakt wiederhergestellt), daher würde ein Rollback auseinanderlaufen.</string>
     <string name="np_allow_platform">Der Kern %1$s wurde auf diesen verschiedenen Gerätearten nicht als identisch nachgewiesen, daher müssen für dieses Spiel alle dieselbe Geräteart nutzen.</string>
     <string name="np_allow_native">Der Kern %1$s funktioniert für Online-Spiele zwischen Geräten mit derselben Parlor-Version, aber noch nicht mit Browser-Gästen.</string>
+    <string name="ra_tab_ach">Erfolge</string>
+    <string name="ra_tab_lb">Bestenlisten</string>
+    <string name="ra_lb_rules">Regeln</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">Niedrigere Werte stehen weiter oben.</string>
+    <string name="ra_lb_loading">Wird geladen … (braucht eine Verbindung)</string>
+    <string name="ra_lb_unreachable">Die Ergebnisse konnten nicht geladen werden. Sie brauchen eine Verbindung.</string>
+    <string name="ra_lb_none">Noch keine Ergebnisse.</string>
+    <string name="ra_lb_a11y">Platz %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">Deine Spiele</string>
+    <string name="ra_saved_none">Spiele ein Spiel einmal mit eingeschaltetem RetroAchievements, dann erscheint seine Liste hier, auch offline.</string>
+    <string name="ra_saved_note">Liste aus deiner letzten Sitzung</string>
+    <string name="ra_saved_a11y">%1$s, %2$d von %3$d Erfolgen</string>
 </resources>

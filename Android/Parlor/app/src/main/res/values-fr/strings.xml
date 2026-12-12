@@ -335,4 +335,17 @@
     <string name="np_allow_blocked_gba">Le jeu à distance est désactivé pour les jeux Game Boy Advance avec le cœur %1$s : son émulation ne rejoue pas une image à l\'identique après le chargement d\'un état (quelques cycles de dérive et le générateur de son n\'est pas restauré exactement), un retour en arrière dériverait donc.</string>
     <string name="np_allow_platform">Il n\'est pas prouvé que le cœur %1$s fonctionne à l\'identique sur ces différents types d\'appareil ; tout le monde doit donc utiliser le même type d\'appareil pour ce jeu.</string>
     <string name="np_allow_native">Le cœur %1$s fonctionne pour le jeu à distance entre appareils avec la même version de Parlor, mais pas encore avec des invités dans un navigateur.</string>
+    <string name="ra_tab_ach">Succès</string>
+    <string name="ra_tab_lb">Classements</string>
+    <string name="ra_lb_rules">Règles</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">Les scores les plus bas sont mieux classés.</string>
+    <string name="ra_lb_loading">Chargement… (nécessite une connexion)</string>
+    <string name="ra_lb_unreachable">Les scores n\'ont pas pu être chargés. Ils nécessitent une connexion.</string>
+    <string name="ra_lb_none">Pas encore de scores.</string>
+    <string name="ra_lb_a11y">Rang %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">Vos jeux</string>
+    <string name="ra_saved_none">Jouez une fois à un jeu avec RetroAchievements activé et sa liste apparaîtra ici, même hors ligne.</string>
+    <string name="ra_saved_note">Liste de votre dernière session</string>
+    <string name="ra_saved_a11y">%1$s, %2$d succès sur %3$d</string>
 </resources>

@@ -335,4 +335,17 @@
     <string name="np_allow_blocked_gba">Il gioco a distanza è disattivato per i giochi Game Boy Advance con il core %1$s: la sua emulazione non rigioca un fotogramma in modo identico dopo il caricamento di uno stato (qualche ciclo di deriva e il generatore audio non viene ripristinato con esattezza), quindi un rollback andrebbe fuori sincronia.</string>
     <string name="np_allow_platform">Non è dimostrato che il core %1$s funzioni in modo identico su questi diversi tipi di dispositivo, quindi tutti devono usare lo stesso tipo di dispositivo per questo gioco.</string>
     <string name="np_allow_native">Il core %1$s funziona per il gioco a distanza tra dispositivi con la stessa versione di Parlor, ma non ancora con gli ospiti nel browser.</string>
+    <string name="ra_tab_ach">Obiettivi</string>
+    <string name="ra_tab_lb">Classifiche</string>
+    <string name="ra_lb_rules">Regole</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">I punteggi più bassi stanno più in alto.</string>
+    <string name="ra_lb_loading">Caricamento… (serve una connessione)</string>
+    <string name="ra_lb_unreachable">Impossibile caricare i punteggi. Serve una connessione.</string>
+    <string name="ra_lb_none">Ancora nessun punteggio.</string>
+    <string name="ra_lb_a11y">Posizione %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">I tuoi giochi</string>
+    <string name="ra_saved_none">Gioca una volta con RetroAchievements attivo e la sua lista comparirà qui, anche offline.</string>
+    <string name="ra_saved_note">Elenco dell\'ultima sessione</string>
+    <string name="ra_saved_a11y">%1$s, %2$d di %3$d obiettivi</string>
 </resources>

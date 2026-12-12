@@ -304,6 +304,31 @@ JNIEXPORT jobjectArray JNICALL JNI(raAchievements)(JNIEnv *e, jclass c) {
   }
   return a;
 }
+// 4 strings per leaderboard: id,lowerIsBetter,title,description
+JNIEXPORT jobjectArray JNICALL JNI(raLeaderboards)(JNIEnv *e, jclass c) {
+  uint32_t n = g_ra ? phra_snapshot_leaderboards(g_ra) : 0;
+  jobjectArray a = str_array(e, (int)n * 4);
+  for (uint32_t i = 0; i < n; i++) {
+    PHRALeaderboard x; memset(&x, 0, sizeof x);
+    if (!phra_leaderboard_at(g_ra, i, &x)) continue;
+    int o = (int)i * 4;
+    putn(e, a, o, x.id); putn(e, a, o + 1, x.lower_is_better); put(e, a, o + 2, x.title); put(e, a, o + 3, x.description);
+  }
+  return a;
+}
+JNIEXPORT void JNICALL JNI(raFetchLeaderboard)(JNIEnv *e, jclass c, jint id, jint count) { if (g_ra) phra_fetch_leaderboard(g_ra, (uint32_t)id, (uint32_t)count); }
+// 3 strings per entry: rank,user,score (display)
+JNIEXPORT jobjectArray JNICALL JNI(raLeaderboardEntries)(JNIEnv *e, jclass c) {
+  uint32_t n = g_ra ? phra_leaderboard_entry_count(g_ra) : 0;
+  jobjectArray a = str_array(e, (int)n * 3);
+  for (uint32_t i = 0; i < n; i++) {
+    PHRALeaderboardEntry x; memset(&x, 0, sizeof x);
+    if (!phra_leaderboard_entry(g_ra, i, &x)) continue;
+    int o = (int)i * 3;
+    putn(e, a, o, x.rank); put(e, a, o + 1, x.user); put(e, a, o + 2, x.display);
+  }
+  return a;
+}
 JNIEXPORT jstring JNICALL JNI(raRichPresence)(JNIEnv *e, jclass c) {
   char b[256]; b[0] = 0; if (g_ra) phra_rich_presence(g_ra, b, sizeof b);
   return js(e, b);

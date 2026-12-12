@@ -335,4 +335,17 @@
     <string name="np_allow_blocked_gba">El juego remoto está desactivado para los juegos de Game Boy Advance con el núcleo %1$s: su emulación no repite un fotograma de forma idéntica tras cargar un estado (unos ciclos de CPU de desvío y el generador de sonido no se restaura con exactitud), así que una reversión se desincronizaría.</string>
     <string name="np_allow_platform">No se ha comprobado que el núcleo %1$s funcione de forma idéntica en estos distintos tipos de dispositivo, así que todos deben usar el mismo tipo para este juego.</string>
     <string name="np_allow_native">El núcleo %1$s funciona para el juego remoto entre dispositivos con la misma versión de Parlor, pero todavía no con invitados en el navegador.</string>
+    <string name="ra_tab_ach">Logros</string>
+    <string name="ra_tab_lb">Clasificaciones</string>
+    <string name="ra_lb_rules">Reglas</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">Las puntuaciones más bajas quedan más arriba.</string>
+    <string name="ra_lb_loading">Cargando… (necesita conexión)</string>
+    <string name="ra_lb_unreachable">No se pudieron cargar las puntuaciones. Necesitan conexión.</string>
+    <string name="ra_lb_none">Aún no hay puntuaciones.</string>
+    <string name="ra_lb_a11y">Puesto %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">Tus juegos</string>
+    <string name="ra_saved_none">Juega un juego una vez con RetroAchievements activado y su lista aparecerá aquí, incluso sin conexión.</string>
+    <string name="ra_saved_note">Lista de tu última sesión</string>
+    <string name="ra_saved_a11y">%1$s, %2$d de %3$d logros</string>
 </resources>
