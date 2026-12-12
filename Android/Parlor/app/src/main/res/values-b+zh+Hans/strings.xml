@@ -295,4 +295,5 @@
     <string name="seat_leave">离开</string>
     <string name="seat_code">房间 %1$s 的座位</string>
     <string name="seat_failed">无法打开座位页面。请检查网络后重试。</string>
+    <string name="side_label">边栏：%1$s</string>
 </resources>

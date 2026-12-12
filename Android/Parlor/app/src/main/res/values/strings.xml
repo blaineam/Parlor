@@ -295,4 +295,5 @@
     <string name="seat_leave">Leave</string>
     <string name="seat_code">Seat in room %1$s</string>
     <string name="seat_failed">The seat page could not be opened. Check your connection and try again.</string>
+    <string name="side_label">Sidebar: %1$s</string>
 </resources>

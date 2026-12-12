@@ -136,10 +136,15 @@ fun LibraryScreen(
     val recent = st.games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
     val present = Systems.list.filter { s -> s.id != "parlor" && st.games.any { it.systemId == s.id } }
     val browsing = st.filter == null && st.query.isBlank() && !st.recentOnly && st.era == null && !st.favoritesOnly
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Regular width (tablet, unfolded foldable, landscape tablet): the systems move into a sidebar. A phone in landscape is short, so it keeps the chips.
+    val wide = maxWidth >= 720.dp && maxHeight >= 480.dp
     Box(Modifier.fillMaxSize().background(Palette.floor).drawBehind {
         drawRect(Brush.radialGradient(listOf(Palette.pink.copy(alpha = 0.10f), Color.Transparent), Offset(size.width / 2, 0f), 420.dp.toPx()))
     }.windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
-    Column(Modifier.fillMaxSize().widthIn(max = 1100.dp)) {
+    Row(Modifier.fillMaxSize()) {
+    if (wide) Sidebar(st, present)
+    Column(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier else Modifier.widthIn(max = 1100.dp))) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             // The wordmark takes what the buttons leave; the buttons are fixed-size circles, so nothing here can wrap.
             Text("Parlor", fontFamily = Wordmark, fontSize = 44.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f).testTag("wordmark"),
@@ -173,11 +178,11 @@ fun LibraryScreen(
                 DropdownMenu(sortMenu, { sortMenu = false }, containerColor = Palette.panel) {
                     for (o in LibSort.entries) DropdownMenuItem({ Text(stringResource(sortName(o)), color = if (st.sort == o) Palette.pink else Palette.cream) }, { sortMenu = false; st.sort = o; ops.onSort(o) }, Modifier.testTag("sort-" + o.name.lowercase()))
                 } } }
-            item { NeonChip(stringResource(R.string.chip_all), null, st.filter == null && !st.recentOnly && !st.favoritesOnly) { st.filter = null; st.recentOnly = false; st.favoritesOnly = false } }
-            item { NeonChip(stringResource(R.string.chip_favorites), null, st.favoritesOnly, Modifier.testTag("chip-favorites")) { st.favoritesOnly = !st.favoritesOnly; st.recentOnly = false } }
-            item { NeonChip(stringResource(R.string.chip_recent), null, st.recentOnly) { st.recentOnly = !st.recentOnly; st.filter = null; st.favoritesOnly = false } }
-            if (st.games.any { it.systemId == "parlor" }) item { NeonChip("Parlor Arcade", Palette.pink, st.filter == "parlor") { st.filter = if (st.filter == "parlor") null else "parlor"; st.recentOnly = false } }
-            items(present) { s -> NeonChip(s.shortName, Color(s.accent), st.filter == s.id) { st.filter = if (st.filter == s.id) null else s.id; st.recentOnly = false } }
+            if (!wide) item { NeonChip(stringResource(R.string.chip_all), null, st.filter == null && !st.recentOnly && !st.favoritesOnly) { st.filter = null; st.recentOnly = false; st.favoritesOnly = false } }
+            if (!wide) item { NeonChip(stringResource(R.string.chip_favorites), null, st.favoritesOnly, Modifier.testTag("chip-favorites")) { st.favoritesOnly = !st.favoritesOnly; st.recentOnly = false } }
+            if (!wide) item { NeonChip(stringResource(R.string.chip_recent), null, st.recentOnly) { st.recentOnly = !st.recentOnly; st.filter = null; st.favoritesOnly = false } }
+            if (!wide) if (st.games.any { it.systemId == "parlor" }) item { NeonChip("Parlor Arcade", Palette.pink, st.filter == "parlor") { st.filter = if (st.filter == "parlor") null else "parlor"; st.recentOnly = false } }
+            if (!wide) items(present) { s -> NeonChip(s.shortName, Color(s.accent), st.filter == s.id) { st.filter = if (st.filter == s.id) null else s.id; st.recentOnly = false } }
         }
         st.busy?.let {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -197,6 +202,8 @@ fun LibraryScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(shown, key = { it.id }) { g -> GameCard(g, st.coreIds, ops.covers, onPlay) { confirm = g } }
         }
+    }
+    }
     }
     }
     confirm?.let { g ->
@@ -232,6 +239,36 @@ fun LibraryScreen(
                 }
             },
             confirmButton = { TextButton({ st.report = null }) { Text(stringResource(R.string.ok), color = Palette.cream) } })
+    }
+}
+
+/** The regular-width sidebar (Apple's NavigationSplitView sidebar): All, Favorites, Recent, then every system on the shelf under its era. */
+@Composable
+private fun Sidebar(st: LibraryState, present: List<SystemInfo>) {
+    fun pick(filter: String? = null, recent: Boolean = false, fav: Boolean = false) { st.filter = filter; st.recentOnly = recent; st.favoritesOnly = fav; st.era = null }
+    val all = st.filter == null && !st.recentOnly && !st.favoritesOnly
+    LazyColumn(Modifier.width(250.dp).fillMaxHeight().background(Palette.ink.copy(alpha = 0.55f)).testTag("sidebar"), contentPadding = PaddingValues(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 24.dp)) {
+        item { SideRow(stringResource(R.string.chip_all), st.games.size, null, all, "side-all") { pick() } }
+        item { SideRow(stringResource(R.string.chip_favorites), st.games.count { it.favorite }, null, st.favoritesOnly, "side-favorites") { pick(fav = true) } }
+        item { SideRow(stringResource(R.string.chip_recent), st.games.count { it.lastPlayed > 0 }, null, st.recentOnly, "side-recent") { pick(recent = true) } }
+        if (st.games.any { it.systemId == "parlor" }) item { SideRow("Parlor Arcade", st.games.count { it.systemId == "parlor" }, Palette.pink, st.filter == "parlor", "side-parlor") { pick("parlor") } }
+        for ((era, _) in Looks.eras) {
+            val systems = present.filter { (Looks.of(it.id)?.era ?: "handheld") == era }
+            if (systems.isEmpty()) continue
+            item(key = "side-era-$era") { Text(eraName(era).uppercase(), color = Palette.dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, modifier = Modifier.padding(start = 10.dp, top = 18.dp, bottom = 4.dp)) }
+            items(systems, key = { "side-" + it.id }) { s -> SideRow(s.name, st.games.count { it.systemId == s.id }, Color(s.accent), st.filter == s.id, "side-" + s.id) { pick(s.id) } }
+        }
+    }
+}
+
+@Composable
+private fun SideRow(label: String, count: Int, dot: Color?, selected: Boolean, tag: String, onClick: () -> Unit) {
+    val desc = stringResource(R.string.side_label, label)
+    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) Palette.boothHi else Color.Transparent).clickable(onClick = onClick)
+        .padding(horizontal = 10.dp, vertical = 10.dp).testTag(tag).semantics { contentDescription = desc; this.selected = selected }, verticalAlignment = Alignment.CenterVertically) {
+        if (dot != null) { Box(Modifier.size(9.dp).clip(CircleShape).background(dot)); Spacer(Modifier.width(9.dp)) }
+        Text(label, color = if (selected) Palette.cream else Palette.dim, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text("$count", color = Palette.faint, fontSize = 12.sp)
     }
 }
 

@@ -295,4 +295,5 @@
     <string name="seat_leave">Verlassen</string>
     <string name="seat_code">Platz in Raum %1$s</string>
     <string name="seat_failed">Die Platzseite konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="side_label">Seitenleiste: %1$s</string>
 </resources>

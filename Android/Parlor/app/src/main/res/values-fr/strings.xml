@@ -295,4 +295,5 @@
     <string name="seat_leave">Quitter</string>
     <string name="seat_code">Place dans la salle %1$s</string>
     <string name="seat_failed">La page de la place n\'a pas pu être ouverte. Vérifiez votre connexion et réessayez.</string>
+    <string name="side_label">Barre latérale : %1$s</string>
 </resources>

@@ -295,4 +295,5 @@
     <string name="seat_leave">나가기</string>
     <string name="seat_code">방 %1$s의 자리</string>
     <string name="seat_failed">자리 페이지를 열 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="side_label">사이드바: %1$s</string>
 </resources>

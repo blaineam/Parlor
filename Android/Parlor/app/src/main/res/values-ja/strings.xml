@@ -295,4 +295,5 @@
     <string name="seat_leave">退出</string>
     <string name="seat_code">ルーム %1$s の席</string>
     <string name="seat_failed">席のページを開けませんでした。接続を確認してもう一度お試しください。</string>
+    <string name="side_label">サイドバー：%1$s</string>
 </resources>
