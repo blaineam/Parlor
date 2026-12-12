@@ -296,4 +296,17 @@
     <string name="seat_code">Posto nella stanza %1$s</string>
     <string name="seat_failed">Impossibile aprire la pagina del posto. Controlla la connessione e riprova.</string>
     <string name="side_label">Barra laterale: %1$s</string>
+    <string name="ra_tab_ach">Obiettivi</string>
+    <string name="ra_tab_lb">Classifiche</string>
+    <string name="ra_lb_rules">Regole</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">I punteggi più bassi stanno più in alto.</string>
+    <string name="ra_lb_loading">Caricamento… (serve una connessione)</string>
+    <string name="ra_lb_unreachable">Impossibile caricare i punteggi. Serve una connessione.</string>
+    <string name="ra_lb_none">Ancora nessun punteggio.</string>
+    <string name="ra_lb_a11y">Posizione %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">I tuoi giochi</string>
+    <string name="ra_saved_none">Gioca una volta con RetroAchievements attivo e la sua lista comparirà qui, anche offline.</string>
+    <string name="ra_saved_note">Elenco dell\'ultima sessione</string>
+    <string name="ra_saved_a11y">%1$s, %2$d di %3$d obiettivi</string>
 </resources>

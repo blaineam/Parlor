@@ -296,4 +296,17 @@
     <string name="seat_code">방 %1$s의 자리</string>
     <string name="seat_failed">자리 페이지를 열 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
     <string name="side_label">사이드바: %1$s</string>
+    <string name="ra_tab_ach">업적</string>
+    <string name="ra_tab_lb">리더보드</string>
+    <string name="ra_lb_rules">규칙</string>
+    <string name="ra_lb_top">상위 10</string>
+    <string name="ra_lb_lower">점수가 낮을수록 순위가 높습니다.</string>
+    <string name="ra_lb_loading">불러오는 중… (연결 필요)</string>
+    <string name="ra_lb_unreachable">점수를 불러올 수 없습니다. 연결이 필요합니다.</string>
+    <string name="ra_lb_none">아직 점수가 없습니다.</string>
+    <string name="ra_lb_a11y">%1$d위, %2$s, %3$s</string>
+    <string name="ra_saved_title">내 게임</string>
+    <string name="ra_saved_none">RetroAchievements를 켠 채 게임을 한 번 플레이하면 목록이 오프라인에서도 여기에 표시됩니다.</string>
+    <string name="ra_saved_note">지난 세션의 목록을 표시합니다</string>
+    <string name="ra_saved_a11y">%1$s, 업적 %3$d개 중 %2$d개</string>
 </resources>

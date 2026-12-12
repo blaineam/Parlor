@@ -67,6 +67,9 @@ object Native {
     /** 12 strings per achievement (see parlor_jni.c). */
     external fun raAchievements(): Array<String>
     external fun raRichPresence(): String
+    external fun raLeaderboards(): Array<String>
+    external fun raFetchLeaderboard(id: Int, count: Int)
+    external fun raLeaderboardEntries(): Array<String>
     external fun raProgress(): ByteArray?
     external fun raRestoreProgress(data: ByteArray?)
     external fun raSystemAllowed(core: String, console: Int): Int

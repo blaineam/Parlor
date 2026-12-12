@@ -296,4 +296,17 @@
     <string name="seat_code">房间 %1$s 的座位</string>
     <string name="seat_failed">无法打开座位页面。请检查网络后重试。</string>
     <string name="side_label">边栏：%1$s</string>
+    <string name="ra_tab_ach">成就</string>
+    <string name="ra_tab_lb">排行榜</string>
+    <string name="ra_lb_rules">规则</string>
+    <string name="ra_lb_top">前 10 名</string>
+    <string name="ra_lb_lower">分数越低排名越高。</string>
+    <string name="ra_lb_loading">正在加载…（需要网络连接）</string>
+    <string name="ra_lb_unreachable">无法加载分数。需要网络连接。</string>
+    <string name="ra_lb_none">暂无分数。</string>
+    <string name="ra_lb_a11y">第 %1$d 名，%2$s，%3$s</string>
+    <string name="ra_saved_title">你的游戏</string>
+    <string name="ra_saved_none">开启 RetroAchievements 玩过一次后，该游戏的列表会显示在这里，离线也可查看。</string>
+    <string name="ra_saved_note">显示上次游玩时的列表</string>
+    <string name="ra_saved_a11y">%1$s，%3$d 个成就中的 %2$d 个</string>
 </resources>

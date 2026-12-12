@@ -296,4 +296,17 @@
     <string name="seat_code">Seat in room %1$s</string>
     <string name="seat_failed">The seat page could not be opened. Check your connection and try again.</string>
     <string name="side_label">Sidebar: %1$s</string>
+    <string name="ra_tab_ach">Achievements</string>
+    <string name="ra_tab_lb">Leaderboards</string>
+    <string name="ra_lb_rules">Rules</string>
+    <string name="ra_lb_top">Top 10</string>
+    <string name="ra_lb_lower">Lower scores rank higher.</string>
+    <string name="ra_lb_loading">Loading… (needs a connection)</string>
+    <string name="ra_lb_unreachable">The scores couldn\'t be loaded. They need a connection.</string>
+    <string name="ra_lb_none">No scores yet.</string>
+    <string name="ra_lb_a11y">Rank %1$d, %2$s, %3$s</string>
+    <string name="ra_saved_title">Your games</string>
+    <string name="ra_saved_none">Play a game once with RetroAchievements on and its list shows here, even offline.</string>
+    <string name="ra_saved_note">Showing the list from your last session</string>
+    <string name="ra_saved_a11y">%1$s, %2$d of %3$d achievements</string>
 </resources>
