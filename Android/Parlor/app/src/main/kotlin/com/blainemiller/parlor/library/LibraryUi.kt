@@ -2,6 +2,7 @@
 package com.blainemiller.parlor.library
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
@@ -78,35 +81,61 @@ class LibraryState {
     var message by mutableStateOf<String?>(null)
     var coreIds by mutableStateOf<Set<String>>(emptySet())   // systems that have a core in this build
     var loaded by mutableStateOf(false)                        // first read of the library (and the starter seeding) is done: no empty-shelf flash before it
-    var shelf by mutableStateOf(true)                         // media shelf (default) or cover grid
+    var layout by mutableStateOf(LibLayout.Shelf)
+    var sort by mutableStateOf(LibSort.Title)
+    var favoritesOnly by mutableStateOf(false)
 }
+
+enum class LibLayout { Shelf, Grid, List }
+enum class LibSort { Title, Recent, Added, System }
+
+/** What the library screen can change besides playing: the store, covers, and where layout and sort are remembered. */
+class LibraryOps(
+    val store: LibraryStore, val covers: Covers, val onLayout: (LibLayout) -> Unit, val onSort: (LibSort) -> Unit,
+    /** Reloads the list after a change. */
+    val reload: () -> Unit,
+)
 
 /** Era years as the Apple app prints them (`Era.span`). */
 val eraSpans = mapOf("bit8" to "1977\u20131995", "bit16" to "1987\u20132003", "bit3d" to "1994\u20132006", "handheld" to "1989\u20132014")
 @Composable private fun eraName(era: String) = stringResource(when (era) { "bit8" -> R.string.era_bit8; "bit16" -> R.string.era_bit16; "bit3d" -> R.string.era_bit3d; else -> R.string.era_handheld })
 
-/** The games a given view shows: search, system chip, Recent and era applied together (pure, unit tested). */
-fun visibleGames(all: List<Game>, query: String, filter: String?, recentOnly: Boolean, era: String?, eraOf: (String) -> String?): List<Game> {
+/** The games a given view shows: search, system chip, Recent, favorites and era applied together, then the sort (pure, unit tested). */
+fun visibleGames(all: List<Game>, query: String, filter: String?, recentOnly: Boolean, era: String?, eraOf: (String) -> String?,
+                 favoritesOnly: Boolean = false, sort: LibSort? = null, systemName: (String) -> String = { it }): List<Game> {
     var g = all
     if (filter != null) g = g.filter { it.systemId == filter }
+    if (favoritesOnly) g = g.filter { it.favorite }
     if (recentOnly) g = g.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }
     if (era != null) g = g.filter { eraOf(it.systemId) == era }
     if (query.isNotBlank()) g = g.filter { it.title.contains(query.trim(), ignoreCase = true) }
+    if (!recentOnly && sort != null) {
+        val byTitle = compareBy<Game, String>(String.CASE_INSENSITIVE_ORDER) { it.title }
+        g = when (sort) {
+            LibSort.Title -> g.sortedWith(byTitle)
+            LibSort.Recent -> g.sortedWith(compareByDescending<Game> { it.lastPlayed }.then(byTitle))
+            LibSort.Added -> g.sortedWith(compareByDescending<Game> { it.addedAt }.then(byTitle))
+            LibSort.System -> g.sortedWith(compareBy<Game, String>(String.CASE_INSENSITIVE_ORDER) { systemName(it.systemId) }.then(byTitle))
+        }
+    }
     return g
 }
 
 @Composable
 fun LibraryScreen(
     st: LibraryState, onPlay: (Game) -> Unit, onAddFiles: () -> Unit, onAddFolder: () -> Unit,
-    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, onLayout: (Boolean) -> Unit = {}, onJoin: () -> Unit = {}, onHost: (Game) -> Unit = {},
+    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, ops: LibraryOps, onJoin: () -> Unit = {}, onHost: (Game) -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Game?>(null) }
     var removing by remember { mutableStateOf<String?>(null) }
-    val shown = visibleGames(st.games, st.query, st.filter, st.recentOnly, st.era) { Looks.of(it)?.era ?: if (it == "parlor") "bit8" else "handheld" }
+    var editing by remember { mutableStateOf<Game?>(null) }
+    var layoutMenu by remember { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
+    val shown = visibleGames(st.games, st.query, st.filter, st.recentOnly, st.era, { Looks.of(it)?.era ?: if (it == "parlor") "bit8" else "handheld" }, favoritesOnly = st.favoritesOnly, sort = st.sort, systemName = { Systems.byId(it)?.name ?: it })
     val recent = st.games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
     val present = Systems.list.filter { s -> s.id != "parlor" && st.games.any { it.systemId == s.id } }
-    val browsing = st.filter == null && st.query.isBlank() && !st.recentOnly && st.era == null
+    val browsing = st.filter == null && st.query.isBlank() && !st.recentOnly && st.era == null && !st.favoritesOnly
     Box(Modifier.fillMaxSize().background(Palette.floor).drawBehind {
         drawRect(Brush.radialGradient(listOf(Palette.pink.copy(alpha = 0.10f), Color.Transparent), Offset(size.width / 2, 0f), 420.dp.toPx()))
     }.windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
@@ -116,8 +145,13 @@ fun LibraryScreen(
             Text("Parlor", fontFamily = Wordmark, fontSize = 44.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f).testTag("wordmark"),
                 style = TextStyle(brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Palette.pink, Palette.pink)),
                     shadow = Shadow(Palette.pink.copy(alpha = 0.75f), Offset.Zero, 22f), fontFamily = Wordmark, fontSize = 44.sp))
-            val grid = stringResource(R.string.to_grid); val shelf = stringResource(R.string.to_shelf)
-            RoundButton(if (st.shelf) Glyph.Grid else Glyph.Shelf, if (st.shelf) grid else shelf, Modifier.testTag("layout")) { st.shelf = !st.shelf; onLayout(st.shelf) }
+            Box {
+                RoundButton(when (st.layout) { LibLayout.Shelf -> Glyph.Shelf; LibLayout.Grid -> Glyph.Grid; LibLayout.List -> Glyph.Grid }, stringResource(R.string.lib_layout), Modifier.testTag("layout")) { layoutMenu = true }
+                DropdownMenu(layoutMenu, { layoutMenu = false }, containerColor = Palette.panel) {
+                    for (l in LibLayout.entries) DropdownMenuItem({ Text(stringResource(when (l) { LibLayout.Shelf -> R.string.layout_shelf; LibLayout.Grid -> R.string.layout_grid; LibLayout.List -> R.string.layout_list }),
+                        color = if (st.layout == l) Palette.pink else Palette.cream) }, { layoutMenu = false; st.layout = l; ops.onLayout(l) }, Modifier.testTag("layout-" + l.name.lowercase()))
+                }
+            }
             Spacer(Modifier.width(8.dp))
             Box {
                 val add = stringResource(R.string.add_games)
@@ -135,8 +169,13 @@ fun LibraryScreen(
         SearchField(st.query, { st.query = it })
         Spacer(Modifier.height(10.dp))
         LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { NeonChip(stringResource(R.string.chip_all), null, st.filter == null && !st.recentOnly) { st.filter = null; st.recentOnly = false } }
-            item { NeonChip(stringResource(R.string.chip_recent), null, st.recentOnly) { st.recentOnly = !st.recentOnly; st.filter = null } }
+            item { Box { NeonChip(stringResource(R.string.lib_sort) + ": " + stringResource(sortName(st.sort)), null, false, Modifier.testTag("sort")) { sortMenu = true }
+                DropdownMenu(sortMenu, { sortMenu = false }, containerColor = Palette.panel) {
+                    for (o in LibSort.entries) DropdownMenuItem({ Text(stringResource(sortName(o)), color = if (st.sort == o) Palette.pink else Palette.cream) }, { sortMenu = false; st.sort = o; ops.onSort(o) }, Modifier.testTag("sort-" + o.name.lowercase()))
+                } } }
+            item { NeonChip(stringResource(R.string.chip_all), null, st.filter == null && !st.recentOnly && !st.favoritesOnly) { st.filter = null; st.recentOnly = false; st.favoritesOnly = false } }
+            item { NeonChip(stringResource(R.string.chip_favorites), null, st.favoritesOnly, Modifier.testTag("chip-favorites")) { st.favoritesOnly = !st.favoritesOnly; st.recentOnly = false } }
+            item { NeonChip(stringResource(R.string.chip_recent), null, st.recentOnly) { st.recentOnly = !st.recentOnly; st.filter = null; st.favoritesOnly = false } }
             if (st.games.any { it.systemId == "parlor" }) item { NeonChip("Parlor Arcade", Palette.pink, st.filter == "parlor") { st.filter = if (st.filter == "parlor") null else "parlor"; st.recentOnly = false } }
             items(present) { s -> NeonChip(s.shortName, Color(s.accent), st.filter == s.id) { st.filter = if (st.filter == s.id) null else s.id; st.recentOnly = false } }
         }
@@ -149,11 +188,14 @@ fun LibraryScreen(
         }
         st.message?.let { Text(it, color = Palette.pink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
         if (st.games.isEmpty()) { if (st.loaded) EmptyShelf(onAddFiles) }
-        else if (shown.isEmpty()) Text(stringResource(R.string.no_results), color = Palette.dim, fontSize = 15.sp, modifier = Modifier.padding(24.dp))
-        else if (st.shelf) MediaShelf(st, shown, recent, browsing, onPlay) { confirm = it } else
+        else if (shown.isEmpty()) Text(stringResource(if (st.favoritesOnly && st.query.isBlank()) R.string.fav_empty else R.string.no_results), color = Palette.dim, fontSize = 15.sp, modifier = Modifier.padding(24.dp).testTag("no-results"))
+        else if (st.layout == LibLayout.Shelf) MediaShelf(st, shown, recent, browsing, ops.covers, onPlay) { confirm = it }
+        else if (st.layout == LibLayout.List) LazyColumn(Modifier.fillMaxSize().testTag("list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(shown, key = { it.id }) { g -> GameRow(g, st.coreIds, ops.covers, onPlay) { confirm = g } }
+        } else
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().testTag("grid"), contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(shown, key = { it.id }) { g -> GameCard(g, st.coreIds, onPlay) { confirm = g } }
+            items(shown, key = { it.id }) { g -> GameCard(g, st.coreIds, ops.covers, onPlay) { confirm = g } }
         }
     }
     }
@@ -167,6 +209,10 @@ fun LibraryScreen(
                 if (removing == g.id) Text(stringResource(R.string.remove_body), color = Palette.dim)
                 else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (why != null || !playable) Text(why ?: stringResource(R.string.no_core), color = Palette.dim, fontSize = 13.sp, modifier = Modifier.testTag("friends-why"))
+                    Pill(stringResource(if (g.favorite) R.string.fav_remove else R.string.fav_add), Palette.boothHi, Modifier.fillMaxWidth().testTag("favorite")) {
+                        ops.store.update(g.id) { it.copy(favorite = !it.favorite) }; ops.reload(); confirm = null
+                    }
+                    if (g.systemId != "parlor") Pill(stringResource(R.string.ed_edit), Palette.boothHi, Modifier.fillMaxWidth().testTag("edit-game")) { editing = g; confirm = null }
                     Pill(stringResource(R.string.np_play_friends), if (why == null && playable) Palette.pink else Palette.boothHi, Modifier.fillMaxWidth().testTag("friends-host")) {
                         if (why == null && playable) { onHost(g); confirm = null }
                     }
@@ -175,6 +221,7 @@ fun LibraryScreen(
             confirmButton = { TextButton({ if (removing == g.id) { onRemove(g); confirm = null; removing = null } else removing = g.id }) { Text(stringResource(R.string.remove), color = Palette.red) } },
             dismissButton = { TextButton({ confirm = null; removing = null }) { Text(stringResource(R.string.keep), color = Palette.cream) } })
     }
+    editing?.let { g -> GameEditor(g, ops) { editing = null } }
     st.report?.let { r ->
         AlertDialog(onDismissRequest = { st.report = null }, containerColor = Palette.panel,
             title = { Text(stringResource(R.string.import_done), color = Palette.cream) },
@@ -218,14 +265,14 @@ private fun SearchField(q: String, onChange: (String) -> Unit) {
 
 /** The media shelf (docs/SYSTEMS-UX.md): games stand on planks grouped by era and system, each as its own media with the title on the label. */
 @Composable
-private fun MediaShelf(st: LibraryState, shown: List<Game>, recent: List<Game>, browsing: Boolean, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
+private fun MediaShelf(st: LibraryState, shown: List<Game>, recent: List<Game>, browsing: Boolean, covers: Covers, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
     val bySystem = shown.groupBy { it.systemId }
     LazyColumn(Modifier.fillMaxSize().testTag("shelf"), contentPadding = PaddingValues(bottom = 24.dp)) {
         if (browsing && recent.isNotEmpty()) {
             item(key = "continue") { SectionTitle(stringResource(R.string.continue_playing)) }
             item(key = "continue-row") {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(recent, key = { "r-" + it.id }) { g -> ContinueCard(g, onPlay) { onLong(g) } }
+                    items(recent, key = { "r-" + it.id }) { g -> ContinueCard(g, covers, onPlay) { onLong(g) } }
                 }
             }
         }
@@ -233,7 +280,7 @@ private fun MediaShelf(st: LibraryState, shown: List<Game>, recent: List<Game>, 
         if (bySystem.containsKey("parlor") && st.era == null || (bySystem.containsKey("parlor") && st.era == "bit8")) {
             item(key = "arcade") { Row(Modifier.padding(start = 16.dp, top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(12.dp).clip(CircleShape).background(Palette.pink)); Spacer(Modifier.width(10.dp)); Text("Parlor Arcade", color = Palette.cream, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) } }
-            item(key = "arcade-row") { ShelfRow(bySystem["parlor"].orEmpty(), st.coreIds, onPlay, onLong) }
+            item(key = "arcade-row") { ShelfRow(bySystem["parlor"].orEmpty(), st.coreIds, covers, onPlay, onLong) }
         }
         for ((era, _) in Looks.eras) {
             val systems = Systems.list.filter { it.id != "parlor" && (Looks.of(it.id)?.era ?: "handheld") == era && bySystem.containsKey(it.id) }
@@ -241,7 +288,7 @@ private fun MediaShelf(st: LibraryState, shown: List<Game>, recent: List<Game>, 
             item(key = "era-$era") { EraHeader(era) }
             for (s in systems) {
                 item(key = "sys-${s.id}") { SystemHeader(s, bySystem[s.id].orEmpty().size) }
-                item(key = "row-${s.id}") { ShelfRow(bySystem[s.id].orEmpty(), st.coreIds, onPlay, onLong) }
+                item(key = "row-${s.id}") { ShelfRow(bySystem[s.id].orEmpty(), st.coreIds, covers, onPlay, onLong) }
             }
         }
     }
@@ -291,12 +338,12 @@ private fun EraScrubber(era: String?, onPick: (String?) -> Unit) {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ContinueCard(g: Game, onPlay: (Game) -> Unit, onLong: () -> Unit) {
+private fun ContinueCard(g: Game, covers: Covers, onPlay: (Game) -> Unit, onLong: () -> Unit) {
     val sys = Systems.byId(g.systemId)
     Row(Modifier.width(280.dp).clip(RoundedCornerShape(16.dp)).background(Palette.panel).border(1.dp, Palette.line, RoundedCornerShape(16.dp))
         .combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong).padding(12.dp).semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" },
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(76.dp)) { MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF9A6BFF), g.title) }
+        Box(Modifier.size(76.dp)) { GameArt(g, covers) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(g.title, color = Palette.cream, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -308,7 +355,7 @@ private fun ContinueCard(g: Game, onPlay: (Game) -> Unit, onLong: () -> Unit) {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ShelfRow(games: List<Game>, cores: Set<String>, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
+private fun ShelfRow(games: List<Game>, cores: Set<String>, covers: Covers, onPlay: (Game) -> Unit, onLong: (Game) -> Unit) {
     Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         // The plank the media rests on: a lit top edge over a dark band, under the tiles (a 120 dp tile is 104 dp high), behind the titles.
         Box(Modifier.padding(top = 100.dp).fillMaxWidth().height(7.dp).background(Brush.verticalGradient(listOf(Palette.line, Palette.navy))))
@@ -317,7 +364,7 @@ private fun ShelfRow(games: List<Game>, cores: Set<String>, onPlay: (Game) -> Un
                 val sys = Systems.byId(g.systemId); val ready = g.systemId in cores
                 Column(Modifier.width(120.dp).combinedClickable(onClick = { onPlay(g) }, onLongClick = { onLong(g) }).padding(bottom = 10.dp)
                     .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
-                    if (g.systemId == "parlor") ArcadeCover(g.title, Modifier.padding(bottom = 4.dp)) else MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF9A6BFF), g.title)
+                    Box { GameArt(g, covers, Modifier.padding(bottom = 4.dp)); if (g.favorite) Heart(Modifier.align(Alignment.TopEnd)) }
                     Text(g.title, color = Palette.cream, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                     if (!ready) Text(stringResource(R.string.no_core), color = Palette.pink, fontSize = 11.sp)
                     else if (sys?.experimental == true) Text(stringResource(R.string.experimental), color = Palette.dim, fontSize = 11.sp)
@@ -338,19 +385,62 @@ private fun ArcadeCover(title: String, modifier: Modifier = Modifier) {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun GameCard(g: Game, cores: Set<String>, onPlay: (Game) -> Unit, onLong: () -> Unit) {
+private fun GameCard(g: Game, cores: Set<String>, covers: Covers, onPlay: (Game) -> Unit, onLong: () -> Unit) {
     val sys = Systems.byId(g.systemId)
     val ready = g.systemId in cores
     Column(Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.panel).border(1.dp, Palette.line, RoundedCornerShape(16.dp))
         .combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong)
         .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
         Box(Modifier.fillMaxWidth().padding(14.dp), contentAlignment = Alignment.Center) {
-            if (g.systemId == "parlor") ArcadeCover(g.title) else MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF9A6BFF), g.title)
+            Box { GameArt(g, covers); if (g.favorite) Heart(Modifier.align(Alignment.TopEnd)) }
         }
         Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
             Text(g.title, color = Palette.cream, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(if (!ready) stringResource(R.string.no_core) else if (g.starter) stringResource(R.string.starter_pack) else sys?.name ?: "", color = if (ready) Palette.dim else Palette.pink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+private fun sortName(o: LibSort) = when (o) { LibSort.Title -> R.string.sort_title; LibSort.Recent -> R.string.sort_recent; LibSort.Added -> R.string.sort_added; LibSort.System -> R.string.sort_system }
+
+/** A small heart on a favorite (pink, never yellow). */
+@Composable
+private fun Heart(modifier: Modifier = Modifier) {
+    Box(modifier.padding(4.dp).size(22.dp).clip(CircleShape).background(Palette.ink.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) { Text("\u2665", color = Palette.pink, fontSize = 13.sp) }
+}
+
+/** The game's cover when it has one, else the system's own media (or the Arcade face). */
+@Composable
+fun GameArt(g: Game, covers: Covers, modifier: Modifier = Modifier) {
+    val sys = Systems.byId(g.systemId)
+    val bmp = rememberCover(covers, g)
+    if (bmp != null) Image(bmp, g.title, modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, Palette.line, RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+    else if (g.systemId == "parlor") ArcadeCover(g.title, modifier)
+    else MediaTile(Looks.of(g.systemId), Color(sys?.accent ?: 0xFF9A6BFF), g.title, modifier)
+}
+
+/** Decodes a cover off the main thread (a 720 px JPEG), keyed by its file name so a new cover redraws. */
+@Composable
+fun rememberCover(covers: Covers, g: Game): androidx.compose.ui.graphics.ImageBitmap? {
+    val f = covers.file(g) ?: return null
+    return produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, f.name) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { android.graphics.BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull() }
+    }.value
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun GameRow(g: Game, cores: Set<String>, covers: Covers, onPlay: (Game) -> Unit, onLong: () -> Unit) {
+    val sys = Systems.byId(g.systemId); val ready = g.systemId in cores
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.panel).combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong).padding(10.dp)
+        .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(56.dp)) { GameArt(g, covers) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(g.title, color = Palette.cream, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (!ready) stringResource(R.string.no_core) else sys?.name ?: "", color = if (ready) Palette.dim else Palette.pink, fontSize = 12.sp)
+        }
+        if (g.favorite) Text("\u2665", color = Palette.pink, fontSize = 16.sp)
     }
 }
 

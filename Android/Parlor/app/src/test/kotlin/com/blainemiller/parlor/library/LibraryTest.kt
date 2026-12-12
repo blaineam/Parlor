@@ -19,6 +19,11 @@ class VisibleGamesTest {
     @Test fun searchIsCaseInsensitive() = assertEquals(listOf("Tobu Tobu Girl"), visibleGames(all, " tobu ", null, false, null, era).map { it.title })
     @Test fun systemChip() = assertEquals(listOf("1", "3"), visibleGames(all, "", "nes", false, null, era).map { it.id })
     @Test fun recentIsNewestFirstAndPlayedOnly() = assertEquals(listOf("2", "1", "4"), visibleGames(all, "", null, true, null, era).map { it.id })
+    @Test fun favoritesOnly() = assertEquals(emptyList<String>(), visibleGames(all, "", null, false, null, era, favoritesOnly = true).map { it.id })
+    @Test fun favoritesKeepOnlyMarked() = assertEquals(listOf("3"), visibleGames(all.map { if (it.id == "3") it.copy(favorite = true) else it }, "", null, false, null, era, favoritesOnly = true).map { it.id })
+    @Test fun sortByTitleIgnoresCase() = assertEquals(listOf("Bumper Bash", "Croom", "Tobu Tobu Girl", "Zorchen Runner"), visibleGames(all, "", null, false, null, era, sort = LibSort.Title).map { it.title })
+    @Test fun sortByRecentPutsPlayedFirst() = assertEquals(listOf("2", "1"), visibleGames(all, "", null, false, null, era, sort = LibSort.Recent).map { it.id }.take(2))
+    @Test fun sortBySystemGroupsThenTitle() = assertEquals(listOf("Croom", "Zorchen Runner", "Tobu Tobu Girl"), visibleGames(all.filter { it.systemId != "parlor" }, "", null, false, null, era, sort = LibSort.System, systemName = { if (it == "nes") "A NES" else "B GB" }).map { it.title })
     @Test fun eraAndSearchCombine() = assertEquals(listOf("3"), visibleGames(all, "croom", null, false, "bit8", era).map { it.id })
 }
 
@@ -31,4 +36,14 @@ class MediaGeometryTest {
             kotlin.test.assertTrue(v.first in -0.01..mm.first + 0.01 && v.second in -0.01..mm.second + 0.01, "$o ${v.first},${v.second}")
         }
     }
+}
+
+class CoversTest {
+    @Test fun thumbnailNamesReplaceReservedCharacters() = assertEquals("Q_bert_ 1_2", Covers.fileName("Q*bert: 1/2"))
+    @Test fun urlsTryTheServerThenTheRepository() {
+        val u = Covers.urls("Nintendo - Game Boy", "Tetris (World)", "Named_Boxarts")
+        assertEquals("https://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy/Named_Boxarts/Tetris%20%28World%29.png", u[0])
+        assertEquals("https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/Tetris%20%28World%29.png", u[1])
+    }
+    @Test fun noSystemMeansNoUrls() = assertEquals(0, Covers.urls("", "x", "Named_Boxarts").size)
 }

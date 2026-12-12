@@ -11,6 +11,11 @@ data class Game(
     val crc32: String, val addedAt: Long, val lastPlayed: Long = 0, val starter: Boolean = false,
     /** Alternate files (multi-disc sets), the first is the entry point. */
     val discs: List<String> = emptyList(),
+    val favorite: Boolean = false,
+    /** Cover picture in files/covers/ (empty = none: the system's own media is drawn). A cover the player chose is never replaced by a lookup. */
+    val cover: String = "", val coverCustom: Boolean = false,
+    /** The title was edited by the player, so nothing renames it again. */
+    val titleCustom: Boolean = false,
 )
 
 /** Library index: one JSON file in app-private storage; game files live under files/games/<id>/. */
@@ -27,7 +32,12 @@ class LibraryStore(private val ctx: Context) {
 
     @Synchronized fun add(g: Game) { items.add(g); save() }
     @Synchronized fun touch(id: String) { items = items.map { if (it.id == id) it.copy(lastPlayed = System.currentTimeMillis()) else it }.toMutableList(); save() }
-    @Synchronized fun remove(id: String) { items.removeAll { it.id == id }; File(gamesDir, id).deleteRecursively(); save() }
+    @Synchronized fun remove(id: String) {
+        items.firstOrNull { it.id == id }?.takeIf { it.cover.isNotEmpty() }?.let { File(File(ctx.filesDir, "covers"), it.cover).delete() }
+        items.removeAll { it.id == id }; File(gamesDir, id).deleteRecursively(); save()
+    }
+    /** Changes one game (favorite, title, cover) and saves. */
+    @Synchronized fun update(id: String, f: (Game) -> Game) { items = items.map { if (it.id == id) f(it) else it }.toMutableList(); save() }
     @Synchronized fun hasCrc(crc: String, systemId: String) = items.any { it.crc32 == crc && it.systemId == systemId }
 
     private fun load() {
@@ -36,7 +46,8 @@ class LibraryStore(private val ctx: Context) {
             (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
                 Game(o.getString("id"), o.getString("title"), o.getString("system"), o.getString("file"), o.optString("crc32"),
                     o.optLong("added"), o.optLong("played"), o.optBoolean("starter"),
-                    o.optJSONArray("discs")?.let { d -> (0 until d.length()).map { d.getString(it) } } ?: emptyList())
+                    o.optJSONArray("discs")?.let { d -> (0 until d.length()).map { d.getString(it) } } ?: emptyList(),
+                    o.optBoolean("favorite"), o.optString("cover"), o.optBoolean("coverCustom"), o.optBoolean("titleCustom"))
             }.toMutableList()
         }.getOrDefault(mutableListOf())
     }
@@ -44,7 +55,8 @@ class LibraryStore(private val ctx: Context) {
     private fun save() {
         val a = JSONArray()
         for (g in items) a.put(JSONObject().put("id", g.id).put("title", g.title).put("system", g.systemId).put("file", g.file)
-            .put("crc32", g.crc32).put("added", g.addedAt).put("played", g.lastPlayed).put("starter", g.starter).put("discs", JSONArray(g.discs)))
+            .put("crc32", g.crc32).put("added", g.addedAt).put("played", g.lastPlayed).put("starter", g.starter).put("discs", JSONArray(g.discs))
+            .put("favorite", g.favorite).put("cover", g.cover).put("coverCustom", g.coverCustom).put("titleCustom", g.titleCustom))
         val tmp = File(index.path + ".tmp"); tmp.writeText(a.toString()); tmp.renameTo(index)
     }
 

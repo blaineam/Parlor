@@ -195,6 +195,7 @@ object RaService {
 
     private fun push(t: RaToast) {
         if (!showNotifications) return
+        Log.i(TAG, "ra toast shown: ${t.kind} ${t.title}")
         toasts.add(t); if (toasts.size > 4) toasts.removeAt(0)
         main.postDelayed({ toasts.removeAll { it.id == t.id } }, 4500)
     }
