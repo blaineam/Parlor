@@ -16,8 +16,9 @@ $failed = $false
 function Pass($m) { Write-Host "PASS: $m" }
 function Fail($m) { Write-Host "FAIL: $m"; $script:failed = $true }
 
-& $Parlor --flash-check
-if ($LASTEXITCODE -eq 0) { Pass 'the player on disk is the pinned one' } else { Fail 'flash-check'; exit 1 }
+# parlor.exe is a Windows-subsystem program: `&` does not wait for it, so start it and read its exit code.
+$check = Start-Process -FilePath $Parlor -ArgumentList '--flash-check' -Wait -PassThru
+if ($check.ExitCode -eq 0) { Pass 'the player on disk is the pinned one' } else { Fail "flash-check exit code $($check.ExitCode)"; exit 1 }
 
 Push-Location (Join-Path $here '..\Homebrew\flash')
 $env:OUT = Join-Path $work 'burrowpop'
