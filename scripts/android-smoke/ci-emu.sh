@@ -252,7 +252,7 @@ c=json.load(open(sys.argv[1])); skip=sys.argv[2]
 def pick(restart):
     for o in c["options"]:
         if o["key"]==skip or not o.get("visible",True) or len(o["values"])<2: continue
-        if (o.get("apply")=="restart")!=restart: continue
+        if (o.get("apply")=="restart" or "restart" in o.get("desc","").lower())!=restart: continue
         cur=o["value"]; other=[v for v in o["values"] if v["value"]!=cur][0]
         return [o["key"],o["desc"],other["value"],other["label"]]
     return ["","","",""]
