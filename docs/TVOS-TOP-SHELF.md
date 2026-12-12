@@ -22,3 +22,6 @@ Until then a signed device build cannot embed the extension and the group; unsig
 - Unit tests (`Tests/Logic/TopShelfTests.swift`): row choice, caps, order, favorites by title, system names, missing pictures, deep link round trip and refusals, snapshot file round trip.
 - tvOS simulator: the app built with the extension embedded; run with `--seed-demo` it wrote `snapshot.json` into the simulated App Group container (checked on disk).
 - Not verified: the Top Shelf row itself. The tvOS simulator's Home Screen shows only the app icon art for Parlor and does not render extension content, so the shelf and a select-to-launch need a real Apple TV with the profiles above.
+
+## Refresh from another device's save (2026-12-12)
+The shelf's `Continue playing` order uses the newer of a game's `lastPlayedAt` and its newest auto state's time on any device (`TopShelfPublisher.resumeTimes`, the Continue shelf's resume points), and the publisher republishes when that changes. So after a silent push (or the 30 s poll) brings a state played on the iPhone, the game moves to the front and its picture is that device's last frame (seeded from the synced thumbnail). Not verified on a real Apple TV (see the Top Shelf notes above and docs/SYNC.md, Seamless hand-off).

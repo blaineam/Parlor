@@ -284,7 +284,13 @@ final class PlayerSession: @unchecked Sendable {
         capture.configure(CaptureSource(width: r.av.width, height: r.av.height, aspect: Double(r.av.aspect), fps: r.av.fps, sampleRate: r.av.sampleRate, title: gameTitle))
         state = .running
         ControllerHub.shared.claimSystemButtons(system: system?.id, game: game.id.uuidString)
-        SyncHooks.sessionStarted(syncMeta) { [weak self] in self?.writeAutosave(); self?.writeSRAM() }
+        SyncHooks.sessionStarted(syncMeta, flush: { [weak self] in self?.writeAutosave(); self?.writeSRAM() }, pause: { [weak self] in DispatchQueue.main.async { self?.pause() } })
+        // Seamless hand-off: a few seconds in, write and send this session's first autosave. It carries this session's start time, which
+        // tells the device the game came from that this one has it now, so it pauses instead of both devices writing the same autosave.
+        if netplay == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            guard let self, self.runner != nil, self.firstFrameShown, !SyncHooks.isYielded else { return }
+            self.lastAutosave = Date(); self.writeAutosave(cover: false); SyncHooks.requestUpload(.claimed)
+        } }
         sessionStart = Date()
         stopFlag = false
         let frameNs = UInt64(1_000_000_000 / r.av.fps)
@@ -526,13 +532,17 @@ final class PlayerSession: @unchecked Sendable {
         }
     }
 
-    func pause() { if netplay != nil { return }; pauseFlag = true; if case .running = state { state = .paused }; ResumeGuard.survived(autoStateURL); writeAutosave(); writeSRAM() }
+    func pause() { if netplay != nil { return }; SyncHooks.setPaused(true); pauseFlag = true; if case .running = state { state = .paused }; ResumeGuard.survived(autoStateURL); writeAutosave(); writeSRAM(); SyncHooks.requestUpload(.paused) }
     func resume() {
         // The pause menu is where controller choices change: take them up before the game runs again.
         coreLock.lock(); if let r = runner { applyPadKind(r) }; coreLock.unlock()
         ControllerHub.shared.claimSystemButtons(system: system?.id, game: game.id.uuidString)
+        if SyncHooks.isYielded { return }   // another device has this game: stay paused until the player chooses (Play here instead)
+        SyncHooks.setPaused(false)
         pauseFlag = false; if case .paused = state { state = .running }
     }
+    /// "Play here instead" after another device took the game: run again, this device owns it now.
+    @MainActor func resumeAfterClaim() { SyncService.shared.playHereInstead(); resume() }
 
     /// Multi-disc games: number of discs, the current one, and a swap that keeps the shared memory card.
     var discCount: Int { coreLock.lock(); defer { coreLock.unlock() }; return runner?.discCount ?? 0 }
@@ -609,7 +619,7 @@ final class PlayerSession: @unchecked Sendable {
         if netplay != nil { return }
         if firstFrameShown { ResumeGuard.survived(autoStateURL) }   // saving at all means the restore did not take the app down
         let ctx = autosaveContext()
-        if AutosavePolicy.stateWriteBlocked(ctx) == nil, firstFrameShown {
+        if AutosavePolicy.stateWriteBlocked(ctx) == nil, firstFrameShown, !SyncHooks.isYielded {   // a device that gave the game up never writes the autosave
             let t0 = Date()
             coreLock.lock(); let d = runner?.serialize(); let thumb = runner?.thumbnailJPEG(); let alive = runner != nil; coreLock.unlock()
             if let d, AutosavePolicy.isPlausibleState(bytes: d.count) {

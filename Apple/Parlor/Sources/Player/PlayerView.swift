@@ -125,6 +125,7 @@ struct PlayerView: View {
             if let remoteSeat { RemoteSeatHUD(model: remoteSeat) }
             #endif
             if session.isLoading { LoadingCover(game: game).transition(.opacity).zIndex(10) }
+            HandoverOverlay(gameID: game.id.uuidString, onClose: { close() }, onPlayHere: { session.resumeAfterClaim() }).zIndex(20)
             if session.rewinding {
                 RewindBadge(seconds: session.rewoundSeconds).frame(maxHeight: .infinity, alignment: .top).padding(.top, 4).transition(.opacity)
             }
