@@ -59,7 +59,7 @@ fun ControllersScreen(
             val fam = Controllers.family(d)
             var cfg by remember(d.id, tick) { mutableStateOf(pads.config(d)) }
             Section(stringResource(R.string.ctl_player, i + 1, d.name)) {
-                Text(stringResource(R.string.ctl_layout, fam.label) + batteryText(d), color = Palette.dim, fontSize = 12.sp)
+                Text(stringResource(R.string.ctl_layout, if (fam == PadFamily.GENERIC) stringResource(R.string.pad_generic) else fam.label) + batteryText(d), color = Palette.dim, fontSize = 12.sp)
                 Labeled(stringResource(R.string.ctl_dead), cfg.deadZone / 0.5f) { cfg = cfg.copy(deadZone = it * 0.5f); pads.save(d, cfg) }
                 Labeled(stringResource(R.string.ctl_trigger), (cfg.triggerPoint - 0.1f) / 0.8f) { cfg = cfg.copy(triggerPoint = 0.1f + it * 0.8f); pads.save(d, cfg) }
                 SettingRow(stringResource(R.string.ctl_rumble)) { Switch(cfg.rumble, { cfg = cfg.copy(rumble = it); pads.save(d, cfg) }) }
@@ -70,7 +70,7 @@ fun ControllersScreen(
                     val active = waiting == bit
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(10.dp)).background(if (active) Palette.violet.copy(alpha = 0.5f) else Palette.panel)
                         .padding(horizontal = 12.dp, vertical = 8.dp).testTag("map-$bit"), verticalAlignment = Alignment.CenterVertically) {
-                        Text(ButtonNames.of(fam, bit), color = Palette.cream, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(buttonLabel(fam, bit), color = Palette.cream, fontSize = 14.sp, modifier = Modifier.weight(1f))
                         Pill(if (active) stringResource(R.string.ctl_press) else key?.let { KeyEvent.keyCodeToString(it).removePrefix("KEYCODE_") } ?: stringResource(R.string.ctl_notset), Palette.ink) {
                             waiting = bit; pads.remapTarget = bit
                         }
@@ -111,4 +111,14 @@ private fun Labeled(label: String, value: Float, onChange: (Float) -> Unit) {
         Text(label, color = Palette.dim, fontSize = 12.sp)
         Slider(v, { v = it; onChange(it) }, colors = SliderDefaults.colors(thumbColor = Palette.violet, activeTrackColor = Palette.violet))
     }
+}
+
+/** A button's name for the remap list: brand print marks (A, Cross, LB, ZL, Options) as printed; the words around them in the app's language. */
+@Composable
+private fun buttonLabel(fam: PadFamily, bit: Int): String = when (val n = ButtonNames.of(fam, bit)) {
+    "D-pad up" -> stringResource(R.string.pad_up); "D-pad down" -> stringResource(R.string.pad_down)
+    "D-pad left" -> stringResource(R.string.pad_left); "D-pad right" -> stringResource(R.string.pad_right)
+    "Left stick click" -> stringResource(R.string.pad_l3); "Right stick click" -> stringResource(R.string.pad_r3)
+    "Button" -> stringResource(R.string.pad_button)
+    else -> n
 }

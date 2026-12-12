@@ -104,7 +104,7 @@ private fun CheatEditor(systemId: String, existing: Cheat?, onDismiss: () -> Uni
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false), modifier = Modifier.fillMaxWidth().testTag("cheat-code"))
                 Text(stringResource(R.string.cheat_code_help), color = Palette.dim, fontSize = 12.sp)
                 a?.let { if (it.valid) Text(stringResource(R.string.cheat_recognised, it.format), color = Palette.mint, fontSize = 13.sp)
-                    else Text(it.error.ifEmpty { stringResource(R.string.cheat_invalid) }, color = Palette.pink, fontSize = 13.sp) }
+                    else Text(stringResource(R.string.cheat_invalid), color = Palette.pink, fontSize = 13.sp) }
             }
         },
         confirmButton = { TextButton({ onSave(Cheat(existing?.id ?: java.util.UUID.randomUUID().toString(), name.trim(), trimmed, existing?.enabled ?: false, existing?.source ?: "custom")) }, enabled = trimmed.isNotEmpty() && a?.valid == true, modifier = Modifier.testTag("cheat-save")) { Text(stringResource(R.string.cheat_save), color = Palette.cream) } },

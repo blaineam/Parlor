@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import com.blainemiller.parlor.R
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
@@ -119,7 +121,8 @@ private fun DrawScope.drawButton(c: SControl, r: SRect, on: Boolean, alpha: Floa
     }
     if (c.caption == null && c.label.isNotEmpty()) {
         val size = r.h * (if (c.label.length > 3) 0.30f else if (c.label.length > 1) 0.38f else 0.46f)
-        drawLabel(c.label, r.x + r.w / 2, r.y + r.h / 2, size.coerceAtMost(r.w / (c.label.length * 0.62f)), c.text)
+        val lab = SkinText.label(c)
+        drawLabel(lab, r.x + r.w / 2, r.y + r.h / 2, size.coerceAtMost(r.w / (lab.length * 0.62f)), c.text)
     }
 }
 
@@ -211,13 +214,15 @@ fun SkinTouchLayer(
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
+    SkinText.set(androidx.compose.ui.platform.LocalContext.current)
     // Each control is also a labelled, bounds-carrying accessibility node (TalkBack, UI tests); it does not take touches.
     for (c in geo.l.controls) {
         val r = geo.control(c)
-        val name = when (c.kind) { "dpad" -> "D-pad"; "stick" -> if (c.rightStick) "Right stick" else "Left stick"; else -> c.label.ifEmpty { c.id } }
+        val name = when (c.kind) { "dpad" -> stringResource(R.string.ctl_dpad); "stick" -> stringResource(if (c.rightStick) R.string.ctl_stick_r else R.string.ctl_stick_l); else -> SkinText.label(c).ifEmpty { c.id } }
+        val a11y = stringResource(R.string.ctl_a11y, c.id, name)
         androidx.compose.foundation.layout.Box(Modifier
             .offset(with(density) { r.x.toDp() }, with(density) { r.y.toDp() }).size(with(density) { r.w.toDp() }, with(density) { r.h.toDp() })
-            .semantics { contentDescription = "Control ${c.id}: $name" })
+            .semantics { contentDescription = a11y })
     }
     Canvas(Modifier.fillMaxSize().pointerInput(geo, haptics) {
         val ext = 10.dp.toPx()
@@ -287,5 +292,17 @@ fun SkinTouchLayer(
     }) {
         @Suppress("UNUSED_EXPRESSION") tick.value
         drawSkinControls(geo, state, 1f)
+    }
+}
+
+/** The two button labels Parlor prints itself (Menu and Fast) in the app's language; the console's own print marks (A, B, Start, Select) stay as printed. */
+object SkinText {
+    @Volatile private var menu = "Menu"
+    @Volatile private var fast = "Fast"
+    fun set(ctx: android.content.Context) { menu = ctx.getString(R.string.menu); fast = ctx.getString(R.string.skin_fast) }
+    fun label(c: SControl): String = when {
+        "menu" in c.inputs -> menu
+        "fastForwardToggle" in c.inputs -> fast
+        else -> c.label
     }
 }

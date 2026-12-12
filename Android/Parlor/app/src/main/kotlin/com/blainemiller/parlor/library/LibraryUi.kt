@@ -281,7 +281,7 @@ private fun EmptyShelf(onAdd: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.empty_body), color = Palette.dim, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))
         Spacer(Modifier.height(20.dp))
-        Pill(stringResource(R.string.add_games), Palette.pink, Modifier.testTag("empty-add").semantics { contentDescription = "Add games" }) { onAdd() }
+        Pill(stringResource(R.string.add_games), Palette.pink, Modifier.testTag("empty-add")) { onAdd() }
     }
 }
 
@@ -377,8 +377,9 @@ private fun EraScrubber(era: String?, onPick: (String?) -> Unit) {
 @Composable
 private fun ContinueCard(g: Game, covers: Covers, onPlay: (Game) -> Unit, onLong: () -> Unit) {
     val sys = Systems.byId(g.systemId)
+    val a11y = stringResource(R.string.lib_a11y_game, g.title, sys?.name ?: "")
     Row(Modifier.width(280.dp).clip(RoundedCornerShape(16.dp)).background(Palette.panel).border(1.dp, Palette.line, RoundedCornerShape(16.dp))
-        .combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong).padding(12.dp).semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" },
+        .combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong).padding(12.dp).semantics { contentDescription = a11y },
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(76.dp)) { GameArt(g, covers) }
         Spacer(Modifier.width(12.dp))
@@ -399,8 +400,9 @@ private fun ShelfRow(games: List<Game>, cores: Set<String>, covers: Covers, onPl
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(games, key = { it.id }) { g ->
                 val sys = Systems.byId(g.systemId); val ready = g.systemId in cores
+                val a11y = stringResource(if (ready) R.string.lib_a11y_game else R.string.lib_a11y_nocore, g.title, sys?.name ?: "")
                 Column(Modifier.width(120.dp).combinedClickable(onClick = { onPlay(g) }, onLongClick = { onLong(g) }).padding(bottom = 10.dp)
-                    .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
+                    .semantics { contentDescription = a11y }) {
                     Box { GameArt(g, covers, Modifier.padding(bottom = 4.dp)); if (g.favorite) Heart(Modifier.align(Alignment.TopEnd)) }
                     Text(g.title, color = Palette.cream, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                     if (!ready) Text(stringResource(R.string.no_core), color = Palette.pink, fontSize = 11.sp)
@@ -425,9 +427,10 @@ private fun ArcadeCover(title: String, modifier: Modifier = Modifier) {
 private fun GameCard(g: Game, cores: Set<String>, covers: Covers, onPlay: (Game) -> Unit, onLong: () -> Unit) {
     val sys = Systems.byId(g.systemId)
     val ready = g.systemId in cores
+    val a11y = stringResource(if (ready) R.string.lib_a11y_game else R.string.lib_a11y_nocore, g.title, sys?.name ?: "")
     Column(Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.panel).border(1.dp, Palette.line, RoundedCornerShape(16.dp))
         .combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong)
-        .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }) {
+        .semantics { contentDescription = a11y }) {
         Box(Modifier.fillMaxWidth().padding(14.dp), contentAlignment = Alignment.Center) {
             Box { GameArt(g, covers); if (g.favorite) Heart(Modifier.align(Alignment.TopEnd)) }
         }
@@ -469,8 +472,9 @@ fun rememberCover(covers: Covers, g: Game): androidx.compose.ui.graphics.ImageBi
 @Composable
 private fun GameRow(g: Game, cores: Set<String>, covers: Covers, onPlay: (Game) -> Unit, onLong: () -> Unit) {
     val sys = Systems.byId(g.systemId); val ready = g.systemId in cores
+    val a11y = stringResource(if (ready) R.string.lib_a11y_game else R.string.lib_a11y_nocore, g.title, sys?.name ?: "")
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.panel).combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong).padding(10.dp)
-        .semantics { contentDescription = "${g.title}, ${sys?.name ?: ""}" + if (ready) "" else ", core not in this build" }, verticalAlignment = Alignment.CenterVertically) {
+        .semantics { contentDescription = a11y }, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(56.dp)) { GameArt(g, covers) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -549,9 +553,10 @@ fun CreditsScreen(text: String, onBack: () -> Unit) {
 
 @Composable
 fun NeonChip(text: String, dot: Color?, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val a11y = stringResource(R.string.lib_filter_a11y, text)
     Row(modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) Palette.boothHi else Palette.panel)
         .border(if (on) 1.5.dp else 0.dp, if (on) Palette.pink else Color.Transparent, RoundedCornerShape(20.dp))
-        .clickable(onClick = onClick).padding(horizontal = 16.dp).semantics { contentDescription = "Filter $text"; selected = on },
+        .clickable(onClick = onClick).padding(horizontal = 16.dp).semantics { contentDescription = a11y; selected = on },
         verticalAlignment = Alignment.CenterVertically) {
         if (dot != null) { Box(Modifier.size(8.dp).clip(CircleShape).background(dot)); Spacer(Modifier.width(8.dp)) }
         Text(text, color = if (on) Palette.cream else Palette.dim, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)

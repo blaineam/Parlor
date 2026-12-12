@@ -2,6 +2,7 @@
 package com.blainemiller.parlor.library
 
 import android.content.Context
+import com.blainemiller.parlor.R
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -69,7 +70,7 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
         try {
             for (s in sources) {
                 if (cancelled) break
-                progress("Reading ${s.name}")
+                progress(ctx.getString(R.string.imp_reading, s.name))
                 val ext = s.name.substringAfterLast('.', "").lowercase()
                 val dir = File(stage, safeRel(s.dir)).also { it.mkdirs() }
                 try {
@@ -77,12 +78,12 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
                     if (bios != null) {
                         // A BIOS dump is not a game: it goes to the cores' system folder (never into the library).
                         copy(s.uri, File(File(ctx.filesDir, "system").also { it.mkdirs() }, s.name.replace('/', '_')))
-                        added += "${s.name} (BIOS for ${bios.shortName})"
+                        added += ctx.getString(R.string.imp_bios, s.name, bios.shortName)
                     }
                     else if (ext == "zip") unzip(s, File(dir, s.name.substringBeforeLast('.').replace('/', '_')))
                     else if (ext in Systems.romExtensions || ext in DISC_EXT || ext in SIDE_EXT) copy(s.uri, File(dir, s.name.replace('/', '_')))
-                    else skipped += s.name to "Not a game file Parlor understands"
-                } catch (e: Exception) { skipped += s.name to (e.message ?: "Could not read") }
+                    else skipped += s.name to ctx.getString(R.string.imp_not_game)
+                } catch (e: Exception) { skipped += s.name to (e.message ?: ctx.getString(R.string.imp_cant_read)) }
             }
             if (!cancelled) process(stage, added, already, skipped, progress)
         } finally { stage.deleteRecursively() }
@@ -103,18 +104,18 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
             while (true) {
                 val e = z.nextEntry ?: break
                 if (e.isDirectory) continue
-                if (++count > MAX_ENTRIES) throw IllegalStateException("Too many entries in ${s.name}")
+                if (++count > MAX_ENTRIES) throw IllegalStateException(ctx.getString(R.string.imp_too_many, s.name))
                 val rel = safeRel(e.name.replace('\\', '/'))
                 if (rel.isEmpty()) continue
                 val out = File(into, rel)
                 // zip-slip: the resolved path must stay under the destination.
-                if (!out.canonicalPath.startsWith(into.canonicalPath + File.separator)) throw IllegalStateException("Unsafe path in ${s.name}")
+                if (!out.canonicalPath.startsWith(into.canonicalPath + File.separator)) throw IllegalStateException(ctx.getString(R.string.imp_unsafe, s.name))
                 out.parentFile?.mkdirs()
                 out.outputStream().use { o ->
                     val buf = ByteArray(1 shl 16); var n: Int
                     while (z.read(buf).also { n = it } >= 0) {
                         total += n
-                        if (total > MAX_BYTES || (size > 0 && total / size > MAX_RATIO && total > (64L shl 20))) throw IllegalStateException("${s.name} inflates too far")
+                        if (total > MAX_BYTES || (size > 0 && total / size > MAX_RATIO && total > (64L shl 20))) throw IllegalStateException(ctx.getString(R.string.imp_inflates, s.name))
                         o.write(buf, 0, n)
                     }
                 }
@@ -133,10 +134,10 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
             for (f in files.filter { it.extension.lowercase() == "m3u" } + files.filter { it.extension.lowercase() == "cue" }) {
                 if (cancelled) return
                 if (f in consumed) continue
-                progress("Importing ${f.name}")
+                progress(ctx.getString(R.string.imp_importing, f.name))
                 val named = referenced(f).map { n -> find(n) to n }
                 val missing = named.filter { it.first == null }.map { it.second }
-                if (missing.isNotEmpty()) { skipped += f.name to "Missing file: ${missing.first()}"; consumed += f; continue }
+                if (missing.isNotEmpty()) { skipped += f.name to ctx.getString(R.string.imp_missing, missing.first()); consumed += f; continue }
                 val members = named.mapNotNull { it.first }.distinct()
                 val sub = members.flatMap { m -> if (m.extension.lowercase() == "cue") referenced(m).mapNotNull { find(it) } + m else listOf(m) }.distinct()
                 consumed += f; consumed += sub
@@ -151,13 +152,13 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
                     if (ext == "bin") {
                         val head = f.inputStream().use { i -> val b = ByteArray(0x8100); val n = maxOf(i.read(b), 0); b.copyOf(n) }
                         val sys = Systems.detect(f.name, head) ?: if (f.length() in 1024..65536 && f.length() % 1024 == 0L) Systems.byId("atari2600") else null
-                        if (sys != null) { progress("Importing ${f.name}"); finish(f.name, listOf(f), f, added, already, skipped, sys) }
-                        else skipped += f.name to "A .bin without a .cue sheet"
+                        if (sys != null) { progress(ctx.getString(R.string.imp_importing, f.name)); finish(f.name, listOf(f), f, added, already, skipped, sys) }
+                        else skipped += f.name to ctx.getString(R.string.imp_bin_no_cue)
                     }
                     continue
                 }
                 if (ext !in Systems.romExtensions) continue
-                progress("Importing ${f.name}")
+                progress(ctx.getString(R.string.imp_importing, f.name))
                 finish(f.name, listOf(f), f, added, already, skipped)
             }
         }
@@ -174,7 +175,7 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
         val head = entry.inputStream().use { i -> val b = ByteArray(0x8100); val n = maxOf(i.read(b), 0); b.copyOf(n) }
         val isSheet = entry.extension.lowercase() in setOf("cue", "m3u")
         val system = forced ?: if (isSheet) Systems.byId("psx") else Systems.detect(entry.name, head)
-        if (system == null) { skipped += label to "System not recognised"; return }
+        if (system == null) { skipped += label to ctx.getString(R.string.imp_unknown_system); return }
         val crc = Crc.of(files.firstOrNull { it.extension.lowercase() in setOf("bin", "chd", "iso", "img", "pbp") } ?: entry)
         if (store.hasCrc(crc, system.id)) { already += label; return }
         val id = UUID.randomUUID().toString().take(12)
