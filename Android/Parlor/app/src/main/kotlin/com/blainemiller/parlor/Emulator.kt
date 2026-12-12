@@ -106,6 +106,8 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         else com.blainemiller.parlor.cheats.CheatCodec.apply(h, systemId, list)
     }
     fun coreHandle(): Long = h
+    /** Runs [block] while the emulation thread is not inside the core. */
+    fun <T> locked(block: () -> T): T = synchronized(runLock) { block() }
 
     private fun configureRewind() {
         val level = rewindLevel ?: RewindPolicy.profile(systemId).defaultLevel

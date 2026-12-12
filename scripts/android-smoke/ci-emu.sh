@@ -172,7 +172,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   tap_re "Control menu: Menu"; sleep 2
   tap_desc "Save slot 1"; sleep 1; tap_re "Control menu: Menu"; sleep 2; tap_desc "Load slot 1"; sleep 1; $SH "$OUT/r8-load-locked.png"
   adb logcat -d -s Parlor:I | grep -q "slot 1 load ok" && { echo "RA FAIL: a state was loaded in hardcore"; rc=1; } || echo "RA PASS: loading states is locked in hardcore"
-  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
+  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"; adb logcat -d > "$OUT/logcat-full.txt"; adb shell run-as $PKG ls -R shared_prefs files/ra > "$OUT/app-files.txt" 2>&1
   kill $MOCK 2>/dev/null
   ;;
 slots)

@@ -171,7 +171,10 @@ class MainActivity : ComponentActivity() {
             if (CheatSystems.hostId(g.systemId) != null) e.applyCheats(g.systemId, CheatStore(File(filesDir, "cheats"), g.id).cheats)
             // Achievements: hash + identify the game in the background; unlocks arrive as toasts.
             RaService.onResetRequested = { e.reset() }
-            RaService.begin(g.systemId, e.coreHandle(), path.absolutePath, if (disc || path.length() > 96L * 1024 * 1024) null else path.readBytes())
+            if (com.blainemiller.parlor.ra.RaConsole.of(g.systemId) != null) {
+                val bytes = if (disc || path.length() > 96L * 1024 * 1024) null else runCatching { path.readBytes() }.getOrNull()
+                e.locked { RaService.begin(g.systemId, e.coreHandle(), path.absolutePath, bytes) }   // not while the emulation thread runs the core
+            }
         }
         val c = Controllers(this, e)
         c.onDisconnect = { port, name -> e.paused = true; disconnected = "Player ${port + 1}: $name" ; padsConnected = c.connected }
