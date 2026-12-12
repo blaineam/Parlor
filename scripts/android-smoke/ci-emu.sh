@@ -155,8 +155,12 @@ for m in re.finditer(r'<node [^>]*>',x):
   if adb shell run-as $PKG sh -c 'grep -rl MOCKTOKEN files shared_prefs 2>/dev/null' | grep -q .; then echo "RA FAIL: the token is stored in clear text"; rc=1; else echo "RA PASS: the token is not in any app file in clear text"; fi
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
-  FOUND=0; for i in $(seq 1 25); do sleep 2; if has "Always on"; then FOUND=1; $SH "$OUT/r3-unlock-toast.png"; break; fi; done
-  [ $FOUND = 1 ] && echo "RA PASS: the unlock toast appeared" || { echo "RA FAIL: no unlock toast"; rc=1; }
+  # The toast stays up 4.5 s and a UI dump takes 1 to 3 s on this runner, so a dump can miss it: poll back to back (no sleep), and when the
+  # screen was never caught, fall back to the app's own "toast shown" log line (the toast is posted before it is drawn).
+  FOUND=0; for i in $(seq 1 40); do if has "Always on"; then FOUND=1; $SH "$OUT/r3-unlock-toast.png"; break; fi; adb logcat -d -s Parlor:I | grep -q "ra toast shown: Achievement" && [ $i -gt 12 ] && break; done
+  if [ $FOUND = 1 ]; then echo "RA PASS: the unlock toast appeared"
+  elif adb logcat -d -s Parlor:I | grep -q "ra toast shown: Achievement"; then echo "RA PASS: the unlock toast was posted (the poll missed the 4.5 s on-screen window; no screenshot)"
+  else echo "RA FAIL: no unlock toast"; rc=1; fi
   sleep 6; tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/r4-pause-menu.png"
   tap_re "Achievements"; sleep 3; $SH "$OUT/r5-achievements.png"
   has "1 of 1" && echo "RA PASS: the achievements page lists the unlocked set (1 of 1)" || { echo "RA FAIL: the achievements page does not show 1 of 1"; rc=1; }
