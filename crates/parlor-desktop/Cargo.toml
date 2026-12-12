@@ -34,6 +34,8 @@ cpal = "0.18"
 gilrs = "0.11"
 rfd = "0.18"
 png = "0.18"
+# The pinned Flash player (Ruffle) is checked against its SHA-256 before every run (flash.rs).
+sha2 = "0.10"
 sys-locale = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -43,13 +45,15 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 [target.'cfg(target_os = "linux")'.dependencies]
 eframe = { version = "0.37", default-features = false, features = ["x11", "wayland"] }
 keyring = { version = "3", default-features = false, features = ["async-secret-service", "async-io", "crypto-rust"] }
+# Esc in the Flash player's own window: Xlib, opened at run time (flash.rs), the one the window toolkit already loads.
+x11-dl = "2.21"
 
 # The RetroAchievements token lives in the OS credential store, never in a file.
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", default-features = false, features = ["windows-native"] }
 # H.264 for remote seats: the Media Foundation encoder that ships with Windows (GPU encoder when there is one, Microsoft's software
 # encoder otherwise). No encoder source is built into the program.
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 # H.264 for remote seats elsewhere: Cisco's prebuilt libopenh264, loaded from disk only when present and only if its hash is a known
 # Cisco release (the crate's `libloading` mode; no OpenH264 source is compiled).

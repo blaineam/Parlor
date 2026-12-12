@@ -106,7 +106,7 @@ CLOSING = f"""<section class="closing"><div class="wrap"><p class="kicker c2 px"
 # ---------------------------------------------------------------- home (the funnel)
 SYSLINE = ("NES, SNES, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Nintendo DS, PlayStation, PSP, Master System, Game Gear, SG-1000, Mega Drive / Genesis, "
            "Atari 2600, 5200, 7800, Jaguar (experimental), the 8-bit Atari computers and Lynx, PC Engine and SuperGrafx, Neo Geo Pocket, WonderSwan, Virtual Boy, Pokemon Mini, CHIP-8 and Uzebox, "
-           "plus Flash movies (.swf) on iPhone, iPad and Mac")
+           "plus Flash movies (.swf) on iPhone, iPad, Mac, Windows and Linux")
 FAQ_TEASER = [
  ("Does it come with games?", "<p>No commercial games, BIOS or firmware, ever. You bring games you own. A starter pack of free, freely licensed homebrew and our own originals is one tap away, so there is something to play on first launch.</p>"),
  ("Is it really free?", "<p>Yes. No ads, no subscription, no accounts, no tracking. The code is open source, so you can read what it does.</p>"),
@@ -156,7 +156,7 @@ FEAT = [
    ("COVERS AND LABELS", "Cover art on request from the libretro community thumbnails. Cartridges, cards and discs on the shelves wear a printed label made from each game's cover. Edit any detail or choose your own art."),
    ("SHELVES, GRID, LIST, WALL", "Show your collection the way you like, with favorites, filters by system and era, and search. On the wall, handheld systems are drawn as handhelds, not arcade cabinets."),
    ("STARTER PACK", "A starter pack of freely licensed homebrew and the original Parlor Arcade games, so there is something to play on first launch."),
-   ("FLASH MOVIES (.SWF)", "New on iPhone, iPad and Mac: import .swf movies you own and play them in a sealed, offline player with touch, controller, keyboard and mouse. A movie cannot reach the internet unless you allow it for that game. Not on Apple TV, Android, Windows or Linux yet."),
+   ("FLASH MOVIES (.SWF)", "New on iPhone, iPad, Mac, Windows and Linux: import .swf movies you own and play them in an offline player with touch, controller, keyboard and mouse. A movie cannot reach the internet (on Apple devices you can allow it for one game). Not on Apple TV or Android yet."),
    ("OPT-IN CARTRIDGE SCANS", "If you want real cartridge and disc art, Parlor can look it up when you ask. Off unless you turn it on. See how it works in the docs.")]),
  ("play", "PLAYING", "c2", "Made for long sessions and short ones.", [
    ("SAVES THAT JUST WORK", "Auto-save when you leave and auto-resume when you return, plus save states with thumbnails. Android has three save slots too."),
@@ -186,7 +186,7 @@ FEAT = [
    ("AIRPLAY", "Send the game to the TV from iPhone, iPad or Mac while your device stays free.")]),
 ]
 NEWS = ("new", "NEW IN 1.1", "c3", "What changed since 1.0.", [
-   ("FLASH MOVIES", "Play .swf movies you own on iPhone, iPad and Mac, offline and sealed."),
+   ("FLASH MOVIES", "Play .swf movies you own on iPhone, iPad, Mac, Windows and Linux, offline and sealed."),
    ("MORE SYSTEMS", f"{N_SYSTEMS} systems in all, from SG-1000 and Atari 5200 to WonderSwan, Virtual Boy and CHIP-8."),
    ("HANDHELDS LOOK LIKE HANDHELDS", "On the library wall, Game Boy, DS, Lynx and the other handhelds are drawn as handhelds."),
    ("APPLE TV TOP SHELF", "Your recent games and favorites on the Home Screen. Select one to start playing."),
@@ -217,7 +217,7 @@ SYS_GROUPS = [
 assert sorted(i for _, _, ids in SYS_GROUPS for i in ids) == sorted(SYS_BY_ID), "systems page is missing a system from data/systems.json"
 def where(i):
     core = SYS_BY_ID[i]["defaultCore"]
-    if i == "flash": return "iPhone, iPad, Mac"
+    if i == "flash": return "iPhone, iPad, Mac · Windows, Linux"
     out = ["Apple"]
     if core in DESKTOP_CORES: out.append("Windows, Linux")
     if core in ANDROID_CORES: out.append("Android beta")
@@ -232,7 +232,7 @@ systems = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">S
 {card("MEGA DRIVE", "Cartridge games. Sega CD and 32X are not supported, and save states are manual slots only.", "c3")}
 {card("PLAYSTATION AND PSP", "Disc images as chd, cue/bin or iso. Big discs take a while to download to a new device, so keep them on the devices you play on.", "c2")}
 {card("ANDROID IS CATCHING UP", "The Android beta has no Nintendo 64, Nintendo DS or PSP yet (their graphics paths are not built for Android) and no Flash.", "c3")}
-{card("FLASH, APPLE ONLY FOR NOW", "Flash movies play on iPhone, iPad and Mac with an open-source runtime, offline. Apple TV has no web view, and Windows, Linux and Android do not have it yet.", "c2")}
+{card("FLASH, NOT EVERYWHERE YET", "Flash movies play on iPhone, iPad, Mac, Windows and Linux with the open-source Ruffle player, offline. Apple TV has no web view, and Android does not have it yet.", "c2")}
 {card("JAGUAR IS EXPERIMENTAL", "Heavy for a software emulator. It runs comfortably on an Apple silicon Mac, but phones and Apple TV may run below full speed.", "c4")}
 {card("NO SPEED TRICKS", "Apple does not allow JIT in App Store apps. The heaviest systems may run below full speed on older devices, and Parlor says so.", "c4")}
 {card("NO BIOS INCLUDED", "Systems that need firmware ask you to add your own. Parlor never ships it.", "c1")}</div></div></section>{CLOSING}"""
@@ -299,7 +299,7 @@ Q = [
  ("IS IT REALLY FREE?", "<p>Yes. No ads, no subscription, no tracking, no accounts. The code is open source under AGPL-3.0-or-later, so you can read what it does.</p>", None),
  ("IS IT ON THE APP STORE?", ("<p>Yes: " + f"<a href=\"{STORE_URL}\">{STORE_NAME} on the App Store</a>. The app is called {STORE_NAME} there and {NAME} on your home screen.</p>") if STORE_URL else f"<p>{STORE_NAME} 1.0 is in App Store review for iPhone, iPad, Mac and Apple TV. It is called {STORE_NAME} on the App Store and {NAME} on your home screen. This page will link to it the day it is live. The source is on <a href=\"{REPO}\">GitHub</a> in the meantime.</p>", "app-store"),
  ("WHAT SYSTEMS DOES IT PLAY?", "<p>" + str(N_SYSTEMS) + " systems: " + SYSLINE + ". See <a href=\"{UP}systems/\">Systems</a> for the core behind each and where it runs. Console names belong to their owners. Parlor is not affiliated with any of them.</p>", None),
- ("DOES IT PLAY FLASH GAMES?", "<p>Flash movies (.swf) you already own, on iPhone, iPad and Mac. Parlor bundles the open-source Ruffle player and runs it offline in a sealed view: a movie cannot reach the internet unless you allow it for that one game, and Parlor includes no Flash games. It is not on Apple TV (there is no web view there), Android, Windows or Linux yet.</p>", "flash"),
+ ("DOES IT PLAY FLASH GAMES?", "<p>Flash movies (.swf) you already own, on iPhone, iPad, Mac, Windows and Linux. Parlor bundles the open-source Ruffle player and runs it offline: a movie cannot reach the internet (on Apple devices you can allow it for one game), and Parlor includes no Flash games. On Windows and Linux the movie plays in its own window; press Esc or Menu to come back. It is not on Apple TV (there is no web view there) or Android yet.</p>", "flash"),
  ("WHICH DEVICES?", "<p>iPhone, iPad, Mac (Apple silicon) and Apple TV from the App Store, and the Mac also as a direct download. Windows and Linux as a <a href=\"" + WIN_URL + "\">direct download</a> from GitHub Releases. An Android beta shares the same engine and is open to testers: <a href=\"{UP}android/\">join the Android beta</a>. Quest is planned.</p>", None),
  ("CAN ANDROID, WINDOWS AND APPLE PLAYERS PLAY TOGETHER?", "<p>Sometimes. Rollback netplay needs both sides to produce identical results, so Parlor turns it on only for games it has checked (its own Bumper Bash is verified across Apple devices and the browser, and other cores play between devices of the same kind). Everything else can still be shared with a remote seat, where one device runs the game and a friend's phone or browser is the controller. The allow-list and its evidence are in <code>docs/NETPLAY.md</code> in the source.</p>", None),
  ("DO MY FRIENDS NEED THE APP?", "<p>No. Share a link or QR code and they can join from their own device or just a browser, with no account.</p>", None),

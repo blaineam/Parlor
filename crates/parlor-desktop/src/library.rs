@@ -67,7 +67,7 @@ impl App {
         if !arcade.is_empty() {
             rows.push(arcade);
         }
-        for era in Era::ALL {
+        for era in Era::ALL.into_iter().chain([Era::Web]) {
             for s in parlor_import::systems::systems() {
                 if looks::look(&s.id).era != era {
                     continue;
