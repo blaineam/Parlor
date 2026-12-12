@@ -24,13 +24,13 @@ Android), no commercial games, no network except what a feature below declares.
 | Palette, backdrop, type | night palette, pooled pink light, Yellowtail wordmark | same palette, backdrop, wordmark | done |
 | Library header | wordmark + layout / add / gifts / profile / settings round buttons | layout, add, join friends, about round buttons | S (no gifts/profile: iCloud and tip features that Android does not have) |
 | Search | search field, title and publisher | title search | done (publisher: Android keeps none) |
-| System chips | All, Recent, Favorites, Parlor Arcade, system chips with pixel tags | All, Recent, Parlor Arcade, system chips with accent dot | S: Favorites (needs a favorite flag in the store) |
+| System chips | All, Recent, Favorites, Parlor Arcade, system chips with pixel tags | All, Favorites, Recent, Parlor Arcade, system chips with accent dot, a Sort chip | done |
 | Continue playing | cards with cover + Resume | cards with media art + Resume | done |
 | Era scrubber | All / 8-bit / 16-bit / 32/64-bit / Handheld | same, filters the shelf | done |
 | Shelves | era header with years, system row (name, count, info), media on planks | era header with years, system row (accent, name, count), planks | S (system info sheet: M) |
 | Media art | 25 traced outlines, moulded details, materials, printed labels from covers | 25 outlines + details + gloss/translucent + generated label; discs and caddies plain | M: disc and caddy construction, covers (no cover store on Android) |
-| Layouts | Wall (cabinets), Grid, List, Shelves | Shelf and Grid | M: List, Wall (no wall yet, so no handheld pieces either: `WallPiece` in `Core/WallPiece.swift` is the table to port) |
-| Sort, favorites, per-game editor, identify, cover chooser | yes | none | L |
+| Layouts | Wall (cabinets), Grid, List, Shelves | Shelves, Covers (grid) and List, chosen from the layout button and remembered | M: Wall (no wall yet, so no handheld pieces either: `WallPiece` in `Core/WallPiece.swift` is the table to port) |
+| Sort, favorites, per-game editor, identify, cover chooser | yes | Sort (Title, Recently played, Recently added, System, remembered); favorites (long press, heart on the tile, Favorites chip); editor (title, cover from the device picker, cover lookup in libretro-thumbnails by file name then title when asked, remove cover; a cover the player chose is never replaced); covers shown on shelf, grid, list and Continue | L: no identification from a database (no DAT index, no ScreenScraper, no disc serials), so titles stay as the file name gives them and the cover lookup works only when the file name or title matches a libretro name; no cover crop/shape chooser |
 | Starter pack onboarding | first-run offer sheet | starter games seeded silently | M |
 | Empty state | illustration, text, Add | glyph, text, Add | done |
 | Grid / tablet layouts | sidebar on iPad/Mac, readable column | readable column (max 1100 dp); no sidebar | M |
