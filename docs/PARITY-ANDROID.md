@@ -33,7 +33,7 @@ Android), no commercial games, no network except what a feature below declares.
 | Sort, favorites, per-game editor, identify, cover chooser | yes | Sort (Title, Recently played, Recently added, System, remembered); favorites (long press, heart on the tile, Favorites chip); editor (title, cover from the device picker, cover lookup in libretro-thumbnails by file name then title when asked, remove cover; a cover the player chose is never replaced); covers shown on shelf, grid, list and Continue | L: no identification from a database (no DAT index, no ScreenScraper, no disc serials), so titles stay as the file name gives them and the cover lookup works only when the file name or title matches a libretro name; no cover crop/shape chooser |
 | Starter pack onboarding | first-run offer sheet | starter games seeded silently | M |
 | Empty state | illustration, text, Add | glyph, text, Add | done |
-| Grid / tablet layouts | sidebar on iPad/Mac, readable column | readable column (max 1100 dp); no sidebar | M |
+| Grid / tablet layouts | sidebar on iPad/Mac, readable column | readable column (max 1100 dp) on phones; a sidebar at 720 dp x 480 dp and up | done |
 | Pause menu | sheet with states, cheats, rewind, options, screenshots | dim overlay with 7 pills | L |
 | Save states | 3 slots + auto, thumbnails | 3 slots with save/load and when saved, autosave; no thumbnails, no "bring back my earlier spot", no iCloud slots | S |
 | Rewind | per-system policy | hold to rewind (a pill on the game) and "Go back 30 seconds" in the pause menu, per-system policy ported (`RewindPolicy.kt`); Off/Short/Long per system and a 10/30/60 s "go back" length in Settings; off during remote play | S |
