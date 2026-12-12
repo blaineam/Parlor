@@ -252,7 +252,8 @@ x=sys.stdin.read(); cls=sys.argv[1]
 for m in re.finditer(r'<node [^>]*>',x):
     t=m.group(0)
     if 'class=\"'+cls+'\"' in t:
-        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; last=(a[0]+a[2])//2,(a[1]+a[3])//2
+if 'last' in dir(): print(*last)
 " "$1")"
     [ -n "$xy" ] && adb shell input tap $xy
   }
@@ -286,6 +287,7 @@ a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g
   uiprefs | grep -q 'name="layout">List' && echo "LIB PASS: the List layout was chosen and saved" || { echo "LIB FAIL: layout not saved"; rc=1; }
   tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2; $SH "$OUT/l6-covers.png"
   tap_re "Filter Sort: Recently added"; sleep 1; tap_desc "Title"; sleep 2
+  tap_class android.widget.EditText; sleep 1; adb shell input text "Concentration"; adb shell input keyevent KEYCODE_ENTER; sleep 2
   long_re "Concentration Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"
   tap_class android.widget.EditText; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Renamed%sRoom"; sleep 1
   adb shell input keyevent KEYCODE_ENTER; sleep 1
