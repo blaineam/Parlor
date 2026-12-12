@@ -290,4 +290,5 @@
     <string name="ed_kept">Dieses Cover hast du selbst gewählt. Entferne es zuerst, um eines zu suchen.</string>
     <string name="ed_bad_picture">Dieses Bild konnte nicht gelesen werden.</string>
     <string name="ed_note">Nur Name und System des Spiels werden gesendet, an das Community-Projekt libretro-thumbnails, und nur wenn du auf „Cover online suchen“ tippst.</string>
+    <string name="side_label">Seitenleiste: %1$s</string>
 </resources>

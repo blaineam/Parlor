@@ -352,7 +352,34 @@ layout)
   adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
   bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-landscape.png"
   dump > "$OUT/library-landscape.xml"
+  # Sidebar: regular width AND enough height (tablet, unfolded foldable) shows the systems in a sidebar; a phone in landscape keeps the chips.
+  read -r PW PH < <(adb shell wm size | grep -i physical | sed 's/.*: *//; s/x/ /')
+  DPI="$(adb shell wm density | grep -i physical | sed 's/.*: *//')"
+  python3 -I - "$PW" "$PH" "$DPI" > "$OUT/expect-sidebar.txt" <<'PY'
+import sys
+w,h,d=(int(v) for v in sys.argv[1:4]); lo,hi=min(w,h)*160/d, max(w,h)*160/d
+print("landscape", "yes" if hi>=720 and lo>=480 else "no"); print("portrait", "yes" if lo>=720 and hi>=480 else "no")
+PY
+  cat "$OUT/expect-sidebar.txt"
+  if grep -q "^landscape yes" "$OUT/expect-sidebar.txt"; then
+    grep -q 'Sidebar: All' "$OUT/library-landscape.xml" && echo "LAYOUT PASS: regular-width landscape shows the sidebar" || { echo "LAYOUT FAIL: no sidebar at this width"; rc=1; }
+    tap_re "Sidebar: Nintendo Entertainment System"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/sidebar-nes.png"
+    dump > "$OUT/sidebar-nes.xml"
+    python3 -I - "$OUT/sidebar-nes.xml" <<'PY' && echo "LAYOUT PASS: choosing a system in the sidebar selects it and filters the shelf" || { echo "LAYOUT FAIL: sidebar selection did not take"; rc=1; }
+import re,sys
+x=open(sys.argv[1]).read()
+sel=[m.group(0) for m in re.finditer(r'<node [^>]*>',x) if 'Sidebar: Nintendo Entertainment System' in m.group(0)]
+ok=bool(sel) and 'selected="true"' in sel[0] and 'Game Boy Advance' not in re.sub(r'content-desc="Sidebar:[^"]*"','',x)
+sys.exit(0 if ok else 1)
+PY
+    tap_re "Sidebar: All"; sleep 1
+  else
+    grep -q 'Sidebar: All' "$OUT/library-landscape.xml" && { echo "LAYOUT FAIL: a short or narrow screen got the sidebar"; rc=1; } || echo "LAYOUT PASS: a phone-sized landscape screen keeps the chips (no sidebar)"
+  fi
   adb shell settings put system user_rotation 0; sleep 2
+  dump > "$OUT/library-portrait.xml"
+  if grep -q "^portrait yes" "$OUT/expect-sidebar.txt"; then grep -q 'Sidebar: All' "$OUT/library-portrait.xml" && echo "LAYOUT PASS: regular-width portrait shows the sidebar" || { echo "LAYOUT FAIL: no sidebar in portrait"; rc=1; }
+  else grep -q 'Sidebar: All' "$OUT/library-portrait.xml" && { echo "LAYOUT FAIL: portrait phone got the sidebar"; rc=1; } || echo "LAYOUT PASS: portrait keeps the chips"; fi
   BOOT_MIN_FRAMES=30 BOOT_MIN_SHOWN=10 BOOT_WAIT=12 bash "$ROOT/scripts/android-smoke/app-boot.sh" mgba fceumm 2>&1 | tee "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
   adb shell settings put system user_rotation 1; sleep 2
   BOOT_MIN_FRAMES=30 BOOT_MIN_SHOWN=10 BOOT_WAIT=12 BOOT_TAG=landscape bash "$ROOT/scripts/android-smoke/app-boot.sh" mgba 2>&1 | tee -a "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
@@ -379,8 +406,8 @@ link)
   # Until the relay serves assetlinks.json Android does not auto-verify the domain, so the link opens the system chooser; Parlor must be one of its choices.
   # Screens that were restyled: library grid, search, About, then the system chip filter (screenshots only, read by a person)
   adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
-  tap_desc "Show as covers"; sleep 3; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-grid.png"
-  tap_desc "Show as shelves"; sleep 1; tap_desc "Filter NES"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-nes-chip.png"
+  tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 3; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-grid.png"
+  tap_desc "Layout"; sleep 1; tap_desc "Shelves"; sleep 1; tap_desc "Filter NES"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-nes-chip.png"
   tap_desc "Filter All"; sleep 1; adb shell input tap 540 400; adb shell input text "bash"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-search.png"
   adb shell input keyevent KEYCODE_BACK; sleep 1   # closes the keyboard only; a second BACK would leave the app
   tap_desc "About"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/about.png"

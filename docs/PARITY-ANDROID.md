@@ -51,7 +51,7 @@ Android), no commercial games, no network except what a feature below declares.
 | Haptics | pad rumble, UI feedback | touch rumble toggle, pad rumble | S |
 | Accessibility | labels, Dynamic Type, Reduce Motion/Transparency | content descriptions, selected state on chips; fonts in sp | M: reduce-motion, talkback pass |
 | Languages | 9 | library, join, invite, settings, controllers, credits and RetroAchievements screens in 9; the Pause menu still has English labels | M, tracked below |
-| Foldable / tablet | Duo layouts, iPad | tabletop and book layouts in the player; library centred column | S |
+| Foldable / tablet | Duo layouts, iPad | tabletop and book layouts in the player; the library shows a sidebar (All, Favorites, Recent, Arcade, systems by era) at 720 dp x 480 dp and up | S |
 | App icon | Parlor icon | same adaptive icon | done |
 | Wear OS | no iOS watch counterpart in `android/wear` | n/a | n/a |
 
