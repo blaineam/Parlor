@@ -211,8 +211,9 @@ The fetch script runs in every CI job that builds, tests or packages the app, so
 same file. Upstream names the build `ruffle-0.8.0-*`; the Apple app still carries the 0.6.0 web build (a different artifact, bumped
 separately).
 
-**Size added.** Installed: 36.7 MB (Linux `ruffle`), 27.4 MB (Windows `ruffle.exe`) plus 0.1 MB of licence text. In the download:
-see the CHANGELOG entry for the measured installer growth.
+**Size added.** Installed: 36.7 MB (Linux `ruffle`), 27.4 MB (Windows `ruffle.exe`) plus 0.1 MB of licence text. In the download
+(measured on the CI packages): about 10.0 MB more in the Linux `.tar.xz` (28.8 MB in all, of which `ruffle` is 10.0 MB xz-compressed), and about 11.7 MB more in
+the Windows MSIX and zip (the x64 MSIX is 35.7 MB, the arm64 one 31.7 MB with the same x64 player; deflate).
 
 **Import.** `.swf` is a system (`flash`, "Flash Games", short name SWF, default core `ruffle`) on the desktop like on iOS:
 `parlor_import::flash` (port of `FlashFormat.swift`) accepts only a file whose first bytes are `FWS`, `CWS` or `ZWS` with a version
