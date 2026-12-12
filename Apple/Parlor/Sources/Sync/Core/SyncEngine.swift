@@ -130,6 +130,56 @@ actor SyncEngine {
         return got
     }
 
+    // MARK: running-game upload and handover (seamless hand-off)
+
+    enum PushOutcome: Equatable, Sendable {
+        case pushed, unchanged
+        case remoteAhead            // another device wrote and this one has nothing newer: nothing to send
+        case diverged               // both changed and the caller may not overwrite (the other device owns the game)
+        case offline
+        case failed(SyncError)
+    }
+
+    /// Upload one item of the game that is RUNNING on this device, without touching the local file (the normal pass defers
+    /// the running game's items so nothing is swapped under the core). Upload only: a download is never applied here.
+    /// - `allowOverwrite`: asked with the cloud's current entry once it is known; true when this device owns the game (its session is the
+    ///   newest, see `HandoverPolicy`). If the cloud holds a
+    ///   different version, that version is saved to Backups first, then replaced. Without it a different cloud version
+    ///   stops the upload (`.diverged`) so two devices never keep overwriting each other.
+    func pushRunning(_ id: ItemID, allowOverwrite: @Sendable (SyncEntry?) -> Bool) async -> PushOutcome {
+        guard let l = try? local.read(id) else { return .unchanged }
+        let h = Hashing.sha256Hex(l.data)
+        var attempts = 0
+        while true {
+            do { try await pullRemote() } catch let e as SyncError { return (e == .offline || e == .notSignedIn) ? .offline : .failed(e) } catch { return .offline }
+            let r = ledger.remote[id.raw]
+            if r?.hash == h { ledger.base[id.raw] = h; ledger.pending.remove(id.raw); persist(); return .unchanged }
+            if let r, r.hash != ledger.base[id.raw] {
+                if h == ledger.base[id.raw] { return .remoteAhead }
+                guard allowOverwrite(r) else { return .diverged }
+                do {
+                    let rd = try await cloud.download(id)
+                    try local.backup(id, data: rd, entry: r, reason: "replaced-by-running-session")
+                } catch let e as SyncError { return e == .offline ? .offline : .failed(e) } catch { return .failed(.transient("\(error)")) }
+            }
+            do { try await pushLocal(id, l, expectedTag: r?.remoteTag); persist(); return .pushed }
+            catch SyncError.conflict where attempts < 3 { attempts += 1; continue }
+            catch let e as SyncError { return e == .offline ? .offline : .failed(e) }
+            catch { return .failed(.transient("\(error)")) }
+        }
+    }
+
+    /// This device yielded the game to another one: make the cloud's version the local one, with the local version saved to
+    /// Backups first (the loser is never lost). Used for the auto state; returns false when it could not be done (offline).
+    func adoptRemote(_ id: ItemID) async -> Bool {
+        do { try await pullRemote() } catch { return false }
+        guard let r = ledger.remote[id.raw] else { return false }
+        do {
+            if let l = try local.read(id), Hashing.sha256Hex(l.data) != r.hash { try local.backup(id, data: l.data, entry: l.meta, reason: "yielded-to-other-device") }
+            try await pull(id, r); persist(); return true
+        } catch { return false }
+    }
+
     /// True when the cloud holds an item for `id` (known from cached metadata, works offline).
     func remoteEntry(_ id: ItemID) -> SyncEntry? { ledger.remote[id.raw] }
 
