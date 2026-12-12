@@ -253,6 +253,13 @@ PY
   has "Touch-Steuerung" && echo "SET PASS: the Controllers screen is translated (German)" || { echo "SET FAIL: Controllers screen not translated"; rc=1; }
   adb shell input keyevent KEYCODE_BACK; sleep 2; tap_re "Danksagung und Lizenzen"; sleep 3; $SH "$OUT/t10-credits-de.png"
   has "Schriftzug des Logos" && echo "SET PASS: Credits are translated and credit the wordmark font" || { echo "SET FAIL: Credits not translated"; rc=1; }
+  # the pause menu and the game screen's accessibility names in German: every label is a translated resource (no English left)
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null; sleep 15
+  tap_re "Steuerung menu: Menü"; sleep 2; $SH "$OUT/t11-pause-de.png"; dump > "$OUT/pause-de.xml"
+  MISS=""; for w in "Fortsetzen" "Zurücksetzen" "Vorspulen" "Zurück zur Bibliothek" "Erfolge" "Controller" "Speicherplatz 1 sichern" "Speicherplatz 1 laden" "Sekunden zurück"; do grep -q "$w" "$OUT/pause-de.xml" || MISS="$MISS [$w]"; done
+  [ -z "$MISS" ] && echo "SET PASS: the pause menu is in German" || { echo "SET FAIL: pause menu words missing:$MISS"; rc=1; }
+  LEFT=""; for w in 'text="Resume"' 'text="Reset"' 'Fast forward' 'Back to library' 'text="Achievements"' 'text="Controllers"' 'Save slot' 'Load slot'; do grep -q "$w" "$OUT/pause-de.xml" && LEFT="$LEFT [$w]"; done
+  [ -z "$LEFT" ] && echo "SET PASS: no English label is left in the German pause menu" || { echo "SET FAIL: English left in the pause menu:$LEFT"; rc=1; }
   adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1
   ;;
 library)

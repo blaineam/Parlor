@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
     private fun startGame(g: Game, np: NetplayDriver? = null) {
         val sys = Systems.byId(g.systemId)
         val core = if (g.systemId == "parlor") File(applicationInfo.nativeLibraryDir, "lib${g.file}_libretro.so").takeIf { it.exists() }?.absolutePath else sys?.corePath(this)
-        if (core == null) { libState.message = "${sys?.name ?: "This system"} is not playable in this build yet."; return }
+        if (core == null) { libState.message = getString(R.string.lib_not_playable, sys?.name ?: getString(R.string.lib_this_system)); return }
         libState.message = null
         emu?.stop(); RaService.end(); controllers?.close()
         val e = Emulator(core, File(filesDir, "system").also { it.mkdirs() }, File(filesDir, "saves").also { it.mkdirs() })
@@ -219,9 +219,9 @@ class MainActivity : ComponentActivity() {
     private fun runImport(make: (Importer) -> List<Source>) {
         if (libState.busy != null) return
         val imp = Importer(this, store).also { importer = it }
-        libState.busy = "Looking for games"; libState.message = null
+        libState.busy = getString(R.string.imp_looking); libState.message = null
         thread {
-            val rep = try { imp.run(make(imp)) { m -> runOnUiThread { libState.busy = m } } } catch (e: Exception) { ImportReport(emptyList(), emptyList(), listOf("Import" to (e.message ?: "failed"))) }
+            val rep = try { imp.run(make(imp)) { m -> runOnUiThread { libState.busy = m } } } catch (e: Exception) { ImportReport(emptyList(), emptyList(), listOf(getString(R.string.imp_label) to (e.message ?: getString(R.string.imp_failed_reason)))) }
             runOnUiThread { libState.busy = null; libState.report = rep; libState.games = store.all() }
         }
     }
@@ -452,8 +452,8 @@ class MainActivity : ComponentActivity() {
                     Text(label, color = Palette.cream, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(sub, color = Palette.dim, fontSize = 12.sp)
                 }
-                Pill(stringResource(R.string.slot_save), Palette.boothHi, Modifier.testTag("save$n").semantics { contentDescription = "Save slot $n" }) { saveSlot(n); menuOpen = false; emu?.paused = false }
-                Pill(stringResource(R.string.slot_load), if (t == 0L) Palette.panel else Palette.boothHi, Modifier.testTag("load$n").semantics { contentDescription = "Load slot $n" }) { if (loadSlot(n)) { menuOpen = false; emu?.paused = false } }
+                Pill(stringResource(R.string.slot_save), Palette.boothHi, Modifier.testTag("save$n").semantics { contentDescription = getString(R.string.slot_save_a11y, n) }) { saveSlot(n); menuOpen = false; emu?.paused = false }
+                Pill(stringResource(R.string.slot_load), if (t == 0L) Palette.panel else Palette.boothHi, Modifier.testTag("load$n").semantics { contentDescription = getString(R.string.slot_load_a11y, n) }) { if (loadSlot(n)) { menuOpen = false; emu?.paused = false } }
             }
         }
     }

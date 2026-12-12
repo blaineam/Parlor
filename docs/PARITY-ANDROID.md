@@ -50,7 +50,7 @@ Android), no commercial games, no network except what a feature below declares.
 | Settings screen | 9 sections | About, Settings (go back length, systems and cores), Controllers, RetroAchievements, Credits | M: no resume / sync / display sections yet |
 | Haptics | pad rumble, UI feedback | touch rumble toggle, pad rumble | S |
 | Accessibility | labels, Dynamic Type, Reduce Motion/Transparency | content descriptions, selected state on chips; fonts in sp | M: reduce-motion, talkback pass |
-| Languages | 9 | library, join, invite, settings, controllers, credits and RetroAchievements screens in 9; the Pause menu still has English labels | M, tracked below |
+| Languages | 9 | every screen, the pause menu, the game screen's control names, import messages and the reasons remote play is off for a core, in 9 (audited for hard-coded English; the phone-settings lane checks the pause menu in German); console print marks, brand names and the default player name stay as they are | done |
 | Foldable / tablet | Duo layouts, iPad | tabletop and book layouts in the player; the library shows a sidebar (All, Favorites, Recent, Arcade, systems by era) at 720 dp x 480 dp and up | S |
 | App icon | Parlor icon | same adaptive icon | done |
 | Wear OS | no iOS watch counterpart in `android/wear` | n/a | n/a |
@@ -75,7 +75,7 @@ permission in this app) and is **not verified on a physical device**.
 Honest gaps: (1) the **platform vocabulary** has no `android-arm64` evidence in `crates/parlor-netplay/data/allowlist.json`, so a core with
 status `same_build` plays Android-with-Android only, and a table mixing Android with Apple or desktop is refused with the allow-list's own
 reason; `verified` cores (Bumper Bash) play across all platforms. Adding Android to a `platforms` list needs golden-hash evidence from the
-Rust side. (2) The reasons the allow-list returns are English only (they come from Rust). (3) Remote **seat** invites (`/seat/`, a friend's
+Rust side. (2) The allow-list's reasons are matched in Kotlin and shown from translated text; a reason for a core this build does not ship falls back to the engine's English. (3) Remote **seat** invites (`/seat/`, a friend's
 phone as a controller) play inside the app through the relay's seat page; the page is the same one a browser gets, so the video path against a real host is unproven on Android hardware, and Android cannot be the seat host. (4) A locked phone suspends the app and
 stalls the others (the screen is kept awake during a match, as on iPhone).
 
