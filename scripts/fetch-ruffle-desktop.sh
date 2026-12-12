@@ -25,7 +25,12 @@ got="$(sha "$work/$archive")"
 
 mkdir -p "$work/x"
 case "$archive" in
-  *.zip) unzip -q -o "$work/$archive" -d "$work/x" ;;
+  *.zip)
+    # Git Bash on the Windows runners has no unzip: 7-Zip is there; Python and bsdtar are the fallbacks.
+    if command -v unzip >/dev/null; then unzip -q -o "$work/$archive" -d "$work/x"
+    elif command -v 7z >/dev/null; then 7z x -y -o"$work/x" "$work/$archive" >/dev/null
+    elif command -v python3 >/dev/null; then python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$work/$archive" "$work/x"
+    else tar -xf "$work/$archive" -C "$work/x"; fi ;;
   *.tar.gz) tar xzf "$work/$archive" -C "$work/x" ;;
   *) echo "unknown archive type $archive" >&2; exit 1 ;;
 esac

@@ -30,6 +30,8 @@ PARLOR_FLASH_DEBUG=1 "$exe" --data "$data" --play burrowpop >"$work/parlor.log" 
 ppid=$!
 rid="$(first_window '^Ruffle')" || { fail "the player's window never opened"; cat "$work/parlor.log"; kill $ppid 2>/dev/null; exit 1; }
 ok "the player's window opened ($rid)"
+# No window manager under Xvfb: both windows open at the corner. Put the movie to the lower right so the screenshots show both.
+xdotool windowmove "$rid" 730 400 2>/dev/null
 sleep 5
 import -window "$rid" "$out/flash-ruffle-window.png"
 import -window root "$out/flash-screen.png"
