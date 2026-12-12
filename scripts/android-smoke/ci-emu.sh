@@ -153,9 +153,9 @@ for m in re.finditer(r'<node [^>]*>',x):
   has "Signed in as tester" && echo "RA PASS: signed in through the settings screen" || { echo "RA FAIL: sign-in did not complete"; rc=1; }
   # the token is sealed in the Android Keystore-backed vault and appears in no file in clear text
   if adb shell run-as $PKG sh -c 'grep -rl MOCKTOKEN files shared_prefs 2>/dev/null' | grep -q .; then echo "RA FAIL: the token is stored in clear text"; rc=1; else echo "RA PASS: the token is not in any app file in clear text"; fi
-  adb shell run-as $PKG sh -c 'ls shared_prefs' | grep -q "ra-vault" && echo "RA PASS: the token is sealed in the vault" || { echo "RA FAIL: no vault file"; rc=1; }
+  sleep 2; adb shell run-as $PKG sh -c 'ls shared_prefs' | grep -q "ra-vault" && echo "RA PASS: the token is sealed in the vault" || { echo "RA FAIL: no vault file"; rc=1; }
   adb shell am force-stop $PKG; adb logcat -c
-  adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" --es playfile "/data/user/0/$PKG/files/debug/$b" >/dev/null
+  adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
   FOUND=0; for i in $(seq 1 25); do sleep 2; if has "Always on"; then FOUND=1; $SH "$OUT/r3-unlock-toast.png"; break; fi; done
   [ $FOUND = 1 ] && echo "RA PASS: the unlock toast appeared" || { echo "RA FAIL: no unlock toast"; rc=1; }
   sleep 6; tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/r4-pause-menu.png"
