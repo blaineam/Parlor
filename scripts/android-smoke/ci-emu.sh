@@ -187,7 +187,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   grep -q "hardcore: cheats locked" "$OUT/logcat-parlor.txt" && echo "RA PASS: cheats are locked in hardcore" || { echo "RA FAIL: cheats were not locked in hardcore"; rc=1; }
   # offline list outside a game: the server is gone, the game is not running, and the list and the badge pictures still show from disk
   kill $MOCK 2>/dev/null; sleep 1
-  adb shell run-as $PKG sh -c 'ls files/ra/snapshots files/ra/badges' > "$OUT/ra-snapshots.txt" 2>&1
+  adb shell "run-as $PKG ls files/ra/snapshots files/ra/badges" > "$OUT/ra-snapshots.txt" 2>&1
   grep -q "4242.json" "$OUT/ra-snapshots.txt" && echo "RA PASS: the game's list was saved after the session" || { echo "RA FAIL: no saved list"; rc=1; }
   [ "$(grep -c '\.img' "$OUT/ra-snapshots.txt")" -ge 2 ] && echo "RA PASS: the badge pictures were saved to disk" || { echo "RA FAIL: badges not on disk"; rc=1; }
   adb shell am force-stop $PKG; adb logcat -c
