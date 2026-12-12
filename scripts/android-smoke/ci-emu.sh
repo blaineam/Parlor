@@ -332,6 +332,43 @@ PY
   adb shell am start -n $PKG/.MainActivity --es set_cover "starter-gem-grotto:/data/user/0/$PKG/files/debug/cover.png" >/dev/null; sleep 12; tap_class android.widget.EditText; sleep 1; adb shell input text "Gem"; adb shell input keyevent KEYCODE_ENTER; sleep 2; $SH "$OUT/l9-cover.png"
   adb shell run-as $PKG ls files/covers > "$OUT/covers-ls.txt" 2>&1
   grep -q '\.jpg' "$OUT/covers-ls.txt" && libjson | grep -q '"coverCustom":true' && echo "LIB PASS: a picked cover was stored (downscaled JPEG) and kept as the player's own" || { echo "LIB FAIL: cover not stored"; rc=1; }
+  # Identification against a libretro-database list (served by a local stand-in; the real source is the libretro-database repository). The list
+  # holds the CRC-32 of a clean NES dump (header skipped), so the game must be matched by content, not by its file name.
+  DATROOT="$(mktemp -d)"; mkdir -p "$DATROOT/metadat/no-intro"
+  python3 -I - "$ROOT/Showcase/roms/nes/rhde.nes" "$DATROOT/metadat/no-intro/Nintendo - Nintendo Entertainment System.dat" <<'PY'
+import sys,zlib
+d=open(sys.argv[1],'rb').read(); body=d[16:] if d[:4]==b'NES\x1a' else d
+open(sys.argv[2],'w').write('clrmamepro (\n\tname "Nintendo - Nintendo Entertainment System"\n)\n\ngame (\n\tname "Concentration Champions (USA) (Rev 2)"\n\tregion "USA"\n\trom ( name "Concentration Champions (USA) (Rev 2).nes" size %d crc %08x )\n)\n' % (len(body), zlib.crc32(body)&0xffffffff))
+PY
+  python3 -m http.server 8078 --bind 127.0.0.1 --directory "$DATROOT" > "$OUT/dat-server.log" 2>&1 & DATSRV=$!
+  adb reverse tcp:8078 tcp:8078; sleep 1
+  adb push -q "$ROOT/Showcase/roms/nes/rhde.nes" /data/local/tmp/zz.nes && adb shell "cat /data/local/tmp/zz.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > files/debug/Zz_Plain_Room.nes'"
+  adb shell am force-stop $PKG
+  adb shell am start -n $PKG/.MainActivity --es dat_base http://127.0.0.1:8078 --es addfile "/data/user/0/$PKG/files/debug/Zz_Plain_Room.nes" >/dev/null; sleep 12
+  has "Zz Plain Room" && echo "LIB PASS: the added game shows its file's own title before identification" || { echo "LIB FAIL: game not added"; rc=1; }
+  adb shell "run-as $PKG ls files/databases" > "$OUT/db-before.txt" 2>&1
+  grep -q "Nintendo" "$OUT/db-before.txt" && { echo "LIB FAIL: a list was downloaded before the player asked"; rc=1; } || echo "LIB PASS: nothing is downloaded until the player asks"
+  long_re "Zz Plain Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2
+  read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' '); CX=$((W/2)); CY=$((H/2))
+  adb shell input swipe $CX $((CY+300)) $CX $((CY-500)) 300; sleep 1; $SH "$OUT/i1-editor-identity.png"
+  has "Not identified yet" && echo "LIB PASS: the editor says the game is not identified yet" || { echo "LIB FAIL: no not-identified line"; rc=1; }
+  tap_class android.widget.EditText; sleep 1; adb shell input text "champions"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+  tap_desc "Search"; for i in $(seq 1 15); do has "Concentration Champions" && break; sleep 2; done; sleep 1; $SH "$OUT/i2-search-results.png"
+  has "Concentration Champions" && echo "LIB PASS: a title search finds the game in the downloaded list" || { echo "LIB FAIL: search found nothing"; rc=1; }
+  adb shell "run-as $PKG ls files/databases" > "$OUT/db-after.txt" 2>&1
+  grep -q "Nintendo - Nintendo Entertainment System.dat" "$OUT/db-after.txt" && echo "LIB PASS: the list was downloaded when the player searched and is kept on the device" || { echo "LIB FAIL: list not cached"; rc=1; }
+  grep -q "GET /metadat/no-intro/Nintendo%20-%20Nintendo%20Entertainment%20System.dat" "$OUT/dat-server.log" && echo "LIB PASS: the request was the libretro-database path for the system" || { echo "LIB FAIL: unexpected request"; rc=1; }
+  tap_re "Concentration Champions.*"; sleep 2; $SH "$OUT/i3-picked.png"
+  libjson | python3 -I -c "
+import json,sys
+a=json.load(sys.stdin); g=[x for x in a if x['id']=='debug-Zz_Plain_Room.nes'][0]
+sys.exit(0 if g['dbTitle']=='Concentration Champions (USA) (Rev 2)' and g['identityPinned'] and g['identified'] and g['region']=='USA' else 1)" && echo "LIB PASS: the picked identity was saved (database name, region, pinned)" || { echo "LIB FAIL: picked identity not saved"; rc=1; }
+  tap_desc "Identify from the database"; for i in $(seq 1 15); do has "Matched by" && break; sleep 2; done; sleep 1; $SH "$OUT/i4-identified.png"
+  has "Matched by CRC-32" && echo "LIB PASS: Identify matched the dump by its CRC-32 (header skipped)" || { echo "LIB FAIL: no CRC match"; rc=1; }
+  adb shell input swipe $CX $((CY-300)) $CX $((CY+700)) 300; sleep 1
+  tap_desc "Save"; sleep 2; $SH "$OUT/i5-library-identified.png"
+  has "Concentration Champions" && ! has "Zz Plain Room" && echo "LIB PASS: the library shows the database title" || { echo "LIB FAIL: library title not updated"; rc=1; }
+  kill $DATSRV 2>/dev/null; adb reverse --remove tcp:8078 2>/dev/null
   adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt"; [ -s "$OUT/crash.txt" ] && { echo "LIB FAIL: crash"; rc=1; } || echo "LIB PASS: no crash"
   ;;
 slots)

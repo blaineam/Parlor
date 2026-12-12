@@ -72,7 +72,12 @@ enum class Posture { Flat, Tabletop, Book }
 class MainActivity : ComponentActivity() {
     private var emu: Emulator? = null
     private var controllers: Controllers? = null
-    private val libraryOps by lazy { LibraryOps(store, Covers(this), { prefs.edit().putString("layout", it.name).apply() }, { prefs.edit().putString("sort", it.name).apply() }, { libState.games = store.all() }) }
+    private val gameDb by lazy { com.blainemiller.parlor.identify.GameDatabase(File(filesDir, "databases")) }
+    private val identifier by lazy { com.blainemiller.parlor.identify.Identifier(gameDb, store) }
+    private val libraryOps by lazy {
+        val covers = Covers(this).also { c -> c.siblings = { g -> Systems.byId(g.systemId)?.let { gameDb.siblings(g.databaseTitle, it) } ?: emptyList() } }
+        LibraryOps(store, covers, { prefs.edit().putString("layout", it.name).apply() }, { prefs.edit().putString("sort", it.name).apply() }, { libState.games = store.all() }, identifier, gameDb)
+    }
     private var settingsPads: Controllers? = null    // outside a game: lists and configures pads
     private var gl: GLSurfaceView? = null
     private var error by mutableStateOf<String?>(null)
@@ -146,6 +151,17 @@ class MainActivity : ComponentActivity() {
     private fun debugIntent(i: android.content.Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
         i.getStringExtra("ra_host")?.let { RaService.debugHost(it) }
+        // `--es dat_base <url>`: the game database is fetched from a local stand-in server (the CI lane; the real source is the libretro-database repository).
+        i.getStringExtra("dat_base")?.let { gameDb.base = it }
+        // `--es addfile <path>`: like playfile, but only adds the game to the library (an imported game that is not a bundled starter).
+        i.getStringExtra("addfile")?.let { path ->
+            val f = File(path); if (!f.exists()) return
+            val head = f.inputStream().use { s -> val b = ByteArray(0x8100); b.copyOf(maxOf(s.read(b), 0)) }
+            val sys = Systems.detect(f.name, head) ?: return
+            val gid = "debug-" + f.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            if (store.byId(gid) == null) { File(store.gamesDir, gid).mkdirs(); f.copyTo(File(File(store.gamesDir, gid), f.name), overwrite = true); store.add(Game(gid, cleanTitle(f.name), sys.id, f.name, "", System.currentTimeMillis())) }
+            libState.games = store.all()
+        }
         // `--es set_cover <game id>:<image path>`: gives a library game a cover (the system picture picker cannot be driven from a script).
         i.getStringExtra("set_cover")?.let { spec -> thread {
             store.seedStarter()
@@ -218,7 +234,7 @@ class MainActivity : ComponentActivity() {
 
     private fun runImport(make: (Importer) -> List<Source>) {
         if (libState.busy != null) return
-        val imp = Importer(this, store).also { importer = it }
+        val imp = Importer(this, store, identifier).also { importer = it }
         libState.busy = getString(R.string.imp_looking); libState.message = null
         thread {
             val rep = try { imp.run(make(imp)) { m -> runOnUiThread { libState.busy = m } } } catch (e: Exception) { ImportReport(emptyList(), emptyList(), listOf(getString(R.string.imp_label) to (e.message ?: getString(R.string.imp_failed_reason)))) }
