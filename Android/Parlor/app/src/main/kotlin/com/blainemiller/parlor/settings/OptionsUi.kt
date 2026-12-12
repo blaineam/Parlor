@@ -89,12 +89,12 @@ fun CoreOptionsPanel(ctx: Context, sys: SystemInfo, game: Game?, emu: Emulator?,
         if (emu == null) return
         val v = store.resolved(sys.core, gameId)[key]
         if (v != null) emu.setCoreOption(key, v) else emu.clearCoreOption(key)
-        changedHere.add(key)
+        changedHere.add(key); emu.optionChanges.add(key)
     }
     val cat = catalog
     val denied = cat?.options?.filter { CoreOptionPolicy.denied(sys.core, it.key) } ?: emptyList()
     val shown = cat?.options?.filter { it.visible && it !in denied && (query.isBlank() || it.desc.contains(query, true) || it.key.contains(query, true)) } ?: emptyList()
-    val needsRestart = restartNeeded(cat, changedHere)
+    val needsRestart = restartNeeded(cat, (emu?.optionChanges?.toList() ?: changedHere.toList()))
     val hasOwn = gameId != null && store.game(sys.core, gameId).isNotEmpty()
     val canReset = if (gameOnly) hasOwn else store.user(sys.core).isNotEmpty()
     Column(Modifier.verticalScroll(rememberScrollState())) {

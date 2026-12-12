@@ -281,12 +281,16 @@ PY
   else echo "SET FAIL: no live option to change"; rc=1; fi
   if [ -n "${P2[4]}" ]; then
     E3="$(python3 -I -c 'import re,sys;print(".*"+re.escape(sys.argv[1])+".*")' "${P2[5]}")"; L3="$(python3 -I -c 'import re,sys;print(re.escape(sys.argv[1]))' "${P2[7]}")"
-    tap_re "$E3"; sleep 1; tap_re "$L3(, .*)?"; sleep 2; $SH "$OUT/g3-restart-needed.png"
-    has "Restart needed" && echo "SET PASS: an option the core reads only at start shows Restart needed" || { echo "SET FAIL: no restart notice"; rc=1; }
-  else echo "SET NOTE: fceumm declares no start-only option, restart notice covered by unit test"; fi
+    tap_re "$E3"; sleep 1; tap_re "$L3(, .*)?"; sleep 2; $SH "$OUT/g3-option-set.png"
+  else echo "SET FAIL: no start-only option to change"; rc=1; fi
   tap_desc "Back"; sleep 2; $SH "$OUT/g4-back-in-game.png"
+  read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+  sleep 3   # the core runs again and reads the changed option, which tells it the option is start-only
   tap_re "Control menu: Menu"; sleep 2; tap_desc "Game options"; sleep 3
   tap_re ".*Use for this game only.*"; sleep 1
+  $SH "$OUT/g4b-restart-needed.png"
+  has "Restart needed" && has "Restart game" && echo "SET PASS: a start-only option lists under Restart needed with a Restart game button" || { echo "SET FAIL: no restart notice"; rc=1; }
+  adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/8)) 300; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/8)) 300; sleep 1
   tap_re "Reset this game's options"; sleep 2; $SH "$OUT/g5-reset-confirm.png"
   tap_desc "Reset"; sleep 2
   adb shell "run-as $PKG cat files/coreopts/fceumm.json" > "$OUT/coreopts-game2.json" 2>&1
