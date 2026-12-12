@@ -7,7 +7,9 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <android/log.h>
+#include <pthread.h>
 #include "parlor_host.h"
+#include "parlor_ra.h"
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "Parlor", __VA_ARGS__)
 #define H(x) ((PHCore *)(intptr_t)(x))
@@ -188,3 +190,151 @@ JNIEXPORT jint JNICALL JNI(pnMaxPlayers)(JNIEnv *e, jclass c, jstring core) {
   (*e)->ReleaseStringUTFChars(e, core, a);
   return n;
 }
+
+
+// ---- RetroAchievements (csrc/parlor_ra.c). The shim never networks: HTTP requests are queued here and the app answers them,
+// so no native thread ever calls up into Java. ----
+static PHRA *g_ra;
+typedef struct ReqNode { uint64_t id; char *url; char *post; struct ReqNode *next; } ReqNode;
+static ReqNode *g_req_head, *g_req_tail;
+static pthread_mutex_t g_req_mu = PTHREAD_MUTEX_INITIALIZER;
+
+static void ra_http(void *ud, uint64_t id, const char *url, const char *post) {
+  (void)ud;
+  ReqNode *n = calloc(1, sizeof *n);
+  n->id = id; n->url = strdup(url); n->post = post ? strdup(post) : NULL;
+  pthread_mutex_lock(&g_req_mu);
+  if (g_req_tail) g_req_tail->next = n; else g_req_head = n;
+  g_req_tail = n;
+  pthread_mutex_unlock(&g_req_mu);
+}
+static jstring js(JNIEnv *e, const char *s) { return (*e)->NewStringUTF(e, s ? s : ""); }
+static jobjectArray str_array(JNIEnv *e, int n) { return (*e)->NewObjectArray(e, n, (*e)->FindClass(e, "java/lang/String"), NULL); }
+static void put(JNIEnv *e, jobjectArray a, int i, const char *s) { jstring t = js(e, s); (*e)->SetObjectArrayElement(e, a, i, t); (*e)->DeleteLocalRef(e, t); }
+static void putn(JNIEnv *e, jobjectArray a, int i, long long v) { char b[32]; snprintf(b, sizeof b, "%lld", v); put(e, a, i, b); }
+
+/* Returns the rcheevos clause for the User-Agent. */
+JNIEXPORT jstring JNICALL JNI(raStart)(JNIEnv *e, jclass c) {
+  if (!g_ra) g_ra = phra_create(ra_http, NULL);
+  char clause[64]; clause[0] = 0; if (g_ra) phra_user_agent_clause(g_ra, clause, sizeof clause);
+  return js(e, clause);
+}
+JNIEXPORT void JNICALL JNI(raSetHost)(JNIEnv *e, jclass c, jstring host) {
+  if (!g_ra) return;
+  const char *h = host ? (*e)->GetStringUTFChars(e, host, 0) : NULL;
+  phra_set_host(g_ra, h);
+  if (h) (*e)->ReleaseStringUTFChars(e, host, h);
+}
+JNIEXPORT jobjectArray JNICALL JNI(raHttpPoll)(JNIEnv *e, jclass c) {
+  pthread_mutex_lock(&g_req_mu);
+  ReqNode *n = g_req_head;
+  if (n) { g_req_head = n->next; if (!g_req_head) g_req_tail = NULL; }
+  pthread_mutex_unlock(&g_req_mu);
+  if (!n) return NULL;
+  jobjectArray a = str_array(e, 3);
+  putn(e, a, 0, (long long)n->id); put(e, a, 1, n->url);
+  if (n->post) put(e, a, 2, n->post);
+  free(n->url); free(n->post); free(n);
+  return a;
+}
+JNIEXPORT void JNICALL JNI(raHttpComplete)(JNIEnv *e, jclass c, jlong id, jint status, jbyteArray body) {
+  if (!g_ra) return;
+  jsize len = body ? (*e)->GetArrayLength(e, body) : 0;
+  jbyte *b = body ? (*e)->GetByteArrayElements(e, body, 0) : NULL;
+  phra_http_complete(g_ra, (uint64_t)id, status, (const uint8_t *)b, (size_t)len);
+  if (b) (*e)->ReleaseByteArrayElements(e, body, b, JNI_ABORT);
+}
+// [type,id,points,a,b,result,title,text,url] or null
+JNIEXPORT jobjectArray JNICALL JNI(raPoll)(JNIEnv *e, jclass c) {
+  PHRAEvent ev; memset(&ev, 0, sizeof ev);
+  if (!g_ra || !phra_poll_event(g_ra, &ev)) return NULL;
+  jobjectArray a = str_array(e, 9);
+  putn(e, a, 0, ev.type); putn(e, a, 1, ev.id); putn(e, a, 2, ev.points); putn(e, a, 3, ev.a); putn(e, a, 4, ev.b); putn(e, a, 5, ev.result);
+  put(e, a, 6, ev.title); put(e, a, 7, ev.text); put(e, a, 8, ev.url);
+  return a;
+}
+JNIEXPORT void JNICALL JNI(raLoginPassword)(JNIEnv *e, jclass c, jstring u, jstring p) {
+  const char *a = (*e)->GetStringUTFChars(e, u, 0), *b = (*e)->GetStringUTFChars(e, p, 0);
+  if (g_ra) phra_login_password(g_ra, a, b);
+  (*e)->ReleaseStringUTFChars(e, u, a); (*e)->ReleaseStringUTFChars(e, p, b);
+}
+JNIEXPORT void JNICALL JNI(raLoginToken)(JNIEnv *e, jclass c, jstring u, jstring t) {
+  const char *a = (*e)->GetStringUTFChars(e, u, 0), *b = (*e)->GetStringUTFChars(e, t, 0);
+  if (g_ra) phra_login_token(g_ra, a, b);
+  (*e)->ReleaseStringUTFChars(e, u, a); (*e)->ReleaseStringUTFChars(e, t, b);
+}
+JNIEXPORT void JNICALL JNI(raLogout)(JNIEnv *e, jclass c) { if (g_ra) phra_logout(g_ra); }
+JNIEXPORT void JNICALL JNI(raLoadGame)(JNIEnv *e, jclass c, jlong core, jint console, jstring path, jbyteArray data) {
+  if (!g_ra) return;
+  const char *p = (*e)->GetStringUTFChars(e, path, 0);
+  jsize len = data ? (*e)->GetArrayLength(e, data) : 0;
+  jbyte *b = data ? (*e)->GetByteArrayElements(e, data, 0) : NULL;
+  phra_load_game(g_ra, H(core), (uint32_t)console, p, (const uint8_t *)b, (size_t)len);
+  if (b) (*e)->ReleaseByteArrayElements(e, data, b, JNI_ABORT);
+  (*e)->ReleaseStringUTFChars(e, path, p);
+}
+JNIEXPORT void JNICALL JNI(raUnload)(JNIEnv *e, jclass c) { if (g_ra) phra_unload_game(g_ra); }
+// [id,numCore,numUnlocked,pointsCore,pointsUnlocked,richPresence,leaderboards,title,badge] or null
+JNIEXPORT jobjectArray JNICALL JNI(raGame)(JNIEnv *e, jclass c) {
+  PHRAGame g; memset(&g, 0, sizeof g);
+  if (!g_ra || !phra_game(g_ra, &g)) return NULL;
+  jobjectArray a = str_array(e, 9);
+  putn(e, a, 0, g.id); putn(e, a, 1, g.num_core); putn(e, a, 2, g.num_unlocked); putn(e, a, 3, g.points_core); putn(e, a, 4, g.points_unlocked);
+  putn(e, a, 5, g.has_rich_presence); putn(e, a, 6, g.has_leaderboards); put(e, a, 7, g.title); put(e, a, 8, g.badge_url);
+  return a;
+}
+JNIEXPORT void JNICALL JNI(raSetHardcore)(JNIEnv *e, jclass c, jint on) { if (g_ra) phra_set_hardcore(g_ra, on); }
+JNIEXPORT jint JNICALL JNI(raHardcore)(JNIEnv *e, jclass c) { return g_ra ? phra_hardcore(g_ra) : 0; }
+JNIEXPORT void JNICALL JNI(raFrame)(JNIEnv *e, jclass c) { if (g_ra) phra_do_frame(g_ra); }
+JNIEXPORT void JNICALL JNI(raIdle)(JNIEnv *e, jclass c) { if (g_ra) phra_idle(g_ra); }
+JNIEXPORT void JNICALL JNI(raReset)(JNIEnv *e, jclass c) { if (g_ra) phra_reset(g_ra); }
+/* 0 = pausing is fine, else frames to wait. */
+JNIEXPORT jint JNICALL JNI(raFramesUntilPause)(JNIEnv *e, jclass c) { uint32_t n = 0; return (g_ra && !phra_can_pause(g_ra, &n)) ? (jint)n : 0; }
+// 12 strings per achievement: id,points,unlocked,type,rarity*100,percent*100,unlockTime,title,description,progress,badge,reserved
+JNIEXPORT jobjectArray JNICALL JNI(raAchievements)(JNIEnv *e, jclass c) {
+  uint32_t n = g_ra ? phra_snapshot_achievements(g_ra) : 0;
+  jobjectArray a = str_array(e, (int)n * 12);
+  for (uint32_t i = 0; i < n; i++) {
+    PHRAAchievement x; memset(&x, 0, sizeof x);
+    if (!phra_achievement_at(g_ra, i, &x)) continue;
+    int o = (int)i * 12;
+    putn(e, a, o, x.id); putn(e, a, o + 1, x.points); putn(e, a, o + 2, x.unlocked); putn(e, a, o + 3, x.type);
+    putn(e, a, o + 4, (long long)(x.rarity * 100)); putn(e, a, o + 5, (long long)(x.measured_percent * 100)); putn(e, a, o + 6, x.unlock_time);
+    put(e, a, o + 7, x.title); put(e, a, o + 8, x.description); put(e, a, o + 9, x.progress); put(e, a, o + 10, x.badge_url); put(e, a, o + 11, "");
+  }
+  return a;
+}
+JNIEXPORT jstring JNICALL JNI(raRichPresence)(JNIEnv *e, jclass c) {
+  char b[256]; b[0] = 0; if (g_ra) phra_rich_presence(g_ra, b, sizeof b);
+  return js(e, b);
+}
+JNIEXPORT jbyteArray JNICALL JNI(raProgress)(JNIEnv *e, jclass c) {
+  if (!g_ra) return NULL;
+  size_t n = phra_progress_size(g_ra);
+  if (!n) return NULL;
+  uint8_t *buf = malloc(n);
+  jbyteArray r = NULL;
+  if (buf && phra_progress_serialize(g_ra, buf, n) == 1) { r = (*e)->NewByteArray(e, (jsize)n); (*e)->SetByteArrayRegion(e, r, 0, (jsize)n, (const jbyte *)buf); }
+  free(buf);
+  return r;
+}
+/* null/empty: no saved progress, so achievements re-arm from scratch. */
+JNIEXPORT void JNICALL JNI(raRestoreProgress)(JNIEnv *e, jclass c, jbyteArray d) {
+  if (!g_ra) return;
+  jsize len = d ? (*e)->GetArrayLength(e, d) : 0;
+  jbyte *b = d ? (*e)->GetByteArrayElements(e, d, 0) : NULL;
+  phra_progress_deserialize(g_ra, (const uint8_t *)b, (size_t)len);
+  if (b) (*e)->ReleaseByteArrayElements(e, d, b, JNI_ABORT);
+}
+JNIEXPORT jint JNICALL JNI(raSystemAllowed)(JNIEnv *e, jclass c, jstring core, jint console) {
+  const char *a = (*e)->GetStringUTFChars(e, core, 0); int r = phra_is_system_allowed(a, (uint32_t)console); (*e)->ReleaseStringUTFChars(e, core, a); return r;
+}
+JNIEXPORT jint JNICALL JNI(raSettingAllowed)(JNIEnv *e, jclass c, jstring core, jstring key, jstring value) {
+  const char *a = (*e)->GetStringUTFChars(e, core, 0), *k = (*e)->GetStringUTFChars(e, key, 0), *v = (*e)->GetStringUTFChars(e, value, 0);
+  int r = phra_is_setting_allowed(a, k, v);
+  (*e)->ReleaseStringUTFChars(e, core, a); (*e)->ReleaseStringUTFChars(e, key, k); (*e)->ReleaseStringUTFChars(e, value, v); return r;
+}
+JNIEXPORT jstring JNICALL JNI(coreName)(JNIEnv *e, jclass c, jlong h) {
+  char n[128], x[128]; n[0] = x[0] = 0; ph_core_info(H(h), n, sizeof n, x, sizeof x); return js(e, n);
+}
+JNIEXPORT void JNICALL JNI(rewindBlocked)(JNIEnv *e, jclass c, jlong h, jint blocked) { ph_rewind_set_blocked(H(h), blocked); }

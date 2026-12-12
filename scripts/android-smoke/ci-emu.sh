@@ -114,6 +114,67 @@ for m in re.finditer(r'<node [^>]*>',x):
   if has "Couldn.t reach"; then echo "CHEATS FAIL: the cheat database was unreachable"; rc=1; else echo "CHEATS PASS: the community database answered"; fi
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
   ;;
+ra)
+  # RetroAchievements against a scripted stand-in server (scripts/android-smoke/ra-mock.py; the app is pointed at it by a debug-only intent extra):
+  # sign in from the settings screen, play a game with one always-true achievement (softcore: unlock toast + achievements page + the unlock
+  # reaches the server), then switch hardcore on (reset event, cheats and state loading locked). Credentials here are fixed test values for the mock.
+  install_apk "$APKDIR/app-debug.apk"
+  exec > >(tee -a "$OUT/ra.txt") 2>&1
+  SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  ROM="Showcase/roms/nes/rhde.nes"; b="Super Mario Bros.nes"
+  adb push -q "$ROOT/$ROM" /data/local/tmp/smb.nes && adb shell "cat /data/local/tmp/smb.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > \"files/debug/$b\"'"
+  adb shell run-as $PKG sh -c 'rm -rf files/ra files/saves shared_prefs/ra.xml shared_prefs/ra-vault.xml' 2>/dev/null
+  MOCKLOG="$OUT/ra-server.log"; : > "$MOCKLOG"
+  python3 "$ROOT/scripts/android-smoke/ra-mock.py" 8077 "$MOCKLOG" & MOCK=$!
+  sleep 1; adb reverse tcp:8077 tcp:8077
+  HOST="http://127.0.0.1:8077"
+  has() { dump | grep -qE "$1"; }
+  wait_for() { local i; for i in $(seq 1 "$2"); do has "$1" && return 0; sleep 2; done; return 1; }
+  tap_class() {
+    local xy; xy="$(dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); cls=sys.argv[1]; n=int(sys.argv[2]); k=0
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if 'class=\"'+cls+'\"' in t:
+        k+=1
+        if k==n:
+            b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" "$1" "$2")"
+    [ -n "$xy" ] && adb shell input tap $xy
+  }
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" >/dev/null; sleep 10
+  tap_desc "About"; sleep 2; tap_re "RetroAchievements"; sleep 2; $SH "$OUT/r1-signed-out.png"
+  tap_class android.widget.EditText 1; sleep 1; adb shell input text "tester"; sleep 1
+  tap_class android.widget.EditText 2; sleep 1; adb shell input text "mockpass"; sleep 1
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+  tap_re "Sign in"; sleep 4; $SH "$OUT/r2-signed-in.png"
+  has "Signed in as tester" && echo "RA PASS: signed in through the settings screen" || { echo "RA FAIL: sign-in did not complete"; rc=1; }
+  # the token is sealed in the Android Keystore-backed vault and appears in no file in clear text
+  if adb shell run-as $PKG sh -c 'grep -rl MOCKTOKEN files shared_prefs 2>/dev/null' | grep -q .; then echo "RA FAIL: the token is stored in clear text"; rc=1; else echo "RA PASS: the token is not in any app file in clear text"; fi
+  adb shell run-as $PKG sh -c 'ls shared_prefs' | grep -q "ra-vault" && echo "RA PASS: the token is sealed in the vault" || { echo "RA FAIL: no vault file"; rc=1; }
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" --es playfile "/data/user/0/$PKG/files/debug/$b" >/dev/null
+  FOUND=0; for i in $(seq 1 25); do sleep 2; if has "Always on"; then FOUND=1; $SH "$OUT/r3-unlock-toast.png"; break; fi; done
+  [ $FOUND = 1 ] && echo "RA PASS: the unlock toast appeared" || { echo "RA FAIL: no unlock toast"; rc=1; }
+  sleep 6; tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/r4-pause-menu.png"
+  tap_re "Achievements"; sleep 3; $SH "$OUT/r5-achievements.png"
+  has "1 of 1" && echo "RA PASS: the achievements page lists the unlocked set (1 of 1)" || { echo "RA FAIL: the achievements page does not show 1 of 1"; rc=1; }
+  adb logcat -d -s Parlor:I | grep -q "ra unlocked 1" && echo "RA PASS: rcheevos unlocked achievement 1" || { echo "RA FAIL: no unlock in the log"; rc=1; }
+  grep -q "^awardachievement: .*a=1" "$MOCKLOG" && echo "RA PASS: the unlock reached the server" || { echo "RA FAIL: the unlock was not submitted"; rc=1; }
+  grep -q "t=MASKED" "$MOCKLOG" && echo "RA PASS: requests carry the token (masked in this log)" || true
+  # hardcore on: the game resets and cheats / state loading are locked
+  tap_desc "Hardcore mode"; sleep 3; $SH "$OUT/r6-hardcore.png"
+  adb logcat -d -s Parlor:I | grep -q "ra reset requested" && echo "RA PASS: switching hardcore on reset the game" || { echo "RA FAIL: hardcore did not reset the game"; rc=1; }
+  adb shell input keyevent KEYCODE_BACK; sleep 2; tap_re "Control menu: Menu"; sleep 2; tap_re "Cheats"; sleep 2; $SH "$OUT/r7-cheats-locked.png"
+  has "Cheats are off in hardcore" && echo "RA PASS: cheats are locked in hardcore" || { echo "RA FAIL: cheats were not locked in hardcore"; rc=1; }
+  tap_re "Control menu: Menu"; sleep 2
+  tap_desc "Save slot 1"; sleep 1; tap_re "Control menu: Menu"; sleep 2; tap_desc "Load slot 1"; sleep 1; $SH "$OUT/r8-load-locked.png"
+  adb logcat -d -s Parlor:I | grep -q "slot 1 load ok" && { echo "RA FAIL: a state was loaded in hardcore"; rc=1; } || echo "RA PASS: loading states is locked in hardcore"
+  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
+  kill $MOCK 2>/dev/null
+  ;;
 slots)
   # Save-state slots and rewind on a real game: hold to rewind, save to slot 1, jump back, load slot 1 (screenshots + logcat + the state file).
   install_apk "$APKDIR/app-debug.apk"

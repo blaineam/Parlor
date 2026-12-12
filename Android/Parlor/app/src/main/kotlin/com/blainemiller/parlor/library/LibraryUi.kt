@@ -369,7 +369,7 @@ fun Pill(text: String, bg: Color, modifier: Modifier = Modifier, onClick: () -> 
 }
 
 @Composable
-fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Unit, onBack: () -> Unit) {
+fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Unit, onAchievements: () -> Unit, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Palette.floor).windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
             Pill(stringResource(R.string.join_back), Palette.panel, Modifier.testTag("back")) { onBack() }
@@ -387,6 +387,8 @@ fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Uni
             }
             Spacer(Modifier.height(20.dp))
             Pill(stringResource(R.string.controllers), Palette.panel, Modifier.testTag("controllers-settings")) { onControllers() }
+            Spacer(Modifier.height(12.dp))
+            Pill(stringResource(R.string.ra_title), Palette.panel, Modifier.testTag("ra-settings")) { onAchievements() }
             Spacer(Modifier.height(12.dp))
             Pill(stringResource(R.string.credits), Palette.violet, Modifier.testTag("credits")) { onCredits() }
         }

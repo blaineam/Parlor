@@ -37,6 +37,37 @@ object Native {
     external fun sramRead(h: Long): ByteArray?
     external fun sramWrite(h: Long, data: ByteArray)
 
+    // ---- RetroAchievements (rcheevos via the host shim): the shim never networks, the app answers raHttpPoll requests ----
+    external fun raStart(): String
+    external fun raSetHost(host: String?)
+    /** Next pending request as [id, url, post-or-null], or null. */
+    external fun raHttpPoll(): Array<String?>?
+    external fun raHttpComplete(id: Long, status: Int, body: ByteArray?)
+    /** [type, id, points, a, b, result, title, text, url] or null. */
+    external fun raPoll(): Array<String>?
+    external fun raLoginPassword(user: String, password: String)
+    external fun raLoginToken(user: String, token: String)
+    external fun raLogout()
+    external fun raLoadGame(core: Long, console: Int, path: String, data: ByteArray?)
+    external fun raUnload()
+    /** [id, numCore, numUnlocked, pointsCore, pointsUnlocked, richPresence, leaderboards, title, badge] or null. */
+    external fun raGame(): Array<String>?
+    external fun raSetHardcore(on: Int)
+    external fun raHardcore(): Int
+    external fun raFrame()
+    external fun raIdle()
+    external fun raReset()
+    external fun raFramesUntilPause(): Int
+    /** 12 strings per achievement (see parlor_jni.c). */
+    external fun raAchievements(): Array<String>
+    external fun raRichPresence(): String
+    external fun raProgress(): ByteArray?
+    external fun raRestoreProgress(data: ByteArray?)
+    external fun raSystemAllowed(core: String, console: Int): Int
+    external fun raSettingAllowed(core: String, key: String, value: String): Int
+    external fun coreName(h: Long): String
+    external fun rewindBlocked(h: Long, blocked: Int)
+
     // ---- remote play (parlor-netplay): sans-IO, the app owns the relay socket ----
     /** Switch the core to its deterministic configuration; call after [open], before [load]. */
     external fun enterNetplayMode(h: Long)
