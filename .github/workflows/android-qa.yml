@@ -177,6 +177,7 @@ jobs:
           - { name: phone-cheats, profile: pixel_6,      mode: cheats }
           - { name: phone-ra,     profile: pixel_6,      mode: ra }
           - { name: phone-settings, profile: pixel_6,    mode: settings }
+          - { name: phone-library, profile: pixel_6,     mode: library }
           - { name: tablet,       profile: pixel_tablet, mode: layout }
           - { name: foldable,     profile: pixel_fold,   mode: layout }
     steps:

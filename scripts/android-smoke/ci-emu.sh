@@ -155,8 +155,12 @@ for m in re.finditer(r'<node [^>]*>',x):
   if adb shell run-as $PKG sh -c 'grep -rl MOCKTOKEN files shared_prefs 2>/dev/null' | grep -q .; then echo "RA FAIL: the token is stored in clear text"; rc=1; else echo "RA PASS: the token is not in any app file in clear text"; fi
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
-  FOUND=0; for i in $(seq 1 25); do sleep 2; if has "Always on"; then FOUND=1; $SH "$OUT/r3-unlock-toast.png"; break; fi; done
-  [ $FOUND = 1 ] && echo "RA PASS: the unlock toast appeared" || { echo "RA FAIL: no unlock toast"; rc=1; }
+  # The toast stays up 4.5 s and a UI dump takes 1 to 3 s on this runner, so a dump can miss it: poll back to back (no sleep), and when the
+  # screen was never caught, fall back to the app's own "toast shown" log line (the toast is posted before it is drawn).
+  FOUND=0; for i in $(seq 1 40); do if has "Always on"; then FOUND=1; $SH "$OUT/r3-unlock-toast.png"; break; fi; adb logcat -d -s Parlor:I | grep -q "ra toast shown: Achievement" && [ $i -gt 12 ] && break; done
+  if [ $FOUND = 1 ]; then echo "RA PASS: the unlock toast appeared"
+  elif adb logcat -d -s Parlor:I | grep -q "ra toast shown: Achievement"; then echo "RA PASS: the unlock toast was posted (the poll missed the 4.5 s on-screen window; no screenshot)"
+  else echo "RA FAIL: no unlock toast"; rc=1; fi
   sleep 6; tap_re "Control menu: Menu"; sleep 2; $SH "$OUT/r4-pause-menu.png"
   tap_re "Achievements"; sleep 3; $SH "$OUT/r5-achievements.png"
   has "1 of 1" && echo "RA PASS: the achievements page lists the unlocked set (1 of 1)" || { echo "RA FAIL: the achievements page does not show 1 of 1"; rc=1; }
@@ -233,6 +237,77 @@ PY
   adb shell input keyevent KEYCODE_BACK; sleep 2; tap_re "Danksagung und Lizenzen"; sleep 3; $SH "$OUT/t10-credits-de.png"
   has "Schriftzug des Logos" && echo "SET PASS: Credits are translated and credit the wordmark font" || { echo "SET FAIL: Credits not translated"; rc=1; }
   adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1
+  ;;
+library)
+  # Library: favorites, sort, the three layouts, the game editor (title, cover lookup) and a stored cover. Values are read back from the app's own
+  # files; screenshots show each state. The cover picture comes from a debug-only intent extra (the system picker cannot be scripted).
+  install_apk "$APKDIR/app-debug.apk"
+  exec > >(tee -a "$OUT/library.txt") 2>&1
+  SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  has() { dump | grep -qE "$1"; }
+  tap_class() {
+    local xy; xy="$(dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); cls=sys.argv[1]
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if 'class=\"'+cls+'\"' in t:
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; last=(a[0]+a[2])//2,(a[1]+a[3])//2
+if 'last' in dir(): print(*last)
+" "$1")"
+    [ -n "$xy" ] && adb shell input tap $xy
+  }
+  long_re() {
+    local xy; xy="$(dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); w=sys.argv[1]
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0)
+    if re.search(r'(content-desc|text)=\"'+w+r'\"',t):
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+" "$1")"
+    [ -n "$xy" ] && adb shell input swipe $xy $xy 900
+  }
+  libjson() { adb shell run-as $PKG cat files/library.json 2>/dev/null; }
+  uiprefs() { adb shell run-as $PKG cat shared_prefs/ui.xml 2>/dev/null; }
+  adb shell run-as $PKG sh -c 'rm -rf files/library.json files/games files/covers shared_prefs/ui.xml' 2>/dev/null
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12; $SH "$OUT/l1-shelf.png"
+  long_re "Concentration Room, .*"; sleep 2; $SH "$OUT/l2-long-press.png"
+  tap_desc "Add to favorites"; sleep 2
+  libjson | python3 -I -c "
+import json,sys
+a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g.get('favorite') for g in a) else 1)" && echo "LIB PASS: a long press marks the game as a favorite (saved)" || { echo "LIB FAIL: favorite not saved"; rc=1; }
+  tap_re "Filter Favorites"; sleep 2; $SH "$OUT/l3-favorites.png"
+  if has "Concentration Room" && ! has "Annalog"; then echo "LIB PASS: the Favorites chip shows only favorites"; else echo "LIB FAIL: Favorites chip filter wrong"; rc=1; fi
+  tap_re "Filter Favorites"; sleep 1
+  tap_re "Filter Sort: Title"; sleep 1; tap_desc "Recently added"; sleep 2; $SH "$OUT/l4-sort.png"
+  uiprefs | grep -q 'name="sort">Added' && echo "LIB PASS: the sort order was saved" || { echo "LIB FAIL: sort not saved"; rc=1; }
+  tap_desc "Layout"; sleep 1; tap_desc "List"; sleep 2; $SH "$OUT/l5-list.png"
+  uiprefs | grep -q 'name="layout">List' && echo "LIB PASS: the List layout was chosen and saved" || { echo "LIB FAIL: layout not saved"; rc=1; }
+  tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2; $SH "$OUT/l6-covers.png"
+  tap_re "Filter Sort: Recently added"; sleep 1; tap_desc "Title"; sleep 2
+  tap_class android.widget.EditText; sleep 1; adb shell input text "Concentration"; adb shell input keyevent KEYCODE_ENTER; sleep 2
+  long_re "Concentration Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"
+  tap_class android.widget.EditText; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Renamed%sRoom"; sleep 1
+  adb shell input keyevent KEYCODE_ENTER; sleep 1
+  tap_desc "Find cover online"; FOUND=0; for i in $(seq 1 20); do if has "artwork|Cover added"; then FOUND=1; break; fi; sleep 2; done; $SH "$OUT/l8-find-cover.png"
+  [ $FOUND = 1 ] && echo "LIB PASS: Find cover online ran and said what it found" || { echo "LIB FAIL: no answer from the cover lookup"; rc=1; }
+  tap_desc "Save"; sleep 2
+  libjson | grep -q 'Renamed Room' && echo "LIB PASS: the edited title was saved" || { echo "LIB FAIL: title not saved"; rc=1; }
+  python3 -I - <<'PY'
+import struct,zlib
+w,h=300,400
+raw=b''.join(b'\x00'+b''.join(bytes((255-(y*155//h), 60+(x*120//w), 157)) for x in range(w)) for y in range(h))
+def ch(t,d): return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+open('/tmp/cover.png','wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b''))
+PY
+  adb push -q /tmp/cover.png /data/local/tmp/cover.png && adb shell "cat /data/local/tmp/cover.png | run-as $PKG sh -c 'mkdir -p files/debug; cat > files/debug/cover.png'"
+  adb shell am force-stop $PKG
+  adb shell am start -n $PKG/.MainActivity --es set_cover "starter-gem-grotto:/data/user/0/$PKG/files/debug/cover.png" >/dev/null; sleep 12; $SH "$OUT/l9-cover.png"
+  adb shell run-as $PKG ls files/covers > "$OUT/covers-ls.txt" 2>&1
+  grep -q '\.jpg' "$OUT/covers-ls.txt" && libjson | grep -q '"coverCustom":true' && echo "LIB PASS: a picked cover was stored (downscaled JPEG) and kept as the player's own" || { echo "LIB FAIL: cover not stored"; rc=1; }
+  adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt"; [ -s "$OUT/crash.txt" ] && { echo "LIB FAIL: crash"; rc=1; } || echo "LIB PASS: no crash"
   ;;
 slots)
   # Save-state slots and rewind on a real game: hold to rewind, save to slot 1, jump back, load slot 1 (screenshots + logcat + the state file).

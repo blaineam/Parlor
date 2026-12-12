@@ -72,6 +72,7 @@ enum class Posture { Flat, Tabletop, Book }
 class MainActivity : ComponentActivity() {
     private var emu: Emulator? = null
     private var controllers: Controllers? = null
+    private val libraryOps by lazy { LibraryOps(store, Covers(this), { prefs.edit().putString("layout", it.name).apply() }, { prefs.edit().putString("sort", it.name).apply() }, { libState.games = store.all() }) }
     private var settingsPads: Controllers? = null    // outside a game: lists and configures pads
     private var gl: GLSurfaceView? = null
     private var error by mutableStateOf<String?>(null)
@@ -116,7 +117,9 @@ class MainActivity : ComponentActivity() {
         store = LibraryStore(this)
         haptics = prefs.getBoolean("haptics", true); hideTouchWithPad = prefs.getBoolean("hideTouchWithPad", true)
         libState.coreIds = (Systems.list.filter { it.corePath(this) != null }.map { it.id } + (if (arcadeReady()) listOf("parlor") else emptyList())).toSet()
-        libState.games = store.all(); libState.shelf = prefs.getBoolean("shelf", true)
+        libState.games = store.all()
+        libState.layout = runCatching { LibLayout.valueOf(prefs.getString("layout", null) ?: "") }.getOrNull() ?: if (prefs.getBoolean("shelf", true)) LibLayout.Shelf else LibLayout.Grid
+        libState.sort = runCatching { LibSort.valueOf(prefs.getString("sort", null) ?: "") }.getOrNull() ?: LibSort.Title
         thread { store.seedStarter(); runOnUiThread { libState.games = store.all(); libState.loaded = true } }
         setContent { Root() }
         inviteIntent(intent)
@@ -143,6 +146,14 @@ class MainActivity : ComponentActivity() {
     private fun debugIntent(i: android.content.Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
         i.getStringExtra("ra_host")?.let { RaService.debugHost(it) }
+        // `--es set_cover <game id>:<image path>`: gives a library game a cover (the system picture picker cannot be driven from a script).
+        i.getStringExtra("set_cover")?.let { spec -> thread {
+            store.seedStarter()
+            val id = spec.substringBefore(':'); val f = File(spec.substringAfter(':'))
+            val name = runCatching { libraryOps.covers.store(f.readBytes()) }.getOrNull()
+            if (name != null) store.update(id) { it.copy(cover = name, coverCustom = true) }
+            runOnUiThread { libState.games = store.all() }
+        } }
         i.getStringExtra("play")?.let { id -> thread { store.seedStarter(); runOnUiThread { libState.games = store.all(); store.byId(id)?.let { startGame(it) } } } }
         i.getStringExtra("playfile")?.let { path ->
             val f = File(path); if (!f.exists()) return
@@ -242,7 +253,7 @@ class MainActivity : ComponentActivity() {
         when (screen) {
             Screen.Library -> LibraryScreen(libState, ::startGame, { pickFiles.launch(arrayOf("*/*")) }, { pickFolder.launch(null) },
                 { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true },
-                { prefs.edit().putBoolean("shelf", it).apply() }, { netplay.leave(); invite = null; screen = Screen.Join },
+                libraryOps, { netplay.leave(); invite = null; screen = Screen.Join },
                 { g -> netplay.leave(); invite = null; netplay.host(g); screen = Screen.Join })
             Screen.Cheats -> current?.let { g -> val st = remember(g.id) { CheatStore(File(filesDir, "cheats"), g.id) }
                 CheatsScreen(g.title, g.systemId, st, { l -> emu?.applyCheats(g.systemId, l) ?: emptyMap() }, { screen = Screen.Play; emu?.paused = disconnected != null }) }

@@ -12,6 +12,8 @@ data class SystemInfo(
     /** BIOS file names the core can use (all optional or none; docs/CORE-QA-ANDROID.md "BIOS policy"). */
     val biosFiles: List<String> = emptyList(), val biosKind: String = "none", val biosNote: String = "",
     val summary: String = "",
+    /** libretro-thumbnails / libretro-database system name (`hashDatabase`), used for the cover lookup. */
+    val hashDatabase: String = "",
 ) {
     val experimental get() = status == "experimental"
     /** libretro core library for this system in this build, or null when the core is not packaged yet. */
@@ -43,7 +45,7 @@ object Systems {
                 (0 until ex.length()).map { ex.getString(it).lowercase() },
                 o.getString("defaultCore"), o.optString("status", "shipping"),
                 if (bf == null) emptyList() else (0 until bf.length()).map { bf.getString(it) }, bios?.optString("kind", "none") ?: "none", bios?.optString("note", "") ?: "",
-                o.optString("summary", ""),
+                o.optString("summary", ""), o.optString("hashDatabase", ""),
             )
         } + arcade
     }
