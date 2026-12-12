@@ -272,13 +272,13 @@ library)
   tap_class() {
     local xy; xy="$(dump | python3 -I -c "
 import re,sys
-x=sys.stdin.read(); cls=sys.argv[1]
+x=sys.stdin.read(); cls=sys.argv[1]; back=int(sys.argv[2]) if len(sys.argv)>2 else 1; pts=[]
 for m in re.finditer(r'<node [^>]*>',x):
     t=m.group(0)
     if 'class=\"'+cls+'\"' in t:
-        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; last=(a[0]+a[2])//2,(a[1]+a[3])//2
-if 'last' in dir(): print(*last)
-" "$1")"
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; pts.append(((a[0]+a[2])//2,(a[1]+a[3])//2))
+if len(pts)>=back: print(*pts[-back])
+" "$1" "${2:-1}")"
     [ -n "$xy" ] && adb shell input tap $xy
   }
   long_re() {
@@ -313,7 +313,7 @@ a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g
   tap_re "Filter Sort: Recently added"; sleep 1; tap_desc "Title"; sleep 2
   tap_class android.widget.EditText; sleep 1; adb shell input text "Concentration"; adb shell input keyevent KEYCODE_ENTER; sleep 2
   long_re "Concentration Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"
-  tap_class android.widget.EditText; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Renamed%sRoom"; sleep 1
+  tap_class android.widget.EditText 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Renamed%sRoom"; sleep 1
   adb shell input keyevent KEYCODE_ENTER; sleep 1
   tap_desc "Find cover online"; FOUND=0; for i in $(seq 1 20); do if has "artwork|Cover added"; then FOUND=1; break; fi; sleep 2; done; $SH "$OUT/l8-find-cover.png"
   [ $FOUND = 1 ] && echo "LIB PASS: Find cover online ran and said what it found" || { echo "LIB FAIL: no answer from the cover lookup"; rc=1; }
@@ -342,13 +342,13 @@ open(sys.argv[2],'w').write('clrmamepro (\n\tname "Nintendo - Nintendo Entertain
 PY
   python3 -m http.server 8078 --bind 127.0.0.1 --directory "$DATROOT" > "$OUT/dat-server.log" 2>&1 & DATSRV=$!
   adb reverse tcp:8078 tcp:8078; sleep 1
-  adb push -q "$ROOT/Showcase/roms/nes/rhde.nes" /data/local/tmp/zz.nes && adb shell "cat /data/local/tmp/zz.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > files/debug/Zz_Plain_Room.nes'"
+  adb push -q "$ROOT/Showcase/roms/nes/rhde.nes" /data/local/tmp/aa.nes && adb shell "cat /data/local/tmp/aa.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > files/debug/Aa_Plain_Room.nes'"
   adb shell am force-stop $PKG
-  adb shell am start -n $PKG/.MainActivity --es dat_base http://127.0.0.1:8078 --es addfile "/data/user/0/$PKG/files/debug/Zz_Plain_Room.nes" >/dev/null; sleep 12
-  has "Zz Plain Room" && echo "LIB PASS: the added game shows its file's own title before identification" || { echo "LIB FAIL: game not added"; rc=1; }
+  adb shell am start -n $PKG/.MainActivity --es dat_base http://127.0.0.1:8078 --es addfile "/data/user/0/$PKG/files/debug/Aa_Plain_Room.nes" >/dev/null; sleep 12
+  has "Aa Plain Room" && echo "LIB PASS: the added game shows its file's own title before identification" || { echo "LIB FAIL: game not added"; rc=1; }
   adb shell "run-as $PKG ls files/databases" > "$OUT/db-before.txt" 2>&1
   grep -q "Nintendo" "$OUT/db-before.txt" && { echo "LIB FAIL: a list was downloaded before the player asked"; rc=1; } || echo "LIB PASS: nothing is downloaded until the player asks"
-  long_re "Zz Plain Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2
+  long_re "Aa Plain Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2
   read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' '); CX=$((W/2)); CY=$((H/2))
   adb shell input swipe $CX $((CY+300)) $CX $((CY-500)) 300; sleep 1; $SH "$OUT/i1-editor-identity.png"
   has "Not identified yet" && echo "LIB PASS: the editor says the game is not identified yet" || { echo "LIB FAIL: no not-identified line"; rc=1; }
@@ -361,13 +361,14 @@ PY
   tap_re "Concentration Champions.*"; sleep 2; $SH "$OUT/i3-picked.png"
   libjson | python3 -I -c "
 import json,sys
-a=json.load(sys.stdin); g=[x for x in a if x['id']=='debug-Zz_Plain_Room.nes'][0]
+a=json.load(sys.stdin); g=[x for x in a if x['id']=='debug-Aa_Plain_Room.nes'][0]
 sys.exit(0 if g['dbTitle']=='Concentration Champions (USA) (Rev 2)' and g['identityPinned'] and g['identified'] and g['region']=='USA' else 1)" && echo "LIB PASS: the picked identity was saved (database name, region, pinned)" || { echo "LIB FAIL: picked identity not saved"; rc=1; }
   tap_desc "Identify from the database"; for i in $(seq 1 15); do has "Matched by" && break; sleep 2; done; sleep 1; $SH "$OUT/i4-identified.png"
   has "Matched by CRC-32" && echo "LIB PASS: Identify matched the dump by its CRC-32 (header skipped)" || { echo "LIB FAIL: no CRC match"; rc=1; }
   adb shell input swipe $CX $((CY-300)) $CX $((CY+700)) 300; sleep 1
   tap_desc "Save"; sleep 2; $SH "$OUT/i5-library-identified.png"
-  has "Concentration Champions" && ! has "Zz Plain Room" && echo "LIB PASS: the library shows the database title" || { echo "LIB FAIL: library title not updated"; rc=1; }
+  tap_class android.widget.EditText; sleep 1; adb shell input text "Champions"; sleep 2; $SH "$OUT/i6-library-search.png"
+  has "Concentration Champions" && ! has "Aa Plain Room" && echo "LIB PASS: the library shows the database title" || { echo "LIB FAIL: library title not updated"; rc=1; }
   kill $DATSRV 2>/dev/null; adb reverse --remove tcp:8078 2>/dev/null
   adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt"; [ -s "$OUT/crash.txt" ] && { echo "LIB FAIL: crash"; rc=1; } || echo "LIB PASS: no crash"
   ;;
