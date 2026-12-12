@@ -348,4 +348,23 @@
     <string name="ra_saved_none">Juega un juego una vez con RetroAchievements activado y su lista aparecerá aquí, incluso sin conexión.</string>
     <string name="ra_saved_note">Lista de tu última sesión</string>
     <string name="ra_saved_a11y">%1$s, %2$d de %3$d logros</string>
+    <string name="menu_core_options">Opciones del juego</string>
+    <string name="co_game_only">Usar solo para este juego</string>
+    <string name="co_game_only_on">Los cambios de abajo se guardan solo para %1$s y ningún otro juego.</string>
+    <string name="co_game_only_off">Los cambios de abajo se aplican a todos los juegos de %1$s.</string>
+    <string name="co_live_note">Los cambios se aplican al instante donde el core lo permite. Algunos solo se leen al iniciar un juego y lo indican.</string>
+    <string name="co_settings_note">Estas son las opciones que ofrece este core, definidas una vez para todos sus juegos. En un juego, el menú de pausa puede guardar un cambio solo para ese juego.</string>
+    <string name="co_restart_title">Hace falta reiniciar</string>
+    <string name="co_restart_body">%1$s solo se aplican al iniciar el juego.</string>
+    <string name="co_restart_btn">Reiniciar el juego</string>
+    <string name="co_restart_sub">Vuelve a abrir el core y continúa desde tu último autoguardado</string>
+    <string name="co_from_cache">Se muestra la lista de la última vez que un juego usó este core.</string>
+    <string name="co_this_game">Este juego</string>
+    <string name="co_reset_game">Restablecer las opciones de este juego</string>
+    <string name="co_reset_all">Restablecer valores predeterminados</string>
+    <string name="co_reset_game_q">¿Restablecer las opciones de este juego?</string>
+    <string name="co_reset_all_q">¿Restablecer %1$s a sus valores predeterminados?</string>
+    <string name="co_reset_game_msg">Este juego vuelve a las opciones que tienes para %1$s.</string>
+    <string name="co_reset_all_msg">Cada opción que cambiaste para %1$s vuelve al valor de Parlor, para todos los juegos. Las opciones de un solo juego se conservan.</string>
+    <string name="co_reset_do">Restablecer</string>
 </resources>

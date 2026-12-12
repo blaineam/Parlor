@@ -348,4 +348,23 @@
     <string name="ra_saved_none">开启 RetroAchievements 玩过一次后，该游戏的列表会显示在这里，离线也可查看。</string>
     <string name="ra_saved_note">显示上次游玩时的列表</string>
     <string name="ra_saved_a11y">%1$s，%3$d 个成就中的 %2$d 个</string>
+    <string name="menu_core_options">游戏选项</string>
+    <string name="co_game_only">仅用于此游戏</string>
+    <string name="co_game_only_on">以下更改只为 %1$s 保存，不影响其他游戏。</string>
+    <string name="co_game_only_off">以下更改适用于所有 %1$s 游戏。</string>
+    <string name="co_live_note">核心允许的选项会立即生效。少数选项只在游戏启动时读取，并会注明。</string>
+    <string name="co_settings_note">这是此核心提供的选项，对其所有游戏统一设置。游戏中可在暂停菜单里把更改只保留给该游戏。</string>
+    <string name="co_restart_title">需要重新启动</string>
+    <string name="co_restart_body">%1$s 仅在游戏启动时生效。</string>
+    <string name="co_restart_btn">重新启动游戏</string>
+    <string name="co_restart_sub">重新打开核心，并从最近的自动存档继续</string>
+    <string name="co_from_cache">显示的是上次有游戏使用此核心时的列表。</string>
+    <string name="co_this_game">此游戏</string>
+    <string name="co_reset_game">重置此游戏的选项</string>
+    <string name="co_reset_all">恢复默认值</string>
+    <string name="co_reset_game_q">要重置此游戏的选项吗？</string>
+    <string name="co_reset_all_q">要把 %1$s 恢复为默认值吗？</string>
+    <string name="co_reset_game_msg">此游戏将回到你为 %1$s 设置的选项。</string>
+    <string name="co_reset_all_msg">你为 %1$s 更改的所有选项将在所有游戏中恢复为 Parlor 默认值。仅针对单个游戏的选项会保留。</string>
+    <string name="co_reset_do">重置</string>
 </resources>

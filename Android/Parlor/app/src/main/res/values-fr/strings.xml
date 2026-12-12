@@ -348,4 +348,23 @@
     <string name="ra_saved_none">Jouez une fois à un jeu avec RetroAchievements activé et sa liste apparaîtra ici, même hors ligne.</string>
     <string name="ra_saved_note">Liste de votre dernière session</string>
     <string name="ra_saved_a11y">%1$s, %2$d succès sur %3$d</string>
+    <string name="menu_core_options">Options du jeu</string>
+    <string name="co_game_only">Utiliser pour ce jeu uniquement</string>
+    <string name="co_game_only_on">Les changements ci-dessous ne valent que pour %1$s et aucun autre jeu.</string>
+    <string name="co_game_only_off">Les changements ci-dessous s\'appliquent à tous les jeux %1$s.</string>
+    <string name="co_live_note">Les changements s\'appliquent aussitôt quand le core le permet. Quelques-uns ne sont lus qu\'au lancement d\'un jeu et l\'indiquent.</string>
+    <string name="co_settings_note">Voici les options de ce core, réglées une fois pour tous ses jeux. Dans un jeu, le menu pause peut garder un changement pour ce jeu seul.</string>
+    <string name="co_restart_title">Redémarrage requis</string>
+    <string name="co_restart_body">%1$s ne prennent effet qu\'au lancement du jeu.</string>
+    <string name="co_restart_btn">Redémarrer le jeu</string>
+    <string name="co_restart_sub">Rouvre le core et reprend depuis votre dernière sauvegarde auto</string>
+    <string name="co_from_cache">Liste affichée depuis la dernière fois qu\'un jeu a utilisé ce core.</string>
+    <string name="co_this_game">Ce jeu</string>
+    <string name="co_reset_game">Réinitialiser les options de ce jeu</string>
+    <string name="co_reset_all">Rétablir les valeurs par défaut</string>
+    <string name="co_reset_game_q">Réinitialiser les options de ce jeu ?</string>
+    <string name="co_reset_all_q">Rétablir %1$s à ses valeurs par défaut ?</string>
+    <string name="co_reset_game_msg">Ce jeu retrouve vos options pour %1$s.</string>
+    <string name="co_reset_all_msg">Chaque option modifiée pour %1$s revient à la valeur de Parlor, pour tous les jeux. Les options propres à un jeu restent.</string>
+    <string name="co_reset_do">Réinitialiser</string>
 </resources>

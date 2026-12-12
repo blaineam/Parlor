@@ -348,4 +348,23 @@
     <string name="ra_saved_none">Gioca una volta con RetroAchievements attivo e la sua lista comparirà qui, anche offline.</string>
     <string name="ra_saved_note">Elenco dell\'ultima sessione</string>
     <string name="ra_saved_a11y">%1$s, %2$d di %3$d obiettivi</string>
+    <string name="menu_core_options">Opzioni del gioco</string>
+    <string name="co_game_only">Usa solo per questo gioco</string>
+    <string name="co_game_only_on">Le modifiche qui sotto valgono solo per %1$s e per nessun altro gioco.</string>
+    <string name="co_game_only_off">Le modifiche qui sotto valgono per ogni gioco %1$s.</string>
+    <string name="co_live_note">Le modifiche hanno effetto subito dove il core lo consente. Alcune vengono lette solo all\'avvio di un gioco e lo indicano.</string>
+    <string name="co_settings_note">Queste sono le opzioni di questo core, impostate una volta per tutti i suoi giochi. In un gioco, il menu di pausa può tenere una modifica solo per quel gioco.</string>
+    <string name="co_restart_title">Riavvio necessario</string>
+    <string name="co_restart_body">%1$s hanno effetto solo all\'avvio del gioco.</string>
+    <string name="co_restart_btn">Riavvia il gioco</string>
+    <string name="co_restart_sub">Riapre il core e riprende dall\'ultimo salvataggio automatico</string>
+    <string name="co_from_cache">Elenco dell\'ultima volta in cui un gioco ha usato questo core.</string>
+    <string name="co_this_game">Questo gioco</string>
+    <string name="co_reset_game">Ripristina le opzioni di questo gioco</string>
+    <string name="co_reset_all">Ripristina i valori predefiniti</string>
+    <string name="co_reset_game_q">Ripristinare le opzioni di questo gioco?</string>
+    <string name="co_reset_all_q">Ripristinare %1$s ai valori predefiniti?</string>
+    <string name="co_reset_game_msg">Questo gioco torna alle opzioni che hai per %1$s.</string>
+    <string name="co_reset_all_msg">Ogni opzione modificata per %1$s torna al valore di Parlor, per tutti i giochi. Quelle di un singolo gioco restano.</string>
+    <string name="co_reset_do">Ripristina</string>
 </resources>
