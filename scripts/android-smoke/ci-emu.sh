@@ -305,7 +305,7 @@ open('/tmp/cover.png','wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>
 PY
   adb push -q /tmp/cover.png /data/local/tmp/cover.png && adb shell "cat /data/local/tmp/cover.png | run-as $PKG sh -c 'mkdir -p files/debug; cat > files/debug/cover.png'"
   adb shell am force-stop $PKG
-  adb shell am start -n $PKG/.MainActivity --es set_cover "starter-gem-grotto:/data/user/0/$PKG/files/debug/cover.png" >/dev/null; sleep 12; $SH "$OUT/l9-cover.png"
+  adb shell am start -n $PKG/.MainActivity --es set_cover "starter-gem-grotto:/data/user/0/$PKG/files/debug/cover.png" >/dev/null; sleep 12; tap_class android.widget.EditText; sleep 1; adb shell input text "Gem"; adb shell input keyevent KEYCODE_ENTER; sleep 2; $SH "$OUT/l9-cover.png"
   adb shell run-as $PKG ls files/covers > "$OUT/covers-ls.txt" 2>&1
   grep -q '\.jpg' "$OUT/covers-ls.txt" && libjson | grep -q '"coverCustom":true' && echo "LIB PASS: a picked cover was stored (downscaled JPEG) and kept as the player's own" || { echo "LIB FAIL: cover not stored"; rc=1; }
   adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt"; [ -s "$OUT/crash.txt" ] && { echo "LIB FAIL: crash"; rc=1; } || echo "LIB PASS: no crash"
