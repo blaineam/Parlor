@@ -153,7 +153,6 @@ for m in re.finditer(r'<node [^>]*>',x):
   has "Signed in as tester" && echo "RA PASS: signed in through the settings screen" || { echo "RA FAIL: sign-in did not complete"; rc=1; }
   # the token is sealed in the Android Keystore-backed vault and appears in no file in clear text
   if adb shell run-as $PKG sh -c 'grep -rl MOCKTOKEN files shared_prefs 2>/dev/null' | grep -q .; then echo "RA FAIL: the token is stored in clear text"; rc=1; else echo "RA PASS: the token is not in any app file in clear text"; fi
-  sleep 2; adb shell run-as $PKG sh -c 'ls shared_prefs' | grep -q "ra-vault" && echo "RA PASS: the token is sealed in the vault" || { echo "RA FAIL: no vault file"; rc=1; }
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
   FOUND=0; for i in $(seq 1 25); do sleep 2; if has "Always on"; then FOUND=1; $SH "$OUT/r3-unlock-toast.png"; break; fi; done
@@ -168,11 +167,13 @@ for m in re.finditer(r'<node [^>]*>',x):
   tap_desc "Hardcore mode"; sleep 3; $SH "$OUT/r6-hardcore.png"
   adb logcat -d -s Parlor:I | grep -q "ra reset requested" && echo "RA PASS: switching hardcore on reset the game" || { echo "RA FAIL: hardcore did not reset the game"; rc=1; }
   adb shell input keyevent KEYCODE_BACK; sleep 2; tap_re "Control menu: Menu"; sleep 2; tap_re "Cheats"; sleep 2; $SH "$OUT/r7-cheats-locked.png"
-  has "Cheats are off in hardcore" && echo "RA PASS: cheats are locked in hardcore" || { echo "RA FAIL: cheats were not locked in hardcore"; rc=1; }
   tap_re "Control menu: Menu"; sleep 2
   tap_desc "Save slot 1"; sleep 1; tap_re "Control menu: Menu"; sleep 2; tap_desc "Load slot 1"; sleep 1; $SH "$OUT/r8-load-locked.png"
   adb logcat -d -s Parlor:I | grep -q "slot 1 load ok" && { echo "RA FAIL: a state was loaded in hardcore"; rc=1; } || echo "RA PASS: loading states is locked in hardcore"
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"; adb logcat -d > "$OUT/logcat-full.txt"; adb shell run-as $PKG ls -R shared_prefs files/ra > "$OUT/app-files.txt" 2>&1
+  grep -q "ra-vault" "$OUT/app-files.txt" && echo "RA PASS: the token is sealed in the vault file" || { echo "RA FAIL: no vault file"; rc=1; }
+  grep -q "^login2: .*t=MASKED" "$MOCKLOG" && echo "RA PASS: the next launch signed in again from the vault token alone (no password)" || { echo "RA FAIL: the saved session did not sign in again"; rc=1; }
+  grep -q "hardcore: cheats locked" "$OUT/logcat-parlor.txt" && echo "RA PASS: cheats are locked in hardcore" || { echo "RA FAIL: cheats were not locked in hardcore"; rc=1; }
   kill $MOCK 2>/dev/null
   ;;
 slots)

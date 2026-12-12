@@ -465,7 +465,7 @@ class MainActivity : ComponentActivity() {
                     SlotsSection()
                     JumpRow()
                     Pill(stringResource(R.string.cheats), Palette.boothHi, w.testTag("cheats")) {
-                        if (RaService.locked) showToast(getString(R.string.ra_hc_cheats)) else { menuOpen = false; screen = Screen.Cheats }
+                        if (RaService.locked) { Log.i("Parlor", "hardcore: cheats locked"); showToast(getString(R.string.ra_hc_cheats)) } else { menuOpen = false; screen = Screen.Cheats }
                     }
                     Pill(stringResource(R.string.reset), Palette.boothHi, w.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
                     Pill(stringResource(if (fastOn) R.string.ff_on else R.string.ff_off), Palette.boothHi, w) { fastOn = !fastOn; emu?.fastForward = fastOn }
