@@ -289,13 +289,14 @@ mod keys {
             use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE};
             use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
             // SAFETY: plain queries of the OS's input state; no pointers are kept.
-            let (down, owner) = unsafe {
-                let down = (GetAsyncKeyState(VK_ESCAPE.0 as i32) as u16 & 0x8000) != 0;
+            let (down, recent, owner) = unsafe {
+                let state = GetAsyncKeyState(VK_ESCAPE.0 as i32) as u16;
                 let mut pid = 0u32;
                 GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid as *mut u32));
-                (down, pid)
+                // Bit 15: down now. Bit 0: pressed since the last look, which catches a tap shorter than the interval between looks.
+                (state & 0x8000 != 0, state & 1 != 0, pid)
             };
-            let tap = down && !self.was_down && owner == self.pid;
+            let tap = ((down && !self.was_down) || recent) && owner == self.pid;
             self.was_down = down;
             tap
         }

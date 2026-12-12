@@ -52,11 +52,19 @@ Pass "the player's window opened (title '$($ruffle.MainWindowTitle)')"
 Start-Sleep -Seconds 6
 Shot (Join-Path $Out 'flash-screen.png')
 
-# Esc in the player's window (the player owns the foreground right after it opens; take it explicitly to be sure).
-Add-Type -Namespace Win -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);'
-[void][Win.U]::SetForegroundWindow($ruffle.MainWindowHandle)
-Start-Sleep -Milliseconds 800
-[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+# Esc in the player's window: bring that window to the front by its process, then press and release Esc as a person would (down for
+# 150 ms) with a real key event, which the OS shows to every program's input state.
+Add-Type -AssemblyName Microsoft.VisualBasic
+Add-Type -Namespace Win -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra); [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint pid);'
+$ruffle.Refresh()
+[Microsoft.VisualBasic.Interaction]::AppActivate($ruffle.Id)
+Start-Sleep -Milliseconds 1500
+$fg = [uint32]0
+[void][Win.K]::GetWindowThreadProcessId([Win.K]::GetForegroundWindow(), [ref]$fg)
+Write-Host "foreground process $fg, player $($ruffle.Id)"
+[Win.K]::keybd_event(0x1B, 0, 0, [UIntPtr]::Zero)
+Start-Sleep -Milliseconds 150
+[Win.K]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero)
 $gone = $false
 for ($i = 0; $i -lt 24; $i++) { Start-Sleep -Milliseconds 250; if (-not (Get-Process -Name ruffle -ErrorAction SilentlyContinue)) { $gone = $true; break } }
 if ($gone) { Pass "Esc in the player's window ended it" } else { Fail 'the player is still running after Esc' }
