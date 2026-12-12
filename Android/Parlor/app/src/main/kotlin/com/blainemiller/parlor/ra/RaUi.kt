@@ -141,9 +141,9 @@ fun RaScreen(gameTitle: String?, onBack: () -> Unit) {
             }
         }
         Card {
-            SwitchRow(stringResource(R.string.ra_track), RaService.enabled, "ra-track") { RaService.setEnabled(it) }
-            SwitchRow(stringResource(R.string.ra_hardcore), RaService.hardcoreWanted, "ra-hardcore") { RaService.setHardcore(it) }
-            SwitchRow(stringResource(R.string.ra_notifications), RaService.showNotifications, "ra-toasts") { RaService.setNotifications(it) }
+            SwitchRow(stringResource(R.string.ra_track), RaService.enabled, "ra-track") { RaService.changeEnabled(it) }
+            SwitchRow(stringResource(R.string.ra_hardcore), RaService.hardcoreWanted, "ra-hardcore") { RaService.changeHardcore(it) }
+            SwitchRow(stringResource(R.string.ra_notifications), RaService.showNotifications, "ra-toasts") { RaService.changeNotifications(it) }
             if (RaService.pending > 0) Text(stringResource(R.string.ra_pending, RaService.pending), color = Palette.cyan, fontSize = 13.sp)
             Text(stringResource(R.string.ra_hc_explain), color = Palette.dim, fontSize = 12.sp)
         }

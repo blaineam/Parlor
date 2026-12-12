@@ -98,9 +98,9 @@ object RaService {
         pump()
     }
 
-    fun setEnabled(v: Boolean) { enabled = v; prefs.edit().putBoolean("enabled", v).apply() }
-    fun setHardcore(v: Boolean) { hardcoreWanted = v; prefs.edit().putBoolean("hardcore", v).apply(); Native.raSetHardcore(if (v) 1 else 0); hardcoreOn = hardcoreActive }
-    fun setNotifications(v: Boolean) { showNotifications = v; prefs.edit().putBoolean("toasts", v).apply() }
+    fun changeEnabled(v: Boolean) { enabled = v; prefs.edit().putBoolean("enabled", v).apply() }
+    fun changeHardcore(v: Boolean) { hardcoreWanted = v; prefs.edit().putBoolean("hardcore", v).apply(); Native.raSetHardcore(if (v) 1 else 0); hardcoreOn = hardcoreActive }
+    fun changeNotifications(v: Boolean) { showNotifications = v; prefs.edit().putBoolean("toasts", v).apply() }
 
     /** Debug builds only: point rcheevos at a local test server (the CI lane); null restores the real host. */
     fun debugHost(host: String?) { Native.raSetHost(host) }
