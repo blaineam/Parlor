@@ -47,7 +47,7 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     @Volatile var rewoundFrames = 0L; private set
     val rewoundSeconds get() = rewoundFrames / fps
     private var fps = 60.0
-    private val rewindOn get() = rewindPlan != null && netplay == null
+    private val rewindOn get() = rewindPlan != null && netplay == null && !com.blainemiller.parlor.ra.RaService.hardcoreActive
     @Volatile var paused = false
 
     // Frame handoff to the GL thread (double-buffered under a lock).
@@ -85,7 +85,11 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         // Remote play never restores a battery save or an autosave: every player starts from the same power-on state.
         if (netplay == null) File(saveDir, "$romKey.srm").takeIf { it.exists() }?.let { Native.sramWrite(h, it.readBytes()) }
         // Resume: restore the autosave state if present.
-        if (netplay == null) File(saveDir, "$romKey.auto.state").takeIf { it.exists() }?.let { Log.i(TAG, "resume rc=" + Native.loadState(h, it.readBytes())) }
+        // Hardcore never resumes an old state; softcore resumes it and re-arms the achievements from the progress saved beside it.
+        if (netplay == null && !com.blainemiller.parlor.ra.RaService.hardcoreLikely) File(saveDir, "$romKey.auto.state").takeIf { it.exists() }?.let {
+            Log.i(TAG, "resume rc=" + Native.loadState(h, it.readBytes()))
+            com.blainemiller.parlor.ra.RaService.restoreProgress(File(saveDir, "$romKey.auto.raprog").takeIf { f -> f.exists() }?.readBytes())
+        }
         fps = av[5].takeIf { it > 1 } ?: 60.0
         migrateSlots()
         if (netplay == null) configureRewind()
@@ -97,9 +101,13 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
 
     /** Pushes a cheat list to the running core (not during remote play). Returns how each enabled cheat was applied. */
     fun applyCheats(systemId: String, list: List<com.blainemiller.parlor.cheats.Cheat>): Map<String, com.blainemiller.parlor.cheats.CheatMode> = synchronized(runLock) {
-        if (h == 0L || netplay != null) emptyMap() else com.blainemiller.parlor.cheats.CheatCodec.apply(h, systemId, list)
+        if (h == 0L || netplay != null) emptyMap()
+        else if (com.blainemiller.parlor.ra.RaService.locked) { Native.cheatClear(h); emptyMap() }   // hardcore: no cheats
+        else com.blainemiller.parlor.cheats.CheatCodec.apply(h, systemId, list)
     }
     fun coreHandle(): Long = h
+    /** Runs [block] while the emulation thread is not inside the core. */
+    fun <T> locked(block: () -> T): T = synchronized(runLock) { block() }
 
     private fun configureRewind() {
         val level = rewindLevel ?: RewindPolicy.profile(systemId).defaultLevel
@@ -137,7 +145,8 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         var next = System.nanoTime()
         var lastUnder = 0
         while (running) {
-            if (paused && netplay == null) { Thread.sleep(20); next = System.nanoTime(); continue }
+            if (paused && netplay == null) { synchronized(runLock) { com.blainemiller.parlor.ra.RaService.idle() }; Thread.sleep(20); next = System.nanoTime(); continue }
+            if (framesRun % 60L == 0L && h != 0L) synchronized(runLock) { Native.rewindBlocked(h, if (com.blainemiller.parlor.ra.RaService.locked) 1 else 0) }   // keeps the host's rewind in step with hardcore
             val back = back!!
             val np = netplay
             val goBack = rewindHeld && rewindOn && rewindPlan?.holdAvailable == true
@@ -161,6 +170,7 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
                     Native.input(h, 0, mask, pick(0), pick(1), pick(2), pick(3))
                     for (p in 1 until 8) { val s = padSticks[p]; Native.input(h, p, padMasks[p].get(), s.get(0), s.get(1), s.get(2), s.get(3)) }
                     Native.run(h)
+                    com.blainemiller.parlor.ra.RaService.frame()
                     onRumble?.let { cb -> for (p in 0 until 8) { val r = Native.rumble(h, p); if (r != lastRumble[p]) { lastRumble[p] = r; cb(p, r ushr 16, r and 0xFFFF) } } }
                     framesRun++
                     Native.frame(h, lastSeq, back, dims)
@@ -201,12 +211,13 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         }
     }
 
-    fun reset() { synchronized(runLock) { if (h != 0L && netplay == null) Native.reset(h) } }
+    fun reset() { synchronized(runLock) { if (h != 0L && netplay == null) { Native.reset(h); com.blainemiller.parlor.ra.RaService.reset() } } }
 
     private fun slotFile(slot: Int) = File(saveDir, "$romKey.slot$slot.state")
     /** Slots are 1..[SLOTS]. An older build saved to slot 0: that file becomes slot 1 if slot 1 is empty. */
     private fun migrateSlots() { val old = slotFile(0); if (old.exists() && !slotFile(1).exists()) old.renameTo(slotFile(1)) }
     /** When the slot was last saved (epoch millis), or 0 for an empty slot. */
+    private fun raSidecar(state: File) = File(state.path.removeSuffix(".state") + ".raprog")
     fun slotTime(slot: Int): Long = slotFile(slot).takeIf { it.exists() }?.lastModified() ?: 0L
 
     fun quickSave(slot: Int = 1): Boolean = synchronized(runLock) {
@@ -214,12 +225,15 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         val s = Native.saveState(h) ?: return false
         val f = slotFile(slot); val tmp = File(saveDir, "$romKey.slot$slot.tmp")
         tmp.writeBytes(s); tmp.renameTo(f)   // a state is never half written
+        raSidecar(f).let { sc -> com.blainemiller.parlor.ra.RaService.progressData()?.let { sc.writeBytes(it) } ?: sc.delete() }
         true
     }
     fun quickLoad(slot: Int = 1): Boolean = synchronized(runLock) {
         if (netplay != null || h == 0L) return false
+        if (com.blainemiller.parlor.ra.RaService.hardcoreActive) return false   // hardcore: loading states is off
         val f = slotFile(slot); if (!f.exists()) return false
         val ok = Native.loadState(h, f.readBytes()) != 0   // ph_unserialize: 1 = loaded
+        if (ok) com.blainemiller.parlor.ra.RaService.restoreProgress(raSidecar(f).takeIf { it.exists() }?.readBytes())
         if (ok && rewindOn) Native.rewindClear(h)
         Log.i(TAG, "slot $slot load ok=$ok")
         ok
@@ -231,7 +245,10 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         if (h == 0L || netplay != null) return
         try {
             Native.sramRead(h)?.let { File(saveDir, "$romKey.srm").writeBytes(it) }
-            Native.saveState(h)?.let { File(saveDir, "$romKey.auto.state").writeBytes(it) }
+            if (!com.blainemiller.parlor.ra.RaService.locked) Native.saveState(h)?.let {
+                File(saveDir, "$romKey.auto.state").writeBytes(it)
+                val sc = File(saveDir, "$romKey.auto.raprog"); com.blainemiller.parlor.ra.RaService.progressData()?.let { p -> sc.writeBytes(p) } ?: sc.delete()
+            }
         } catch (e: Exception) { Log.w(TAG, "autosave failed", e) }
         }
     }

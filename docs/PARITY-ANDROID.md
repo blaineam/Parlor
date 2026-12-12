@@ -38,8 +38,8 @@ Android), no commercial games, no network except what a feature below declares.
 | Save states | 3 slots + auto, thumbnails | 3 slots with save/load and when saved, autosave; no thumbnails, no "bring back my earlier spot", no iCloud slots | S |
 | Rewind | per-system policy | hold to rewind (a pill on the game) and "Go back 30 seconds" in the pause menu, per-system policy ported (`RewindPolicy.kt`); level fixed at the system default until Settings lands (no Off/Short/Long picker, no 10/60 s step); off during remote play | S |
 | Fast forward | hold / toggle | toggle, Tab key | done |
-| Cheats | manager, libretro-database lookup | cheat manager from the pause menu (add/edit with live validation by the Rust engine, switch per code with how it is applied, delete, download community codes when asked); saved per game and re-applied at start; NES, SNES, GB, GBC, GBA, Genesis, PSX, N64; off in remote play | S (no hardcore-mode lock until RetroAchievements lands; lookup uses the game's file name, not the identified title) |
-| RetroAchievements | sign in, hardcore, toasts | none | XL |
+| Cheats | manager, libretro-database lookup | cheat manager from the pause menu (add/edit with live validation by the Rust engine, switch per code with how it is applied, delete, download community codes when asked); saved per game and re-applied at start; NES, SNES, GB, GBC, GBA, Genesis, PSX, N64; off in remote play | S (hardcore lock is in; lookup uses the game's file name, not the identified title) |
+| RetroAchievements | sign in, hardcore, toasts | sign-in (token sealed by the Android Keystore, never logged), hardcore with the cheats / state-load / rewind lock, unlock toasts with badges, per-game achievements page, offline outbox and cache, rich presence; same rcheevos core rules as Apple | M (no leaderboards pages, no list view outside a running game) |
 | Skins / touch controls | 40 Classic skins, skin maker, import | Classic skins exported from Swift, no maker | XL for the maker |
 | Controller settings | remap, per-model layouts, rumble | same (`ControllersUi`) | done |
 | Core options | per-core settings | none | M |

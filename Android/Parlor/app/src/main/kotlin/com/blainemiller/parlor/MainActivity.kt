@@ -58,6 +58,9 @@ import com.blainemiller.parlor.cheats.CheatStore
 import com.blainemiller.parlor.cheats.CheatSystems
 import com.blainemiller.parlor.cheats.CheatsScreen
 import com.blainemiller.parlor.netplay.NetplayModel
+import com.blainemiller.parlor.ra.RaScreen
+import com.blainemiller.parlor.ra.RaService
+import com.blainemiller.parlor.ra.RaToastHost
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -82,7 +85,7 @@ class MainActivity : ComponentActivity() {
     private var rewoundSec by mutableStateOf(0.0)
     private var slotTick by mutableStateOf(0)   // bumped on every save so the pause menu re-reads the slot times
     private val onQuest by lazy { Quest.isQuest(this) }
-    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats }
+    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements }
     private var invite by mutableStateOf<com.blainemiller.parlor.netplay.Invite?>(null)
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
@@ -105,6 +108,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         Systems.load(this); Skins.load(this); Looks.load(this)
+        RaService.init(this)
+        if (BuildConfig.DEBUG) intent?.getStringExtra("ra_host")?.let { RaService.debugHost(it) }   // before the saved session signs in (the CI lane points rcheevos at a local test server)
+        RaService.resumeSession()
         store = LibraryStore(this)
         haptics = prefs.getBoolean("haptics", true); hideTouchWithPad = prefs.getBoolean("hideTouchWithPad", true)
         libState.coreIds = (Systems.list.filter { it.corePath(this) != null }.map { it.id } + (if (arcadeReady()) listOf("parlor") else emptyList())).toSet()
@@ -134,6 +140,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun debugIntent(i: android.content.Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
+        i.getStringExtra("ra_host")?.let { RaService.debugHost(it) }
         i.getStringExtra("play")?.let { id -> thread { store.seedStarter(); runOnUiThread { libState.games = store.all(); store.byId(id)?.let { startGame(it) } } } }
         i.getStringExtra("playfile")?.let { path ->
             val f = File(path); if (!f.exists()) return
@@ -154,7 +161,7 @@ class MainActivity : ComponentActivity() {
         val core = if (g.systemId == "parlor") File(applicationInfo.nativeLibraryDir, "lib${g.file}_libretro.so").takeIf { it.exists() }?.absolutePath else sys?.corePath(this)
         if (core == null) { libState.message = "${sys?.name ?: "This system"} is not playable in this build yet."; return }
         libState.message = null
-        emu?.stop(); controllers?.close()
+        emu?.stop(); RaService.end(); controllers?.close()
         val e = Emulator(core, File(filesDir, "system").also { it.mkdirs() }, File(filesDir, "saves").also { it.mkdirs() })
         e.systemId = g.systemId
         e.netplay = np   // remote play: the session steps the core and nothing is restored or saved
@@ -162,7 +169,15 @@ class MainActivity : ComponentActivity() {
         val disc = g.discs.size > 1 || path.extension.lowercase() in setOf("cue", "m3u", "chd", "iso", "img", "pbp")
         error = if (g.systemId == "parlor") e.start("", null, g.id) else if (disc) e.start(path.absolutePath, null, g.id) else e.start(path.absolutePath, path.readBytes(), g.id)   // the real path: fceumm and others open it by name first
         if (error != null) Log.e("Parlor", error!!)
-        else if (np == null && CheatSystems.hostId(g.systemId) != null) e.applyCheats(g.systemId, CheatStore(File(filesDir, "cheats"), g.id).cheats)
+        else if (np == null) {
+            if (CheatSystems.hostId(g.systemId) != null) e.applyCheats(g.systemId, CheatStore(File(filesDir, "cheats"), g.id).cheats)
+            // Achievements: hash + identify the game in the background; unlocks arrive as toasts.
+            RaService.onResetRequested = { e.reset() }
+            if (com.blainemiller.parlor.ra.RaConsole.of(g.systemId) != null) {
+                val bytes = if (disc || path.length() > 96L * 1024 * 1024) null else runCatching { path.readBytes() }.getOrNull()
+                e.locked { RaService.begin(g.systemId, e.coreHandle(), path.absolutePath, bytes) }   // not while the emulation thread runs the core
+            }
+        }
         val c = Controllers(this, e)
         c.onDisconnect = { port, name -> e.paused = true; disconnected = "Player ${port + 1}: $name" ; padsConnected = c.connected }
         emu = e; controllers = c; current = g; started = error == null; skin = Skins.forSystem(g.systemId)
@@ -176,6 +191,7 @@ class MainActivity : ComponentActivity() {
     private fun leaveGame(toRoom: Boolean = false) {
         if (netplay.phase != NetplayModel.Phase.Menu && !toRoom) netplay.leave()
         emu?.let { it.paused = true; it.autosave(); it.stop() }
+        RaService.end()
         controllers?.close()
         emu = null; controllers = null; started = false; gl = null; gameRenderer = null; menuOpen = false; disconnected = null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -210,6 +226,7 @@ class MainActivity : ComponentActivity() {
                 Screen.Credits -> screen = Screen.About
                 Screen.Join -> { netplay.leave(); invite = null; screen = Screen.Library }
                 Screen.Cheats -> { screen = Screen.Play; emu?.paused = disconnected != null }
+                Screen.Achievements -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else screen = Screen.About
                 Screen.Controllers -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { settingsPads?.close(); settingsPads = null; screen = Screen.About }
                 else -> screen = Screen.Library
             }
@@ -221,7 +238,8 @@ class MainActivity : ComponentActivity() {
                 { g -> netplay.leave(); invite = null; netplay.host(g); screen = Screen.Join })
             Screen.Cheats -> current?.let { g -> val st = remember(g.id) { CheatStore(File(filesDir, "cheats"), g.id) }
                 CheatsScreen(g.title, g.systemId, st, { l -> emu?.applyCheats(g.systemId, l) ?: emptyMap() }, { screen = Screen.Play; emu?.paused = disconnected != null }) }
-            Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Library })
+            Screen.Achievements -> RaScreen(if (emu != null) current?.title else null) { if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else screen = Screen.About }
+            Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Achievements }, { screen = Screen.Library })
             Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
             Screen.Controllers -> ControllersScreen(
                 controllers ?: settingsPads!!, haptics, { haptics = it; prefs.edit().putBoolean("haptics", it).apply() },
@@ -256,7 +274,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() { super.onPause(); gl?.onPause(); emu?.let { it.paused = true; it.autosave() } }
     override fun onResume() { super.onResume(); gl?.onResume(); emu?.paused = menuOpen || disconnected != null }
-    override fun onDestroy() { emu?.stop(); controllers?.close(); settingsPads?.close(); super.onDestroy() }
+    override fun onDestroy() { emu?.stop(); RaService.end(); controllers?.close(); settingsPads?.close(); super.onDestroy() }
 
     private var gameRenderer: GameRenderer? = null
 
@@ -339,7 +357,7 @@ class MainActivity : ComponentActivity() {
                     .offset(with(density) { picture.x.toDp() }, with(density) { picture.y.toDp() })
                     .size(with(density) { picture.w.toDp() }, with(density) { picture.h.toDp() }).testTag("picture"),
             )
-            SkinTouchLayer(geo, { emu }, touchState, touchTick, haptics, onMenu = { menuOpen = true; emu?.paused = true },
+            SkinTouchLayer(geo, { emu }, touchState, touchTick, haptics, onMenu = { openMenu() },
                 onFastToggle = { fastOn = !fastOn; emu?.fastForward = fastOn })
             if (layout.controls.none { c -> c.inputs.contains("menu") }) MenuButton(Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp))
             Column(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 40.dp, end = 4.dp)) {
@@ -348,6 +366,7 @@ class MainActivity : ComponentActivity() {
             }
             if (netplay.phase == NetplayModel.Phase.Playing) NetplayHud(netplay)
             RewindControl()
+            RaToastHost(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 46.dp))
             if (menuOpen) PauseMenu()
             disconnected?.let { who ->
                 AlertDialog(onDismissRequest = {}, containerColor = Palette.panel,
@@ -363,7 +382,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun BoxScope.RewindControl() {
         val e = emu ?: return
-        val can = started && netplay.phase != NetplayModel.Phase.Playing && e.rewindPlan?.holdAvailable == true
+        val can = started && netplay.phase != NetplayModel.Phase.Playing && e.rewindPlan?.holdAvailable == true && !RaService.hardcoreOn
         LaunchedEffect(e, can) { while (can) { rewoundSec = if (e.rewinding) e.rewoundSeconds else 0.0; kotlinx.coroutines.delay(100) } }
         Column(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             toast?.let { t -> Text(t, color = Palette.cream, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xE60B0A1A)).border(1.dp, Palette.cyan, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
@@ -383,12 +402,20 @@ class MainActivity : ComponentActivity() {
     private fun saveSlot(n: Int) { if (emu?.quickSave(n) == true) { slotTick++; showToast(getString(R.string.toast_saved, n)) } }
     private fun loadSlot(n: Int): Boolean {
         val e = emu ?: return false
+        if (RaService.hardcoreActive) { showToast(getString(R.string.ra_hc_load)); return false }
         if (e.slotTime(n) == 0L) { showToast(getString(R.string.toast_slot_empty, n)); return false }
         return if (e.quickLoad(n)) { showToast(getString(R.string.toast_loaded, n)); true } else { showToast(getString(R.string.toast_load_fail, n)); false }
     }
 
     @Composable
-    private fun MenuButton(m: Modifier) = Pill(stringResource(R.string.menu), Color(0x99100E26), m.testTag("menu")) { menuOpen = true; emu?.paused = true }
+    private fun MenuButton(m: Modifier) = Pill(stringResource(R.string.menu), Color(0x99100E26), m.testTag("menu")) { openMenu() }
+
+    /** Hardcore limits how often the game can be paused; otherwise the menu always opens. */
+    private fun openMenu() {
+        val wait = RaService.framesUntilPauseAllowed()
+        if (wait > 0) { showToast(getString(R.string.ra_hc_pause, wait)); return }
+        menuOpen = true; emu?.paused = true
+    }
 
     @Composable
     private fun SlotsSection() {
@@ -437,10 +464,13 @@ class MainActivity : ComponentActivity() {
                 if (netplay.phase != NetplayModel.Phase.Playing) {
                     SlotsSection()
                     JumpRow()
-                    Pill(stringResource(R.string.cheats), Palette.boothHi, w.testTag("cheats")) { menuOpen = false; screen = Screen.Cheats }
+                    Pill(stringResource(R.string.cheats), Palette.boothHi, w.testTag("cheats")) {
+                        if (RaService.locked) { Log.i("Parlor", "hardcore: cheats locked"); showToast(getString(R.string.ra_hc_cheats)) } else { menuOpen = false; screen = Screen.Cheats }
+                    }
                     Pill(stringResource(R.string.reset), Palette.boothHi, w.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
                     Pill(stringResource(if (fastOn) R.string.ff_on else R.string.ff_off), Palette.boothHi, w) { fastOn = !fastOn; emu?.fastForward = fastOn }
                 }
+                Pill(stringResource(R.string.ra_menu), Palette.boothHi, w.testTag("achievements")) { menuOpen = false; screen = Screen.Achievements }
                 Pill(stringResource(R.string.controllers), Palette.boothHi, w.testTag("controllers")) { menuOpen = false; screen = Screen.Controllers }
                 Pill(stringResource(if (netplay.phase == NetplayModel.Phase.Playing) R.string.np_menu_leave else R.string.to_library), Palette.boothHi, w.testTag("library")) { leaveGame() }
             }
