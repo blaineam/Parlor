@@ -293,6 +293,7 @@ a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g
   adb shell input keyevent KEYCODE_ENTER; sleep 1
   tap_desc "Find cover online"; FOUND=0; for i in $(seq 1 20); do if has "artwork|Cover added"; then FOUND=1; break; fi; sleep 2; done; $SH "$OUT/l8-find-cover.png"
   [ $FOUND = 1 ] && echo "LIB PASS: Find cover online ran and said what it found" || { echo "LIB FAIL: no answer from the cover lookup"; rc=1; }
+  adb shell input keyevent KEYCODE_BACK; sleep 1   # the keyboard is still up after the lookup: Back hides it (the dialog stays)
   tap_desc "Save"; sleep 2
   libjson | grep -q 'Renamed Room' && echo "LIB PASS: the edited title was saved" || { echo "LIB FAIL: title not saved"; rc=1; }
   python3 -I - <<'PY'
