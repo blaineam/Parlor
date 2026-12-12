@@ -272,26 +272,27 @@ for m in re.finditer(r'<node [^>]*>',x):
   adb shell run-as $PKG sh -c 'rm -rf files/library.json files/games files/covers shared_prefs/ui.xml' 2>/dev/null
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12; $SH "$OUT/l1-shelf.png"
-  long_re "Aurora Veil, .*"; sleep 2; $SH "$OUT/l2-long-press.png"
+  long_re "Concentration Room, .*"; sleep 2; $SH "$OUT/l2-long-press.png"
   tap_desc "Add to favorites"; sleep 2
   libjson | python3 -I -c "
 import json,sys
-a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Aurora Veil' and g.get('favorite') for g in a) else 1)" && echo "LIB PASS: a long press marks the game as a favorite (saved)" || { echo "LIB FAIL: favorite not saved"; rc=1; }
+a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g.get('favorite') for g in a) else 1)" && echo "LIB PASS: a long press marks the game as a favorite (saved)" || { echo "LIB FAIL: favorite not saved"; rc=1; }
   tap_re "Filter Favorites"; sleep 2; $SH "$OUT/l3-favorites.png"
-  if has "Aurora Veil" && ! has "Gem Grotto"; then echo "LIB PASS: the Favorites chip shows only favorites"; else echo "LIB FAIL: Favorites chip filter wrong"; rc=1; fi
+  if has "Concentration Room" && ! has "Annalog"; then echo "LIB PASS: the Favorites chip shows only favorites"; else echo "LIB FAIL: Favorites chip filter wrong"; rc=1; fi
   tap_re "Filter Favorites"; sleep 1
   tap_re "Filter Sort: Title"; sleep 1; tap_desc "Recently added"; sleep 2; $SH "$OUT/l4-sort.png"
   uiprefs | grep -q 'name="sort">Added' && echo "LIB PASS: the sort order was saved" || { echo "LIB FAIL: sort not saved"; rc=1; }
   tap_desc "Layout"; sleep 1; tap_desc "List"; sleep 2; $SH "$OUT/l5-list.png"
   uiprefs | grep -q 'name="layout">List' && echo "LIB PASS: the List layout was chosen and saved" || { echo "LIB FAIL: layout not saved"; rc=1; }
   tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2; $SH "$OUT/l6-covers.png"
-  long_re "Aurora Veil, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"
-  tap_class android.widget.EditText; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Aurora%sRenamed"; sleep 1
+  tap_re "Filter Sort: Recently added"; sleep 1; tap_desc "Title"; sleep 2
+  long_re "Concentration Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"
+  tap_class android.widget.EditText; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Renamed%sRoom"; sleep 1
   adb shell input keyevent KEYCODE_ENTER; sleep 1
   tap_desc "Find cover online"; FOUND=0; for i in $(seq 1 20); do if has "artwork|Cover added"; then FOUND=1; break; fi; sleep 2; done; $SH "$OUT/l8-find-cover.png"
   [ $FOUND = 1 ] && echo "LIB PASS: Find cover online ran and said what it found" || { echo "LIB FAIL: no answer from the cover lookup"; rc=1; }
   tap_desc "Save"; sleep 2
-  libjson | grep -q 'Aurora Renamed' && echo "LIB PASS: the edited title was saved" || { echo "LIB FAIL: title not saved"; rc=1; }
+  libjson | grep -q 'Renamed Room' && echo "LIB PASS: the edited title was saved" || { echo "LIB FAIL: title not saved"; rc=1; }
   python3 -I - <<'PY'
 import struct,zlib
 w,h=300,400
