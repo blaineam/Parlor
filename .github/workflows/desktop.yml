@@ -563,7 +563,16 @@ jobs:
         if: matrix.arch == 'x64'
         continue-on-error: true
         shell: pwsh
-        run: scripts/ci-flash-smoke.ps1 -Parlor target/release/parlor.exe -RuffleDir build/ruffle -Out shots-flash
+        # Parlor's own window needs OpenGL: the same Mesa copy the screenshots above use (shots-gl/), when the Mesa step found it.
+        env:
+          GALLIUM_DRIVER: llvmpipe
+          MESA_GL_VERSION_OVERRIDE: "3.3"
+          MESA_GLSL_VERSION_OVERRIDE: "330"
+        run: |
+          $exe = if (Test-Path shots-gl/parlor.exe) { 'shots-gl/parlor.exe' } else { 'target/release/parlor.exe' }
+          $mesa = '${{ steps.mesa.outputs.msys2-location }}'
+          if ($mesa) { $env:PATH = "$mesa\mingw64\bin;$env:PATH" }
+          scripts/ci-flash-smoke.ps1 -Parlor $exe -RuffleDir build/ruffle -Out shots-flash
 
       - uses: actions/upload-artifact@v7
         if: always()
