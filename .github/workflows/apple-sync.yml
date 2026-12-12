@@ -1,0 +1,34 @@
+# Fast host-side lane for the Apple sync and hand-off logic (Apple/Parlor/Sources/Sync/Core): no Rust, no simulator, about a minute.
+# It does not need to be a required check: ci.yml is. It runs when sync code or its tests change.
+name: apple-sync
+
+on:
+  pull_request:
+    paths:
+      - "Apple/Parlor/Sources/Sync/Core/**"
+      - "Apple/Parlor/Tests/SyncTests/**"
+      - "Apple/Parlor/Package.swift"
+      - ".github/workflows/apple-sync.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Apple/Parlor/Sources/Sync/Core/**"
+      - "Apple/Parlor/Tests/SyncTests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-sync-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift-test:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: swift test (sync and hand-off logic)
+        working-directory: Apple/Parlor
+        run: swift test

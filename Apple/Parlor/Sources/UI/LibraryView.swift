@@ -241,6 +241,7 @@ struct LibraryView: View {
         .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
         .sheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
+        .overlay { HandoffProgressCard() }
         .modifier(TopShelfHooks(games: games, play: play))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
         .alert("Remote play isn't available for this game", isPresented: Binding(get: { netplayUnavailable != nil }, set: { if !$0 { netplayUnavailable = nil } })) {
@@ -292,11 +293,9 @@ struct LibraryView: View {
 
     private func resume(_ p: ResumePoint) {
         guard let g = games.first(where: { $0.id.uuidString == p.gameID }) else { return }
-        flash(p.availability == .needsDownload ? "Fetching your save from \(p.deviceName.isEmpty ? "iCloud" : p.deviceName)…" : "")
-        Task {
-            do { try await sync.prepareResume(gameID: p.gameID); play(g) }
-            catch { flash("Couldn't fetch the latest save. Starting from what's on this device."); play(g) }
-        }
+        sync.dismissOffer()
+        // Progress (waiting, game file, save) shows in the "Picking up" card; Cancel there leaves everything as it was.
+        sync.pickUp(gameID: p.gameID, device: p.deviceName) { play(g) }
     }
 
     // MARK: shells
@@ -498,6 +497,7 @@ struct LibraryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22 * ten) {
                     if sync.isOffline { OfflineStrip() }
+                    ContinueOfferCard { o in if let p = sync.resumePoints.first(where: { $0.gameID == o.gameID }) { resume(p) } }
                     if !sync.resumePoints.isEmpty { ContinueShelf { resume($0) } } else if !continuePlaying.isEmpty { continueRow }
                     if erasInLibrary.count > 1 { EraStrip(selection: $era, available: erasInLibrary).padding(.horizontal, 16 * ten) }
                     switch layout {

@@ -7,6 +7,7 @@ pub mod chd;
 pub mod crc;
 pub mod cue;
 pub mod detect;
+pub mod flash;
 pub mod gather;
 pub mod hash;
 pub mod identify;
