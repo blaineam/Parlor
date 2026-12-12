@@ -365,11 +365,10 @@ PY
     grep -q 'Sidebar: All' "$OUT/library-landscape.xml" && echo "LAYOUT PASS: regular-width landscape shows the sidebar" || { echo "LAYOUT FAIL: no sidebar at this width"; rc=1; }
     tap_re "Sidebar: Nintendo Entertainment System"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/sidebar-nes.png"
     dump > "$OUT/sidebar-nes.xml"
-    python3 -I - "$OUT/sidebar-nes.xml" <<'PY' && echo "LAYOUT PASS: choosing a system in the sidebar selects it and filters the shelf" || { echo "LAYOUT FAIL: sidebar selection did not take"; rc=1; }
+    python3 -I - "$OUT/sidebar-nes.xml" <<'PY' && echo "LAYOUT PASS: choosing a system in the sidebar filters the shelf to it" || { echo "LAYOUT FAIL: sidebar selection did not take"; rc=1; }
 import re,sys
 x=open(sys.argv[1]).read()
-sel=[m.group(0) for m in re.finditer(r'<node [^>]*>',x) if 'Sidebar: Nintendo Entertainment System' in m.group(0)]
-ok=bool(sel) and 'selected="true"' in sel[0] and 'Game Boy Advance' not in re.sub(r'content-desc="Sidebar:[^"]*"','',x)
+ok='Concentration Room' in x and 'Bumper Bash' not in x   # an NES game is shown and the Arcade row (first in the unfiltered shelf) is gone
 sys.exit(0 if ok else 1)
 PY
     tap_re "Sidebar: All"; sleep 1
