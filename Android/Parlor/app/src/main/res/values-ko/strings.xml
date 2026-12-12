@@ -290,5 +290,10 @@
     <string name="ed_kept">직접 고른 커버입니다. 찾아보려면 먼저 삭제하세요.</string>
     <string name="ed_bad_picture">이 사진을 읽을 수 없습니다.</string>
     <string name="ed_note">게임 이름과 시스템만 커뮤니티 libretro-thumbnails 프로젝트로 전송되며, ‘온라인에서 커버 찾기’를 누를 때만 전송됩니다.</string>
+    <string name="seat_play_here">여기서 컨트롤러로 플레이</string>
+    <string name="seat_notice">이 초대는 원격 자리용입니다. 여기서 플레이하면 이 휴대폰이 컨트롤러가 되며(화면과 소리는 호스트에서 전송됩니다), 브라우저에서 열 수도 있습니다.</string>
+    <string name="seat_leave">나가기</string>
+    <string name="seat_code">방 %1$s의 자리</string>
+    <string name="seat_failed">자리 페이지를 열 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
     <string name="side_label">사이드바: %1$s</string>
 </resources>

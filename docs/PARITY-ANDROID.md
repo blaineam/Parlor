@@ -43,7 +43,7 @@ Android), no commercial games, no network except what a feature below declares.
 | Skins / touch controls | 40 Classic skins, skin maker, import | Classic skins exported from Swift, no maker | XL for the maker |
 | Controller settings | remap, per-model layouts, rumble | same (`ControllersUi`) | done |
 | Core options | per-core settings | Settings > Systems and cores > a system > Core options: the core's own declared options (read by opening the core, or from the catalog the last game declared), search, pick a value, reset; saved per core and pushed before every game loads; renderer, JIT and BIOS options Parlor manages are hidden with a count | M: no per-game override, no pause-menu entry, no live apply while playing |
-| Netplay / remote seats | rooms, invite link, QR, roster, couch seats, HUD | invite links open the app; join screen with browser guest page | XL: in-app rooms (see "Netplay" below) |
+| Netplay / remote seats | rooms, invite link, QR, roster, couch seats, HUD | invite links open the app; join screen with Play here (the seat page in an in-app view, as a controller) or the browser | XL: in-app rooms (see "Netplay" below) |
 | Flash | Ruffle in a web view | not offered | by design (honesty rule) |
 | Capture / stream | record, RTMP | none | XL, no Android counterpart planned |
 | iCloud sync, mirror folder | yes | none (Android backup disabled by design) | not applicable |
@@ -76,7 +76,7 @@ Honest gaps: (1) the **platform vocabulary** has no `android-arm64` evidence in 
 status `same_build` plays Android-with-Android only, and a table mixing Android with Apple or desktop is refused with the allow-list's own
 reason; `verified` cores (Bumper Bash) play across all platforms. Adding Android to a `platforms` list needs golden-hash evidence from the
 Rust side. (2) The reasons the allow-list returns are English only (they come from Rust). (3) Remote **seat** invites (`/seat/`, a friend's
-phone as a controller) still open the browser guest page; the seat client is a separate slice. (4) A locked phone suspends the app and
+phone as a controller) play inside the app through the relay's seat page; the page is the same one a browser gets, so the video path against a real host is unproven on Android hardware, and Android cannot be the seat host. (4) A locked phone suspends the app and
 stalls the others (the screen is kept awake during a match, as on iPhone).
 
 ## Verification

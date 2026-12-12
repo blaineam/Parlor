@@ -290,5 +290,10 @@
     <string name="ed_kept">Hai scelto tu questa copertina. Rimuovila prima di cercarne una.</string>
     <string name="ed_bad_picture">Impossibile leggere quell\'immagine.</string>
     <string name="ed_note">Vengono inviati solo il nome e il sistema del gioco, al progetto della community libretro-thumbnails, e solo quando tocchi «Cerca la copertina online».</string>
+    <string name="seat_play_here">Gioca qui come controller</string>
+    <string name="seat_notice">Questo invito è per un posto remoto. Gioca qui e questo telefono diventa il tuo controller (immagine e audio arrivano dall\'host), oppure aprilo nel browser.</string>
+    <string name="seat_leave">Esci</string>
+    <string name="seat_code">Posto nella stanza %1$s</string>
+    <string name="seat_failed">Impossibile aprire la pagina del posto. Controlla la connessione e riprova.</string>
     <string name="side_label">Barra laterale: %1$s</string>
 </resources>

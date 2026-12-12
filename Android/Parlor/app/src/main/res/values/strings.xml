@@ -290,5 +290,10 @@
     <string name="ed_kept">You chose this cover yourself. Remove it first to look one up.</string>
     <string name="ed_bad_picture">That picture could not be read.</string>
     <string name="ed_note">Only the game\'s name and system are sent, to the community libretro-thumbnails project, and only when you tap Find cover online.</string>
+    <string name="seat_play_here">Play here as a controller</string>
+    <string name="seat_notice">This invite is for a remote seat. Play here and this phone becomes your controller (the picture and sound stream from the host), or open it in the browser.</string>
+    <string name="seat_leave">Leave</string>
+    <string name="seat_code">Seat in room %1$s</string>
+    <string name="seat_failed">The seat page could not be opened. Check your connection and try again.</string>
     <string name="side_label">Sidebar: %1$s</string>
 </resources>

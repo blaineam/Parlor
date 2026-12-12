@@ -290,5 +290,10 @@
     <string name="ed_kept">Você escolheu esta capa. Remova-a antes de procurar outra.</string>
     <string name="ed_bad_picture">Não foi possível ler essa imagem.</string>
     <string name="ed_note">Somente o nome e o sistema do jogo são enviados, ao projeto comunitário libretro-thumbnails, e apenas quando você toca em Buscar capa online.</string>
+    <string name="seat_play_here">Jogar aqui como controle</string>
+    <string name="seat_notice">Este convite é para um lugar remoto. Jogue aqui e este celular vira o seu controle (a imagem e o som vêm do anfitrião), ou abra no navegador.</string>
+    <string name="seat_leave">Sair</string>
+    <string name="seat_code">Lugar na sala %1$s</string>
+    <string name="seat_failed">Não foi possível abrir a página do lugar. Verifique a conexão e tente novamente.</string>
     <string name="side_label">Barra lateral: %1$s</string>
 </resources>
