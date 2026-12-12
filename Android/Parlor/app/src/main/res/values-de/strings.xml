@@ -290,4 +290,9 @@
     <string name="ed_kept">Dieses Cover hast du selbst gewählt. Entferne es zuerst, um eines zu suchen.</string>
     <string name="ed_bad_picture">Dieses Bild konnte nicht gelesen werden.</string>
     <string name="ed_note">Nur Name und System des Spiels werden gesendet, an das Community-Projekt libretro-thumbnails, und nur wenn du auf „Cover online suchen“ tippst.</string>
+    <string name="seat_play_here">Hier als Controller spielen</string>
+    <string name="seat_notice">Diese Einladung gilt für einen Fernplatz. Spiele hier, und dieses Handy wird dein Controller (Bild und Ton kommen vom Gastgeber), oder öffne sie im Browser.</string>
+    <string name="seat_leave">Verlassen</string>
+    <string name="seat_code">Platz in Raum %1$s</string>
+    <string name="seat_failed">Die Platzseite konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.</string>
 </resources>

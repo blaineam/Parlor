@@ -290,4 +290,9 @@
     <string name="ed_kept">このカバーはご自身で選んだものです。探す前に削除してください。</string>
     <string name="ed_bad_picture">その画像を読み込めませんでした。</string>
     <string name="ed_note">送信されるのはゲーム名とシステム名だけで、送信先はコミュニティの libretro-thumbnails プロジェクトです。「カバーをオンラインで探す」をタップしたときだけ送信されます。</string>
+    <string name="seat_play_here">ここでコントローラーとして遊ぶ</string>
+    <string name="seat_notice">この招待はリモート席用です。ここで遊ぶと、このスマートフォンがコントローラーになります（映像と音声はホストから届きます）。ブラウザで開くこともできます。</string>
+    <string name="seat_leave">退出</string>
+    <string name="seat_code">ルーム %1$s の席</string>
+    <string name="seat_failed">席のページを開けませんでした。接続を確認してもう一度お試しください。</string>
 </resources>

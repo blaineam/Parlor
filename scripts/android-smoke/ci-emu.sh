@@ -372,6 +372,15 @@ link)
   adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -n $PKG/.MainActivity -d "https://tether-relay.wemiller.workers.dev/seat/?c=ZX92#s=ABCD2345" >/dev/null; sleep 3
   ui="$(dump)"; echo "$ui" > "$OUT/link-warm.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-warm-seat.png"
   grep -q 'ZX92' "$OUT/link-warm.xml" && echo "LINK PASS warm seat link shows code ZX92" || { echo "LINK FAIL warm seat link"; rc=1; }
+  # play the seat inside the app: the relay's seat page loads in the in-app view with the code and the secret from the link; Leave comes back to the join sheet
+  grep -q 'Play here as a controller' "$OUT/link-warm.xml" && echo "LINK PASS seat link offers Play here as a controller" || { echo "LINK FAIL no Play here button"; rc=1; }
+  tap_desc "Play here as a controller"; sleep 2
+  seat_ok=0; for i in 1 2 3 4 5 6 7 8; do dump > "$OUT/seat.xml"; if grep -q 'Ask to join' "$OUT/seat.xml"; then seat_ok=1; break; fi; sleep 3; done
+  bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/seat-page.png"
+  grep -q 'Seat in room ZX92' "$OUT/seat.xml" && echo "LINK PASS seat screen names room ZX92" || { echo "LINK FAIL seat screen header"; rc=1; }
+  [ $seat_ok = 1 ] && echo "LINK PASS the relay's seat page loaded in the app (Ask to join)" || { echo "LINK FAIL seat page did not load ($(grep -c 'seat-failed\|could not be opened' "$OUT/seat.xml") failure markers)"; rc=1; }
+  tap_desc "Leave"; sleep 2; dump > "$OUT/seat-left.xml"
+  grep -q 'ZX92' "$OUT/seat-left.xml" && grep -q 'Play here as a controller' "$OUT/seat-left.xml" && echo "LINK PASS Leave returns to the join sheet" || { echo "LINK FAIL Leave did not return"; rc=1; }
   # the app scheme, and a link without a verified host must resolve to this app through the implicit intent too
   adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=QQ11" >/dev/null; sleep 3
   dump > "$OUT/link-scheme.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/link-scheme.png"

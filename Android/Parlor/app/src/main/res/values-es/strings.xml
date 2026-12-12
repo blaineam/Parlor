@@ -290,4 +290,9 @@
     <string name="ed_kept">Elegiste esta carátula tú mismo. Quítala primero para buscar otra.</string>
     <string name="ed_bad_picture">No se pudo leer esa imagen.</string>
     <string name="ed_note">Solo se envían el nombre y el sistema del juego, al proyecto comunitario libretro-thumbnails, y solo cuando pulsas «Buscar carátula en línea».</string>
+    <string name="seat_play_here">Jugar aquí como mando</string>
+    <string name="seat_notice">Esta invitación es para un asiento remoto. Juega aquí y este móvil será tu mando (la imagen y el sonido llegan del anfitrión), o ábrela en el navegador.</string>
+    <string name="seat_leave">Salir</string>
+    <string name="seat_code">Asiento en la sala %1$s</string>
+    <string name="seat_failed">No se pudo abrir la página del asiento. Revisa tu conexión e inténtalo de nuevo.</string>
 </resources>

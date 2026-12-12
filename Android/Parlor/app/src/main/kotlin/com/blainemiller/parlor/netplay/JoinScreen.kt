@@ -31,7 +31,7 @@ import com.blainemiller.parlor.library.Pill
 
 /** The join sheet an invite link opens, pre-filled with its code (the Apple app's "Join a booth" screen). */
 @Composable
-fun JoinScreen(initial: Invite?, onBack: () -> Unit) {
+fun JoinScreen(initial: Invite?, onBack: () -> Unit, onPlayHere: () -> Unit = {}) {
     val ctx = LocalContext.current
     var code by remember(initial) { mutableStateOf(initial?.code ?: "") }
     val seat = initial?.seat == true
@@ -49,11 +49,12 @@ fun JoinScreen(initial: Invite?, onBack: () -> Unit) {
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Palette.violet, unfocusedBorderColor = Palette.line))
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(if (seat) R.string.join_seat_notice else R.string.join_notice), color = Palette.dim, fontSize = 13.sp, modifier = Modifier.testTag("join-notice"))
+                Text(stringResource(if (seat) R.string.seat_notice else R.string.join_notice), color = Palette.dim, fontSize = 13.sp, modifier = Modifier.testTag("join-notice"))
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Pill(stringResource(R.string.join_cancel), Palette.panel, Modifier.testTag("join-cancel")) { onBack() }
+                if (seat && code.length >= 4) Pill(stringResource(R.string.seat_play_here), Palette.pink, Modifier.testTag("join-seat")) { onPlayHere() }
                 if (code.length >= 4) Pill(stringResource(R.string.join_open_guest), Palette.violet, Modifier.testTag("join-guest")) {
                     openGuestPage(ctx, initial?.copy(code = code) ?: Invite(code))
                 }

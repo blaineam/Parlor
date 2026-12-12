@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
     private var rewoundSec by mutableStateOf(0.0)
     private var slotTick by mutableStateOf(0)   // bumped on every save so the pause menu re-reads the slot times
     private val onQuest by lazy { Quest.isQuest(this) }
-    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements, Settings }
+    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements, Settings, Seat }
     private var invite by mutableStateOf<com.blainemiller.parlor.netplay.Invite?>(null)
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
@@ -244,6 +244,7 @@ class MainActivity : ComponentActivity() {
                 Screen.Credits -> screen = Screen.About
                 Screen.Settings -> screen = Screen.About
                 Screen.Join -> { netplay.leave(); invite = null; screen = Screen.Library }
+                Screen.Seat -> screen = Screen.Join
                 Screen.Cheats -> { screen = Screen.Play; emu?.paused = disconnected != null }
                 Screen.Achievements -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else screen = Screen.About
                 Screen.Controllers -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { settingsPads?.close(); settingsPads = null; screen = Screen.About }
@@ -265,8 +266,9 @@ class MainActivity : ComponentActivity() {
                 controllers ?: settingsPads!!, haptics, { haptics = it; prefs.edit().putBoolean("haptics", it).apply() },
                 hideTouchWithPad, { hideTouchWithPad = it; prefs.edit().putBoolean("hideTouchWithPad", it).apply() },
                 { if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { screen = Screen.About; settingsPads?.close(); settingsPads = null } })
-            Screen.Join -> if (invite?.seat == true) com.blainemiller.parlor.netplay.JoinScreen(invite) { invite = null; screen = Screen.Library }
+            Screen.Join -> if (invite?.seat == true) com.blainemiller.parlor.netplay.JoinScreen(invite, { invite = null; screen = Screen.Library }, { screen = Screen.Seat })
                 else NetplayFlow(netplay, invite) { netplay.leave(); invite = null; screen = Screen.Library }
+            Screen.Seat -> invite?.let { com.blainemiller.parlor.netplay.SeatScreen(it) { screen = Screen.Join } } ?: run { screen = Screen.Library }
             Screen.Play -> PlayScreen()
         }
     }
