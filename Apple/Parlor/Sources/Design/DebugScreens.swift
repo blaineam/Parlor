@@ -8,7 +8,7 @@ import SwiftUI
 ///   --virtual-pad (iPhone and iPad, debug builds): connect the system's on-screen virtual controller, for checks without hardware
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture
+    case onboarding, room, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture, club
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -117,6 +117,7 @@ private struct DebugHost: View {
         case .onboarding: OnboardingView { }
         case .room: RoomView(state: .demo(), name: $name, couch: $couch).parlorScreen()
         case .settings: SettingsView()
+        case .club: NavigationStack { ClubView() }
         case .controllers: NavigationStack { ControllersView(systemID: nil, gameID: nil) }
         case .remap: DebugRemap()
         case .keyboard:

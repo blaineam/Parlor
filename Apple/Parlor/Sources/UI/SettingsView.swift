@@ -72,6 +72,8 @@ struct SettingsView: View {
                     Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.callout).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
                     Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Wordmark lettering: Yellowtail (Apache-2.0).").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
                 }
+                // Optional membership: the last row, never a banner or a prompt. Hidden in release builds until ClubRelease.isOpen.
+                ClubSettingsRow()
             }
             .parlorList()
             .toggleStyle(.parlor).parlorRows()

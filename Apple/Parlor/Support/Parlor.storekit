@@ -1,0 +1,64 @@
+{
+  "identifier" : "A1B2C3D4",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "79.99",
+      "familyShareable" : false,
+      "internalID" : "6A1F0C01",
+      "localizations" : [
+        { "description" : "Neon Club membership, pay once.", "displayName" : "Neon Club Lifetime", "locale" : "en_US" }
+      ],
+      "productID" : "com.blainemiller.parlor.club.lifetime",
+      "referenceName" : "Neon Club Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : { "_failTransactionsEnabled" : false, "_storeKitErrors" : [] },
+  "subscriptionGroups" : [
+    {
+      "id" : "6A1F0C10",
+      "localizations" : [],
+      "name" : "Neon Club",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "39.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6A1F0C02",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "Neon Club membership, billed yearly.", "displayName" : "Neon Club Yearly", "locale" : "en_US" }
+          ],
+          "productID" : "com.blainemiller.parlor.club.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Neon Club Yearly",
+          "subscriptionGroupID" : "6A1F0C10",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6A1F0C03",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "Neon Club membership, billed monthly.", "displayName" : "Neon Club Monthly", "locale" : "en_US" }
+          ],
+          "productID" : "com.blainemiller.parlor.club.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Neon Club Monthly",
+          "subscriptionGroupID" : "6A1F0C10",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 4, "minor" : 0 }
+}

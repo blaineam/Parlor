@@ -137,6 +137,8 @@ struct TouchPrefs {
     }
     func resolve(system: String?, game: String?) -> (settings: TouchSettings, skinID: String?) {
         var r = TouchOverrides.resolve(global: overrides(.global), system: system.flatMap { overrides(.system($0)) }, game: game.flatMap { overrides(.game($0)) })
+        // A club skin only applies while membership is active; otherwise Automatic. The choice itself is kept (docs/NEON-CLUB.md).
+        if let id = r.skinID, !ClubGate.canApplyCosmetic(id: id, ClubCache().load()) { r.skinID = nil }
         #if DEBUG
         // `--touch-always`: keep the touch skin up even when the simulator's virtual controller is connected (QA runs).
         if ProcessInfo.processInfo.arguments.contains("--touch-always") { r.settings.hideWithController = false }
