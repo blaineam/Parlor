@@ -25,6 +25,7 @@ data class ImportReport(val added: List<String>, val already: List<String>, val 
  */
 class Importer(private val ctx: Context, private val store: LibraryStore, private val identifier: com.blainemiller.parlor.identify.Identifier? = null) {
     @Volatile var cancelled = false
+    private var onProgress: (String) -> Unit = {}
 
     companion object {
         const val MAX_ENTRIES = 20_000
@@ -65,6 +66,7 @@ class Importer(private val ctx: Context, private val store: LibraryStore, privat
         } ?: u.lastPathSegment?.substringAfterLast('/') ?: "game"
 
     fun run(sources: List<Source>, progress: (String) -> Unit): ImportReport {
+        onProgress = progress
         val added = ArrayList<String>(); val already = ArrayList<String>(); val skipped = ArrayList<Pair<String, String>>()
         val stage = File(ctx.cacheDir, "import-" + UUID.randomUUID()).also { it.mkdirs() }
         try {
@@ -186,7 +188,7 @@ class Importer(private val ctx: Context, private val store: LibraryStore, privat
         val game = Game(id, cleanTitle(entry.name), system.id, entry.name, crc, System.currentTimeMillis(), discs = files.map { it.name })
         store.add(game)
         // Identify against the libretro-database list for the system (downloaded once, then cached; a failure just leaves the file's own title).
-        if (identifier != null && !cancelled) { progress(ctx.getString(R.string.imp_identifying, label)); runCatching { identifier.identify(game, download = true) } }
+        if (identifier != null && !cancelled) { onProgress(ctx.getString(R.string.imp_identifying, label)); runCatching { identifier.identify(game, download = true) } }
         added += label
     }
 
