@@ -112,7 +112,7 @@ object RaService {
     }
     fun resumeSession() {
         val u = username ?: return
-        if (!enabled || login != RaLogin.SignedOut) return
+        if (!enabled || (login != RaLogin.SignedOut && login !is RaLogin.Failed)) return
         val t = vault.token(u) ?: return
         login = RaLogin.SigningIn
         Native.raLoginToken(u, t)

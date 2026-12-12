@@ -28,6 +28,8 @@ class H(BaseHTTPRequestHandler):
         elif r == "startsession": self._send({"Success": True, "Unlocks": [], "HardcoreUnlocks": [], "ServerNow": 1700000000})
         elif r == "awardachievement": self._send({"Success": True, "Score": 105, "SoftcoreScore": 15, "AchievementID": int(q.get("a", "1")), "AchievementsRemaining": 0})
         else: self._send({"Success": True})
-    def do_GET(self): self._send({"Success": True})
+    def do_GET(self):
+        with open(LOG, "a") as f: f.write("GET %s\n" % self.path.split("?")[0])
+        self._send({"Success": True})
 
 HTTPServer(("127.0.0.1", PORT), H).serve_forever()

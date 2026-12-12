@@ -108,7 +108,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         Systems.load(this); Skins.load(this); Looks.load(this)
-        RaService.init(this); RaService.resumeSession()
+        RaService.init(this)
+        if (BuildConfig.DEBUG) intent?.getStringExtra("ra_host")?.let { RaService.debugHost(it) }   // before the saved session signs in (the CI lane points rcheevos at a local test server)
+        RaService.resumeSession()
         store = LibraryStore(this)
         haptics = prefs.getBoolean("haptics", true); hideTouchWithPad = prefs.getBoolean("hideTouchWithPad", true)
         libState.coreIds = (Systems.list.filter { it.corePath(this) != null }.map { it.id } + (if (arcadeReady()) listOf("parlor") else emptyList())).toSet()
@@ -138,7 +140,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun debugIntent(i: android.content.Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
-        i.getStringExtra("ra_host")?.let { RaService.debugHost(it) }   // the CI lane points rcheevos at a local test server
+        i.getStringExtra("ra_host")?.let { RaService.debugHost(it) }
         i.getStringExtra("play")?.let { id -> thread { store.seedStarter(); runOnUiThread { libState.games = store.all(); store.byId(id)?.let { startGame(it) } } } }
         i.getStringExtra("playfile")?.let { path ->
             val f = File(path); if (!f.exists()) return
