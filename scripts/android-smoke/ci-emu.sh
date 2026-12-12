@@ -353,14 +353,16 @@ layout)
   bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-landscape.png"
   dump > "$OUT/library-landscape.xml"
   # Sidebar: regular width AND enough height (tablet, unfolded foldable) shows the systems in a sidebar; a phone in landscape keeps the chips.
-  read -r PW PH < <(adb shell wm size | grep -i physical | sed 's/.*: *//; s/x/ /')
   DPI="$(adb shell wm density | grep -i physical | sed 's/.*: *//')"
-  python3 -I - "$PW" "$PH" "$DPI" > "$OUT/expect-sidebar.txt" <<'PY'
-import sys
-w,h,d=(int(v) for v in sys.argv[1:4]); lo,hi=min(w,h)*160/d, max(w,h)*160/d
-print("landscape", "yes" if hi>=720 and lo>=480 else "no"); print("portrait", "yes" if lo>=720 and hi>=480 else "no")
+  # What to expect is read from the screen as it really was: the window's size in the dump (a foldable's natural orientation is landscape, so the rotation names cannot be trusted).
+  sidebar_expected() { python3 -I - "$1" "$DPI" <<'PY'
+import re,sys
+x=open(sys.argv[1]).read(); d=int(sys.argv[2])
+dims=[(int(w),int(h)) for w,h in re.findall(r'bounds="\[0,0\]\[(\d+),(\d+)\]"',x)]
+w,h=max(dims,key=lambda t:t[0]*t[1]); print("yes" if w*160/d>=720 and h*160/d>=480 else "no")
 PY
-  cat "$OUT/expect-sidebar.txt"
+  }
+  echo "landscape $(sidebar_expected "$OUT/library-landscape.xml")" > "$OUT/expect-sidebar.txt"
   if grep -q "^landscape yes" "$OUT/expect-sidebar.txt"; then
     grep -q 'Sidebar: All' "$OUT/library-landscape.xml" && echo "LAYOUT PASS: regular-width landscape shows the sidebar" || { echo "LAYOUT FAIL: no sidebar at this width"; rc=1; }
     tap_re "Sidebar: Nintendo Entertainment System"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/sidebar-nes.png"
@@ -377,6 +379,7 @@ PY
   fi
   adb shell settings put system user_rotation 0; sleep 2
   dump > "$OUT/library-portrait.xml"
+  echo "portrait $(sidebar_expected "$OUT/library-portrait.xml")" >> "$OUT/expect-sidebar.txt"; cat "$OUT/expect-sidebar.txt"
   if grep -q "^portrait yes" "$OUT/expect-sidebar.txt"; then grep -q 'Sidebar: All' "$OUT/library-portrait.xml" && echo "LAYOUT PASS: regular-width portrait shows the sidebar" || { echo "LAYOUT FAIL: no sidebar in portrait"; rc=1; }
   else grep -q 'Sidebar: All' "$OUT/library-portrait.xml" && { echo "LAYOUT FAIL: portrait phone got the sidebar"; rc=1; } || echo "LAYOUT PASS: portrait keeps the chips"; fi
   BOOT_MIN_FRAMES=30 BOOT_MIN_SHOWN=10 BOOT_WAIT=12 bash "$ROOT/scripts/android-smoke/app-boot.sh" mgba fceumm 2>&1 | tee "$OUT/boot.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
