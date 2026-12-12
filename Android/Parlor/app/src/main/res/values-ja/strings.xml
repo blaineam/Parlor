@@ -290,4 +290,5 @@
     <string name="ed_kept">このカバーはご自身で選んだものです。探す前に削除してください。</string>
     <string name="ed_bad_picture">その画像を読み込めませんでした。</string>
     <string name="ed_note">送信されるのはゲーム名とシステム名だけで、送信先はコミュニティの libretro-thumbnails プロジェクトです。「カバーをオンラインで探す」をタップしたときだけ送信されます。</string>
+    <string name="side_label">サイドバー：%1$s</string>
 </resources>

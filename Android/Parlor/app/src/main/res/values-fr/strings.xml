@@ -290,4 +290,5 @@
     <string name="ed_kept">Vous avez choisi cette jaquette vous-même. Retirez-la d\'abord pour en chercher une.</string>
     <string name="ed_bad_picture">Cette image n\'a pas pu être lue.</string>
     <string name="ed_note">Seuls le nom et le système du jeu sont envoyés, au projet communautaire libretro-thumbnails, et seulement quand vous touchez « Chercher la jaquette en ligne ».</string>
+    <string name="side_label">Barre latérale : %1$s</string>
 </resources>

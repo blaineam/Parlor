@@ -290,4 +290,5 @@
     <string name="ed_kept">직접 고른 커버입니다. 찾아보려면 먼저 삭제하세요.</string>
     <string name="ed_bad_picture">이 사진을 읽을 수 없습니다.</string>
     <string name="ed_note">게임 이름과 시스템만 커뮤니티 libretro-thumbnails 프로젝트로 전송되며, ‘온라인에서 커버 찾기’를 누를 때만 전송됩니다.</string>
+    <string name="side_label">사이드바: %1$s</string>
 </resources>
