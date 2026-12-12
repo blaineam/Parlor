@@ -348,4 +348,5 @@
     <string name="ra_saved_none">RetroAchievements를 켠 채 게임을 한 번 플레이하면 목록이 오프라인에서도 여기에 표시됩니다.</string>
     <string name="ra_saved_note">지난 세션의 목록을 표시합니다</string>
     <string name="ra_saved_a11y">%1$s, 업적 %3$d개 중 %2$d개</string>
+    <string name="layout_wall">벽</string>
 </resources>

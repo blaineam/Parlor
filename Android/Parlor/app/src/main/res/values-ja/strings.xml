@@ -348,4 +348,5 @@
     <string name="ra_saved_none">RetroAchievements をオンにして一度遊ぶと、そのゲームの一覧がオフラインでもここに表示されます。</string>
     <string name="ra_saved_note">前回のセッションの一覧を表示しています</string>
     <string name="ra_saved_a11y">%1$s、実績 %3$d 件中 %2$d 件</string>
+    <string name="layout_wall">ウォール</string>
 </resources>

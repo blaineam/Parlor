@@ -348,4 +348,5 @@
     <string name="ra_saved_none">开启 RetroAchievements 玩过一次后，该游戏的列表会显示在这里，离线也可查看。</string>
     <string name="ra_saved_note">显示上次游玩时的列表</string>
     <string name="ra_saved_a11y">%1$s，%3$d 个成就中的 %2$d 个</string>
+    <string name="layout_wall">展示墙</string>
 </resources>
