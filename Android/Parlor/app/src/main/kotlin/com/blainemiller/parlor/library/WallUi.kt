@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -94,7 +95,7 @@ private fun Cabinet(g: Game, label: String, accent: Color, bmp: ImageBitmap?, w:
             drawRoundRect(Bezel, Offset.Zero, Size(size.width, 168 * k), r5)
             // side art, clipped to the body's rounding
             val body = Path().apply { addRoundRect(bodyRect) }
-            androidx.compose.ui.graphics.drawscope.clipPath(body) {
+            clipPath(body) {
                 drawRect(accent.copy(alpha = 0.85f), Offset(0f, 14 * k), Size(3 * k, 154 * k))
                 drawRect(accent.copy(alpha = 0.85f), Offset(97 * k, 14 * k), Size(3 * k, 154 * k))
             }
