@@ -368,7 +368,9 @@ mod keys {
                     let mut data: *mut u8 = std::ptr::null_mut();
                     let rc = (self.lib.XGetWindowProperty)(self.dpy, w, self.pid_atom, 0, 1, 0, 6 /* XA_CARDINAL */, &mut actual, &mut format, &mut n, &mut after, &mut data);
                     if rc == 0 && !data.is_null() {
-                        let pid = if n == 1 && format == 32 { Some(*(data as *const std::os::raw::c_ulong) as u32) } else { None };
+                        // Xlib hands back `n` items of `format` bits (32-bit items are C longs) in a buffer it owns until XFree.
+                        let items: &[std::os::raw::c_ulong] = if format == 32 && n >= 1 && actual == 6 { std::slice::from_raw_parts(data as *const std::os::raw::c_ulong, 1) } else { &[] };
+                        let pid = items.first().map(|v| *v as u32);
                         (self.lib.XFree)(data as *mut _);
                         if pid.is_some() {
                             return pid;
