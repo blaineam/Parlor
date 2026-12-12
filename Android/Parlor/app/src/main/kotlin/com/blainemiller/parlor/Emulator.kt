@@ -40,6 +40,10 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     /** The system id (rewind profile) and the player's rewind level; set before [start]. */
     var systemId: String? = null
     var rewindLevel: RewindLevel? = null
+    /** The player's own core option values (saved settings), pushed to the core before the game loads. */
+    var coreOptions: Map<String, String> = emptyMap()
+    /** The core's id (for the saved option catalog), and where a catalog the running game declared is remembered. */
+    var onCatalog: ((String?) -> Unit)? = null
     @Volatile var rewindPlan: RewindPolicy.Plan? = null; private set
     /** True while the rewind control is held: the loop steps backward through captured states instead of running. */
     @Volatile var rewindHeld = false
@@ -73,7 +77,10 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         if (h == 0L) return "open: " + Native.lastError()
         // Remote play: the deterministic core configuration must be set before the game loads.
         if (netplay != null) Native.enterNetplayMode(h)
+        else for ((k, v) in coreOptions) Native.setOption(h, k, v)   // remote play stays on the deterministic configuration
         if (Native.load(h, romName, rom) != 0) return "load: " + Native.lastError()
+        onCatalog?.invoke(Native.optionsJson(h))
+        Log.i(TAG, "core options applied: ${coreOptions.size}")
         this.romName = romName
         romKey = (saveKey ?: romName.substringAfterLast('/').substringBeforeLast('.')).replace(Regex("[^A-Za-z0-9._-]"), "_")
         Native.avInfo(h, av)

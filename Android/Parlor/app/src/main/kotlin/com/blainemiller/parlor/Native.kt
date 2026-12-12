@@ -37,6 +37,12 @@ object Native {
     external fun sramRead(h: Long): ByteArray?
     external fun sramWrite(h: Long, data: ByteArray)
 
+    /** The core's option catalog as JSON (see parlor_host.h), or null. */
+    external fun optionsJson(h: Long): String?
+    external fun optionsChanged(h: Long): Int
+    external fun setOption(h: Long, key: String, value: String)
+    external fun optionReset(h: Long, key: String): Int
+
     // ---- RetroAchievements (rcheevos via the host shim): the shim never networks, the app answers raHttpPoll requests ----
     external fun raStart(): String
     external fun raSetHost(host: String?)

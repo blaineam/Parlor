@@ -36,21 +36,21 @@ Android), no commercial games, no network except what a feature below declares.
 | Grid / tablet layouts | sidebar on iPad/Mac, readable column | readable column (max 1100 dp); no sidebar | M |
 | Pause menu | sheet with states, cheats, rewind, options, screenshots | dim overlay with 7 pills | L |
 | Save states | 3 slots + auto, thumbnails | 3 slots with save/load and when saved, autosave; no thumbnails, no "bring back my earlier spot", no iCloud slots | S |
-| Rewind | per-system policy | hold to rewind (a pill on the game) and "Go back 30 seconds" in the pause menu, per-system policy ported (`RewindPolicy.kt`); level fixed at the system default until Settings lands (no Off/Short/Long picker, no 10/60 s step); off during remote play | S |
+| Rewind | per-system policy | hold to rewind (a pill on the game) and "Go back 30 seconds" in the pause menu, per-system policy ported (`RewindPolicy.kt`); Off/Short/Long per system and a 10/30/60 s "go back" length in Settings; off during remote play | S |
 | Fast forward | hold / toggle | toggle, Tab key | done |
 | Cheats | manager, libretro-database lookup | cheat manager from the pause menu (add/edit with live validation by the Rust engine, switch per code with how it is applied, delete, download community codes when asked); saved per game and re-applied at start; NES, SNES, GB, GBC, GBA, Genesis, PSX, N64; off in remote play | S (hardcore lock is in; lookup uses the game's file name, not the identified title) |
 | RetroAchievements | sign in, hardcore, toasts | sign-in (token sealed by the Android Keystore, never logged), hardcore with the cheats / state-load / rewind lock, unlock toasts with badges, per-game achievements page, offline outbox and cache, rich presence; same rcheevos core rules as Apple | M (no leaderboards pages, no list view outside a running game) |
 | Skins / touch controls | 40 Classic skins, skin maker, import | Classic skins exported from Swift, no maker | XL for the maker |
 | Controller settings | remap, per-model layouts, rumble | same (`ControllersUi`) | done |
-| Core options | per-core settings | none | M |
+| Core options | per-core settings | Settings > Systems and cores > a system > Core options: the core's own declared options (read by opening the core, or from the catalog the last game declared), search, pick a value, reset; saved per core and pushed before every game loads; renderer, JIT and BIOS options Parlor manages are hidden with a count | M: no per-game override, no pause-menu entry, no live apply while playing |
 | Netplay / remote seats | rooms, invite link, QR, roster, couch seats, HUD | invite links open the app; join screen with browser guest page | XL: in-app rooms (see "Netplay" below) |
 | Flash | Ruffle in a web view | not offered | by design (honesty rule) |
 | Capture / stream | record, RTMP | none | XL, no Android counterpart planned |
 | iCloud sync, mirror folder | yes | none (Android backup disabled by design) | not applicable |
-| Settings screen | 9 sections | About, Controllers | L |
+| Settings screen | 9 sections | About, Settings (go back length, systems and cores), Controllers, RetroAchievements, Credits | M: no resume / sync / display sections yet |
 | Haptics | pad rumble, UI feedback | touch rumble toggle, pad rumble | S |
 | Accessibility | labels, Dynamic Type, Reduce Motion/Transparency | content descriptions, selected state on chips; fonts in sp | M: reduce-motion, talkback pass |
-| Languages | 9 | library, join and invite screens in 9; About, Pause, Controllers, Credits still English | M, tracked below |
+| Languages | 9 | library, join, invite, settings, controllers, credits and RetroAchievements screens in 9; the Pause menu still has English labels | M, tracked below |
 | Foldable / tablet | Duo layouts, iPad | tabletop and book layouts in the player; library centred column | S |
 | App icon | Parlor icon | same adaptive icon | done |
 | Wear OS | no iOS watch counterpart in `android/wear` | n/a | n/a |

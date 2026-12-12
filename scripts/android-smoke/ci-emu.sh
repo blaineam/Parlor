@@ -176,6 +176,64 @@ for m in re.finditer(r'<node [^>]*>',x):
   grep -q "hardcore: cheats locked" "$OUT/logcat-parlor.txt" && echo "RA PASS: cheats are locked in hardcore" || { echo "RA FAIL: cheats were not locked in hardcore"; rc=1; }
   kill $MOCK 2>/dev/null
   ;;
+settings)
+  # Settings: the "go back" length, a system's rewind level, one core option saved and applied to the next game, and the Controllers and
+  # Credits screens in German (per-app locale). Values are read back from the app's own files and log; screenshots show each screen.
+  install_apk "$APKDIR/app-debug.apk"
+  exec > >(tee -a "$OUT/settings.txt") 2>&1
+  SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  ROM="Showcase/roms/nes/rhde.nes"; b="Super Mario Bros.nes"
+  adb push -q "$ROOT/$ROM" /data/local/tmp/smb.nes && adb shell "cat /data/local/tmp/smb.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > \"files/debug/$b\"'"
+  adb shell run-as $PKG sh -c 'rm -rf files/coreopts files/coreopts-cache files/saves shared_prefs/settings.xml' 2>/dev/null
+  has() { dump | grep -qE "$1"; }
+  wait_for() { local i; for i in $(seq 1 "$2"); do has "$1" && return 0; sleep 2; done; return 1; }
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
+  tap_desc "About"; sleep 2; tap_desc "Settings"; sleep 2; $SH "$OUT/t1-settings.png"
+  tap_re "Filter 60 seconds"; sleep 1; tap_desc "Systems and cores"; sleep 2; $SH "$OUT/t2-systems.png"
+  adb shell run-as $PKG cat shared_prefs/settings.xml > "$OUT/settings-prefs.xml" 2>&1
+  grep -q 'rewind.jumpSeconds" value="60"' "$OUT/settings-prefs.xml" && echo "SET PASS: the go-back length (60 s) was saved" || { echo "SET FAIL: go-back length not saved"; rc=1; }
+  tap_re "Nintendo Entertainment System.*"; sleep 2
+  tap_re "Filter Long"; sleep 1; $SH "$OUT/t3-system-rewind.png"
+  adb shell run-as $PKG cat shared_prefs/settings.xml > "$OUT/settings-prefs.xml" 2>&1
+  grep -q 'rewind.level.nes">long' "$OUT/settings-prefs.xml" && echo "SET PASS: the rewind level for the system was saved" || { echo "SET FAIL: rewind level not saved"; rc=1; }
+  has "Reaches|minutes" && echo "SET PASS: the summary sentence follows the level" || { echo "SET FAIL: no rewind summary"; rc=1; }
+  tap_re "Core options.*"; sleep 2
+  wait_for "Search options" 15; sleep 3; $SH "$OUT/t4-core-options.png"
+  adb shell run-as $PKG cat files/coreopts-cache/fceumm.json > "$OUT/catalog.json" 2>&1
+  python3 -I - "$OUT/catalog.json" > "$OUT/pick.txt" <<'PY'
+import json,sys
+c=json.load(open(sys.argv[1]))
+for o in c["options"]:
+    if o.get("visible",True) and len(o["values"])>1:
+        cur=o["value"]; other=[v for v in o["values"] if v["value"]!=cur][0]
+        print(o["key"]); print(o["desc"]); print(other["value"]); print(other["label"]); break
+PY
+  mapfile -t PICK < "$OUT/pick.txt"
+  if [ -z "${PICK[0]:-}" ]; then echo "SET FAIL: the core declared no options"; rc=1; else
+    echo "SET PASS: the core's own option catalog was read (${PICK[0]})"
+    ESC="$(python3 -I -c 'import re,sys;print(".*"+re.escape(sys.argv[1])+".*")' "${PICK[1]}")"
+    tap_re "$ESC"; sleep 1; LBL="$(python3 -I -c 'import re,sys;print(re.escape(sys.argv[1]))' "${PICK[3]}")"
+    $SH "$OUT/t5-option-open.png"; tap_re "$LBL(, .*)?"; sleep 4; $SH "$OUT/t6-option-changed.png"
+    adb shell run-as $PKG cat files/coreopts/fceumm.json > "$OUT/coreopts.json" 2>&1
+    grep -q "\"${PICK[0]}\":\"${PICK[2]}\"" "$OUT/coreopts.json" && echo "SET PASS: the changed option was saved" || { echo "SET FAIL: option not saved"; cat "$OUT/coreopts.json"; rc=1; }
+  fi
+  adb shell am force-stop $PKG; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null; sleep 18; $SH "$OUT/t7-playing.png"
+  adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
+  grep -q "core options applied: [1-9]" "$OUT/logcat-parlor.txt" && echo "SET PASS: the saved option reached the core when the game started" || { echo "SET FAIL: saved options not applied to the game"; rc=1; }
+  grep -q "rewind level=LONG" "$OUT/logcat-parlor.txt" && echo "SET PASS: the saved rewind level reached the game" || { echo "SET FAIL: rewind level not applied"; rc=1; }
+  # Controllers and Credits in German
+  adb shell am force-stop $PKG
+  adb shell cmd locale set-app-locales $PKG --locales de >/dev/null 2>&1
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
+  tap_desc "Info"; sleep 2; $SH "$OUT/t8-about-de.png"
+  tap_re "Controller"; sleep 3; $SH "$OUT/t9-controllers-de.png"
+  has "Touch-Steuerung" && echo "SET PASS: the Controllers screen is translated (German)" || { echo "SET FAIL: Controllers screen not translated"; rc=1; }
+  adb shell input keyevent KEYCODE_BACK; sleep 2; tap_re "Danksagung und Lizenzen"; sleep 3; $SH "$OUT/t10-credits-de.png"
+  has "Schriftzug des Logos" && echo "SET PASS: Credits are translated and credit the wordmark font" || { echo "SET FAIL: Credits not translated"; rc=1; }
+  adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1
+  ;;
 slots)
   # Save-state slots and rewind on a real game: hold to rewind, save to slot 1, jump back, load slot 1 (screenshots + logcat + the state file).
   install_apk "$APKDIR/app-debug.apk"
