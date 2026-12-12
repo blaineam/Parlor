@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Neon Club design (docs/NEON-CLUB.md) and the shared entitlement model (`Apple/Parlor/Sources/Club/Core`): optional membership for new cosmetic extras and a cloud-library management layer; everything free today, including the iCloud game and disc file sync and a fully standalone Apple TV app, stays free, guarded by tests. Nothing is hosted by us: the cloud library is only the user's own iCloud plus on-device features. Not shipped: the storefront is gated off in release builds. New `apple-logic` CI lane runs `swift test`.
+
 ## 1.1.0
 Summary of this release, by platform (the entries below have the detail; gaps are stated plainly).
 - Apple (iPhone, iPad, Mac, Apple TV; proposed 1.1.0, build 15): Flash movies (.swf) on iPhone, iPad and Mac; 12 more systems (28 in all, Atari Jaguar marked experimental); console-accurate Classic touch skins; controller rumble, remapping and dead zones; four-player keyboard; iPhone Duo and foldable layouts; handhelds drawn as handhelds on the library wall; Apple TV Top Shelf (Continue playing and Favorites); invite links that open the app; Bumper Bash against a computer player; fixes to the invite screens. Flash is not on Apple TV (no web view). The Top Shelf row has not been seen on a real Apple TV.
