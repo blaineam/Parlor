@@ -9,7 +9,7 @@ PORT, LOG = int(sys.argv[1]), sys.argv[2]
 GAME = 4242
 PATCH = {"Success": True, "PatchData": {"ID": GAME, "Title": "Fixture Quest", "ConsoleID": 7, "ImageIcon": "/Images/000001.png",
     "RichPresencePatch": "Format:Lives\nFormatType=VALUE\n\nDisplay:\nPlaying with @Lives(0xH0000) lives\n", "Achievements": [
-    {"ID": 1, "Title": "Always on", "Description": "Unlocks as soon as the game runs", "Flags": 3, "Points": 5, "MemAddr": "0xH0000>=0",
+    {"ID": 1, "Title": "Always on", "Description": "Unlocks two seconds after the game starts", "Flags": 3, "Points": 5, "MemAddr": "0xH0000>=0.120.",
      "Author": "qa", "BadgeName": "00001", "Created": 1, "Modified": 1}], "Leaderboards": []}}
 
 class H(BaseHTTPRequestHandler):
