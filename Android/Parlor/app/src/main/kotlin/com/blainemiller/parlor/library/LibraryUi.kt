@@ -132,7 +132,7 @@ fun LibraryScreen(
     var editing by remember { mutableStateOf<Game?>(null) }
     var layoutMenu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
-    val shown = visibleGames(st.games, st.query, st.filter, st.recentOnly, st.era, favoritesOnly = st.favoritesOnly, sort = st.sort, systemName = { Systems.byId(it)?.name ?: it }) { Looks.of(it)?.era ?: if (it == "parlor") "bit8" else "handheld" }
+    val shown = visibleGames(st.games, st.query, st.filter, st.recentOnly, st.era, { Looks.of(it)?.era ?: if (it == "parlor") "bit8" else "handheld" }, favoritesOnly = st.favoritesOnly, sort = st.sort, systemName = { Systems.byId(it)?.name ?: it })
     val recent = st.games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
     val present = Systems.list.filter { s -> s.id != "parlor" && st.games.any { it.systemId == s.id } }
     val browsing = st.filter == null && st.query.isBlank() && !st.recentOnly && st.era == null && !st.favoritesOnly
