@@ -19,6 +19,7 @@
 		035CA17CA605D358522BEC22 /* CaptureTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F6E5D0CA4BE7A8B7162D8F4 /* CaptureTimeline.swift */; };
 		043FA86E1787F98EDA886DFD /* SkinStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2080591CAD3EFF1437852842 /* SkinStore.swift */; };
 		059480BEE5ADF77B17014AF2 /* Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC94337C4645DE8E6265A916 /* Backdrop.swift */; };
+		06043EB1D667B187DA2F07C8 /* miller-suite-registry.json in Resources */ = {isa = PBXBuildFile; fileRef = A75861B710DC98FD4B6BD8A5 /* miller-suite-registry.json */; };
 		06394085630B7EBC6FE3EF13 /* RewindPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83BC8F58E67B7E87EFC0EB82 /* RewindPolicy.swift */; };
 		06B9EB38D5633BA2FC929B57 /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
 		06D4B0355B577EAEE3096C46 /* FlashSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDF290C13B0459B216B09DA9 /* FlashSession.swift */; };
@@ -101,6 +102,7 @@
 		1E5362DA15D448B63EE09121 /* GIFExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D7DC5D4E75EBC752970C51 /* GIFExport.swift */; };
 		1E7E700BB7EE0E093C3D1B7D /* PadButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9132919BD90863F59A200594 /* PadButtons.swift */; };
 		1EFAA7768DC2C10C2AED2070 /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AA8492B7E29605FF4158EAE /* SyncEngine.swift */; };
+		1F1117BC952DCF7B29575B36 /* miller-suite-registry.json in Resources */ = {isa = PBXBuildFile; fileRef = A75861B710DC98FD4B6BD8A5 /* miller-suite-registry.json */; };
 		1F7DE69D8A747F40B0269909 /* Importer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30735B7F0C65B174266BBEB7 /* Importer.swift */; };
 		1F94EF813705F7CD8B6C9C9B /* RosterLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01AFB454B4265D267DB2B96 /* RosterLogic.swift */; };
 		1FB4D77EC5B6D9B7985A09F4 /* TopShelfHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6AF9FF43FD7ABF282F3C3E /* TopShelfHooks.swift */; };
@@ -357,6 +359,7 @@
 		736BC020248E7A133FC1C271 /* LabelColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8A09905F86E4C2BDDFED6F /* LabelColors.swift */; };
 		743C2BEA784BF66A60529B0E /* KeepService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3025F99F9B19606CE1800DE9 /* KeepService.swift */; };
 		74AD285274A67916DBF21A78 /* FlashSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDF290C13B0459B216B09DA9 /* FlashSession.swift */; };
+		75A45EB4908C4C6B3EA4B99E /* miller-suite-registry.json in Resources */ = {isa = PBXBuildFile; fileRef = A75861B710DC98FD4B6BD8A5 /* miller-suite-registry.json */; };
 		75FF5BBEE2BF187E528D60A0 /* CaptureTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F6E5D0CA4BE7A8B7162D8F4 /* CaptureTimeline.swift */; };
 		76C75C20C0A3E217F05CE183 /* StreamerMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0B2789763516A7AF3842DA /* StreamerMode.swift */; };
 		77037C42C8D9EB4F01D39F86 /* PackAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 956A561112ACE7EA975A1CE6 /* PackAccess.swift */; };
@@ -839,7 +842,7 @@
 		0AA8492B7E29605FF4158EAE /* SyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncEngine.swift; sourceTree = "<group>"; };
 		0ACAFC10792A21DA09A44ECC /* StarterPackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarterPackView.swift; sourceTree = "<group>"; };
 		0B2FC17DA2F75C43A845EEE6 /* PixelFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelFont.swift; sourceTree = "<group>"; };
-		0BAB1C9F832977A22E24463A /* MillerSuite */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MillerSuite; path = ../../../_shared/MillerSuite; sourceTree = SOURCE_ROOT; };
+		0BAB1C9F832977A22E24463A /* MillerSuite */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MillerSuite; path = ../../packaging/macos/MillerSuite; sourceTree = SOURCE_ROOT; };
 		0D6B3695BB0C6DB22BC73BEE /* SkinStoreMakerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinStoreMakerTests.swift; sourceTree = "<group>"; };
 		0F5B3257BABC9BDEC1D726A4 /* LibraryDedupe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryDedupe.swift; sourceTree = "<group>"; };
 		104A688849F761B5CCE42B1C /* SystemVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVoice.swift; sourceTree = "<group>"; };
@@ -1002,6 +1005,7 @@
 		A4921106D95ECDF4488E42F8 /* RAService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAService.swift; sourceTree = "<group>"; };
 		A626B2426B0EC9CC931E80E8 /* MicCommentary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicCommentary.swift; sourceTree = "<group>"; };
 		A735CF63AFAE5BE1C76CDA9E /* PackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackView.swift; sourceTree = "<group>"; };
+		A75861B710DC98FD4B6BD8A5 /* miller-suite-registry.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "miller-suite-registry.json"; sourceTree = "<group>"; };
 		A7EFB35D66D265FD1C11256C /* SystemsGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemsGallery.swift; sourceTree = "<group>"; };
 		A89FB1B9E66696A28237CC33 /* ControllerSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerSupportTests.swift; sourceTree = "<group>"; };
 		AA88610E87C31E655C3B7427 /* SettingsSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSync.swift; sourceTree = "<group>"; };
@@ -1693,6 +1697,7 @@
 				60083BE87D9BBFA67B589237 /* Assets-tvOS.xcassets */,
 				A364660DCE5560B225002C10 /* Glyphs.xcassets */,
 				B1BA0C182120BBBD1579C41C /* Localizable.xcstrings */,
+				A75861B710DC98FD4B6BD8A5 /* miller-suite-registry.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -1948,7 +1953,7 @@
 			mainGroup = 9446C67EE0D5E39DE48D2CBA;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				2EB17FD548EE24FD77934749 /* XCLocalSwiftPackageReference "../../../_shared/MillerSuite" */,
+				475FA7F8792F7E46C86094ED /* XCLocalSwiftPackageReference "../../packaging/macos/MillerSuite" */,
 				B590CBC1BC266FB1C16DBAF1 /* XCLocalSwiftPackageReference "../../../Tether/swift/TetherKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -1981,6 +1986,7 @@
 				F94CFC88B428F8BD52F55222 /* Localizable.xcstrings in Resources */,
 				536CEDCA6DE4D896E97B308A /* StarterPack in Resources */,
 				89F2179381B7151603890294 /* Yellowtail-Subset.ttf in Resources */,
+				75A45EB4908C4C6B3EA4B99E /* miller-suite-registry.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1997,6 +2003,7 @@
 				2A59A64B0B3D8AF79B407E39 /* Localizable.xcstrings in Resources */,
 				BD65ECC3991BFBFCC8CA37DA /* StarterPack in Resources */,
 				4EB617D44E37C5268FBE8899 /* Yellowtail-Subset.ttf in Resources */,
+				1F1117BC952DCF7B29575B36 /* miller-suite-registry.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2013,6 +2020,7 @@
 				C7F8C405330B76D39BDCC4F8 /* Localizable.xcstrings in Resources */,
 				6F278C974423CBD2227120FA /* StarterPack in Resources */,
 				B9D73CF0F570C8841503BE88 /* Yellowtail-Subset.ttf in Resources */,
+				06043EB1D667B187DA2F07C8 /* miller-suite-registry.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3676,9 +3684,9 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		2EB17FD548EE24FD77934749 /* XCLocalSwiftPackageReference "../../../_shared/MillerSuite" */ = {
+		475FA7F8792F7E46C86094ED /* XCLocalSwiftPackageReference "../../packaging/macos/MillerSuite" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ../../../_shared/MillerSuite;
+			relativePath = ../../packaging/macos/MillerSuite;
 		};
 		B590CBC1BC266FB1C16DBAF1 /* XCLocalSwiftPackageReference "../../../Tether/swift/TetherKit" */ = {
 			isa = XCLocalSwiftPackageReference;

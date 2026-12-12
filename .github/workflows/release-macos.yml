@@ -98,14 +98,7 @@ jobs:
           mkdir -p "$dest"
           rm -rf "$dest/TetherKit"
           cp -R packaging/macos/TetherKit "$dest/TetherKit"
-      # project.yml also links the shared Miller Suite package (packs, Player Won) from ../../../_shared/MillerSuite, a private checkout;
-      # a library-only copy lives in the repo (refresh it with scripts/sync-millersuite.sh).
-      - name: Provide MillerSuite
-        run: |
-          set -euo pipefail
-          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/_shared"
-          mkdir -p "$dest"; rm -rf "$dest/MillerSuite"; cp -R packaging/macos/MillerSuite "$dest/MillerSuite"
-          ls "$dest/TetherKit/Sources/TetherKit" "$dest/MillerSuite/Sources/MillerSuite"
+          ls "$dest/TetherKit/Sources/TetherKit"
 
       - uses: dtolnay/rust-toolchain@stable
         with:

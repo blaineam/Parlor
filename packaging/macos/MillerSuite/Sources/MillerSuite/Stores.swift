@@ -22,7 +22,7 @@ public actor InMemoryEntitlementStore: SuiteEntitlementStore {
     public func clear() async throws { value = nil }
 }
 
-/// Keychain item shared by every suite app through an access group (`<TeamID>.com.blainemiller.suite`).
+/// Keychain item shared by every suite app through an access group (`<TeamID>.<shared group>`).
 /// `synchronizable` additionally rides iCloud Keychain for people who have it on.
 public struct KeychainEntitlementStore: SuiteEntitlementStore {
     public let name = "keychain"
@@ -30,7 +30,7 @@ public struct KeychainEntitlementStore: SuiteEntitlementStore {
     private let service: String
     private let synchronizable: Bool
 
-    public init(accessGroup: String?, service: String = "com.blainemiller.suite.entitlement", synchronizable: Bool = false) {
+    public init(accessGroup: String?, service: String, synchronizable: Bool = false) {
         self.accessGroup = accessGroup; self.service = service; self.synchronizable = synchronizable
     }
 
@@ -71,11 +71,11 @@ public struct KeychainEntitlementStore: SuiteEntitlementStore {
 
 #if canImport(CloudKit)
 /// One record, `SuiteEntitlement/current`, in the owner's private database of the shared container
-/// (`iCloud.com.blainemiller.suite`). Needs the container in every app's entitlements; never touches our servers.
+/// (the suite's shared `iCloud.` container). Needs the container in every app's entitlements; never touches our servers.
 public struct CloudKitEntitlementStore: SuiteEntitlementStore {
     public let name = "cloudkit"
     private let containerID: String
-    public init(containerID: String = "iCloud.com.blainemiller.suite") { self.containerID = containerID }
+    public init(containerID: String) { self.containerID = containerID }
 
     private var recordID: CKRecord.ID { CKRecord.ID(recordName: "current") }
     private var db: CKDatabase { CKContainer(identifier: containerID).privateCloudDatabase }

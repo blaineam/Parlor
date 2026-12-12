@@ -12,3 +12,6 @@ Apple/Parlor/Resources/Local/*
 soren-junit.xml
 soren-results.json
 soren-artifacts/
+
+# Private Miller Suite app list (bundled into builds by scripts/provide-suite-registry.sh; never commit)
+Apple/Parlor/Resources/miller-suite-registry.json

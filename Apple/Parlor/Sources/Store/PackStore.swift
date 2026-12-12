@@ -93,13 +93,20 @@ final class SuiteBridge: @unchecked Sendable {
         #else
         let environments: Set<SuiteEnvironment> = [.production]
         #endif
+        // The app list is private to the owner: the registry is bundled at build time and is never committed. A build without it
+        // (public CI, a contributor's checkout) has no Player Won and sells nothing; the packs themselves still work.
+        guard let regURL = Bundle.main.url(forResource: "miller-suite-registry", withExtension: "json"),
+              let regData = try? Data(contentsOf: regURL), let catalog = try? SuiteCatalog(registryJSON: regData) else {
+            access = nil
+            return
+        }
         let verifier = SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
-                                     allowedBundleIDs: SuiteCatalog.seeded.sellingBundleIDs, acceptedEnvironments: environments)
+                                     allowedBundleIDs: catalog.sellingBundleIDs, acceptedEnvironments: environments)
         // This app's own keychain item caches the verified entitlement for offline launches. Sharing it with the sibling
         // apps needs the `com.blainemiller.suite` keychain group and iCloud container added to the entitlements at release
         // time (see docs/PACKS.md); until then a subscription bought in another app is picked up once it is bought or restored here.
-        access = SuiteAccess(verifier: verifier, stores: [KeychainEntitlementStore(accessGroup: nil)],
-                             own: StoreKitSuiteSource(bundleID: PackCatalog.bundleID), catalog: .seeded)
+        access = SuiteAccess(verifier: verifier, stores: [KeychainEntitlementStore(accessGroup: nil, service: "com.blainemiller.suite.entitlement")],
+                             own: StoreKitSuiteSource(bundleID: PackCatalog.bundleID), catalog: catalog)
     }
 
     func covers() async -> Bool {

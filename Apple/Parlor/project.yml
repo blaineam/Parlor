@@ -21,7 +21,7 @@ packages:
   TetherKit:
     path: ../../../Tether/swift/TetherKit
   MillerSuite:
-    path: ../../../_shared/MillerSuite
+    path: ../../packaging/macos/MillerSuite
 targetTemplates:
   ParlorApp:
     type: application
@@ -34,6 +34,10 @@ targetTemplates:
       - path: Resources/AppleRootCA-G3.cer
         buildPhase: resources
       - path: Resources/Localizable.xcstrings
+      # Private Miller Suite app list: copied in by scripts/provide-suite-registry.sh, git-ignored, never committed. Optional so public CI still builds (no Player Won there).
+      - path: Resources/miller-suite-registry.json
+        buildPhase: resources
+        optional: true
       - path: Resources/StarterPack
         type: folder
         buildPhase: resources

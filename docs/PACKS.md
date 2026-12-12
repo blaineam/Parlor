@@ -38,7 +38,7 @@ Skins are per-device presentation. They are never sent to a friend, a remote sea
 
 ## Shared package in CI
 
-`project.yml` links `../../../_shared/MillerSuite` (a private checkout). The public CI jobs get a library-only copy from `packaging/macos/MillerSuite`, the same way they get TetherKit. After the package changes, run `scripts/sync-millersuite.sh` and commit.
+`project.yml` links the in-repo library-only copy `packaging/macos/MillerSuite` (pinned to Ark `b6173937`; it holds no app list, so it is fine in a public repo). Refresh it with `scripts/sync-millersuite.sh <path to MillerSuite>` and commit. The app list is private: `scripts/provide-suite-registry.sh` copies `_private/miller-suite-registry.json` into `Apple/Parlor/Resources/` (git-ignored, never committed) and `SuiteBridge` builds `SuiteCatalog(registryJSON:)` from it. A build without that file (public CI, a contributor) has no Player Won and offers no subscription; the packs still work. Run the script before every release build.
 
 ## Before release (owner and release session)
 
