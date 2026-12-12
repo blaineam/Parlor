@@ -6,6 +6,10 @@ import SwiftUI
 struct ParlorApp: App {
     #if os(iOS)
     @UIApplicationDelegateAdaptor(ParlorAppDelegate.self) private var appDelegate   // game-only external display scene (Sources/Capture)
+    #elseif os(tvOS)
+    @UIApplicationDelegateAdaptor(ParlorTVAppDelegate.self) private var appDelegate   // silent pushes from the iCloud subscription (Sources/Sync/App/SyncPush.swift)
+    #elseif os(macOS)
+    @NSApplicationDelegateAdaptor(ParlorMacAppDelegate.self) private var appDelegate
     #endif
     let container: ModelContainer = {
         MainActor.assumeIsolated { ProfileRuntime.model.start() }   // claim this profile's settings before anything reads them
