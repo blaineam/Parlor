@@ -286,6 +286,7 @@ PY
   else echo "SET NOTE: fceumm declares no start-only option, restart notice covered by unit test"; fi
   tap_desc "Back"; sleep 2; $SH "$OUT/g4-back-in-game.png"
   tap_re "Control menu: Menu"; sleep 2; tap_desc "Game options"; sleep 3
+  tap_re ".*Use for this game only.*"; sleep 1
   tap_re "Reset this game's options"; sleep 2; $SH "$OUT/g5-reset-confirm.png"
   tap_desc "Reset"; sleep 2
   adb shell "run-as $PKG cat files/coreopts/fceumm.json" > "$OUT/coreopts-game2.json" 2>&1
