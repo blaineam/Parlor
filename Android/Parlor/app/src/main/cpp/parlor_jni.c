@@ -338,3 +338,15 @@ JNIEXPORT jstring JNICALL JNI(coreName)(JNIEnv *e, jclass c, jlong h) {
   char n[128], x[128]; n[0] = x[0] = 0; ph_core_info(H(h), n, sizeof n, x, sizeof x); return js(e, n);
 }
 JNIEXPORT void JNICALL JNI(rewindBlocked)(JNIEnv *e, jclass c, jlong h, jint blocked) { ph_rewind_set_blocked(H(h), blocked); }
+
+// ---- core options (ph_options_json etc.): the app owns the saved values and pushes them with setOption ----
+JNIEXPORT jstring JNICALL JNI(optionsJson)(JNIEnv *e, jclass c, jlong h) { return take_string(e, ph_options_json(H(h))); }
+JNIEXPORT jint JNICALL JNI(optionsChanged)(JNIEnv *e, jclass c, jlong h) { return ph_options_changed(H(h)); }
+JNIEXPORT void JNICALL JNI(setOption)(JNIEnv *e, jclass c, jlong h, jstring key, jstring value) {
+  const char *k = (*e)->GetStringUTFChars(e, key, 0), *v = (*e)->GetStringUTFChars(e, value, 0);
+  ph_set_option(H(h), k, v);
+  (*e)->ReleaseStringUTFChars(e, key, k); (*e)->ReleaseStringUTFChars(e, value, v);
+}
+JNIEXPORT jint JNICALL JNI(optionReset)(JNIEnv *e, jclass c, jlong h, jstring key) {
+  const char *k = (*e)->GetStringUTFChars(e, key, 0); int r = ph_option_reset(H(h), k); (*e)->ReleaseStringUTFChars(e, key, k); return r;
+}

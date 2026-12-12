@@ -369,7 +369,7 @@ fun Pill(text: String, bg: Color, modifier: Modifier = Modifier, onClick: () -> 
 }
 
 @Composable
-fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Unit, onAchievements: () -> Unit, onBack: () -> Unit) {
+fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Unit, onAchievements: () -> Unit, onSettings: () -> Unit, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Palette.floor).windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
             Pill(stringResource(R.string.join_back), Palette.panel, Modifier.testTag("back")) { onBack() }
@@ -386,6 +386,8 @@ fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Uni
                 Text(stringResource(R.string.about_oss), color = Palette.dim, fontSize = 14.sp)
             }
             Spacer(Modifier.height(20.dp))
+            Pill(stringResource(R.string.set_title), Palette.boothHi, Modifier.testTag("settings")) { onSettings() }
+            Spacer(Modifier.height(12.dp))
             Pill(stringResource(R.string.controllers), Palette.panel, Modifier.testTag("controllers-settings")) { onControllers() }
             Spacer(Modifier.height(12.dp))
             Pill(stringResource(R.string.ra_title), Palette.panel, Modifier.testTag("ra-settings")) { onAchievements() }
@@ -395,18 +397,32 @@ fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Uni
     }
 }
 
+/** The licence notices. credits.txt is generated at build time; lines that start with @ are markers shown in the reader's language. */
 @Composable
 fun CreditsScreen(text: String, onBack: () -> Unit) {
+    val lines = text.lines().map { l ->
+        when {
+            l == "@intro1" -> stringResource(R.string.cr_intro1)
+            l == "@intro2" -> stringResource(R.string.cr_intro2)
+            l == "@starter" -> stringResource(R.string.cr_starter)
+            l == "@cores" -> stringResource(R.string.cr_cores)
+            l == "@wordmark" -> stringResource(R.string.cr_wordmark)
+            l == "@outro" -> stringResource(R.string.cr_outro)
+            l.startsWith("@entry|") -> l.split("|").let { p -> stringResource(R.string.cr_entry, p[1], p[2], p[3], p[4]) }
+            l.startsWith("@licence|") -> stringResource(R.string.cr_licence, l.removePrefix("@licence|"))
+            else -> l
+        }
+    }.joinToString("\n")
     Column(Modifier.fillMaxSize().background(Palette.floor).windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
         Pill(stringResource(R.string.join_back), Palette.panel) { onBack() }
         Spacer(Modifier.height(12.dp))
-        Text(text, color = Palette.cream, fontSize = 12.sp, modifier = Modifier.verticalScroll(rememberScrollState()))
+        Text(lines, color = Palette.cream, fontSize = 12.sp, modifier = Modifier.verticalScroll(rememberScrollState()).testTag("credits-text"))
     }
 }
 
 @Composable
-fun NeonChip(text: String, dot: Color?, on: Boolean, onClick: () -> Unit) {
-    Row(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) Palette.boothHi else Palette.panel)
+fun NeonChip(text: String, dot: Color?, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) Palette.boothHi else Palette.panel)
         .border(if (on) 1.5.dp else 0.dp, if (on) Palette.pink else Color.Transparent, RoundedCornerShape(20.dp))
         .clickable(onClick = onClick).padding(horizontal = 16.dp).semantics { contentDescription = "Filter $text"; selected = on },
         verticalAlignment = Alignment.CenterVertically) {

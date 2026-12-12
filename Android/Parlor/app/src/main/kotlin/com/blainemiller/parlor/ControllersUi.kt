@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,48 +44,49 @@ fun ControllersScreen(
     }
     val list = remember(tick) { pads.pads() }
     Column(Modifier.fillMaxSize().background(Palette.ink).windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Pill("Back", Palette.panel, Modifier.testTag("back")) { onBack() }
+        Pill(stringResource(R.string.join_back), Palette.panel, Modifier.testTag("back")) { onBack() }
         Spacer(Modifier.height(16.dp))
-        Text("Controllers", color = Palette.cream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.controllers), color = Palette.cream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        Section("Touch controls") {
-            SettingRow("Tick when a control is pressed", Modifier.testTag("haptics-row")) { Switch(haptics, onHaptics) }
-            SettingRow("Hide touch controls a controller replaces") { Switch(hide, onHide) }
-            SettingRow("Games that rumble buzz the phone when playing by touch") { Switch(phoneRumble, { phoneRumble = it; pads.phoneRumble = it }) }
-            if (phoneRumble) Labeled("Phone rumble strength", phoneStrength) { phoneStrength = it; pads.phoneStrength = it }
+        Section(stringResource(R.string.ctl_touch)) {
+            SettingRow(stringResource(R.string.ctl_haptics), Modifier.testTag("haptics-row")) { Switch(haptics, onHaptics) }
+            SettingRow(stringResource(R.string.ctl_hide)) { Switch(hide, onHide) }
+            SettingRow(stringResource(R.string.ctl_phone_rumble)) { Switch(phoneRumble, { phoneRumble = it; pads.phoneRumble = it }) }
+            if (phoneRumble) Labeled(stringResource(R.string.ctl_phone_strength), phoneStrength) { phoneStrength = it; pads.phoneStrength = it }
         }
-        if (list.isEmpty()) Text("No controller connected. Connect a Bluetooth or USB pad; it takes the next free player seat.", color = Palette.dim, fontSize = 14.sp, modifier = Modifier.padding(vertical = 14.dp))
+        if (list.isEmpty()) Text(stringResource(R.string.ctl_none), color = Palette.dim, fontSize = 14.sp, modifier = Modifier.padding(vertical = 14.dp))
         list.forEachIndexed { i, d ->
             val fam = Controllers.family(d)
             var cfg by remember(d.id, tick) { mutableStateOf(pads.config(d)) }
-            Section("Player ${i + 1}: ${d.name}") {
-                Text("${fam.label} layout${batteryText(d)}", color = Palette.dim, fontSize = 12.sp)
-                Labeled("Stick dead zone", cfg.deadZone / 0.5f) { cfg = cfg.copy(deadZone = it * 0.5f); pads.save(d, cfg) }
-                Labeled("Trigger press point", (cfg.triggerPoint - 0.1f) / 0.8f) { cfg = cfg.copy(triggerPoint = 0.1f + it * 0.8f); pads.save(d, cfg) }
-                SettingRow("Rumble") { Switch(cfg.rumble, { cfg = cfg.copy(rumble = it); pads.save(d, cfg) }) }
-                if (cfg.rumble) Labeled("Rumble strength", cfg.strength) { cfg = cfg.copy(strength = it); pads.save(d, cfg) }
-                Text("Buttons: tap one, then press the button you want for it.", color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            Section(stringResource(R.string.ctl_player, i + 1, d.name)) {
+                Text(stringResource(R.string.ctl_layout, fam.label) + batteryText(d), color = Palette.dim, fontSize = 12.sp)
+                Labeled(stringResource(R.string.ctl_dead), cfg.deadZone / 0.5f) { cfg = cfg.copy(deadZone = it * 0.5f); pads.save(d, cfg) }
+                Labeled(stringResource(R.string.ctl_trigger), (cfg.triggerPoint - 0.1f) / 0.8f) { cfg = cfg.copy(triggerPoint = 0.1f + it * 0.8f); pads.save(d, cfg) }
+                SettingRow(stringResource(R.string.ctl_rumble)) { Switch(cfg.rumble, { cfg = cfg.copy(rumble = it); pads.save(d, cfg) }) }
+                if (cfg.rumble) Labeled(stringResource(R.string.ctl_strength), cfg.strength) { cfg = cfg.copy(strength = it); pads.save(d, cfg) }
+                Text(stringResource(R.string.ctl_buttons_help), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 for (bit in ButtonNames.remappable) {
                     val key = pads.keyFor(d, bit)
                     val active = waiting == bit
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(10.dp)).background(if (active) Palette.violet.copy(alpha = 0.5f) else Palette.panel)
                         .padding(horizontal = 12.dp, vertical = 8.dp).testTag("map-$bit"), verticalAlignment = Alignment.CenterVertically) {
                         Text(ButtonNames.of(fam, bit), color = Palette.cream, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Pill(if (active) "Press a button" else key?.let { KeyEvent.keyCodeToString(it).removePrefix("KEYCODE_") } ?: "Not set", Palette.ink) {
+                        Pill(if (active) stringResource(R.string.ctl_press) else key?.let { KeyEvent.keyCodeToString(it).removePrefix("KEYCODE_") } ?: stringResource(R.string.ctl_notset), Palette.ink) {
                             waiting = bit; pads.remapTarget = bit
                         }
                     }
                 }
-                Pill("Reset buttons", Palette.panel, Modifier.padding(top = 8.dp)) { pads.resetBindings(d); waiting = 0; pads.remapTarget = 0; tick++ }
+                Pill(stringResource(R.string.ctl_reset), Palette.panel, Modifier.padding(top = 8.dp)) { pads.resetBindings(d); waiting = 0; pads.remapTarget = 0; tick++ }
             }
         }
     }
 }
 
+@Composable
 private fun batteryText(d: InputDevice): String {
     if (Build.VERSION.SDK_INT < 31) return ""
     val b = d.batteryState
-    return if (b.isPresent && !b.capacity.isNaN()) ", battery ${(b.capacity * 100).toInt()}%" else ""
+    return if (b.isPresent && !b.capacity.isNaN()) ", " + stringResource(R.string.ctl_battery, (b.capacity * 100).toInt()) else ""
 }
 
 @Composable

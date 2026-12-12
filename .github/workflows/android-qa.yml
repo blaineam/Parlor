@@ -176,6 +176,7 @@ jobs:
           - { name: phone-slots,  profile: pixel_6,      mode: slots }
           - { name: phone-cheats, profile: pixel_6,      mode: cheats }
           - { name: phone-ra,     profile: pixel_6,      mode: ra }
+          - { name: phone-settings, profile: pixel_6,    mode: settings }
           - { name: tablet,       profile: pixel_tablet, mode: layout }
           - { name: foldable,     profile: pixel_fold,   mode: layout }
     steps:

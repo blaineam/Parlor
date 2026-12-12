@@ -61,6 +61,8 @@ import com.blainemiller.parlor.netplay.NetplayModel
 import com.blainemiller.parlor.ra.RaScreen
 import com.blainemiller.parlor.ra.RaService
 import com.blainemiller.parlor.ra.RaToastHost
+import com.blainemiller.parlor.settings.AppSettings
+import com.blainemiller.parlor.settings.SettingsScreen
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -85,7 +87,7 @@ class MainActivity : ComponentActivity() {
     private var rewoundSec by mutableStateOf(0.0)
     private var slotTick by mutableStateOf(0)   // bumped on every save so the pause menu re-reads the slot times
     private val onQuest by lazy { Quest.isQuest(this) }
-    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements }
+    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements, Settings }
     private var invite by mutableStateOf<com.blainemiller.parlor.netplay.Invite?>(null)
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
@@ -108,7 +110,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         Systems.load(this); Skins.load(this); Looks.load(this)
-        RaService.init(this)
+        RaService.init(this); AppSettings.init(this)
         if (BuildConfig.DEBUG) intent?.getStringExtra("ra_host")?.let { RaService.debugHost(it) }   // before the saved session signs in (the CI lane points rcheevos at a local test server)
         RaService.resumeSession()
         store = LibraryStore(this)
@@ -164,6 +166,11 @@ class MainActivity : ComponentActivity() {
         emu?.stop(); RaService.end(); controllers?.close()
         val e = Emulator(core, File(filesDir, "system").also { it.mkdirs() }, File(filesDir, "saves").also { it.mkdirs() })
         e.systemId = g.systemId
+        if (np == null && sys != null && g.systemId != "parlor") {
+            e.rewindLevel = AppSettings.rewindLevel(g.systemId)
+            e.coreOptions = AppSettings.options.resolved(sys.core, g.id)
+            e.onCatalog = { AppSettings.probe.save(sys.core, it) }
+        }
         e.netplay = np   // remote play: the session steps the core and nothing is restored or saved
         val path = store.path(g)
         val disc = g.discs.size > 1 || path.extension.lowercase() in setOf("cue", "m3u", "chd", "iso", "img", "pbp")
@@ -224,6 +231,7 @@ class MainActivity : ComponentActivity() {
             when (screen) {
                 Screen.Play -> if (menuOpen) { menuOpen = false; emu?.paused = disconnected != null } else { menuOpen = true; emu?.paused = true }
                 Screen.Credits -> screen = Screen.About
+                Screen.Settings -> screen = Screen.About
                 Screen.Join -> { netplay.leave(); invite = null; screen = Screen.Library }
                 Screen.Cheats -> { screen = Screen.Play; emu?.paused = disconnected != null }
                 Screen.Achievements -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else screen = Screen.About
@@ -239,7 +247,8 @@ class MainActivity : ComponentActivity() {
             Screen.Cheats -> current?.let { g -> val st = remember(g.id) { CheatStore(File(filesDir, "cheats"), g.id) }
                 CheatsScreen(g.title, g.systemId, st, { l -> emu?.applyCheats(g.systemId, l) ?: emptyMap() }, { screen = Screen.Play; emu?.paused = disconnected != null }) }
             Screen.Achievements -> RaScreen(if (emu != null) current?.title else null) { if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else screen = Screen.About }
-            Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Achievements }, { screen = Screen.Library })
+            Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Achievements }, { screen = Screen.Settings }, { screen = Screen.Library })
+            Screen.Settings -> SettingsScreen(this@MainActivity) { screen = Screen.About }
             Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
             Screen.Controllers -> ControllersScreen(
                 controllers ?: settingsPads!!, haptics, { haptics = it; prefs.edit().putBoolean("haptics", it).apply() },
@@ -441,7 +450,7 @@ class MainActivity : ComponentActivity() {
         val e = emu ?: return
         val plan = e.rewindPlan
         val reach = remember(menuOpen) { e.jumpReachSeconds() }
-        val secs = RewindPolicy.JUMP_SECONDS
+        val secs = RewindPolicy.jumpSeconds
         val sub = when { plan == null || !plan.jumpAvailable -> stringResource(R.string.rewind_off); reach < 1 -> stringResource(R.string.rewind_none); else -> stringResource(R.string.rewind_jump_sub, reach) }
         val ok = plan?.jumpAvailable == true && reach >= 1
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

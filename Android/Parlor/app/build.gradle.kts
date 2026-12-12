@@ -108,8 +108,8 @@ val genAssets = tasks.register("generateParlorAssets") {
         val coreOf = (sys["systems"] as List<*>).associate { (it as Map<*, *>)["id"] as String to it["defaultCore"] as String }
         o.resolve("starter").mkdirs()
         val cat = ArrayList<Map<String, Any?>>(); val credits = StringBuilder()
-        credits.append("Neon Parlor (Parlor) is free software under the GNU AGPL-3.0-or-later. Source: https://github.com/blaineam/Parlor\n")
-        credits.append("Parlor ships no commercial games. The starter pack below is freely licensed homebrew.\n\nSTARTER PACK\n")
+        // Lines that start with @ are markers the Credits screen turns into the reader's language (res strings cr_*); the rest is author text.
+        credits.append("@intro1\n@intro2\n\n@starter\n")
         var total = 0L
         for (e in entries) {
             e as Map<*, *>
@@ -123,15 +123,15 @@ val genAssets = tasks.register("generateParlorAssets") {
             val src = repo.resolve(rom); val file = src.name
             src.copyTo(o.resolve("starter/$file")); total += src.length()
             cat += mapOf("id" to e["id"], "title" to e["title"], "system" to e["systemID"], "file" to file)
-            credits.append("\n${e["title"]} (${e["systemID"]}) by ${e["author"]}, ${e["year"]}\n  ${e["credit"]}\n  Licence: ${e["license"]}\n  ${e["sourceURL"]}\n")
+            credits.append("\n@entry|${e["title"]}|${e["systemID"]}|${e["author"]}|${e["year"]}\n  ${e["credit"]}\n@licence|${e["license"]}\n  ${e["sourceURL"]}\n")
             val lf = e["licenseFile"] as String?
             if (lf != null && lf != "LICENSE") credits.append(repo.resolve(lf).readText().lines().joinToString("\n") { "    $it" }).append("\n")
         }
         check(total <= starterBudget) { "Starter pack is $total bytes, over the budget of $starterBudget" }
         o.resolve("starter/starter.json").writeText(groovy.json.JsonOutput.toJson(cat))
-        credits.append("\nEMULATION CORES IN THIS BUILD\n")
+        credits.append("\n@cores\n")
         for (c in sys["cores"] as List<*>) { c as Map<*, *>; if (c["id"] !in built) continue; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
-        credits.append("\nGame identification names and No-Intro naming are not bundled. Full notices: THIRD_PARTY_NOTICES.md in the source repository.\n")
+        credits.append("\n@wordmark\n\n@outro\n")
         o.resolve("credits.txt").writeText(credits.toString())
     }
 }
