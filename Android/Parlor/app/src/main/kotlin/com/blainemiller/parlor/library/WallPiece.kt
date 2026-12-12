@@ -48,7 +48,7 @@ enum class HandheldForm {
             dpad = Pt(27f, 114f), dpadArm = 7f,
             buttons = listOf(Pt(82f, 106f), Pt(68f, 115f)), buttonRadius = 5.5f,
             pills = listOf(Pt(38f, 142f), Pt(54f, 142f)),
-            dots = listOf(Pt(70f, 148f), Pt(74.5f, 143.5f), Pt(79f, 139f), Pt(83.5f, 134.5f), Pt(88f, 130f))),
+            dots = listOf(Pt(70f, 148f), Pt(74.5f, 143.5f), Pt(79f, 139f), Pt(83.5f, 134.5f), Pt(88f, 130f)))
         HandheldForm.GameBoyColor -> HandheldSpec(
             height = 150f, radius = 9f, bottomTrailingRadius = 9f,
             bodies = listOf(Rc(0f, 0f, 100f, 150f)),
@@ -57,7 +57,7 @@ enum class HandheldForm {
             dpad = Pt(26f, 106f), dpadArm = 6.5f,
             buttons = listOf(Pt(80f, 98f), Pt(67f, 106f)), buttonRadius = 5f,
             pills = listOf(Pt(38f, 134f), Pt(54f, 134f)),
-            dots = listOf(Pt(74f, 138f), Pt(78f, 134f), Pt(82f, 130f))),
+            dots = listOf(Pt(74f, 138f), Pt(78f, 134f), Pt(82f, 130f)))
         HandheldForm.Advance -> HandheldSpec(
             height = 56f, radius = 14f, bottomTrailingRadius = 14f,
             bodies = listOf(Rc(0f, 0f, 100f, 56f)),
@@ -66,7 +66,7 @@ enum class HandheldForm {
             dpad = Pt(12f, 26f), dpadArm = 5f,
             buttons = listOf(Pt(89f, 22f), Pt(81f, 30f)), buttonRadius = 4f,
             pills = listOf(Pt(12f, 44f), Pt(88f, 44f)),
-            dots = listOf()),
+            dots = listOf())
         HandheldForm.Clamshell -> HandheldSpec(
             height = 109f, radius = 5f, bottomTrailingRadius = 5f,
             bodies = listOf(Rc(0f, 0f, 100f, 52f), Rc(0f, 57f, 100f, 52f)),
@@ -75,7 +75,7 @@ enum class HandheldForm {
             dpad = Pt(10f, 83f), dpadArm = 4.5f,
             buttons = listOf(Pt(91f, 78f), Pt(86f, 86f)), buttonRadius = 3.8f,
             pills = listOf(),
-            dots = listOf(Pt(8f, 18f), Pt(8f, 22f), Pt(8f, 26f), Pt(92f, 18f), Pt(92f, 22f), Pt(92f, 26f))),
+            dots = listOf(Pt(8f, 18f), Pt(8f, 22f), Pt(8f, 26f), Pt(92f, 18f), Pt(92f, 22f), Pt(92f, 26f)))
         HandheldForm.Psp -> HandheldSpec(
             height = 41f, radius = 12f, bottomTrailingRadius = 12f,
             bodies = listOf(Rc(0f, 0f, 100f, 41f)),
@@ -84,7 +84,7 @@ enum class HandheldForm {
             dpad = Pt(10.5f, 17f), dpadArm = 4.2f,
             buttons = listOf(Pt(89f, 11.5f), Pt(86f, 17f), Pt(92f, 17f), Pt(89f, 22.5f)), buttonRadius = 2.6f,
             pills = listOf(Pt(84f, 32f), Pt(92f, 32f)),
-            dots = listOf(Pt(8f, 8f), Pt(11f, 8f), Pt(14f, 8f))),
+            dots = listOf(Pt(8f, 8f), Pt(11f, 8f), Pt(14f, 8f)))
         HandheldForm.GameGear -> HandheldSpec(
             height = 58f, radius = 6f, bottomTrailingRadius = 6f,
             bodies = listOf(Rc(0f, 0f, 100f, 58f)),
@@ -93,7 +93,7 @@ enum class HandheldForm {
             dpad = Pt(11f, 30f), dpadArm = 5.5f,
             buttons = listOf(Pt(86f, 33f), Pt(93f, 26f)), buttonRadius = 3.5f,
             pills = listOf(Pt(90f, 12f)),
-            dots = listOf(Pt(88f, 48f), Pt(91f, 48f), Pt(94f, 48f))),
+            dots = listOf(Pt(88f, 48f), Pt(91f, 48f), Pt(94f, 48f)))
         HandheldForm.Lynx -> HandheldSpec(
             height = 45f, radius = 5f, bottomTrailingRadius = 5f,
             bodies = listOf(Rc(0f, 0f, 100f, 45f)),
@@ -102,7 +102,7 @@ enum class HandheldForm {
             dpad = Pt(11f, 22f), dpadArm = 5.5f,
             buttons = listOf(Pt(86f, 17f), Pt(92f, 25f)), buttonRadius = 4f,
             pills = listOf(Pt(11f, 7f), Pt(89f, 7f)),
-            dots = listOf(Pt(8f, 40f), Pt(11f, 40f), Pt(14f, 40f))),
+            dots = listOf(Pt(8f, 40f), Pt(11f, 40f), Pt(14f, 40f)))
         HandheldForm.WonderSwan -> HandheldSpec(
             height = 62f, radius = 10f, bottomTrailingRadius = 10f,
             bodies = listOf(Rc(0f, 0f, 100f, 62f)),
@@ -111,7 +111,7 @@ enum class HandheldForm {
             dpad = Pt(12f, 31f), dpadArm = 5f,
             buttons = listOf(Pt(88f, 26f), Pt(80f, 33f)), buttonRadius = 3.6f,
             pills = listOf(Pt(88f, 50f)),
-            dots = listOf(Pt(10f, 52f), Pt(13f, 52f), Pt(16f, 52f))),
+            dots = listOf(Pt(10f, 52f), Pt(13f, 52f), Pt(16f, 52f)))
         HandheldForm.PocketColor -> HandheldSpec(
             height = 170f, radius = 10f, bottomTrailingRadius = 10f,
             bodies = listOf(Rc(0f, 0f, 100f, 170f)),
@@ -120,7 +120,7 @@ enum class HandheldForm {
             dpad = Pt(30f, 118f), dpadArm = 6f,
             buttons = listOf(Pt(76f, 112f), Pt(66f, 120f)), buttonRadius = 4.5f,
             pills = listOf(Pt(50f, 148f)),
-            dots = listOf(Pt(44f, 160f), Pt(50f, 160f), Pt(56f, 160f))),
+            dots = listOf(Pt(44f, 160f), Pt(50f, 160f), Pt(56f, 160f)))
         HandheldForm.Mini -> HandheldSpec(
             height = 128f, radius = 22f, bottomTrailingRadius = 22f,
             bodies = listOf(Rc(0f, 0f, 100f, 128f)),
