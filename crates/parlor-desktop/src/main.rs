@@ -4,6 +4,7 @@
 //!   parlor --core C --rom R --shot out.png [--shot-after N]   play, save a PNG of the window after N frames, exit
 //!   parlor ... --lang <tag>                               force the language (else PARLOR_LANG, else the system's)
 //!   parlor --smoke --core C --rom R [--png out.png]       headless boot check (CI)
+//!   parlor --flash-check                                  is the pinned Flash player (Ruffle) installed and unmodified (CI, support)
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod achievements;
 mod app;
@@ -16,6 +17,8 @@ mod cabinet;
 mod handheld;
 mod capture;
 mod emu;
+mod flash;
+mod flash_play;
 mod friends;
 mod fonts;
 mod library;
@@ -67,10 +70,17 @@ fn main() {
     if a.iter().any(|x| x == "--net-selftest") {
         std::process::exit(netsmoke::run(&a));
     }
+    if a.iter().any(|x| x == "--flash-check") {
+        std::process::exit(flash::check());
+    }
+    if let Some(swf) = arg(&a, "--flash-args") {
+        let data = arg(&a, "--data").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        std::process::exit(flash::print_args(std::path::Path::new(&swf), &data));
+    }
     if a.iter().any(|x| x == "--smoke") {
         std::process::exit(smoke::run(&core, &rom, arg(&a, "--png").as_deref()));
     }
-    let shot_values: Vec<String> = ["--core", "--rom", "--data", "--play", "--open", "--lang", "--shot", "--shot-after", "--png", "--filter", "--size", "--layout", "--scope", "--era"].iter().filter_map(|k| arg(&a, k)).collect();
+    let shot_values: Vec<String> = ["--core", "--rom", "--data", "--play", "--open", "--lang", "--shot", "--shot-after", "--png", "--filter", "--size", "--layout", "--scope", "--era", "--flash-args"].iter().filter_map(|k| arg(&a, k)).collect();
     let shot = arg(&a, "--shot").map(|p| {
         (
             p,

@@ -14,9 +14,9 @@ on:
   push:
     branches: [main, claude/parlor-desktop, claude/win-cores, claude/win-seats, claude/win-h264]
     tags: ["desktop-v*"]   # path filters do not apply to tags; Apple v* and android-v* tags never match
-    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/cores.lock", "scripts/core-recipes.sh", "scripts/shippable-cores.txt", "scripts/check-core-imports.sh", "scripts/patches/**", "scripts/virtual-pad.py", "Homebrew/**", "Showcase/roms/**", "data/systems.json", "Cargo.lock", ".github/workflows/desktop.yml"]
+    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/cores.lock", "scripts/core-recipes.sh", "scripts/shippable-cores.txt", "scripts/check-core-imports.sh", "scripts/patches/**", "scripts/virtual-pad.py", "scripts/ruffle-pin.txt", "scripts/ci-flash-smoke.*", "Homebrew/**", "Showcase/roms/**", "data/systems.json", "Cargo.lock", ".github/workflows/desktop.yml"]
   pull_request:
-    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/cores.lock", "scripts/core-recipes.sh", "scripts/shippable-cores.txt", "scripts/patches/**", "scripts/virtual-pad.py", ".github/workflows/desktop.yml"]
+    paths: ["crates/**", "Cores/**", "scripts/*desktop*", "scripts/cores.lock", "scripts/core-recipes.sh", "scripts/shippable-cores.txt", "scripts/patches/**", "scripts/virtual-pad.py", "scripts/ruffle-pin.txt", "scripts/ci-flash-smoke.*", "Homebrew/flash/**", "Apple/Parlor/Resources/Flash/ruffle/LICENSE_*", "data/systems.json", ".github/workflows/desktop.yml"]
   workflow_dispatch:
     inputs:
       cores:
@@ -344,7 +344,8 @@ jobs:
           sudo apt-get update -qq
           # ALSA + udev for cpal/gilrs; Xvfb + Mesa llvmpipe for a real GL window; PulseAudio so there is an output device.
           sudo apt-get install -y -qq libasound2-dev libudev-dev cmake build-essential xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 \
-            pulseaudio libasound2-plugins fonts-dejavu-core >/dev/null
+            pulseaudio libasound2-plugins fonts-dejavu-core \
+            xdotool imagemagick mesa-vulkan-drivers libvulkan1 >/dev/null
 
       # Linux remote-seat video uses Cisco's prebuilt libopenh264, loaded at run time (never built from source, never bundled). The tests
       # need it present: fetched here from Cisco, checked against the hash the app itself accepts, and handed over with PARLOR_OPENH264.
@@ -363,6 +364,10 @@ jobs:
 
       - name: Build the app
         run: cargo build --locked --release -p parlor-desktop
+
+      # Flash: the pinned Ruffle player (scripts/ruffle-pin.txt), checked by hash on download and again by the app on every start.
+      - name: Flash player (Ruffle, pinned by hash)
+        run: ./scripts/fetch-ruffle-desktop.sh linux-x64 build
 
       - name: Cores (our own Bumper Bash, and FCEUmm for a real emulator on the bundled NES homebrew)
         run: |
@@ -405,6 +410,9 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --core build/cores/linux/bumperbash_libretro.so --shot window-linux.png --shot-after 90
           test -s window-linux.png
 
+      - name: Flash end to end under Xvfb (import, play, draw, click, Esc back to the library, no network)
+        run: xvfb-run -a -s "-screen 0 1280x800x24" bash scripts/ci-flash-smoke.sh ./target/release/parlor build/ruffle shots-flash
+
       - name: Library and pause menu under Xvfb (seeded with the starter pack, original games as the cores)
         run: |
           export PARLOR_CORES="$PWD/build/cores/linux"
@@ -440,6 +448,14 @@ jobs:
             target/release/parlor
           retention-days: 14
 
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: parlor-flash-linux
+          path: shots-flash/*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
   windows:
     name: windows (${{ matrix.arch }})
     strategy:
@@ -460,6 +476,12 @@ jobs:
 
       - name: Build the app
         run: cargo build --locked --release -p parlor-desktop
+
+      - name: Flash player (Ruffle, pinned by hash; Windows on Arm runs the x64 player under emulation)
+        shell: bash
+        run: |
+          ./scripts/fetch-ruffle-desktop.sh win-${{ matrix.arch }} build
+          PARLOR_RUFFLE="$PWD/build/ruffle" ./target/release/parlor.exe --flash-check
 
       # x64 builds the original game with the MinGW gcc on the runner; arm64 has none, so it uses clang from MSYS2's CLANGARM64.
       - name: MSYS2 clang for the arm64 core
@@ -535,6 +557,21 @@ jobs:
           bash scripts/desktop-screens.sh $EXE "$RUNNER_TEMP/screens" windows-${{ matrix.arch }} shots
 
 
+      # The player draws through DirectX; a runner has no GPU, so (like the Parlor window above) a failure to draw is reported and tolerated.
+      # The hash check and the import above gate; this step shows Play, the player's window and Esc on a real Windows desktop.
+      - name: Flash end to end (import, play, the player's window, Esc back to the library)
+        if: matrix.arch == 'x64'
+        continue-on-error: true
+        shell: pwsh
+        run: scripts/ci-flash-smoke.ps1 -Parlor target/release/parlor.exe -RuffleDir build/ruffle -Out shots-flash
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: parlor-flash-windows-${{ matrix.arch }}
+          path: shots-flash/*.png
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -600,6 +637,8 @@ jobs:
           cp in/app/target/release/parlor Parlor-linux-x64/ && chmod +x Parlor-linux-x64/parlor
           cp in/cores/*_libretro.so Parlor-linux-x64/cores/
           cp -R Apple/Parlor/Resources/StarterPack/. Parlor-linux-x64/starter/
+          # The Flash player (pinned and hash-checked), with Ruffle's licence texts beside it.
+          ./scripts/fetch-ruffle-desktop.sh linux-x64 Parlor-linux-x64
           cp LICENSE THIRD_PARTY_NOTICES.md Parlor-linux-x64/
           echo "$(find Parlor-linux-x64/cores -type f | wc -l) cores"
           tar -cJf Parlor-linux-x64.tar.xz Parlor-linux-x64
@@ -644,6 +683,12 @@ jobs:
           pattern: core-win-arm64-*
           merge-multiple: true
           path: in/cores-arm64
+      # The same pinned player the tests ran with (hash checked here and again by the app); one per architecture (arm64 gets the x64 player).
+      - name: Flash players (Ruffle, pinned by hash)
+        shell: bash
+        run: |
+          ./scripts/fetch-ruffle-desktop.sh win-x64 in/ruffle-x64
+          ./scripts/fetch-ruffle-desktop.sh win-arm64 in/ruffle-arm64
       - name: Version from the tag (desktop-v0.1.0, desktop-v0.1.0-rc.2) or Cargo.toml
         id: ver
         shell: pwsh
@@ -683,7 +728,7 @@ jobs:
               if ($f.Length -ge 2 -and $f[0] -eq "win-$arch") { Remove-Item -ErrorAction SilentlyContinue "in/cores-$arch/$($f[1])_libretro.dll"; $ids = $ids | Where-Object { $_ -ne $f[1] } }
             }
             # pack.ps1 fails on a core that is not in scripts/shippable-cores.txt, on a stray file in cores/, and (-Expect) on a missing one.
-            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/exe/parlor-exe-windows-$arch" -CoresDir "in/cores-$arch" -OutDir msix-out -Version '${{ steps.ver.outputs.base }}' -Revision ${{ steps.ver.outputs.revision }} -Expect ($ids -join ' ')
+            crates/parlor-desktop/msix/pack.ps1 -Arch $arch -BinDir "in/exe/parlor-exe-windows-$arch" -CoresDir "in/cores-$arch" -RuffleDir "in/ruffle-$arch/ruffle" -OutDir msix-out -Version '${{ steps.ver.outputs.base }}' -Revision ${{ steps.ver.outputs.revision }} -Expect ($ids -join ' ')
           }
           # Release asset names carry the full tag version (rc included).
           New-Item -ItemType Directory -Force to-sign | Out-Null
@@ -729,6 +774,7 @@ jobs:
             Copy-Item "$src/$arch/parlor.exe" $z
             Copy-Item "msix-out/layout-$arch/cores/*" "$z/cores"
             Copy-Item -Recurse "msix-out/layout-$arch/starter/*" "$z/starter"
+            Copy-Item -Recurse "msix-out/layout-$arch/ruffle" $z
             Copy-Item LICENSE, THIRD_PARTY_NOTICES.md $z
             Compress-Archive -Path "$z/*" -DestinationPath "release-win/Parlor-${{ steps.ver.outputs.version }}-windows-$arch.zip"
           }

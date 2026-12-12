@@ -11,6 +11,8 @@ param(
     [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][string]$Arch,
     [Parameter(Mandatory)][string]$BinDir,
     [Parameter(Mandatory)][string]$CoresDir,
+    # The pinned Ruffle player folder (scripts/fetch-ruffle-desktop.sh writes <out>/ruffle): ruffle.exe and its licence texts, shipped as ruffle/ beside parlor.exe.
+    [Parameter(Mandatory)][string]$RuffleDir,
     [Parameter(Mandatory)][string]$OutDir,
     [string]$Version,
     # The fourth version number (a release candidate's N). A final release leaves it 0.
@@ -56,6 +58,9 @@ if ($Expect) {
 $count = (Get-ChildItem (Join-Path $layout 'cores') -Filter '*_libretro.dll').Count
 Write-Host "$Arch package carries $count cores"
 if (-not (Test-Path (Join-Path $layout 'cores/bumperbash_libretro.dll'))) { throw 'the default core (bumperbash) is missing from the package' }
+if (-not (Test-Path (Join-Path $RuffleDir 'ruffle.exe'))) { throw "the Flash player is missing: $RuffleDir\ruffle.exe (scripts/fetch-ruffle-desktop.sh win-$Arch)" }
+if (-not (Test-Path (Join-Path $RuffleDir 'LICENSE_MIT'))) { throw "Ruffle's licence texts are missing from $RuffleDir" }
+Copy-Item -Recurse $RuffleDir (Join-Path $layout 'ruffle')
 Copy-Item -Recurse "$here/Assets" $layout
 # The starter pack (free games and their covers) the library offers on first run: beside parlor.exe.
 Copy-Item -Recurse "$here/../../../Apple/Parlor/Resources/StarterPack" (Join-Path $layout 'starter')
