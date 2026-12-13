@@ -54,7 +54,7 @@ jobs:
       targets: ${{ steps.p.outputs.targets }}
       full: ${{ steps.p.outputs.full }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: p
         env:
           EVENT: ${{ github.event_name }}
@@ -77,7 +77,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: ${{ matrix.heavy && 180 || 60 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Pin
         id: pin
         shell: bash
@@ -86,7 +86,7 @@ jobs:
           echo "pin=${pin:-local}" >> "$GITHUB_OUTPUT"
       - name: Cached build
         id: cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: out
           key: core-v1-${{ matrix.target }}-${{ matrix.core }}-${{ steps.pin.outputs.pin }}-${{ hashFiles('scripts/build-core-desktop.sh', 'scripts/core-recipes.sh', 'scripts/check-core-imports.sh', format('Cores/{0}/*.c', matrix.core)) }}-${{ hashFiles(format('scripts/patches/{0}.sh', matrix.core), format('Cores/{0}/*.c', matrix.core)) }}
@@ -98,7 +98,7 @@ jobs:
           sudo apt-get install -y -qq build-essential cmake ninja-build python3 libgl1-mesa-dev libglu1-mesa-dev libegl1-mesa-dev nasm >/dev/null
       - name: Toolchain (Windows x64, MSYS2 MINGW64)
         if: steps.cache.outputs.cache-hit != 'true' && matrix.target == 'win-x64'
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with:
           msystem: MINGW64
           update: false
@@ -107,7 +107,7 @@ jobs:
             mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-python mingw-w64-x86_64-nasm
       - name: Toolchain (Windows arm64, MSYS2 CLANGARM64)
         if: steps.cache.outputs.cache-hit != 'true' && matrix.target == 'win-arm64'
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with:
           msystem: CLANGARM64
           update: false
@@ -149,7 +149,7 @@ jobs:
         if: matrix.os == 'linux' && steps.cache.outputs.cache-hit != 'true'
         run: ./scripts/check-core-imports.sh out/${{ matrix.core }}_libretro.so
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: core-${{ matrix.target }}-${{ matrix.core }}
           path: out/*
@@ -157,7 +157,7 @@ jobs:
           retention-days: 30
       - name: Build logs
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: corelog-${{ matrix.target }}-${{ matrix.core }}
           path: |
@@ -183,11 +183,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: contains(needs.plan.outputs.targets, matrix.target)
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         if: contains(needs.plan.outputs.targets, matrix.target)
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         if: contains(needs.plan.outputs.targets, matrix.target)
         with:
           key: boot-${{ matrix.target }}
@@ -206,7 +206,7 @@ jobs:
           echo "$sha  mesa.7z" | sha256sum -c -
           7z x -y -omesa mesa.7z >/dev/null
           find mesa -type f | head -30
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: contains(needs.plan.outputs.targets, matrix.target)
         with:
           pattern: core-${{ matrix.target }}-*
@@ -318,7 +318,7 @@ jobs:
         env:
           PARLOR_CORE_DIR: ${{ github.workspace }}/build/cores/${{ matrix.os }}
         run: cargo test --release --locked -p parlor-host --test netplay_matrix -- parlor_arcade_native_matches_golden_vectors --nocapture
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && contains(needs.plan.outputs.targets, matrix.target)
         with:
           name: boot-${{ matrix.target }}
@@ -335,9 +335,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: System packages
         run: |
@@ -431,7 +431,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x1300x24" bash scripts/desktop-screens.sh ./target/release/parlor "$RUNNER_TEMP/screens" linux shots
           ls -l shots
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: parlor-desktop-linux
           path: |
@@ -448,7 +448,7 @@ jobs:
             target/release/parlor
           retention-days: 14
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: parlor-flash-linux
@@ -467,9 +467,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Format and tests
         run: cargo test --locked -p parlor-import -p parlor-desktop
@@ -486,7 +486,7 @@ jobs:
       # x64 builds the original game with the MinGW gcc on the runner; arm64 has none, so it uses clang from MSYS2's CLANGARM64.
       - name: MSYS2 clang for the arm64 core
         if: matrix.arch == 'arm64'
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with:
           msystem: CLANGARM64
           update: false
@@ -529,7 +529,7 @@ jobs:
         if: matrix.arch == 'x64'
         id: mesa
         continue-on-error: true
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with:
           msystem: MINGW64
           update: false
@@ -574,14 +574,14 @@ jobs:
           if ($mesa) { $env:PATH = "$mesa\mingw64\bin;$env:PATH" }
           scripts/ci-flash-smoke.ps1 -Parlor $exe -RuffleDir build/ruffle -Out shots-flash
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: parlor-flash-windows-${{ matrix.arch }}
           path: shots-flash/*.png
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: parlor-windows-${{ matrix.arch }}-screens
@@ -597,13 +597,13 @@ jobs:
             shots/*.png
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: parlor-exe-windows-${{ matrix.arch }}
           path: target/release/parlor.exe
           retention-days: 30
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: parlor-desktop-windows-${{ matrix.arch }}
           path: |
@@ -618,12 +618,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: parlor-desktop-linux
           path: in/app
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: core-linux-x64-*
           merge-multiple: true
@@ -651,7 +651,7 @@ jobs:
           cp LICENSE THIRD_PARTY_NOTICES.md Parlor-linux-x64/
           echo "$(find Parlor-linux-x64/cores -type f | wc -l) cores"
           tar -cJf Parlor-linux-x64.tar.xz Parlor-linux-x64
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: parlor-linux-x64
           path: Parlor-linux-x64.tar.xz
@@ -677,17 +677,17 @@ jobs:
       prerelease: ${{ steps.ver.outputs.prerelease }}
       signed: ${{ steps.collect.outputs.signed }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: parlor-exe-windows-*
           path: in/exe
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: core-win-x64-*
           merge-multiple: true
           path: in/cores-x64
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: core-win-arm64-*
           merge-multiple: true
@@ -751,7 +751,7 @@ jobs:
       - name: Upload the files to sign
         if: env.SIGNPATH == 'true'
         id: tosign
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: parlor-to-sign
           path: to-sign
@@ -791,7 +791,7 @@ jobs:
           $signed = (Get-AuthenticodeSignature (Get-ChildItem release-win/*x64.msix)[0]).Status
           Write-Host "x64 msix signature: $signed"
           "signed=$(if ($signed -eq 'Valid' -or $signed -eq 'UnknownError') { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: parlor-release-windows
           path: release-win/*
@@ -810,12 +810,12 @@ jobs:
       VERSION: ${{ needs.package.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: parlor-release-windows
           path: dist
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: parlor-linux-x64
           path: linux-stage

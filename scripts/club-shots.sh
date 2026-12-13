@@ -11,8 +11,9 @@ xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --ba
 xcrun simctl install "$UDID" "$APP"
 shot() { local n="$1"; shift
   xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
-  xcrun simctl launch "$UDID" $BID "$@" >/dev/null 2>&1
+  xcrun simctl launch "$UDID" $BID "$@" 2>&1 | sed "s/^/launch $n: /"
   sleep "${WAIT:-8}"
+  xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -c "$BID" | sed "s/^/running($n): /"
   xcrun simctl io "$UDID" screenshot "$OUT/$PFX-$n.png" >/dev/null 2>&1 && echo "shot $PFX-$n"
 }
 shot club --seed-demo --screen club --club-demo
@@ -25,3 +26,4 @@ case "$PFX" in
 esac
 xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
 xcrun simctl status_bar "$UDID" clear 2>/dev/null || true
+ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3 | while read f; do echo "crash: $f"; head -40 ~/Library/Logs/DiagnosticReports/$f; done

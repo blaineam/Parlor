@@ -27,18 +27,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with: { distribution: temurin, java-version: "17" }
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with: { packages: platform-tools }
       - name: Install platform, build-tools, NDK, CMake
         run: |
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with: { targets: aarch64-linux-android }
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Rust host
         run: ./scripts/build-host-android.sh arm64-v8a
       - name: Cores (every id in Android/cores.txt)
@@ -95,9 +95,9 @@ jobs:
             echo "## Size by component"; echo
             python3 -I scripts/android-smoke/size-report.py qa-apks/*.aab qa-apks/app-release*.apk
           } | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: qa-apks, path: qa-apks/*, retention-days: 14 }
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: qa-libs, path: qa-libs/, retention-days: 14 }
 
   # The stand-in peer for remote play: the Parlor desktop build (Linux x86_64) and the original Bumper Bash core, run headless
@@ -106,9 +106,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: System packages
         run: |
           sudo apt-get update -qq
@@ -119,7 +119,7 @@ jobs:
         run: |
           mkdir -p qa-peer
           cp target/release/parlor build/cores/linux/bumperbash_libretro.so qa-peer/
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: qa-peer, path: qa-peer/*, retention-days: 7 }
 
   netplay:
@@ -127,12 +127,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: qa-apks, path: qa-apks }
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: qa-libs, path: qa-libs }
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: qa-peer, path: qa-peer }
       - name: Runtime libraries for the stand-in peer, KVM for the emulator
         run: |
@@ -142,7 +142,7 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           mkdir -p Android/Parlor/app/src/main/jniLibs
           cp -r qa-libs/jniLibs/arm64-v8a Android/Parlor/app/src/main/jniLibs/
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
           target: google_apis
@@ -158,7 +158,7 @@ jobs:
         if: always()
         run: |
           { echo "## phone-netplay"; echo '```'; grep -hE "NETPLAY" qa-out/phone-netplay/*.txt 2>/dev/null | head -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with: { name: qa-out-phone-netplay, path: qa-out/, retention-days: 14 }
 
@@ -181,10 +181,10 @@ jobs:
           - { name: tablet,       profile: pixel_tablet, mode: layout }
           - { name: foldable,     profile: pixel_fold,   mode: layout }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: qa-apks, path: qa-apks }
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: qa-libs, path: qa-libs }
       - name: Place cores and ph_smoke where the scripts look
         run: |
@@ -193,7 +193,7 @@ jobs:
           cp qa-libs/ph_smoke build/android/smoke/ph_smoke; chmod +x build/android/smoke/ph_smoke
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
           target: google_apis
@@ -211,7 +211,7 @@ jobs:
           { echo "## ${{ matrix.name }} (${{ matrix.profile }}, ${{ matrix.mode }})"; echo '```'
             cat qa-out/${{ matrix.name }}/abilist.txt qa-out/${{ matrix.name }}/*.txt 2>/dev/null | grep -E "^(SMOKE|\[|BOOT|RELEASE|x86|Physical|Override|Pixel)|SMOKE" | cut -c1-260
             echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: qa-out-${{ matrix.name }}
