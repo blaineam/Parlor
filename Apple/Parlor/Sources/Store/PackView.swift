@@ -8,13 +8,6 @@ import MillerSuite
 import StoreKit
 import SwiftUI
 
-enum PackCopy {
-    /// Nine store locales live in Resources/Localizable.xcstrings (same wording as the other apps' paywalls).
-    static var supportNote: String {
-        String(localized: "pack.supportNote", defaultValue: "Paid features are completely optional. Parlor is one of more than 24 apps maintained by one person in his spare time, and they don't earn enough to live on. Your support funds new features and the fixes each new device and software update requires. If you find Parlor useful, it is appreciated, and the free app stays free either way.")
-    }
-}
-
 /// The store screen: a glowing neon sign, one card per pack with a live controller preview in each colourway, and Player Won
 /// plan cards. Every price shown comes from StoreKit; the only arithmetic is the yearly saving (`PlanMath`).
 struct PackView: View {
@@ -190,6 +183,7 @@ private struct PackCard: View {
         case .purchased: Label("Unlocked", systemImage: "checkmark.circle.fill").font(PFont.callout).foregroundStyle(Palette.mint)
         case .freeClaim: Label("Unlocked: your free pack", systemImage: "gift.fill").font(PFont.callout).foregroundStyle(Palette.mint)
         case .suite: Label("Unlocked with Player Won", systemImage: "star.fill").font(PFont.callout).foregroundStyle(Palette.mint)
+        case .club: Label("Unlocked with Neon Club", systemImage: "sparkles").font(PFont.callout).foregroundStyle(Palette.mint)
         case nil:
             VStack(spacing: 8) {
                 Button { Task { await store.buy(pack) } } label: { Text(store.priceText(pack).map { "Unlock for \($0)" } ?? "Unlock").frame(maxWidth: .infinity) }

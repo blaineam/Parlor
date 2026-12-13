@@ -14,12 +14,15 @@ struct PackEntitlements: Equatable, Sendable {
     var freeClaim: PackID?
     /// Cached answer from the shared Miller Suite package: a Player Won / Ultimate subscription is active.
     var suiteCovers = false
+    /// Cached answer: the player is a Neon Club member (own club purchase). Members get every pack, like Player Won.
+    var clubCovers = false
 
-    enum Source: Equatable, Sendable { case suite, purchased, freeClaim }
+    enum Source: Equatable, Sendable { case suite, club, purchased, freeClaim }
 
     func source(of pack: PackID) -> Source? {
         if purchased.contains(pack) { return .purchased }   // an owned pack stays owned after a subscription lapses
         if freeClaim == pack { return .freeClaim }
+        if clubCovers { return .club }
         if suiteCovers { return .suite }
         return nil
     }

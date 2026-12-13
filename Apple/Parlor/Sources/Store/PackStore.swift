@@ -159,7 +159,9 @@ final class PackStore {
     @ObservationIgnored private let suiteCovers: () async -> Bool
     @ObservationIgnored private let loadSuiteProducts: () async -> [Product]
     @ObservationIgnored private let grantsClub: () async -> Bool
+    @ObservationIgnored private let clubCovers: () async -> Bool
     @ObservationIgnored private static let suiteCacheKey = "parlor.packs.suiteCovers"
+    @ObservationIgnored private static let clubCacheKey = "parlor.packs.clubCovers"
     @ObservationIgnored private static let ownedCacheKey = "parlor.packs.owned"
     @ObservationIgnored private var updates: Task<Void, Never>?
 
@@ -169,16 +171,19 @@ final class PackStore {
          defaults: UserDefaults = .standard,
          suiteCovers: @escaping () async -> Bool = { await SuiteBridge.shared.covers() },
          suiteProducts: @escaping () async -> [Product] = { await SuiteBridge.shared.sellableProducts() },
-         grantsClub: @escaping () async -> Bool = { await SuiteBridge.shared.grantsNeonClub() }) {
+         grantsClub: @escaping () async -> Bool = { await SuiteBridge.shared.grantsNeonClub() },
+         clubCovers: @escaping () async -> Bool = { await ClubBridge.shared.ownsClub() }) {
         self.source = source
         self.claim = claim
         self.defaults = defaults
         self.suiteCovers = suiteCovers
         self.loadSuiteProducts = suiteProducts
         self.grantsClub = grantsClub
+        self.clubCovers = clubCovers
         var e = PackEntitlements()
         e.purchased = Set((defaults.stringArray(forKey: Self.ownedCacheKey) ?? []).compactMap(PackID.init(rawValue:)))
         e.suiteCovers = defaults.bool(forKey: Self.suiteCacheKey)
+        e.clubCovers = defaults.bool(forKey: Self.clubCacheKey)
         e.freeClaim = claim.current()
         entitlements = e
     }
@@ -199,6 +204,7 @@ final class PackStore {
         e.purchased = await source.purchasedPacks()
         e.freeClaim = claim.current()
         e.suiteCovers = await suiteCovers()
+        e.clubCovers = await clubCovers()
         apply(e)
         if products.isEmpty { products = await source.products() }
         if suiteProducts.isEmpty { suiteProducts = await loadSuiteProducts() }
@@ -240,5 +246,6 @@ final class PackStore {
         entitlements = e
         defaults.set(e.purchased.map(\.rawValue).sorted(), forKey: Self.ownedCacheKey)
         defaults.set(e.suiteCovers, forKey: Self.suiteCacheKey)
+        defaults.set(e.clubCovers, forKey: Self.clubCacheKey)
     }
 }

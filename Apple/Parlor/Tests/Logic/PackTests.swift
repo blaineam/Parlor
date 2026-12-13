@@ -188,4 +188,13 @@ final class PackCopyTests: XCTestCase {
             XCTAssertTrue(value.contains("Parlor"), loc)
         }
     }
+
+    func testClubMembersGetEveryPackAndOwnedPacksStayOwned() {
+        var e = PackEntitlements(purchased: [.tubes], freeClaim: nil, suiteCovers: false, clubCovers: true)
+        XCTAssertEqual(e.source(of: .tubes), .purchased)
+        XCTAssertEqual(e.source(of: .daylight), .club)
+        e.clubCovers = false   // the membership ended
+        XCTAssertNotNil(e.source(of: .tubes), "a bought pack survives a lapsed membership")
+        XCTAssertNil(e.source(of: .daylight))
+    }
 }

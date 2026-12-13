@@ -37,7 +37,7 @@ struct ParlorApp: App {
                 StarterPack.repairCovers(in: container.mainContext)
                 SyncBootstrap.start(container)
             }
-            .task { PackStore.shared.start() }
+            .task { PackStore.shared.start(); ClubStore.shared.start() }
             .task {
                 Importer.purgeDocumentsImportedAsGames(from: container.mainContext)
                 #if DEBUG
