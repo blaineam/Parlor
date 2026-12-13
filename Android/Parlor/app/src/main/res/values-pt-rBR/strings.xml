@@ -367,4 +367,5 @@
     <string name="co_reset_game_msg">Este jogo volta às opções que você tem para %1$s.</string>
     <string name="co_reset_all_msg">Todas as opções alteradas para %1$s voltam ao padrão do Parlor, em todos os jogos. As de um só jogo permanecem.</string>
     <string name="co_reset_do">Redefinir</string>
+    <string name="layout_wall">Parede</string>
 </resources>

@@ -367,4 +367,5 @@
     <string name="co_reset_game_msg">Dieses Spiel kehrt zu deinen Optionen für %1$s zurück.</string>
     <string name="co_reset_all_msg">Jede für %1$s geänderte Option kehrt für alle Spiele zum Parlor-Standard zurück. Optionen einzelner Spiele bleiben.</string>
     <string name="co_reset_do">Zurücksetzen</string>
+    <string name="layout_wall">Wand</string>
 </resources>

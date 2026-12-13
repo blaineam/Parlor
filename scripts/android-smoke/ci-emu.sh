@@ -365,6 +365,13 @@ a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g
   tap_desc "Layout"; sleep 1; tap_desc "List"; sleep 2; $SH "$OUT/l5-list.png"
   uiprefs | grep -q 'name="layout">List' && echo "LIB PASS: the List layout was chosen and saved" || { echo "LIB FAIL: layout not saved"; rc=1; }
   tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2; $SH "$OUT/l6-covers.png"
+  # The Wall: cabinets, and handhelds drawn as handhelds (the screenshots are checked by eye; the layout choice and a tile are checked here)
+  tap_desc "Layout"; sleep 1; tap_desc "Wall"; sleep 3; $SH "$OUT/l6a-wall.png"
+  uiprefs | grep -q 'name="layout">Wall' && echo "LIB PASS: the Wall layout was chosen and saved" || { echo "LIB FAIL: Wall layout not saved"; rc=1; }
+  has "Twin Layers|Drop Catch|Comet Lanes" && echo "LIB PASS: the wall lists the games as tiles" || { echo "LIB FAIL: no wall tiles"; rc=1; }
+  adb shell input swipe 540 1700 540 500 400; sleep 2; $SH "$OUT/l6b-wall-scrolled.png"
+  adb shell input swipe 540 1700 540 500 400; sleep 2; $SH "$OUT/l6c-wall-more.png"
+  tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2
   tap_re "Filter Sort: Recently added"; sleep 1; tap_desc "Title"; sleep 2
   tap_class android.widget.EditText; sleep 1; adb shell input text "Concentration"; adb shell input keyevent KEYCODE_ENTER; sleep 2
   long_re "Concentration Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"

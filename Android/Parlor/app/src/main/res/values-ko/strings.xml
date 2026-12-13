@@ -367,4 +367,5 @@
     <string name="co_reset_game_msg">이 게임은 %1$s에 설정한 옵션으로 돌아갑니다.</string>
     <string name="co_reset_all_msg">%1$s에서 바꾼 모든 옵션이 모든 게임에서 Parlor 기본값으로 돌아갑니다. 개별 게임용 옵션은 유지됩니다.</string>
     <string name="co_reset_do">초기화</string>
+    <string name="layout_wall">벽</string>
 </resources>
