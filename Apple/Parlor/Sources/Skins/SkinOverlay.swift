@@ -155,19 +155,27 @@ struct StageRoom<Content: View>: View {
 
     /// The fold, only while the device is partly open. Flat or closed, there is nothing to keep clear of.
     private func hinge(_ geo: GeometryProxy) -> CGRect? {
+        #if compiler(>=6.4)   // the iOS 27.1 SDK (Xcode 27); older toolchains, such as GitHub's runners, build without the fold keep-clear
         guard partlyOpen, #available(iOS 27.1, *) else { return nil }
         return geo.reservedRegions(kind: .division, options: .includeInactive).first?.frame
+        #else
+        return nil
+        #endif
     }
 }
 
 private struct HingeWatcher: ViewModifier {
     @Binding var partlyOpen: Bool
     func body(content: Content) -> some View {
+        #if compiler(>=6.4)
         if #available(iOS 27.1, *) {
             content.onHingeChange { _, new in partlyOpen = new.hinge?.status == .partiallyOpen }
         } else {
             content
         }
+        #else
+        content
+        #endif
     }
 }
 

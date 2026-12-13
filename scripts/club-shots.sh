@@ -26,4 +26,16 @@ case "$PFX" in
 esac
 xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
 xcrun simctl status_bar "$UDID" clear 2>/dev/null || true
-ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3 | while read f; do echo "crash: $f"; grep -E "\"exception\"|\"termination\"|\"asi\"|\"symbol\"|\"signal\"|\"type\" : \"EXC|reason" ~/Library/Logs/DiagnosticReports/$f | cut -c1-300 | head -30; done
+for f in $(ls -t ~/Library/Logs/DiagnosticReports/Parlor-*.ips 2>/dev/null | head -2); do echo "crash: $f"; python3 - "$f" <<'PY'
+import json,sys
+t=open(sys.argv[1]).read().split("\n",1)
+d=json.loads(t[1]) if len(t)>1 else {}
+print("exception:",d.get("exception"),"asi:",d.get("asi"))
+imgs=d.get("usedImages",[])
+for th in d.get("threads",[]):
+    if th.get("triggered"):
+        for fr in th.get("frames",[])[:18]:
+            im=imgs[fr["imageIndex"]] if fr.get("imageIndex",-1)>=0 and fr["imageIndex"]<len(imgs) else {}
+            print("  ",im.get("name","?"),fr.get("symbol","?"),fr.get("sourceFile",""),fr.get("sourceLine",""))
+PY
+done
