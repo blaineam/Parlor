@@ -26,6 +26,8 @@ import org.json.JSONObject
 data class SystemLook(
     val id: String, val era: String, val years: String, val kind: String, val outline: String? = null, val material: String = "matte", val aspect: Float, val notch: String, val grip: String,
     val label: FloatArray, val body: Long, val ink: Long, val shade: Long, val plate: Long, val size: Float,
+    /** The system's native picture (the wall picks a handheld shape from it when it has no explicit one). */
+    val nativeW: Int = 0, val nativeH: Int = 0, val screens: Int = 1,
 )
 
 object Looks {
@@ -41,7 +43,7 @@ object Looks {
             val m = o.getJSONObject("media"); val sh = o.getJSONObject("shell"); val lb = m.getJSONArray("label")
             o.getString("id") to SystemLook(o.getString("id"), o.getString("era"), o.optString("years"), m.getString("kind"), m.optString("outline").ifEmpty { null }, sh.optString("material", "matte"), m.getDouble("aspect").toFloat(),
                 m.optString("notch", "none"), m.optString("grip", "none"), FloatArray(4) { lb.getDouble(it).toFloat() },
-                c(sh.getString("body")), c(sh.getString("ink")), c(sh.getString("shade")), c(sh.getString("plate")), m.optDouble("size", 1.0).toFloat())
+                c(sh.getString("body")), c(sh.getString("ink")), c(sh.getString("shade")), c(sh.getString("plate")), m.optDouble("size", 1.0).toFloat(), o.optJSONObject("native")?.optInt("width") ?: 0, o.optJSONObject("native")?.optInt("height") ?: 0, o.optJSONObject("native")?.optInt("screens", 1) ?: 1)
         }
     }
     fun of(systemId: String): SystemLook? = byId[systemId]

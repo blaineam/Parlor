@@ -348,4 +348,5 @@
     <string name="ra_saved_none">Jogue uma vez com o RetroAchievements ativado e a lista aparecerá aqui, mesmo offline.</string>
     <string name="ra_saved_note">Lista da sua última sessão</string>
     <string name="ra_saved_a11y">%1$s, %2$d de %3$d conquistas</string>
+    <string name="layout_wall">Parede</string>
 </resources>
