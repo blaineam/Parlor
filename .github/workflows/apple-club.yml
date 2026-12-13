@@ -35,6 +35,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
+      - name: Select the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          best="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$best/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iOS|tvOS|macOS" || true
       - run: brew install xcodegen
       - name: Provide TetherKit (project.yml links ../../../Tether/swift/TetherKit)
         run: |
@@ -86,6 +93,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
+      - name: Select the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          best="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$best/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iOS|tvOS|macOS" || true
       - run: brew install xcodegen
       - name: Provide TetherKit
         run: |
@@ -131,6 +145,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
+      - name: Select the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          best="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$best/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iOS|tvOS|macOS" || true
       - run: brew install xcodegen
       - name: Provide TetherKit
         run: |

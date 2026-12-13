@@ -26,4 +26,4 @@ case "$PFX" in
 esac
 xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
 xcrun simctl status_bar "$UDID" clear 2>/dev/null || true
-ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3 | while read f; do echo "crash: $f"; head -40 ~/Library/Logs/DiagnosticReports/$f; done
+ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3 | while read f; do echo "crash: $f"; grep -E "\"exception\"|\"termination\"|\"asi\"|\"symbol\"|\"signal\"|\"type\" : \"EXC|reason" ~/Library/Logs/DiagnosticReports/$f | cut -c1-300 | head -30; done
