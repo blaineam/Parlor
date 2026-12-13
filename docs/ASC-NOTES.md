@@ -3,7 +3,7 @@
 ASC app id `6842304681`, bundle `com.blainemiller.parlor`, SKU `parlor`, iOS + macOS + tvOS, version 1.0 (Prepare for Submission).
 Listing name in ASC is **Neon Parlor** (the plain name was taken); the app's home-screen display name stays **Parlor**.
 Copy lives in `appstore-metadata.md` (+ 8 translations). Push: `rocket meta Parlor --locale all`.
-Updated 2026-12-04. Nothing here has been submitted for review. iOS and tvOS screenshots are uploaded (see Screenshots); no build or in-app purchase has been added.
+Updated 2026-12-04. Nothing here has been submitted for review. iOS and tvOS screenshots are uploaded (see Screenshots); no build has been added. Neon Club in-app purchases: see "Neon Club in-app purchases" below.
 
 ## Decisions
 
@@ -22,7 +22,7 @@ Emulator-style players that run games belong where players look for games. Apple
 
 ### Pricing and availability
 - Free (`rocket price Parlor free --apply`, applied and read back).
-- Territories: 174 of 175 on. All 27 EU members are on as a non-trader (free app, no IAP, no trader declaration, per the house EU policy). France is on because encryption is exempt.
+- Territories: 174 of 175 on. All 27 EU members are on as a non-trader (owner decision 2026-12-13: non-trader, matching the portfolio store policy, even with the optional Neon Club in-app purchase; no trader declaration). France is on because encryption is exempt.
 - **Mainland China (CHN) excluded** (policy in the `## availability` section, applied with `rocket territories Parlor --apply`). Reason: games in China need a local game licence and an ICP filing, which a free open-source emulator cannot obtain. Hong Kong, Macao and Taiwan stay on.
 - "Automatically make available in new territories" is currently **No** on the record; the API cannot change it. Flip it in ASC > Pricing and Availability if you want yes (the policy says yes).
 
@@ -89,24 +89,17 @@ What the code actually sends (read from `Apple/Parlor/Sources/**`, 2026-12-03):
 | CloudKit | not present in this build (only a code comment about a future sync) | - | n/a |
 | Analytics, ads, crash reporting, tracking SDKs | none found | - | n/a |
 
-Answers to enter:
-1. "Do you or your third-party partners collect data from this app?" **Yes** (because of RetroAchievements).
-2. Data types: **Identifiers > User ID**, and **User Content > Gameplay Content** (unlocks and leaderboard entries).
-3. For both: **Linked to the user's identity: Yes**. **Used for tracking: No**. Purpose: **App Functionality** only.
-4. Nothing else: no contact info, no location, no usage analytics, no diagnostics, no purchases, no health data.
-5. Tracking: **No** (no tracking domains, no ATT prompt).
+**Owner decision 2026-12-13: Data Not Collected.** Answer "Do you or your third-party partners collect data from this app?" with **No** (label: Data Not Collected). Reasons on the record: Parlor has no account, no analytics, no ads, no crash reporting, no tracking and no telemetry of any kind (the club adds none); optional features talk to services the player chooses and signs in to themselves (RetroAchievements, an online-play server, ScreenScraper), and Parlor itself keeps nothing; the relay is real-time pass-through that stores and logs nothing. **Neon Club purchases are processed by Apple; Parlor receives no receipt, no Apple Account identifier and no purchase history** (StoreKit verification happens on the device), so purchases are not "collected" either. Do not tick Purchases. Tracking: **No** (no tracking domains, no ATT prompt). The code and copy must stay consistent with this: adding analytics, a purchase log or any club telemetry would change the label and is not allowed without a new owner decision.
 
-Uncertain points where I chose the more disclosing answer (owner to confirm):
-- IP addresses are seen by the relay and by the third-party hosts for ordinary network requests. Apple's definition does not count data processed only in real time and not stored; if you want the most cautious form, also tick **Other Data**.
-- The player's display name goes through the relay but is not stored; not declared.
+## Neon Club in-app purchases (2026-12-13)
 
-If you prefer "Data Not Collected", RetroAchievements would have to be removed or described as third-party-only; I kept the disclosing answer.
+Games has no gambling and no loot boxes; the club is an optional membership (cosmetic extras and cloud-library tools) and never gates anything that was free. Products (created as unsubmitted drafts, group "Neon Club", Family Sharing off, China excluded): `com.blainemiller.parlor.club.monthly` $4.99, `.yearly` $39.99, `.lifetime` $79.99. Review notes for the IAPs: "Neon Club is an optional membership. Every emulator core and the full player stay free. Purchases are optional, fund new features and the fixes each OS update needs, and no game content is hosted, sold or served by us: the cloud library is the user's own iCloud. Buy or restore from Settings > Neon Club (last row of Settings)." Draft metadata, screenshots and what is still missing: docs/NEON-CLUB.md, "App Store Connect state". Nothing is submitted for review.
 
 ## Other forms still to check in the ASC web UI
 
 - **App Accessibility** (Accessibility Nutrition Labels, if the form is shown for this app): not touched. Declare only what the redesigned app actually supports; leave everything unset until `parlor-design` merges, then verify VoiceOver, Larger Text, Reduce Motion, controller-only navigation and captions per screen before ticking.
 - **China-mainland compliance banners**: the app is excluded from mainland China, so nothing is required for that storefront. Honest assessment for the record: AIGC does not apply (no generative AI); the Security Assessment is for apps with user-generated content or real-time interaction, and netplay is real-time but has no chat or published content. With the app excluded, no declaration should be needed. If ASC still shows a banner, read it and do not tick anything that is not true.
-- DSA trader status: left undeclared (free app, non-trader policy).
+- DSA trader status: left undeclared (owner decision 2026-12-13: non-trader, also with Neon Club).
 
 ## Screenshots (uploaded 2026-12-04 to iOS and tvOS 1.0.0, all 9 locales; macOS still empty)
 

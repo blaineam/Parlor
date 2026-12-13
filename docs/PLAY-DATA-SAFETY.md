@@ -14,7 +14,8 @@ Valid for the manifest that adds remote play ("Play with friends"): **`INTERNET`
 | Target audience | 13+ only (13-15, 16-17, 18+). Not for children. | keeps it out of Families policy |
 | News / government / health / financial / COVID / social-dating / gambling / AI-generated | No to all | |
 | Advertising ID | No (no AD_ID permission) | |
-| Trader (DSA) | Not a trader (free, no IAP) | owner decision D20 in Haven docs |
+| In-app products | None in the current Android build. When Neon Club arrives on Play, purchases are handled by Google Play and Parlor receives no purchase data: Data safety stays "no data collected by us" (owner decision 2026-12-13, same as the App Privacy label: Data Not Collected). The cloud library never hosts games: it is the user's own storage. | |
+| Trader (DSA) | Not a trader (owner decision 2026-12-13, portfolio store policy). The Android app has no in-app purchase in this wave; Neon Club on Android (Play Billing) is documented in docs/NEON-CLUB.md, not built. | owner decision D20 in Haven docs |
 | Store contact | Email and website only; no address or phone shown | owner wants no public address |
 | Category and tags | Games > Arcade; tags from Play's list: Emulator, Retro, Controller support, Offline | |
 
