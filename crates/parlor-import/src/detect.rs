@@ -31,6 +31,10 @@ pub fn detect_rom(path: &Path) -> Option<(&'static System, usize)> {
     let h = head(path, 0x200, 0);
     let name = path.file_name()?.to_string_lossy().into_owned();
     let sys = detect_system(&name, &h)?;
+    // A .swf is a Flash movie only when it says so itself: a renamed file of another kind is not imported as one.
+    if sys.id == "flash" && crate::flash::sniff(&h).is_none() {
+        return None;
+    }
     let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
     let skip = match sys.id.as_str() {
         "nes" if h.len() >= 16 && h[..4] == [0x4E, 0x45, 0x53, 0x1A] => 16,
@@ -114,6 +118,15 @@ mod tests {
             // gb/gbc share mgba and extensions are unique per system in the registry
             assert_eq!(got.id, s.id, "extension .{e}");
         }
+    }
+
+    #[test]
+    fn a_swf_must_carry_the_flash_signature() {
+        let t = tmp("detect-swf");
+        std::fs::write(t.join("real.swf"), crate::flash::tiny_swf(550, 400, [1, 2, 3], true)).unwrap();
+        std::fs::write(t.join("fake.swf"), vec![0u8; 64]).unwrap();
+        assert_eq!(detect_rom(&t.join("real.swf")).unwrap().0.id, "flash");
+        assert!(detect_rom(&t.join("fake.swf")).is_none());
     }
 
     #[test]

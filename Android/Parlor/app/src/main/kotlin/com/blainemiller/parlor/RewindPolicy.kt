@@ -52,4 +52,16 @@ object RewindPolicy {
     fun stepsPerTick(fineEvery: Int) = if (fineEvery <= 1) 2 else 1
 
     const val JUMP_SECONDS = 30
+    /** The length of "go back" in the pause menu (10, 30 or 60), set in Settings. */
+    @Volatile var jumpSeconds = JUMP_SECONDS
+    val JUMP_STEPS = listOf(10, 30, 60)
+
+    /** The reach of one level for a system as a string key + numbers the UI turns into a sentence: (kind, holdSeconds, jumpMinutes). */
+    fun summary(system: String?, level: RewindLevel): Triple<String, Int, Int> {
+        val p = profile(system)
+        if (p.coarseSeconds <= 0.0 && p.fineEvery == 0) return Triple("none", 0, 0)
+        if (level == RewindLevel.OFF) return Triple("off", 0, 0)
+        val w = windows(level)
+        return if (p.fineEvery > 0) Triple("hold", w.first.toInt(), (w.second / 60).toInt()) else Triple("jump", 0, (w.second / 60).toInt())
+    }
 }

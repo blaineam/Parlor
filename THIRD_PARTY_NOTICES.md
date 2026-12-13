@@ -28,6 +28,7 @@ Every third-party game is listed with its license, credit and source in Showcase
 
 ## Data fetched at runtime on the user's request (not bundled)
 - Community cheat codes: libretro-database `cht/` (CC BY-SA 4.0), downloaded per game when the user taps "Download codes"; attribution is shown in the cheat manager.
+- Game identification (Android, as on Apple): libretro-database `metadat/no-intro` and `metadat/redump` DATs (CC BY-SA 4.0, the No-Intro and Redump catalogues), downloaded per system when the user taps Identify or imports games, cached on the device, never bundled; credited on the Android Credits screen.
 - Achievement data, badges and leaderboards: RetroAchievements.org, only when the user signs in with their own account.
 
 ## Test ROMs for the N64, DS and PSP cores (`Showcase/roms/{n64,nds,psp}`)
@@ -79,6 +80,7 @@ Homebrew used to test them (none is bundled in the app; each is kept in `Homebre
 ## Flash movies (2026-12-07)
 
 - Ruffle 0.6.0 web build ("selfhosted", `Apple/Parlor/Resources/Flash/ruffle/`): Flash Player emulator, dual licensed MIT OR Apache-2.0, used under the MIT terms. Copyright (c) 2018 Ruffle LLC and Ruffle contributors. It runs inside the app's own web view from files bundled in the app (nothing is downloaded; App Review 2.5.2). The MIT text below is also shown in the app (Systems, Flash Games, Licences), together with the Apache-2.0 text (`LICENSE_APACHE`, kept beside the runtime). Files: `ruffle.js`, `core.ruffle.c80159b526e567babaf5.js`, `826bb0938097485a2c9d.wasm`. Source: https://github.com/ruffle-rs/ruffle (release v0.6.0 web package).
+- Ruffle 0.8.0 desktop player (Windows and Linux, `ruffle/ruffle.exe` or `ruffle/ruffle` beside the program, fetched by `scripts/fetch-ruffle-desktop.sh` and pinned by SHA-256 in `scripts/ruffle-pin.txt`): the same project, MIT OR Apache-2.0, used under the MIT terms and unmodified. It runs as its own program with the network switched off; nothing is downloaded at run time. Its own `LICENSE.md` (the licences of the libraries inside it), `LICENSE_MIT` and `LICENSE_APACHE` sit beside it in every package, and the MIT and Apache-2.0 texts are shown in the app (Settings, About, Flash games). Source: https://github.com/ruffle-rs/ruffle (release v0.8.0, https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0).
 - Burrow Pop (`Homebrew/flash/burrowpop.swf`): original Parlor work (AGPL-3.0-or-later), written with the project's own SWF writer and ActionScript compiler (`Homebrew/flash/makeswf.py`, `burrowpop.py`; Python 3 only). No Adobe or Macromedia tool, font or asset is used; it is a test fixture and is not bundled in the app.
 
 Ruffle MIT licence text:

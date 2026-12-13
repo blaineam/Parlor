@@ -112,7 +112,7 @@ jobs:
       # embedded by scripts/embed-cores.sh. They are cached on everything that can change them. A cold build is long.
       - name: Restore the built cores
         id: cores-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: build/cores/macosx
           key: parlor-cores-macosx-${{ runner.arch }}-${{ hashFiles('scripts/core-recipes.sh', 'scripts/cores.lock', 'scripts/shippable-cores.txt', 'scripts/build-core*.sh', 'scripts/patches/**', 'Cores/**') }}
@@ -123,7 +123,7 @@ jobs:
 
       - name: Save the built cores
         if: steps.cores-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: build/cores/macosx
           key: ${{ steps.cores-cache.outputs.cache-primary-key }}

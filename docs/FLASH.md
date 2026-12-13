@@ -2,7 +2,8 @@
 
 Parlor plays `.swf` files as a system of their own ("Flash Games", short name "SWF") on iPhone, iPad and Mac, with the
 [Ruffle](https://ruffle.rs) web runtime bundled in the app. It is not a libretro core: there is no frame buffer to pull, so the
-player is a sealed web view inside Parlor's usual player chrome. Apple TV, Android and Windows do not have it yet (sections 8 to 11).
+player is a sealed web view inside Parlor's usual player chrome. Windows and Linux play it with Ruffle's desktop player in its own
+window (section 13). Apple TV and Android do not have it yet (sections 8 to 11).
 
 ## 1. What ships
 
@@ -129,6 +130,8 @@ packaged yet"). To add it:
   own desktop build) but is a much larger integration for no gain.
 - Both can share `player.html` unchanged if the `post()` helper is given a second transport.
 
+(Windows was done differently from the plan above: section 13.)
+
 ## 10. Store copy
 
 The description lists "`.swf` movies" in the supported-systems paragraph only. No name, subtitle, keyword, screenshot or
@@ -182,6 +185,80 @@ a single code path; that is a product call.
 
 Reproduce: `rustup` toolchain with the tvOS std, then in a Ruffle checkout at the pinned commit
 `cargo check -p ruffle_core -p ruffle_render_wgpu --features ruffle_core/audio,ruffle_core/mp3,ruffle_core/aac --target aarch64-apple-tvos`.
+
+## 13. Windows and Linux: the Ruffle desktop player
+
+Done on `claude/desktop-flash` (owner decision 2026-12-12: ship Flash on desktop; the size and the licence are accepted).
+
+**Approach: Ruffle's own desktop player, pinned and run as a child process.** Parlor (egui) starts `ruffle(.exe)` on the game's `.swf` and
+shows a "Playing in the Ruffle window" screen of its own while it runs. The alternatives, and why not:
+
+| Option | Verdict |
+|---|---|
+| The same bundled web build in a web view (wry: WebView2 on Windows, WebKitGTK on Linux) | Rejected. WebKitGTK is a large runtime dependency that many distros do not install, and it needs GTK's main loop beside winit's, so the one Linux tarball would no longer run on any distro. A wry child window inside egui is not supported on Wayland. WebGL and WebAssembly inside WebKitGTK on a headless CI runner is the least reliable path of all. |
+| `ruffle_core` + `ruffle_render_wgpu` linked into Parlor (section 11) | Rejected for now: a second wgpu next to glow, about 450 more crates, our own audio and input backends, a pinned Ruffle commit with no upstream binary to hash. It stays the plan for Apple TV. |
+| **Ruffle's official desktop release, run as a process** | **Chosen.** One self-contained executable per OS with no system dependency beyond a GPU API. The same file Ruffle's own CI built and signed off, so its behaviour is upstream's, and a pinned SHA-256 pins exactly it. Builds and runs on the Windows and Linux runners with software rendering (Xvfb with Mesa Vulkan or GL). |
+
+Price of the choice, stated plainly: the movie is in Ruffle's window, not inside Parlor's. Parlor's pause menu, capture, rewind and
+overlays do not apply to it, and Parlor cannot read a frame for a cover or a last-frame picture (Flash games use the generated label).
+
+**What ships.** The pinned release `v0.8.0` (`scripts/ruffle-pin.txt`: archive and player SHA-256 for `win-x64`, `win-arm64` and
+`linux-x64`), unpacked by `scripts/fetch-ruffle-desktop.sh` to `ruffle/` beside `parlor(.exe)` with `LICENSE.md` (Ruffle's licence and its
+dependencies'), `LICENSE_MIT`, `LICENSE_APACHE` and `VERSION`. Windows on Arm gets the x64 player (Ruffle publishes no Windows arm64
+desktop build; Windows runs it under its own emulation). The script refuses a download whose hash is not the pinned one, before unpacking.
+The app checks the player's SHA-256 again on every start (`flash::verify`, cached per run); a player that does not match is never run.
+The fetch script runs in every CI job that builds, tests or packages the app, so the tests, the screenshots and the installer all use the
+same file. Upstream names the build `ruffle-0.8.0-*`; the Apple app still carries the 0.6.0 web build (a different artifact, bumped
+separately).
+
+**Size added.** Installed: 36.7 MB (Linux `ruffle`), 27.4 MB (Windows `ruffle.exe`) plus 0.1 MB of licence text. In the download
+(measured on the CI packages): about 10.0 MB more in the Linux `.tar.xz` (28.8 MB in all, of which `ruffle` is 10.0 MB xz-compressed), and about 11.7 MB more in
+the Windows MSIX and zip (the x64 MSIX is 35.7 MB, the arm64 one 31.7 MB with the same x64 player; deflate).
+
+**Import.** `.swf` is a system (`flash`, "Flash Games", short name SWF, default core `ruffle`) on the desktop like on iOS:
+`parlor_import::flash` (port of `FlashFormat.swift`) accepts only a file whose first bytes are `FWS`, `CWS` or `ZWS` with a version
+of 1 to 50, whatever the extension says; folders and zips go through the normal planner. Identify and artwork lookup do not apply (no
+database), the library tile is the generated label.
+
+**Play.** Play on a Flash game runs `ruffle` with: the window sized from the movie's stage (`--width`, `--height`, scaled to fit a
+laptop screen), no menu bar (`--no-gui`), the controller mapped to the keys a Flash game reads (D-pad to the arrow keys, A to Space,
+B to X, X to Z, Y to C, Select to Enter; Start and Guide are Parlor's Menu), and saves and settings inside Parlor's data folder
+(`Saves/flash/<game id>/` for `SharedObject`s, `Flash/` for Ruffle's own configuration and cache), so the person's own Ruffle, if any,
+is never touched. Keyboard and mouse go to the movie natively. Time played is booked like any other game.
+
+**Coming back.** Parlor's window stays on its "Playing" screen and returns to the library when: the movie's window is closed; **Esc**
+is tapped while the movie's window has the keyboard (Windows: `GetAsyncKeyState` plus the foreground window's process; Linux: Xlib
+`XQueryKeymap` plus the focus window's `_NET_WM_PID`, with Xlib opened at run time, so no new link-time dependency; the player is held
+to X11 or XWayland on Linux so this works on a Wayland desktop too); **Menu** (Start or Guide) is pressed on a controller; Esc,
+Menu or Back to library is pressed in Parlor's own window. The player is then stopped and waited for, so a save is on disk first. A
+quick Esc in a movie that itself uses Esc therefore leaves the movie: that is the price of "Esc returns"; the Menu button is the other way.
+If Parlor is killed without running its cleanup (a crash, `kill -9`), the player is left running: it is a normal window the person can close.
+
+**Network: sealed, no per-game switch.** Ruffle starts with `--tcp-connections deny`, `--open-url-mode deny`, `--filesystem-access-mode deny`
+and `--proxy http://127.0.0.1:9` (a proxy nothing listens on; the proxy variables of the environment are removed so none can route
+around it), so HTTP(S), sockets, links out and files outside the saves all fail. `flash::tests` pins the argument list, and the Linux CI job proves it
+(`scripts/ci-flash-smoke.sh`): the movie is served from a local web server; with Parlor's arguments the server sees no request, and
+the same player with the proxy argument removed does fetch (the control that keeps the check from being vacuous). Gap: this is Ruffle's
+own switch set, not an operating-system sandbox; there is no firewall rule. The Apple app's "Allow network for this game" does not exist here.
+
+**Licence and credits.** Ruffle is MIT OR Apache-2.0, taken under MIT. The text is in Settings, About, Flash games (both licences, from
+`Apple/Parlor/Resources/Flash/ruffle/LICENSE_*`), in `ruffle/` next to the player in every package, and in `THIRD_PARTY_NOTICES.md`.
+
+**CI coverage** (`desktop.yml`):
+- every job: the pin file's hashes are enforced when the player is fetched; unit tests read the argument list, the pin, the search
+  order, the stage-to-window maths, the lifecycle (a finished player is noticed, a running one is stopped and waited for), the refusal of
+  a player with the wrong hash, the SWF header and stage-size readers, import of a real movie and rejection of a renamed file.
+- Linux, under Xvfb with Mesa software Vulkan: `scripts/ci-flash-smoke.sh` imports Burrow Pop (an original movie built by
+  `Homebrew/flash/burrowpop.py`, AGPL-3.0-or-later), presses Play, waits for the player's window, checks that it drew (colour count), clicks in
+  it and checks the picture changed, taps Esc in it with `xdotool` and checks the player goes and Parlor stays, and runs the network proof.
+  The screenshots are the `parlor-flash-linux` artifact.
+- Windows x64: `scripts/ci-flash-smoke.ps1` does the same on a real desktop session (screenshot, Esc); a runner has no GPU, so a failure to
+  draw there is reported and tolerated like the Parlor window itself. The hash check (`parlor --flash-check`) gates on both Windows architectures.
+- Packaging: the Linux tarball, the MSIX and the portable zips carry `ruffle/`; `pack.ps1` fails without it.
+
+**Not done, honestly:** a physical Windows or Linux GPU session was not reviewed; no in-window pause menu, capture or last-frame cover
+for Flash; no Windows arm64 native player; the movie keeps Ruffle's own window chrome; the Apple per-game "Allow network" has no desktop
+equivalent; the Windows `ruffle.exe` is upstream's unsigned build (re-signing would change the hash the app checks).
 
 ## 12. Verifying in the QA guest
 

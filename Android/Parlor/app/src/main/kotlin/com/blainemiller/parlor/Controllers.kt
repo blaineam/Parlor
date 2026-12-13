@@ -110,7 +110,7 @@ class Controllers(private val ctx: Context, private val emu: Emulator) : InputMa
     private fun seat(id: Int, d: InputDevice? = InputDevice.getDevice(id)): Int {
         val have = seats.indexOf(id); if (have >= 0) return have
         val free = seats.indexOfFirst { it == null }; if (free < 0) return -1
-        seats[free] = id; names[id] = d?.name ?: "Controller"; return free
+        seats[free] = id; names[id] = d?.name ?: ctx.getString(R.string.pad_generic); return free
     }
     val connected get() = seats.count { it != null }
     fun pads(): List<InputDevice> = seats.filterNotNull().mapNotNull { InputDevice.getDevice(it) }
@@ -121,7 +121,7 @@ class Controllers(private val ctx: Context, private val emu: Emulator) : InputMa
         val port = seats.indexOf(id); if (port < 0) return
         seats[port] = null; keyBits.remove(id); axisBits.remove(id)
         emu.padMasks[port].set(0); for (i in 0 until 4) emu.padSticks[port].set(i, 0)
-        onDisconnect?.invoke(port, names[id] ?: "Controller")
+        onDisconnect?.invoke(port, names[id] ?: ctx.getString(R.string.pad_generic))
     }
 
     // ---- input ----

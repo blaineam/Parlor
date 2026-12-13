@@ -51,7 +51,7 @@ Priority A is the visible polish of the first screen; B is whole screens that ex
 | 24 | Touch controls and skins | off on desktop by design (docs/DESKTOP.md, "Skins and touch") | n/a | not applicable: no touch overlay on a mouse and keyboard player; a skin's bezel art is a later option |
 | 25 | iCloud sync, Keep downloaded, Available offline, offline strip | n/a | n/a | iCloud is Apple only. Enter Space / Mirror folder is the desktop route (`parlor-mirror`) |
 | 26 | Capture: record video, clean window, stream (Mac) | screenshot only | C | clips done: "Record a clip" / F9 writes a looping GIF (built-in encoder, 15 fps, 480 px, 20 s) to `Captures/`. MP4 recording and clean-window capture are not done |
-| 27 | Flash (.swf) through Ruffle | missing | C | **open**: needs the Ruffle desktop player embedded; owner decision on size and licence |
+| 27 | Flash (.swf) through Ruffle | missing | C | done: `.swf` imports as "Flash Games" and Play runs the pinned Ruffle 0.8.0 desktop player (hash-checked, offline, saves in Parlor's data folder); Esc, Menu or closing its window returns to the library. Runs as its own window, so no pause menu or capture for Flash. docs/FLASH.md section 13 |
 | 28 | Picture settings preview (test card through the shader) | filter picker only | C | done: Settings and each system page show a test card through the real shader; per-system filter |
 | 29 | Accessibility: VoiceOver labels, Dynamic Type | AccessKit basics from egui; widgets drawn with the painter have no labels | C | labels added on the new icon buttons and tiles; UI scale setting added |
 | 30 | Netplay screens (Apple's `NetplayFlow`) | functional but default egui window styling | C | restyled panel header and spacing |
@@ -80,7 +80,7 @@ Each slice lands as its own commit; the PR description carries the CI run links.
 Done on this branch beyond the library and settings look: game editor (publisher, year, notes, favorite, cover from last frame), grouped pause menu with slot rows, capsule toasts, identify and artwork fetching, per-system picture with test-card preview, GIF clips, and "Across platforms" sync (Settings) built on `parlor-mirror`.
 
 Not done, honestly:
-- **Flash (.swf)**: needs Ruffle desktop embedded; size and licence are an owner decision.
+- **Flash (.swf)** is done (gap 27) with these limits: the movie is in Ruffle's own window (no Parlor pause menu, capture, rewind or last-frame cover), Windows on Arm runs the x64 player under emulation, the network is sealed by Ruffle's own switches rather than by the OS, and the Windows draw check on a GPU-less runner is tolerated, not gating.
 - **Video recording** (MP4) and clean-window capture: only GIF clips exist.
 - **Mirror**: saves, three state slots plus auto state and the library list sync; settings, skins, game files and thumbnails are not carried, remote library rows are only counted (not shown as "Available elsewhere" tiles), and sync runs every five minutes and after a game, not on file change. Verified by unit tests against a real folder, not yet against a live Apple or Android device.
 - **Identify**: automatic by hash and file name; there is no manual search UI to pick a match.

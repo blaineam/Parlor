@@ -13,7 +13,24 @@ import java.util.UUID
 import kotlin.concurrent.thread
 
 /** A sentence for the screen: a string resource (so it is translated), or the plain-language reason the Rust allow-list gave. */
-class UiMsg(@StringRes val res: Int = 0, val args: List<Any> = emptyList(), val raw: String? = null)
+class UiMsg(@StringRes val res: Int = 0, val args: List<Any> = emptyList(), val raw: String? = null) {
+    companion object {
+        private val unknown = Regex("^Remote play hasn't been tested with the (.+) core yet")
+        private val blocked = Regex("^Remote play is off for the (.+?) core: (.*)$", RegexOption.DOT_MATCHES_ALL)
+        private val platform = Regex("^The (.+?) core has not been proven to play identically")
+        private val native = Regex("^The (.+?) core works for remote play between devices running the same version")
+        /** The allow-list's own sentences are English (they come from Rust); the ones this build can show are matched and shown from translated resources. */
+        fun fromAllow(text: String): UiMsg {
+            unknown.find(text)?.let { return UiMsg(R.string.np_allow_unknown, listOf(it.groupValues[1])) }
+            blocked.find(text)?.let { m ->
+                return if (m.groupValues[2].contains("GBA emulation does not replay")) UiMsg(R.string.np_allow_blocked_gba, listOf(m.groupValues[1])) else UiMsg(R.string.np_allow_blocked, listOf(m.groupValues[1]))
+            }
+            platform.find(text)?.let { return UiMsg(R.string.np_allow_platform, listOf(it.groupValues[1])) }
+            native.find(text)?.let { return UiMsg(R.string.np_allow_native, listOf(it.groupValues[1])) }
+            return UiMsg(raw = text)
+        }
+    }
+}
 
 /**
  * Everything about one "play with friends" session: the relay lobby, the host-owned roster, ready/start, and the Rust netcode driver.
@@ -78,7 +95,7 @@ class NetplayModel(
 
     fun host(g: Game) {
         val core = coreOf(g)
-        NetplayDriver.unavailableReason(core, g.systemId)?.let { endedWhy = UiMsg(raw = it); phase = Phase.Ended; return }
+        NetplayDriver.unavailableReason(core, g.systemId)?.let { endedWhy = UiMsg.fromAllow(it); phase = Phase.Ended; return }
         phase = Phase.Connecting; game = g; isHost = true; error = null
         thread {
             val c = relay.newCode()
@@ -210,8 +227,8 @@ class NetplayModel(
             game = findGame(roster.core, roster.crc, roster.title); error = null
             val g = game
             if (g == null) { error = UiMsg(R.string.np_need_game, listOf(roster.title)); return }
-            NetplayDriver.unavailableReason(roster.core, g.systemId)?.let { error = UiMsg(raw = it); game = null; return }
-            NetplayDriver.peerProblem(roster.core, g.systemId, roster.platforms + PLATFORM)?.let { error = UiMsg(raw = it); game = null }
+            NetplayDriver.unavailableReason(roster.core, g.systemId)?.let { error = UiMsg.fromAllow(it); game = null; return }
+            NetplayDriver.peerProblem(roster.core, g.systemId, roster.platforms + PLATFORM)?.let { error = UiMsg.fromAllow(it); game = null }
         }
     }
 

@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -25,7 +24,7 @@ android {
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     buildFeatures { compose = true; buildConfig = true }
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets"))
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets").get().asFile)
     packaging {
         // Cores are dlopen()ed by file path, so they must exist on disk (see docs/ANDROID.md).
         jniLibs { useLegacyPackaging = true }
@@ -59,8 +58,9 @@ android {
     // arm64-v8a only. Play serves ABI splits; nothing else needs configuring.
     bundle { abi { enableSplit = true } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
 }
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
@@ -79,7 +79,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The scanner pulls in an old Fragment; the activity-result APIs the file pickers use need 1.3 or newer (lint: InvalidFragmentVersionForActivityResult).
     implementation("androidx.fragment:fragment:1.8.5")
-    testImplementation(kotlin("test"))
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
     testImplementation("org.json:json:20240303")
 }
 
@@ -108,8 +108,8 @@ val genAssets = tasks.register("generateParlorAssets") {
         val coreOf = (sys["systems"] as List<*>).associate { (it as Map<*, *>)["id"] as String to it["defaultCore"] as String }
         o.resolve("starter").mkdirs()
         val cat = ArrayList<Map<String, Any?>>(); val credits = StringBuilder()
-        credits.append("Neon Parlor (Parlor) is free software under the GNU AGPL-3.0-or-later. Source: https://github.com/blaineam/Parlor\n")
-        credits.append("Parlor ships no commercial games. The starter pack below is freely licensed homebrew.\n\nSTARTER PACK\n")
+        // Lines that start with @ are markers the Credits screen turns into the reader's language (res strings cr_*); the rest is author text.
+        credits.append("@intro1\n@intro2\n\n@starter\n")
         var total = 0L
         for (e in entries) {
             e as Map<*, *>
@@ -123,15 +123,15 @@ val genAssets = tasks.register("generateParlorAssets") {
             val src = repo.resolve(rom); val file = src.name
             src.copyTo(o.resolve("starter/$file")); total += src.length()
             cat += mapOf("id" to e["id"], "title" to e["title"], "system" to e["systemID"], "file" to file)
-            credits.append("\n${e["title"]} (${e["systemID"]}) by ${e["author"]}, ${e["year"]}\n  ${e["credit"]}\n  Licence: ${e["license"]}\n  ${e["sourceURL"]}\n")
+            credits.append("\n@entry|${e["title"]}|${e["systemID"]}|${e["author"]}|${e["year"]}\n  ${e["credit"]}\n@licence|${e["license"]}\n  ${e["sourceURL"]}\n")
             val lf = e["licenseFile"] as String?
             if (lf != null && lf != "LICENSE") credits.append(repo.resolve(lf).readText().lines().joinToString("\n") { "    $it" }).append("\n")
         }
         check(total <= starterBudget) { "Starter pack is $total bytes, over the budget of $starterBudget" }
         o.resolve("starter/starter.json").writeText(groovy.json.JsonOutput.toJson(cat))
-        credits.append("\nEMULATION CORES IN THIS BUILD\n")
+        credits.append("\n@cores\n")
         for (c in sys["cores"] as List<*>) { c as Map<*, *>; if (c["id"] !in built) continue; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
-        credits.append("\nGame identification names and No-Intro naming are not bundled. Full notices: THIRD_PARTY_NOTICES.md in the source repository.\n")
+        credits.append("\n@database\n\n@wordmark\n\n@outro\n")
         o.resolve("credits.txt").writeText(credits.toString())
     }
 }

@@ -148,6 +148,8 @@ pub struct App {
     pub pads: Pads,
     pub catalog: Option<Catalog>,
     pub playing: Option<Playing>,
+    /// A Flash movie running in the Ruffle player's own window (flash_play.rs).
+    pub flash: Option<crate::flash_play::FlashPlay>,
     pub cheats: Option<CheatUi>,
     pub ra: crate::achievements::RaState,
     pub room: Option<crate::room::Room>,
@@ -301,6 +303,7 @@ impl App {
             pads,
             catalog,
             playing: None,
+            flash: None,
             cheats: None,
             ra: crate::achievements::RaState::new(),
             room: None,
@@ -458,6 +461,15 @@ impl App {
     pub fn play_with(&mut self, id: &str, ctx: &egui::Context, net: Option<std::sync::Arc<crate::netcode::NetShared>>) {
         let Some(g) = self.lib.get(id).cloned() else { return };
         let core_id = g.core_id();
+        // Flash is not a libretro core: it plays in the Ruffle player's own window.
+        if parlor_import::systems::core(&core_id).map(|c| c.is_external()).unwrap_or(false) {
+            if net.is_some() {
+                self.say(crate::i18n::tr("Flash movies cannot be played in a remote-play room."));
+            } else {
+                self.play_flash(&g, ctx);
+            }
+            return;
+        }
         let Some(core) = core_file(&core_id) else {
             let name = parlor_import::systems::core(&core_id).map(|c| c.name.clone()).unwrap_or(core_id.clone());
             if let Some(why) = core_not_shipped_text(&core_id, &name, &g.title) {
@@ -522,6 +534,7 @@ impl App {
 
     /// Stops the running game (the session saves its battery file and state on the way out) and books the time played.
     pub fn finish_play(&mut self) {
+        self.finish_flash();
         self.stop_recording();
         self.mirror.due = true;
         let Some(p) = self.playing.take() else { return };
@@ -640,12 +653,14 @@ impl eframe::App for App {
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.full));
         }
         let dropped: Vec<PathBuf> = ui.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
-        if !dropped.is_empty() && self.playing.is_none() {
+        if !dropped.is_empty() && self.playing.is_none() && self.flash.is_none() {
             self.start_import(dropped);
         }
         self.handle_nav_global(&ctx, &navs);
 
-        if self.playing.is_some() {
+        if self.flash.is_some() {
+            self.flash_ui(ui, &ctx, &navs);
+        } else if self.playing.is_some() {
             self.player_ui(ui, &ctx, &navs);
         } else if self.onboarding {
             self.onboarding_ui(ui, &ctx);
