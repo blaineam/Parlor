@@ -49,3 +49,13 @@ extension View {
     /// Dims the control and sends a tap to the Neon Club screen unless the club (or an early install) has it open.
     func clubLocked(_ feature: ClubFeature, _ what: String) -> some View { modifier(ClubLock(feature: feature, what: what)) }
 }
+
+/// Which skins a player may use. Built-in skins that are not in a pack are the free look; pack skins need their pack (or the club);
+/// skins the player made or imported are Neon Club (kept by early installs). Saved choices are never deleted, only not used.
+@MainActor
+enum SkinAccess {
+    static func allows(_ skin: Skin) -> Bool {
+        guard PackStore.shared.entitlements.allowsSkin(id: skin.id) else { return false }
+        return skin.origin == .builtIn || ClubStore.shared.isOpen
+    }
+}

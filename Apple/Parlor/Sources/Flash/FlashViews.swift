@@ -142,7 +142,7 @@ struct FlashPlayerView: View {
     private var activeSkin: Skin? { controllerPad == nil ? chosenSkin : nil }
     private var chosenSkin: Skin? {
         let r = TouchPrefs().resolve(system: "flash", game: game.id.uuidString)
-        if let id = r.skinID, id != "none", PackStore.shared.entitlements.allowsSkin(id: id), let s = SkinStore.shared.skin(id: id), s.supports(system: "flash") { return s }
+        if let id = r.skinID, id != "none", let s = SkinStore.shared.skin(id: id), SkinAccess.allows(s), s.supports(system: "flash") { return s }
         if r.skinID == "none" { return nil }
         return SkinStore.shared.skins(for: "flash").first
     }
