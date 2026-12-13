@@ -28,6 +28,7 @@ DATA="$data-empty" shot starter --open starter --size 1280x800
 shot settings --seed --layout shelf --open settings --size 1280x800
 shot controllers --seed --layout shelf --open controllers --size 1280x800
 shot systems --seed --layout shelf --open systems --size 1280x800
+PARLOR_SIGNING_VOTE_PREVIEW=1 shot about-signing --seed --layout shelf --open about --size 1280x800
 shot about --seed --layout shelf --open about --size 1280x800
 shot system-info --seed --layout shelf --scope nes --open info --size 1280x800
 shot edit --seed --layout shelf --open edit --size 1280x800

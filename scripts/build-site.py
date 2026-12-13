@@ -21,6 +21,12 @@ N_ANDROID = len([x for x in SYS if CORE[x["defaultCore"]]["id"] in ANDROID_CORES
 MAC_DMG_LIVE = False   # flip to True the day the Mac DMG release is published (docs/RELEASE-1.1.0.md); the download card changes wording
 WIN_URL = REPO + "/releases"   # Windows: direct download (the Microsoft Store bans game-system emulators, so it is not a channel); docs/WINDOWS-DISTRIBUTION.md
 
+# The signing vote (docs/SIGNING-VOTE.md): one public GitHub issue, a thumbs-up is the vote. The URL and N live in data/signing-vote.json
+# (also read by the Windows app and scripts/signing-vote-count.sh). An empty url leaves the block off the site.
+_VOTE = json.load(open(os.path.join(ROOT, "..", "data", "signing-vote.json")))
+SIGNING_VOTE_URL = _VOTE.get("url", "").strip()
+SIGNING_VOTE_N = int(_VOTE.get("threshold", 40))
+
 NAV = [("", "Overview", "home"), ("features/", "Features", "features"), ("systems/", "Systems", "systems"),
        ("couch/", "Couch play", "couch"), ("games/", "Games", "games"), ("download/", "Download", "download"), ("faq/", "FAQ", "faq")]
 
@@ -266,11 +272,21 @@ D3 = card("LINUX", "A tarball on the same <a href='" + WIN_URL + "/latest'>GitHu
 D5 = card("MAC · DIRECT", ("Prefer no App Store? <a href='" + WIN_URL + "/latest'>Download the DMG</a> from GitHub Releases: a notarized build for Apple silicon, with a checksum. The direct build does not sync through iCloud."
      if MAC_DMG_LIVE else "Prefer no App Store? A notarized DMG for Apple silicon, with a checksum, is coming to <a href='" + WIN_URL + "'>GitHub Releases</a>. Until it is published, the App Store build above is the way to get Parlor on a Mac. The direct build will not sync through iCloud."), "c1")
 D4 = card("ANDROID", "Closed beta on Google Play, Android 8 or newer, arm64 phones and tablets: <a href='{UP}android/'>join the beta</a>.", "c4")
+WIN_HELP = ("<p class=\"sub\" style=\"margin-top:16px\"><b>Running an unsigned Windows build.</b> Windows may show \"Windows protected your PC\" with an unknown publisher. "
+    "Check the file against the SHA-256 checksum on the release page, then choose <i>More info</i> and <i>Run anyway</i>. The portable zip is the simplest way to start; "
+    "the installer package needs a signature, so it will not install until Parlor is signed.</p>")
+VOTE_BLOCK = WIN_HELP + (
+    ("<h2 class=\"px\" style=\"margin-top:28px;font-size:clamp(16px,2.4vw,24px)\">Want signed Windows builds? Cast your vote</h2>"
+     "<p class=\"sub\">A proper certificate removes the unknown-publisher warning. It costs about $10 a month, and Parlor is free, optional and made by one person who also makes 24+ other apps, so it only happens if enough people want it. "
+     f"If the issue reaches {SIGNING_VOTE_N} thumbs-up, signing gets switched on, and signed builds stay open source. "
+     f"<a href=\"{SIGNING_VOTE_URL}\">Vote with a thumbs-up on GitHub</a>. Parlor collects nothing for this: the vote is a reaction on a public issue, one per GitHub account.</p>")
+    if SIGNING_VOTE_URL else "")
 download = f"""<div class="wrap" style="padding-top:56px"><p class="eyebrow px">DOWNLOAD</p><h1 class="px" style="font-size:clamp(22px,3.6vw,40px)">Get <em>Parlor</em> for your device.</h1>
 <p class="lede">Parlor is free and open source. There are no ads, no tracking and no accounts. Pick your platform below. Every download on GitHub Releases comes with a SHA-256 checksum file so you can verify it.</p></div>
 <section><div class="wrap"><p class="kicker c2 px">PICK YOUR PLATFORM</p><div class="grid">{D1}{D5}{D2}{D3}{D4}</div>
 <h2 class="px" style="margin-top:40px;font-size:clamp(16px,2.4vw,24px)">Code signing</h2>
 <p class="sub">Free code signing for the Windows builds is provided by <a href="https://signpath.io">SignPath.io</a>, with a certificate from the <a href="https://signpath.org">SignPath Foundation</a>. Windows packages are signed only in an automated build from the public source code, and a signature means the file was built from that code. Parlor does not collect or send any personal data in order to be installed or signed. If a download is not signed, treat it as unofficial.</p>
+{VOTE_BLOCK}
 <p class="sub" style="margin-top:16px">Parlor includes no commercial games. You bring your own game files, or add the optional starter pack of free, freely licensed games. Source code and issues are on <a href="{REPO}">GitHub</a>.</p></div></section>
 {CLOSING}"""
 page("download/index.html", f"Download · {NAME}", "Download Parlor for iPhone, iPad, Mac, Apple TV, Windows, Linux and Android. Free and open source; Windows builds are code signed through the SignPath Foundation.", download, "download", 1)
