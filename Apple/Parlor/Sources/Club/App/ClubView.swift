@@ -14,6 +14,9 @@ struct ClubSettingsRow: View {
                               subtitle: club.isMember ? String(localized: "You are a member. Thank you.", table: "Club") : String(localized: "Optional membership", table: "Club"),
                               symbol: "sparkles", tint: Palette.violet)
                 }
+                NavigationLink { ClubStorageView() } label: {
+                    ParlorRow(title: String(localized: "Storage on this device", table: "Club"), subtitle: String(localized: "Free up space, game by game", table: "Club"), symbol: "internaldrive", tint: Palette.sky)
+                }
             }
         }
     }

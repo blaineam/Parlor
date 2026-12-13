@@ -40,7 +40,7 @@ struct ParlorApp: App {
                 StarterPack.migrateLegacy(in: container.mainContext)
                 StarterPack.repairCovers(in: container.mainContext)
                 SyncBootstrap.start(container)
-                if ClubStorefront.visible { ClubStore.shared.start() }
+                if ClubStorefront.visible { ClubStore.shared.start(); ClubStorage.shared.runAutoRule(isMember: ClubStore.shared.isMember) }
             }
             .task {
                 Importer.purgeDocumentsImportedAsGames(from: container.mainContext)
