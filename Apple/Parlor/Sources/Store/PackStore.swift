@@ -81,6 +81,15 @@ final class SuiteBridge: @unchecked Sendable {
     static let shared = SuiteBridge()
     let access: SuiteAccess?
 
+    /// The keychain group the iOS entitlements share with the sibling apps (team 8ZVSPZYSVF). Mac and Apple TV keep their own item.
+    static let sharedKeychainGroup: String? = {
+        #if os(iOS) && !targetEnvironment(simulator)
+        return "8ZVSPZYSVF.com.blainemiller.suite"
+        #else
+        return nil
+        #endif
+    }()
+
     init() {
         // The verifier needs Apple Root CA G3 (public; bundled, checked against its published fingerprint by the package script).
         // Missing means no subscription is ever honoured: it fails closed, it never fails open.
@@ -105,7 +114,7 @@ final class SuiteBridge: @unchecked Sendable {
         // This app's own keychain item caches the verified entitlement for offline launches. Sharing it with the sibling
         // apps needs the `com.blainemiller.suite` keychain group and iCloud container added to the entitlements at release
         // time (see docs/PACKS.md); until then a subscription bought in another app is picked up once it is bought or restored here.
-        access = SuiteAccess(verifier: verifier, stores: [KeychainEntitlementStore(accessGroup: nil, service: "com.blainemiller.suite.entitlement")],
+        access = SuiteAccess(verifier: verifier, stores: [KeychainEntitlementStore(accessGroup: Self.sharedKeychainGroup, service: "com.blainemiller.suite.entitlement")],
                              own: StoreKitSuiteSource(bundleID: PackCatalog.bundleID), catalog: catalog)
     }
 
