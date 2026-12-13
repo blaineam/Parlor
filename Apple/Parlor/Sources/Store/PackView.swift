@@ -19,7 +19,7 @@ struct PackView: View {
     @State private var store: PackStore
     @State private var confirmClaim: PackID?
 
-    init(store: PackStore = .shared) { _store = State(initialValue: store) }
+    @MainActor init(store: PackStore? = nil) { _store = State(initialValue: store ?? PackStore.shared) }
 
     var body: some View {
         List {
@@ -103,7 +103,7 @@ struct PackView: View {
 /// The pack screen as a sheet (from a locked skin in the picker).
 struct PackSheet: View {
     @Environment(\.dismiss) private var dismiss
-    var store: PackStore = .shared
+    var store: PackStore?
     var body: some View {
         NavigationStack {
             PackView(store: store).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

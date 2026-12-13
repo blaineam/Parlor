@@ -124,6 +124,7 @@
 		251137837CEF3FFF729EC9A0 /* StarterPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2A289B2766853E24AA8379F /* StarterPack.swift */; };
 		2511AD592BABBA5112CD1AC7 /* PadTuning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6063ED4D912A69D5485F1915 /* PadTuning.swift */; };
 		254E1D4ABB27330EB67AC8A7 /* OnlineProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = CECE668828D34520A5BC003D /* OnlineProbe.swift */; };
+		260A2C1BEAF1309277C08D4F /* PackScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F583F4B2751E680B5C8FCC34 /* PackScreenshotTests.swift */; };
 		2671A565E477E615E43D4F4A /* RTMPPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B2FFF25975CB5E25805900 /* RTMPPublisher.swift */; };
 		26A0DA1C8462228969FE51B7 /* RTMPPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B2FFF25975CB5E25805900 /* RTMPPublisher.swift */; };
 		26DFCACDFB017CC51DBD5D55 /* LibraryPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C4173DD7E756ABEF96F7E1 /* LibraryPaths.swift */; };
@@ -1100,6 +1101,7 @@
 		F06D71C67064714B4FE859F1 /* DiscSerial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscSerial.swift; sourceTree = "<group>"; };
 		F24E139532A6D0527C77ECBA /* GameSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSearch.swift; sourceTree = "<group>"; };
 		F4699B08182C41D3085ECA7D /* KeyboardMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardMap.swift; sourceTree = "<group>"; };
+		F583F4B2751E680B5C8FCC34 /* PackScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackScreenshotTests.swift; sourceTree = "<group>"; };
 		F6B7226BDDA795356785DD4C /* CoreDefaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDefaultsTests.swift; sourceTree = "<group>"; };
 		F7FFD552B1AAC8A6D83D7F91 /* CueSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueSheet.swift; sourceTree = "<group>"; };
 		F9D2C6EE4D0E277DD798492B /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
@@ -1317,6 +1319,7 @@
 				9B4F8CF4855DFF2DBF43FDE1 /* LibraryIdentifyTests.swift */,
 				CF7F2EAED1C3EA0FE3E6FA9E /* MediaScanTests.swift */,
 				7960FA543FC279A1CD4DB21F /* NetplayPlatformTests.swift */,
+				F583F4B2751E680B5C8FCC34 /* PackScreenshotTests.swift */,
 				499C35289E379A687E31B0F3 /* PackStoreTests.swift */,
 				C57031AECDCF6D62332F92B0 /* ParlorTests.swift */,
 				341048CEAF461E7AE7292AF7 /* PictureRenderTests.swift */,
@@ -2687,6 +2690,7 @@
 				E4E167B3E6A933499A220301 /* LibraryIdentifyTests.swift in Sources */,
 				C4423808FFC3B28089727E11 /* MediaScanTests.swift in Sources */,
 				46A8E326E347A3BE1518B934 /* NetplayPlatformTests.swift in Sources */,
+				260A2C1BEAF1309277C08D4F /* PackScreenshotTests.swift in Sources */,
 				D8E642BBD6E5F7DA2CFAA147 /* PackStoreTests.swift in Sources */,
 				5065AC1B01E901FD91E85306 /* ParlorTests.swift in Sources */,
 				363DA76D6D8E34FD91EE3B00 /* PictureRenderTests.swift in Sources */,
