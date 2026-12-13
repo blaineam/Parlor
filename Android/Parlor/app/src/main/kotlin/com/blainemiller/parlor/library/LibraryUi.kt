@@ -86,7 +86,7 @@ class LibraryState {
     var favoritesOnly by mutableStateOf(false)
 }
 
-enum class LibLayout { Shelf, Grid, List }
+enum class LibLayout { Shelf, Wall, Grid, List }
 enum class LibSort { Title, Recent, Added, System }
 
 /** What the library screen can change besides playing: the store, covers, and where layout and sort are remembered. */
@@ -153,9 +153,9 @@ fun LibraryScreen(
                 style = TextStyle(brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Palette.pink, Palette.pink)),
                     shadow = Shadow(Palette.pink.copy(alpha = 0.75f), Offset.Zero, 22f), fontFamily = Wordmark, fontSize = 44.sp))
             Box {
-                RoundButton(when (st.layout) { LibLayout.Shelf -> Glyph.Shelf; LibLayout.Grid -> Glyph.Grid; LibLayout.List -> Glyph.Grid }, stringResource(R.string.lib_layout), Modifier.testTag("layout")) { layoutMenu = true }
+                RoundButton(when (st.layout) { LibLayout.Shelf -> Glyph.Shelf; LibLayout.Wall -> Glyph.Wall; LibLayout.Grid -> Glyph.Grid; LibLayout.List -> Glyph.Grid }, stringResource(R.string.lib_layout), Modifier.testTag("layout")) { layoutMenu = true }
                 DropdownMenu(layoutMenu, { layoutMenu = false }, containerColor = Palette.panel) {
-                    for (l in LibLayout.entries) DropdownMenuItem({ Text(stringResource(when (l) { LibLayout.Shelf -> R.string.layout_shelf; LibLayout.Grid -> R.string.layout_grid; LibLayout.List -> R.string.layout_list }),
+                    for (l in LibLayout.entries) DropdownMenuItem({ Text(stringResource(when (l) { LibLayout.Shelf -> R.string.layout_shelf; LibLayout.Wall -> R.string.layout_wall; LibLayout.Grid -> R.string.layout_grid; LibLayout.List -> R.string.layout_list }),
                         color = if (st.layout == l) Palette.pink else Palette.cream) }, { layoutMenu = false; st.layout = l; ops.onLayout(l) }, Modifier.testTag("layout-" + l.name.lowercase()))
                 }
             }
@@ -197,6 +197,10 @@ fun LibraryScreen(
         if (st.games.isEmpty()) { if (st.loaded) EmptyShelf(onAddFiles) }
         else if (shown.isEmpty()) Text(stringResource(if (st.favoritesOnly && st.query.isBlank()) R.string.fav_empty else R.string.no_results), color = Palette.dim, fontSize = 15.sp, modifier = Modifier.padding(24.dp).testTag("no-results"))
         else if (st.layout == LibLayout.Shelf) MediaShelf(st, shown, recent, browsing, ops.covers, onPlay) { confirm = it }
+        else if (st.layout == LibLayout.Wall) LazyVerticalGrid(GridCells.Adaptive(if (wide) 150.dp else 100.dp), Modifier.fillMaxSize().testTag("wall"), contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            items(shown, key = { it.id }) { g -> WallTile(g, st.coreIds, ops.covers, onPlay) { confirm = g } }
+        }
         else if (st.layout == LibLayout.List) LazyColumn(Modifier.fillMaxSize().testTag("list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(shown, key = { it.id }) { g -> GameRow(g, st.coreIds, ops.covers, onPlay) { confirm = g } }
         } else
@@ -566,7 +570,7 @@ fun NeonChip(text: String, dot: Color?, on: Boolean, modifier: Modifier = Modifi
     }
 }
 
-enum class Glyph { Grid, Shelf, Plus, People, Info, Search, Play }
+enum class Glyph { Grid, Shelf, Wall, Plus, People, Info, Search, Play }
 
 /** The header's round 44 dp button (a 48 dp touch target would crowd a 360 dp phone; the label is read by TalkBack). */
 @Composable
@@ -584,6 +588,7 @@ fun GlyphIcon(g: Glyph, color: Color, size: Dp) {
         when (g) {
             Glyph.Grid -> for (i in 0..1) for (j in 0..1) drawRoundRect(color, Offset(s * (0.1f + 0.46f * i), s * (0.1f + 0.46f * j)), Size(s * 0.34f, s * 0.34f), CornerRadius(s * 0.07f), style = st)
             Glyph.Shelf -> { for (i in 0..2) drawRoundRect(color, Offset(s * (0.1f + 0.28f * i), s * (0.18f + 0.07f * (2 - i))), Size(s * 0.2f, s * (0.64f - 0.07f * (2 - i))), CornerRadius(s * 0.04f), style = st); drawLine(color, Offset(s * 0.04f, s * 0.92f), Offset(s * 0.96f, s * 0.92f), s * 0.09f, StrokeCap.Round) }
+            Glyph.Wall -> { drawRoundRect(color, Offset(s * 0.12f, s * 0.08f), Size(s * 0.34f, s * 0.84f), CornerRadius(s * 0.07f), style = st); drawRoundRect(color, Offset(s * 0.58f, s * 0.34f), Size(s * 0.3f, s * 0.58f), CornerRadius(s * 0.07f), style = st); drawLine(color, Offset(s * 0.19f, s * 0.22f), Offset(s * 0.39f, s * 0.22f), s * 0.07f, StrokeCap.Round) }
             Glyph.Plus -> { drawLine(color, Offset(s * 0.5f, s * 0.15f), Offset(s * 0.5f, s * 0.85f), s * 0.1f, StrokeCap.Round); drawLine(color, Offset(s * 0.15f, s * 0.5f), Offset(s * 0.85f, s * 0.5f), s * 0.1f, StrokeCap.Round) }
             Glyph.People -> {
                 drawCircle(color, s * 0.15f, Offset(s * 0.36f, s * 0.3f), style = st)

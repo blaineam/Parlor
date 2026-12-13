@@ -62,20 +62,20 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit) {
             Page.Hub -> Hub { page = Page.SystemList }
             Page.SystemList -> SystemList(ctx) { page = Page.System(it) }
             is Page.System -> Systems.byId(p.id)?.let { SystemPage(ctx, it) { page = Page.Options(p.id) } }
-            is Page.Options -> Systems.byId(p.id)?.let { OptionsPage(ctx, it) }
+            is Page.Options -> Systems.byId(p.id)?.let { CoreOptionsPanel(ctx, it, null, null, null) }
         }
     }
 }
 
 @Composable
-private fun Title(text: String, sub: String? = null) {
+internal fun Title(text: String, sub: String? = null) {
     Text(text, color = Palette.cream, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("settings-title"))
     if (sub != null) Text(sub, color = Palette.dim, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
     Spacer(Modifier.height(14.dp))
 }
 
 @Composable
-private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(14.dp)).background(Palette.panel.copy(alpha = 0.6f)).padding(14.dp), content = content)
 }
 
@@ -139,68 +139,5 @@ private fun SystemPage(ctx: Context, sys: SystemInfo, onOptions: () -> Unit) {
         Pill(stringResource(R.string.sys_core_options), Palette.boothHi, Modifier.fillMaxWidth().testTag("core-options")) { onOptions() }
         Text(stringResource(R.string.sys_core_options_sub, sys.core, sys.name), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         Text(stringResource(R.string.co_explain), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
-    }
-}
-
-@Composable
-private fun OptionsPage(ctx: Context, sys: SystemInfo) {
-    val store = AppSettings.options
-    var catalog by remember { mutableStateOf<CoreCatalog?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var revision by remember { mutableIntStateOf(0) }
-    var query by remember { mutableStateOf("") }
-    var open by remember { mutableStateOf<String?>(null) }
-    // Opens the core without a game just to read what it declares; the library screen has no game running.
-    LaunchedEffect(sys.id, revision) {
-        loading = catalog == null
-        val path = sys.corePath(ctx)
-        val c = withContext(Dispatchers.IO) {
-            if (path == null) AppSettings.probe.cached(sys.core)
-            else AppSettings.probe.probe(sys.core, path, File(ctx.filesDir, "system").also { it.mkdirs() }, File(ctx.filesDir, "saves").also { it.mkdirs() }, store.resolved(sys.core, null))
-        }
-        if (c != null) catalog = c
-        loading = false
-    }
-    val cat = catalog
-    val denied = cat?.options?.filter { CoreOptionPolicy.denied(sys.core, it.key) } ?: emptyList()
-    val shown = cat?.options?.filter { it.visible && it !in denied && (query.isBlank() || it.desc.contains(query, true) || it.key.contains(query, true)) } ?: emptyList()
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        Title(sys.core, stringResource(R.string.sys_core_options_sub, sys.core, sys.name))
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(12.dp)).background(Palette.panel).padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) Text(stringResource(R.string.co_search), color = Palette.dim, fontSize = 14.sp)
-                BasicTextField(query, { query = it }, singleLine = true, textStyle = TextStyle(color = Palette.cream, fontSize = 14.sp), cursorBrush = SolidColor(Palette.pink), modifier = Modifier.fillMaxWidth().testTag("co-search"))
-            }
-        }
-        if (loading) Text(stringResource(R.string.co_loading), color = Palette.dim, fontSize = 14.sp, modifier = Modifier.testTag("co-loading"))
-        else if (cat == null || cat.options.isEmpty()) Text(stringResource(R.string.co_none), color = Palette.dim, fontSize = 14.sp, modifier = Modifier.testTag("co-none"))
-        for (o in shown) {
-            val mine = remember(revision) { store.user(sys.core)[o.key] }
-            val current = mine ?: o.value
-            val isOpen = open == o.key
-            Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Palette.panel).border(if (isOpen) 1.dp else 0.dp, Palette.pink, RoundedCornerShape(12.dp))
-                .clickable { open = if (isOpen) null else o.key }.padding(14.dp).testTag("opt-${o.key}")) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(o.desc, color = Palette.cream, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 10.dp))
-                    Text(o.label(current), color = if (mine != null) Palette.pink else Palette.dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
-                if (o.restart) Text(stringResource(R.string.co_restart), color = Palette.dim, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
-                if (isOpen) {
-                    if (o.info.isNotBlank()) Text(o.info, color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                    Spacer(Modifier.height(8.dp))
-                    for ((v, label) in o.values) {
-                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(10.dp)).background(if (v == current) Palette.boothHi else Palette.ink)
-                            .clickable { store.set(sys.core, null, o.key, v); revision++ }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("val-${o.key}-$v"), verticalAlignment = Alignment.CenterVertically) {
-                            Text(label, color = Palette.cream, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                            if (v == o.default) Text(stringResource(R.string.co_default), color = Palette.dim, fontSize = 11.sp)
-                        }
-                    }
-                    if (mine != null) Pill(stringResource(R.string.co_reset), Palette.panel, Modifier.padding(top = 6.dp).testTag("reset-${o.key}")) {
-                        store.clear(sys.core, null, o.key); revision++
-                    }
-                }
-            }
-        }
-        if (denied.isNotEmpty()) Text(stringResource(R.string.co_hidden, denied.size), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }

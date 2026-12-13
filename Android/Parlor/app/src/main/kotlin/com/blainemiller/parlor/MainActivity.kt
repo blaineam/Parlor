@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
     private var rewoundSec by mutableStateOf(0.0)
     private var slotTick by mutableStateOf(0)   // bumped on every save so the pause menu re-reads the slot times
     private val onQuest by lazy { Quest.isQuest(this) }
-    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements, Settings, Seat }
+    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements, Settings, Seat, Options }
     private var invite by mutableStateOf<com.blainemiller.parlor.netplay.Invite?>(null)
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
@@ -261,6 +261,7 @@ class MainActivity : ComponentActivity() {
                 Screen.Settings -> screen = Screen.About
                 Screen.Join -> { netplay.leave(); invite = null; screen = Screen.Library }
                 Screen.Seat -> screen = Screen.Join
+                Screen.Options -> { screen = Screen.Play; emu?.paused = disconnected != null }
                 Screen.Cheats -> { screen = Screen.Play; emu?.paused = disconnected != null }
                 Screen.Achievements -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else screen = Screen.About
                 Screen.Controllers -> if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else { settingsPads?.close(); settingsPads = null; screen = Screen.About }
@@ -285,6 +286,8 @@ class MainActivity : ComponentActivity() {
             Screen.Join -> if (invite?.seat == true) com.blainemiller.parlor.netplay.JoinScreen(invite, { invite = null; screen = Screen.Library }, { screen = Screen.Seat })
                 else NetplayFlow(netplay, invite) { netplay.leave(); invite = null; screen = Screen.Library }
             Screen.Seat -> invite?.let { com.blainemiller.parlor.netplay.SeatScreen(it) { screen = Screen.Join } } ?: run { screen = Screen.Library }
+            Screen.Options -> current?.let { g -> Systems.byId(g.systemId)?.let { sys -> emu?.let { e ->
+                com.blainemiller.parlor.settings.GameOptionsScreen(this@MainActivity, sys, g, e, { e.autosave(); startGame(g) }, { screen = Screen.Play; e.paused = disconnected != null }) } } }
             Screen.Play -> PlayScreen()
         }
     }
@@ -508,6 +511,8 @@ class MainActivity : ComponentActivity() {
                     Pill(stringResource(R.string.reset), Palette.boothHi, w.testTag("reset")) { emu?.reset(); menuOpen = false; emu?.paused = false }
                     Pill(stringResource(if (fastOn) R.string.ff_on else R.string.ff_off), Palette.boothHi, w) { fastOn = !fastOn; emu?.fastForward = fastOn }
                 }
+                if (netplay.phase != NetplayModel.Phase.Playing && current?.let { it.systemId != "parlor" && Systems.byId(it.systemId) != null } == true)
+                    Pill(stringResource(R.string.menu_core_options), Palette.boothHi, w.testTag("core-options")) { menuOpen = false; screen = Screen.Options }
                 Pill(stringResource(R.string.ra_menu), Palette.boothHi, w.testTag("achievements")) { menuOpen = false; screen = Screen.Achievements }
                 Pill(stringResource(R.string.controllers), Palette.boothHi, w.testTag("controllers")) { menuOpen = false; screen = Screen.Controllers }
                 Pill(stringResource(if (netplay.phase == NetplayModel.Phase.Playing) R.string.np_menu_leave else R.string.to_library), Palette.boothHi, w.testTag("library")) { leaveGame() }

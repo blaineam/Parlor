@@ -374,4 +374,24 @@
     <string name="id_not_listed">Pas dans la liste</string>
     <string name="id_unlisted_done">Gardé avec votre titre ; l\'identification automatique ne touchera plus à ce jeu.</string>
     <string name="id_note">Les listes viennent du projet communautaire libretro-database (CC BY-SA 4.0). Une liste est téléchargée à l\'identification ou à l\'import, puis gardée sur cet appareil. Seule la liste du système est demandée ; rien sur vos jeux n\'est envoyé.</string>
+    <string name="menu_core_options">Options du jeu</string>
+    <string name="co_game_only">Utiliser pour ce jeu uniquement</string>
+    <string name="co_game_only_on">Les changements ci-dessous ne valent que pour %1$s et aucun autre jeu.</string>
+    <string name="co_game_only_off">Les changements ci-dessous s\'appliquent à tous les jeux %1$s.</string>
+    <string name="co_live_note">Les changements s\'appliquent aussitôt quand le core le permet. Quelques-uns ne sont lus qu\'au lancement d\'un jeu et l\'indiquent.</string>
+    <string name="co_settings_note">Voici les options de ce core, réglées une fois pour tous ses jeux. Dans un jeu, le menu pause peut garder un changement pour ce jeu seul.</string>
+    <string name="co_restart_title">Redémarrage requis</string>
+    <string name="co_restart_body">%1$s ne prennent effet qu\'au lancement du jeu.</string>
+    <string name="co_restart_btn">Redémarrer le jeu</string>
+    <string name="co_restart_sub">Rouvre le core et reprend depuis votre dernière sauvegarde auto</string>
+    <string name="co_from_cache">Liste affichée depuis la dernière fois qu\'un jeu a utilisé ce core.</string>
+    <string name="co_this_game">Ce jeu</string>
+    <string name="co_reset_game">Réinitialiser les options de ce jeu</string>
+    <string name="co_reset_all">Rétablir les valeurs par défaut</string>
+    <string name="co_reset_game_q">Réinitialiser les options de ce jeu ?</string>
+    <string name="co_reset_all_q">Rétablir %1$s à ses valeurs par défaut ?</string>
+    <string name="co_reset_game_msg">Ce jeu retrouve vos options pour %1$s.</string>
+    <string name="co_reset_all_msg">Chaque option modifiée pour %1$s revient à la valeur de Parlor, pour tous les jeux. Les options propres à un jeu restent.</string>
+    <string name="co_reset_do">Réinitialiser</string>
+    <string name="layout_wall">Mur</string>
 </resources>

@@ -244,6 +244,61 @@ PY
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
   grep -q "core options applied: [1-9]" "$OUT/logcat-parlor.txt" && echo "SET PASS: the saved option reached the core when the game started" || { echo "SET FAIL: saved options not applied to the game"; rc=1; }
   grep -q "rewind level=LONG" "$OUT/logcat-parlor.txt" && echo "SET PASS: the saved rewind level reached the game" || { echo "SET FAIL: rewind level not applied"; rc=1; }
+  # Per-game options from the pause menu: the running core's own list, one change kept for this game only (over the core-wide value),
+  # one the core only reads at start (restart-needed notice), then the file layout and a reset.
+  python3 -I - "$OUT/catalog.json" "${PICK[0]:-}" > "$OUT/pick2.txt" <<'PY'
+import json,sys
+c=json.load(open(sys.argv[1])); skip=sys.argv[2]
+def pick(restart):
+    for o in c["options"]:
+        if o["key"]==skip or not o.get("visible",True) or len(o["values"])<2: continue
+        if (o.get("apply")=="restart" or "restart" in o.get("desc","").lower())!=restart: continue
+        cur=o["value"]; other=[v for v in o["values"] if v["value"]!=cur][0]
+        return [o["key"],o["desc"],other["value"],other["label"]]
+    return ["","","",""]
+for r in (False,True):
+    for x in pick(r): print(x)
+PY
+  mapfile -t P2 < "$OUT/pick2.txt"
+  tap_re "Control menu: Menu"; sleep 2; tap_desc "Game options"; sleep 3
+  wait_for "Use for this game only" 15; sleep 2; $SH "$OUT/g1-game-options.png"
+  has "Use for this game only" && echo "SET PASS: the pause menu opens the running core's options" || { echo "SET FAIL: no game options screen"; rc=1; }
+  GID="debug-Super_Mario_Bros.nes"
+  tap_re ".*Use for this game only.*"; sleep 1
+  has "kept for .* and no other game" && echo "SET PASS: the game-only switch says where changes go" || { echo "SET FAIL: game-only note missing"; rc=1; }
+  if [ -n "${P2[0]}" ]; then
+    E2="$(python3 -I -c 'import re,sys;print(".*"+re.escape(sys.argv[1])+".*")' "${P2[1]}")"; L2="$(python3 -I -c 'import re,sys;print(re.escape(sys.argv[1]))' "${P2[3]}")"
+    tap_re "$E2"; sleep 1; tap_re "$L2(, .*)?"; sleep 2; $SH "$OUT/g2-game-only-set.png"
+    adb shell "run-as $PKG cat files/coreopts/fceumm.json" > "$OUT/coreopts-game.json" 2>&1
+    python3 -I - "$OUT/coreopts-game.json" "$GID" "${P2[0]}" "${P2[2]}" "${PICK[0]:-}" "${PICK[2]:-}" <<'PY' && echo "SET PASS: the change is kept for this game only, the core-wide value is untouched" || { echo "SET FAIL: per-game value not stored beside the core-wide one"; rc=1; }
+import json,sys
+o=json.load(open(sys.argv[1])); g=o["games"][sys.argv[2]]
+assert g[sys.argv[3]]==sys.argv[4], g
+assert sys.argv[3] not in o.get("user",{}), o
+if sys.argv[5]: assert o["user"][sys.argv[5]]==sys.argv[6], o
+PY
+    has "This game" && echo "SET PASS: the option is marked as this game's" || { echo "SET FAIL: no this-game mark"; rc=1; }
+  else echo "SET FAIL: no live option to change"; rc=1; fi
+  if [ -n "${P2[4]}" ]; then
+    E3="$(python3 -I -c 'import re,sys;print(".*"+re.escape(sys.argv[1])+".*")' "${P2[5]}")"; L3="$(python3 -I -c 'import re,sys;print(re.escape(sys.argv[1]))' "${P2[7]}")"
+    tap_re "$E3"; sleep 1; tap_re "$L3(, .*)?"; sleep 2; $SH "$OUT/g3-option-set.png"
+  else echo "SET FAIL: no start-only option to change"; rc=1; fi
+  tap_desc "Back"; sleep 2; $SH "$OUT/g4-back-in-game.png"
+  read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+  sleep 3   # the core runs again and reads the changed option, which tells it the option is start-only
+  tap_re "Control menu: Menu"; sleep 2; tap_desc "Game options"; sleep 3
+  tap_re ".*Use for this game only.*"; sleep 1
+  $SH "$OUT/g4b-restart-needed.png"
+  has "Restart needed" && has "Restart game" && echo "SET PASS: a start-only option lists under Restart needed with a Restart game button" || { echo "SET FAIL: no restart notice"; rc=1; }
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/8)) 250; done; sleep 1
+  tap_re "Reset this game's options"; sleep 2; $SH "$OUT/g5-reset-confirm.png"
+  tap_desc "Reset"; sleep 2
+  adb shell "run-as $PKG cat files/coreopts/fceumm.json" > "$OUT/coreopts-game2.json" 2>&1
+  python3 -I - "$OUT/coreopts-game2.json" "$GID" <<'PY' && echo "SET PASS: resetting the game's options leaves the core-wide ones" || { echo "SET FAIL: reset wrong"; rc=1; }
+import json,sys
+o=json.load(open(sys.argv[1])); assert not o.get("games",{}).get(sys.argv[2]), o; assert o.get("user"), o
+PY
+  adb shell am force-stop $PKG
   # Controllers and Credits in German
   adb shell am force-stop $PKG
   adb shell cmd locale set-app-locales $PKG --locales de >/dev/null 2>&1
@@ -310,6 +365,13 @@ a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g
   tap_desc "Layout"; sleep 1; tap_desc "List"; sleep 2; $SH "$OUT/l5-list.png"
   uiprefs | grep -q 'name="layout">List' && echo "LIB PASS: the List layout was chosen and saved" || { echo "LIB FAIL: layout not saved"; rc=1; }
   tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2; $SH "$OUT/l6-covers.png"
+  # The Wall: cabinets, and handhelds drawn as handhelds (the screenshots are checked by eye; the layout choice and a tile are checked here)
+  tap_desc "Layout"; sleep 1; tap_desc "Wall"; sleep 3; $SH "$OUT/l6a-wall.png"
+  uiprefs | grep -q 'name="layout">Wall' && echo "LIB PASS: the Wall layout was chosen and saved" || { echo "LIB FAIL: Wall layout not saved"; rc=1; }
+  has "Twin Layers|Drop Catch|Comet Lanes" && echo "LIB PASS: the wall lists the games as tiles" || { echo "LIB FAIL: no wall tiles"; rc=1; }
+  adb shell input swipe 540 1700 540 500 400; sleep 2; $SH "$OUT/l6b-wall-scrolled.png"
+  adb shell input swipe 540 1700 540 500 400; sleep 2; $SH "$OUT/l6c-wall-more.png"
+  tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2
   tap_re "Filter Sort: Recently added"; sleep 1; tap_desc "Title"; sleep 2
   tap_class android.widget.EditText; sleep 1; adb shell input text "Concentration"; adb shell input keyevent KEYCODE_ENTER; sleep 2
   long_re "Concentration Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"
