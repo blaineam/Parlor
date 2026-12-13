@@ -16,8 +16,10 @@ enum PackCopy {
 }
 
 struct PackView: View {
-    @State private var store = PackStore.shared
+    @State private var store: PackStore
     @State private var confirmClaim: PackID?
+
+    init(store: PackStore = .shared) { _store = State(initialValue: store) }
 
     var body: some View {
         List {
@@ -79,7 +81,7 @@ struct PackView: View {
             case nil:
                 HStack {
                     Button { Task { await store.buy(pack) } } label: { Text(buyTitle(pack)) }
-                        .buttonStyle(.parlor(.primary, compact: true)).disabled(store.isWorking || store.products[pack] == nil)
+                        .buttonStyle(.parlor(.primary, compact: true)).disabled(store.isWorking || store.priceText(pack) == nil)
                         .accessibilityIdentifier("PackBuy.\(pack.rawValue)")
                     if store.entitlements.canClaimFree {
                         Button("Keep free") { confirmClaim = pack }.buttonStyle(.parlor(.secondary, compact: true))
@@ -94,16 +96,17 @@ struct PackView: View {
     }
 
     private func buyTitle(_ pack: PackID) -> String {
-        store.products[pack].map { "Unlock for \($0.displayPrice)" } ?? "Unlock"
+        store.priceText(pack).map { "Unlock for \($0)" } ?? "Unlock"
     }
 }
 
 /// The pack screen as a sheet (from a locked skin in the picker).
 struct PackSheet: View {
     @Environment(\.dismiss) private var dismiss
+    var store: PackStore = .shared
     var body: some View {
         NavigationStack {
-            PackView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            PackView(store: store).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .parlorScreen(tint: Palette.pink, floor: false)
     }

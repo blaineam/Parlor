@@ -147,6 +147,11 @@ final class PackStore {
     private(set) var grantsNeonClub = false
     private(set) var isWorking = false
     var message: String?
+    /// App Review screenshots only (PackScreenshotTests): the simulator has no StoreKit products, so the capture sets the prices the store will show.
+    var capturePrices: [PackID: String] = [:]
+
+    /// The price on the buy button: the App Store's own text, or the capture rig's.
+    func priceText(_ pack: PackID) -> String? { products[pack]?.displayPrice ?? capturePrices[pack] }
 
     @ObservationIgnored private let source: PackPurchaseSource
     @ObservationIgnored private let claim: FreePackClaim
