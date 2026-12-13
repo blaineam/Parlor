@@ -178,6 +178,65 @@
         }
       }
     },
+    "About Neon Club": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Neon Club"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Neon Club"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de Neon Club"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos de Neon Club"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni su Neon Club"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neon Clubについて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neon Club 소개"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre o Neon Club"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于 Neon Club"
+          }
+        }
+      }
+    },
     "Buy once": {
       "extractionState": "manual",
       "localizations": {
@@ -827,6 +886,65 @@
         }
       }
     },
+    "Membership funds new features and the fixes every new device and OS update needs. Parlor is made by one person who looks after more than 24 apps in their spare time. If you find it useful, thank you. If not, enjoy the free app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Mitgliedschaft finanziert neue Funktionen und die Anpassungen, die jedes neue Gerät und jedes OS-Update braucht. Parlor wird von einer einzelnen Person gemacht, die in ihrer Freizeit mehr als 24 Apps betreut. Wenn es dir nützt, danke. Wenn nicht, viel Spaß mit der kostenlosen App."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Membership funds new features and the fixes every new device and OS update needs. Parlor is made by one person who looks after more than 24 apps in their spare time. If you find it useful, thank you. If not, enjoy the free app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La membresía financia nuevas funciones y las correcciones que necesita cada dispositivo y cada actualización del sistema. Parlor lo hace una sola persona que cuida más de 24 apps en su tiempo libre. Si te resulta útil, gracias. Si no, disfruta de la app gratuita."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'abonnement finance de nouvelles fonctions et les corrections que demandent chaque nouvel appareil et chaque mise à jour du système. Parlor est fait par une seule personne qui s'occupe de plus de 24 apps pendant son temps libre. Si vous le trouvez utile, merci. Sinon, profitez de l'app gratuite."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'abbonamento finanzia nuove funzioni e le correzioni che servono a ogni nuovo dispositivo e a ogni aggiornamento del sistema. Parlor è fatto da una sola persona che segue più di 24 app nel tempo libero. Se lo trovi utile, grazie. Altrimenti, goditi l'app gratuita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メンバーシップは、新機能と、新しいデバイスやOSアップデートのたびに必要になる修正の資金になります。Parlorは、余暇に24以上のアプリを手がける1人が作っています。役に立つと感じていただけたら嬉しいです。そうでなければ、無料のアプリをお楽しみください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "멤버십은 새 기능과 새 기기, OS 업데이트마다 필요한 수정에 쓰입니다. Parlor는 여가 시간에 24개 이상의 앱을 돌보는 한 사람이 만듭니다. 유용하다면 감사합니다. 그렇지 않다면 무료 앱을 즐겨 주세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A assinatura financia novos recursos e as correções que cada novo dispositivo e cada atualização do sistema exigem. O Parlor é feito por uma única pessoa que cuida de mais de 24 apps no tempo livre. Se for útil para você, obrigado. Se não, aproveite o app gratuito."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会员费用用于新功能，以及每款新设备和每次系统更新所需的修复。Parlor 由一个人在业余时间维护，他还照看着 24 个以上的其他 App。如果你觉得有用，谢谢你。如果不需要，请尽情使用免费版。"
+          }
+        }
+      }
+    },
     "Monthly": {
       "extractionState": "manual",
       "localizations": {
@@ -1004,61 +1122,61 @@
         }
       }
     },
-    "Neon Club is completely optional. Everything in Parlor that was free stays free, on every device, including Apple TV and your game files syncing through your own iCloud. Membership funds new features and the fixes every new device and OS update needs. Parlor is made by one person who looks after more than 24 apps in their spare time. If you find it useful, thank you. If not, enjoy the free app.": {
+    "Neon Club is completely optional. Everything in Parlor that was free stays free, on every device, including Apple TV and your game files syncing through your own iCloud.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neon Club ist völlig optional. Alles, was in Parlor kostenlos war, bleibt kostenlos, auf jedem Gerät, auch auf dem Apple TV, und deine Spieldateien werden weiter über dein eigenes iCloud synchronisiert. Die Mitgliedschaft finanziert neue Funktionen und die Anpassungen, die jedes neue Gerät und jedes OS-Update braucht. Parlor wird von einer einzelnen Person gemacht, die in ihrer Freizeit mehr als 24 Apps betreut. Wenn es dir nützt, danke. Wenn nicht, viel Spaß mit der kostenlosen App."
+            "value": "Neon Club ist völlig optional. Alles, was in Parlor kostenlos war, bleibt kostenlos, auf jedem Gerät, auch auf dem Apple TV, und deine Spieldateien werden weiter über dein eigenes iCloud synchronisiert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neon Club is completely optional. Everything in Parlor that was free stays free, on every device, including Apple TV and your game files syncing through your own iCloud. Membership funds new features and the fixes every new device and OS update needs. Parlor is made by one person who looks after more than 24 apps in their spare time. If you find it useful, thank you. If not, enjoy the free app."
+            "value": "Neon Club is completely optional. Everything in Parlor that was free stays free, on every device, including Apple TV and your game files syncing through your own iCloud."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neon Club es totalmente opcional. Todo lo que en Parlor era gratis sigue siendo gratis, en cada dispositivo, incluido Apple TV, y tus archivos de juego siguen sincronizándose con tu propio iCloud. La membresía financia nuevas funciones y las correcciones que necesita cada dispositivo y cada actualización del sistema. Parlor lo hace una sola persona que cuida más de 24 apps en su tiempo libre. Si te resulta útil, gracias. Si no, disfruta de la app gratuita."
+            "value": "Neon Club es totalmente opcional. Todo lo que en Parlor era gratis sigue siendo gratis, en cada dispositivo, incluido Apple TV, y tus archivos de juego siguen sincronizándose con tu propio iCloud."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neon Club est entièrement facultatif. Tout ce qui était gratuit dans Parlor le reste, sur chaque appareil, y compris l'Apple TV, et vos fichiers de jeu continuent de se synchroniser via votre propre iCloud. L'abonnement finance de nouvelles fonctions et les corrections que demandent chaque nouvel appareil et chaque mise à jour du système. Parlor est fait par une seule personne qui s'occupe de plus de 24 apps pendant son temps libre. Si vous le trouvez utile, merci. Sinon, profitez de l'app gratuite."
+            "value": "Neon Club est entièrement facultatif. Tout ce qui était gratuit dans Parlor le reste, sur chaque appareil, y compris l'Apple TV, et vos fichiers de jeu continuent de se synchroniser via votre propre iCloud."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neon Club è del tutto facoltativo. Tutto ciò che in Parlor era gratuito resta gratuito, su ogni dispositivo, Apple TV compresa, e i tuoi file di gioco continuano a sincronizzarsi tramite il tuo iCloud. L'abbonamento finanzia nuove funzioni e le correzioni che servono a ogni nuovo dispositivo e a ogni aggiornamento del sistema. Parlor è fatto da una sola persona che segue più di 24 app nel tempo libero. Se lo trovi utile, grazie. Altrimenti, goditi l'app gratuita."
+            "value": "Neon Club è del tutto facoltativo. Tutto ciò che in Parlor era gratuito resta gratuito, su ogni dispositivo, Apple TV compresa, e i tuoi file di gioco continuano a sincronizzarsi tramite il tuo iCloud."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neon Clubは完全に任意です。Parlorで無料だったものはすべて、Apple TVを含むすべてのデバイスで無料のままで、ゲームファイルもこれまでどおりご自身のiCloudで同期されます。メンバーシップは、新機能と、新しいデバイスやOSアップデートのたびに必要になる修正の資金になります。Parlorは、余暇に24以上のアプリを手がける1人が作っています。役に立つと感じていただけたら嬉しいです。そうでなければ、無料のアプリをお楽しみください。"
+            "value": "Neon Clubは完全に任意です。Parlorで無料だったものはすべて、Apple TVを含むすべてのデバイスで無料のままで、ゲームファイルもこれまでどおりご自身のiCloudで同期されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neon Club은 전적으로 선택 사항입니다. Parlor에서 무료였던 모든 것은 Apple TV를 포함한 모든 기기에서 계속 무료이며, 게임 파일도 계속 본인의 iCloud로 동기화됩니다. 멤버십은 새 기능과 새 기기, OS 업데이트마다 필요한 수정에 쓰입니다. Parlor는 여가 시간에 24개 이상의 앱을 돌보는 한 사람이 만듭니다. 유용하다면 감사합니다. 그렇지 않다면 무료 앱을 즐겨 주세요."
+            "value": "Neon Club은 전적으로 선택 사항입니다. Parlor에서 무료였던 모든 것은 Apple TV를 포함한 모든 기기에서 계속 무료이며, 게임 파일도 계속 본인의 iCloud로 동기화됩니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Neon Club é totalmente opcional. Tudo o que era grátis no Parlor continua grátis, em todos os dispositivos, incluindo a Apple TV, e seus arquivos de jogo continuam sincronizando pelo seu próprio iCloud. A assinatura financia novos recursos e as correções que cada novo dispositivo e cada atualização do sistema exigem. O Parlor é feito por uma única pessoa que cuida de mais de 24 apps no tempo livre. Se for útil para você, obrigado. Se não, aproveite o app gratuito."
+            "value": "O Neon Club é totalmente opcional. Tudo o que era grátis no Parlor continua grátis, em todos os dispositivos, incluindo a Apple TV, e seus arquivos de jogo continuam sincronizando pelo seu próprio iCloud."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neon Club 完全可选。Parlor 中原本免费的一切都保持免费，在每台设备上都是如此，包括 Apple TV，你的游戏文件也继续通过你自己的 iCloud 同步。会员费用用于新功能，以及每款新设备和每次系统更新所需的修复。Parlor 由一个人在业余时间维护，他还照看着 24 个以上的其他 App。如果你觉得有用，谢谢你。如果不需要，请尽情使用免费版。"
+            "value": "Neon Club 完全可选。Parlor 中原本免费的一切都保持免费，在每台设备上都是如此，包括 Apple TV，你的游戏文件也继续通过你自己的 iCloud 同步。"
           }
         }
       }

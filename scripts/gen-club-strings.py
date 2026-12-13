@@ -25,6 +25,7 @@ add("New skins, wall themes, cabinet and handheld colours, neon accents and app 
 add("Cloud library tools","Werkzeuge für die Cloud-Mediathek","Herramientas de biblioteca en la nube","Outils de bibliothèque cloud","Strumenti per la libreria cloud","クラウドライブラリのツール","클라우드 라이브러리 도구","Ferramentas da biblioteca na nuvem","云端游戏库工具")
 add("Free up space on a device, see where each game lives and more, all on top of your own iCloud.","Speicher auf einem Gerät freigeben, sehen, wo jedes Spiel liegt, und mehr, alles auf Basis deines eigenen iCloud.","Libera espacio en un dispositivo, mira dónde está cada juego y más, todo sobre tu propio iCloud.","Libérez de la place sur un appareil, voyez où se trouve chaque jeu et plus, le tout sur votre propre iCloud.","Libera spazio su un dispositivo, vedi dove si trova ogni gioco e altro, tutto sul tuo iCloud.","デバイスの空き容量を増やし、各ゲームの保存場所を確認できます。すべてご自身のiCloudの上で動作します。","기기 공간을 비우고 각 게임이 어디에 있는지 확인하는 등, 모두 본인의 iCloud 위에서 동작합니다.","Libere espaço em um dispositivo, veja onde cada jogo está e mais, tudo sobre o seu próprio iCloud.","在设备上释放空间、查看每个游戏所在位置等，全部基于你自己的 iCloud。")
 add("Parlor never hosts, stores, serves, mirrors or indexes games. Your cloud library is your own iCloud account and your own storage.","Parlor hostet, speichert, liefert, spiegelt oder indiziert keine Spiele. Deine Cloud-Mediathek ist dein eigenes iCloud-Konto und dein eigener Speicher.","Parlor nunca aloja, guarda, sirve, replica ni indexa juegos. Tu biblioteca en la nube es tu propia cuenta de iCloud y tu propio almacenamiento.","Parlor n'héberge, ne stocke, ne diffuse, ne duplique et n'indexe jamais de jeux. Votre bibliothèque cloud est votre propre compte iCloud et votre propre stockage.","Parlor non ospita, archivia, distribuisce, replica né indicizza mai giochi. La tua libreria cloud è il tuo account iCloud e il tuo spazio di archiviazione.","Parlorはゲームをホスト、保存、配信、ミラーリング、インデックス化することは一切ありません。クラウドライブラリは、ご自身のiCloudアカウントとストレージです。","Parlor는 게임을 호스팅, 저장, 제공, 미러링 또는 색인하지 않습니다. 클라우드 라이브러리는 본인의 iCloud 계정과 저장 공간입니다.","O Parlor nunca hospeda, armazena, serve, espelha nem indexa jogos. Sua biblioteca na nuvem é a sua própria conta iCloud e o seu próprio armazenamento.","Parlor 绝不托管、存储、提供、镜像或索引游戏。你的云端游戏库就是你自己的 iCloud 账户和存储空间。")
+add("About Neon Club","Über Neon Club","Acerca de Neon Club","À propos de Neon Club","Informazioni su Neon Club","Neon Clubについて","Neon Club 소개","Sobre o Neon Club","关于 Neon Club")
 add("Membership","Mitgliedschaft","Membresía","Abonnement","Abbonamento","メンバーシップ","멤버십","Assinatura","会员")
 add("Monthly","Monatlich","Mensual","Mensuel","Mensile","月額","월간","Mensal","按月")
 add("Yearly","Jährlich","Anual","Annuel","Annuale","年額","연간","Anual","按年")
@@ -48,6 +49,19 @@ add("The purchase could not be verified. Try Restore Purchases.","Der Kauf konnt
 add("The purchase is waiting for approval.","Der Kauf wartet auf Genehmigung.","La compra está pendiente de aprobación.","L'achat est en attente d'approbation.","L'acquisto è in attesa di approvazione.","購入は承認待ちです。","구입이 승인을 기다리고 있습니다.","A compra aguarda aprovação.","购买正在等待批准。")
 add("Purchases restored.","Käufe wiederhergestellt.","Compras restauradas.","Achats restaurés.","Acquisti ripristinati.","購入を復元しました。","구입이 복원되었습니다.","Compras restauradas.","购买已恢复。")
 add("No Neon Club purchase was found for this Apple Account.","Für diesen Apple Account wurde kein Neon-Club-Kauf gefunden.","No se encontró ninguna compra de Neon Club en esta cuenta de Apple.","Aucun achat Neon Club n'a été trouvé pour ce compte Apple.","Nessun acquisto di Neon Club trovato per questo account Apple.","このAppleアカウントでNeon Clubの購入は見つかりませんでした。","이 Apple 계정에서 Neon Club 구입 내역을 찾을 수 없습니다.","Nenhuma compra do Neon Club foi encontrada nesta conta Apple.","此 Apple 账户下未找到 Neon Club 购买记录。")
+# Split the long optional note into a short opening (first two sentences, shown above the plans) and the rest (shown below them).
+LONG = next(k for k in S if k.startswith("Neon Club is completely optional."))
+import re
+def sentences(lang, text):
+    parts = re.split(r"(?<=。)" if lang in ("ja", "zh-Hans") else r"(?<=\.)\s+", text)
+    return [x for x in parts if x.strip()]
+short_en, rest_en = " ".join(re.split(r"(?<=\.)\s+", LONG)[:2]), " ".join(re.split(r"(?<=\.)\s+", LONG)[2:])
+short, rest = {}, {}
+for lang, text in S[LONG].items():
+    sp = sentences(lang, text); assert len(sp) == 6, (lang, len(sp))
+    j = "" if lang in ("ja", "zh-Hans") else " "
+    short[lang], rest[lang] = j.join(sp[:2]), j.join(sp[2:])
+del S[LONG]; S[short_en] = short; S[rest_en] = rest
 cat = {"sourceLanguage":"en","version":"1.0","strings":{}}
 for k,v in S.items():
     loc = {"en":{"stringUnit":{"state":"translated","value":k}}}
