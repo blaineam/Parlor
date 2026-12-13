@@ -13,8 +13,7 @@ pub enum Era {
     Bit16,
     Bit3d,
     Handheld,
-    /// Flash movies: Apple-only for now, so it is not in `ALL` (the desktop library shows no Web shelf), but the shared
-    /// looks file names it and must still parse.
+    /// Flash movies (played by Ruffle). Not in `ALL` (the era strips of the console shelves); the library adds it after them.
     Web,
 }
 

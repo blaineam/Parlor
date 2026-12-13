@@ -1,0 +1,13 @@
+# The Ruffle desktop player that Parlor for Windows and Linux ships beside parlor(.exe) to play .swf files (docs/FLASH.md section 13).
+# Pinned by version and SHA-256, twice: the release archive (checked by scripts/fetch-ruffle-desktop.sh before anything is unpacked) and the
+# unpacked player (checked by the app itself every time it starts Flash, crates/parlor-desktop/src/flash.rs, which compiles this file in).
+# Release assets: https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0 (GitHub shows the archive hashes). Ruffle is MIT OR Apache-2.0.
+# Windows on Arm runs the x64 player under Windows' own emulation: Ruffle publishes no Windows arm64 desktop build.
+# To bump: change the version and every line below, run scripts/fetch-ruffle-desktop.sh for each target, and read the release notes.
+#
+# version  <ruffle release>
+# target   <archive file name>  <archive sha256>  <player file name inside>  <player sha256>
+version 0.8.0
+win-x64   ruffle-0.8.0-windows-x86_64.zip   7833834077b76700dd69e01c0dbd8e7fce735235da555a59f9e83f27793bcf82  ruffle.exe  9f92a16c183b947778e51a95ad2cfb0d4cc35c27d0b51d0ddacd5f6f21546eba
+win-arm64 ruffle-0.8.0-windows-x86_64.zip   7833834077b76700dd69e01c0dbd8e7fce735235da555a59f9e83f27793bcf82  ruffle.exe  9f92a16c183b947778e51a95ad2cfb0d4cc35c27d0b51d0ddacd5f6f21546eba
+linux-x64 ruffle-0.8.0-linux-x86_64.tar.gz  3b11e856b7676fd95ec96175e252675b9a0dfdf9fe4de802f5a4196a399bfb79  ruffle      6a0c1d4010c21526618e9e6419b1aaeacd3698b5d1a07f836e8718772c8fd3aa

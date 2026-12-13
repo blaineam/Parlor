@@ -10,8 +10,15 @@ import TVServices
     /// Changes whenever something the shelf shows changes, so the library view republishes then and only then.
     static func signature(_ games: [Game]) -> Int {
         var h = Hasher()
-        for g in games { h.combine(g.id); h.combine(g.title); h.combine(g.lastPlayedAt); h.combine(g.isFavorite); h.combine(g.coverFileName) }
+        let resumed = resumeTimes()
+        for g in games { h.combine(g.id); h.combine(g.title); h.combine(g.lastPlayedAt); h.combine(g.isFavorite); h.combine(g.coverFileName); h.combine(resumed[g.id.uuidString]) }
         return h.finalize()
+    }
+
+    /// When each game's newest state was written on ANY of the player's devices (the Continue playing shelf's resume points), so a game just
+    /// played on the iPhone moves to the front of the Top Shelf as soon as its state arrives, before the library row's own date does.
+    private static func resumeTimes() -> [String: Date] {
+        Dictionary(SyncService.shared.resumePoints.map { ($0.gameID, $0.modifiedAt) }, uniquingKeysWith: max)
     }
 
     static func publish(_ games: [Game]) {
@@ -21,7 +28,8 @@ import TVServices
         let mode = UserDefaults.standard.string(forKey: LastFrame.coverModeKey) ?? LastFrame.Mode.artwork.rawValue
         let byID = Dictionary(games.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var used = Set<String>()
-        let candidates = games.map { TopShelfCandidate(id: $0.id, title: $0.title, systemName: $0.systemName, lastPlayedAt: $0.lastPlayedAt, isFavorite: $0.isFavorite) }
+        let resumed = resumeTimes()
+        let candidates = games.map { TopShelfCandidate(id: $0.id, title: $0.title, systemName: $0.systemName, lastPlayedAt: [$0.lastPlayedAt, resumed[$0.id.uuidString]].compactMap { $0 }.max(), isFavorite: $0.isFavorite) }
         let snap = TopShelfBuilder.snapshot(from: candidates) { c in
             guard let g = byID[c.id] else { return nil }
             let src = LastFrame.shows(g, mode: mode) ? LastFrame.url(for: g) : (g.coverFileExists ? g.coverURL : nil)

@@ -16,6 +16,10 @@ data class Game(
     val cover: String = "", val coverCustom: Boolean = false,
     /** The title was edited by the player, so nothing renames it again. */
     val titleCustom: Boolean = false,
+    /** The database's name for the game (a No-Intro / Redump name, "Sonic The Hedgehog (USA, Europe)"), the region and the year it names; empty when unidentified. */
+    val databaseTitle: String = "", val region: String = "", val year: Int = 0, val identified: Boolean = false,
+    /** The player chose this identity (or "not in the list"), so automatic identification never changes it again. */
+    val identityPinned: Boolean = false,
 )
 
 /** Library index: one JSON file in app-private storage; game files live under files/games/<id>/. */
@@ -47,7 +51,8 @@ class LibraryStore(private val ctx: Context) {
                 Game(o.getString("id"), o.getString("title"), o.getString("system"), o.getString("file"), o.optString("crc32"),
                     o.optLong("added"), o.optLong("played"), o.optBoolean("starter"),
                     o.optJSONArray("discs")?.let { d -> (0 until d.length()).map { d.getString(it) } } ?: emptyList(),
-                    o.optBoolean("favorite"), o.optString("cover"), o.optBoolean("coverCustom"), o.optBoolean("titleCustom"))
+                    o.optBoolean("favorite"), o.optString("cover"), o.optBoolean("coverCustom"), o.optBoolean("titleCustom"),
+                    o.optString("dbTitle"), o.optString("region"), o.optInt("year"), o.optBoolean("identified"), o.optBoolean("identityPinned"))
             }.toMutableList()
         }.getOrDefault(mutableListOf())
     }
@@ -56,7 +61,8 @@ class LibraryStore(private val ctx: Context) {
         val a = JSONArray()
         for (g in items) a.put(JSONObject().put("id", g.id).put("title", g.title).put("system", g.systemId).put("file", g.file)
             .put("crc32", g.crc32).put("added", g.addedAt).put("played", g.lastPlayed).put("starter", g.starter).put("discs", JSONArray(g.discs))
-            .put("favorite", g.favorite).put("cover", g.cover).put("coverCustom", g.coverCustom).put("titleCustom", g.titleCustom))
+            .put("favorite", g.favorite).put("cover", g.cover).put("coverCustom", g.coverCustom).put("titleCustom", g.titleCustom)
+            .put("dbTitle", g.databaseTitle).put("region", g.region).put("year", g.year).put("identified", g.identified).put("identityPinned", g.identityPinned))
         val tmp = File(index.path + ".tmp"); tmp.writeText(a.toString()); tmp.renameTo(index)
     }
 

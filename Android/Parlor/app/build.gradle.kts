@@ -131,7 +131,7 @@ val genAssets = tasks.register("generateParlorAssets") {
         o.resolve("starter/starter.json").writeText(groovy.json.JsonOutput.toJson(cat))
         credits.append("\n@cores\n")
         for (c in sys["cores"] as List<*>) { c as Map<*, *>; if (c["id"] !in built) continue; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
-        credits.append("\n@wordmark\n\n@outro\n")
+        credits.append("\n@database\n\n@wordmark\n\n@outro\n")
         o.resolve("credits.txt").writeText(credits.toString())
     }
 }

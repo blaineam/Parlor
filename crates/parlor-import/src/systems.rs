@@ -52,9 +52,17 @@ pub struct Core {
     pub version: String,
     #[serde(default)]
     pub note: String,
-    /// "web" for a web runtime (Ruffle); such a core cannot run here, so its systems are left out of `systems()`.
+    /// "web" for Ruffle (Flash): not a libretro core. Parlor for Windows and Linux plays it by running the Ruffle desktop player, pinned
+    /// by hash and shipped beside the program (`parlor-desktop/src/flash.rs`, docs/FLASH.md section 13). `Core::is_external()`.
     #[serde(default)]
     pub runtime: Option<String>,
+}
+
+impl Core {
+    /// A runtime that is not a libretro library (Ruffle). The desktop app starts it as its own player process instead of loading it.
+    pub fn is_external(&self) -> bool {
+        self.runtime.is_some()
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -66,12 +74,7 @@ pub struct Registry {
 pub fn registry() -> &'static Registry {
     static R: OnceLock<Registry> = OnceLock::new();
     R.get_or_init(|| {
-        let mut r: Registry = serde_json::from_str(JSON).expect("data/systems.json parses");
-        // Systems that only a web runtime can play (Flash, via Ruffle in the Apple app) have no core here: leave them out
-        // so the library never offers a system it cannot start.
-        let web: Vec<String> = r.cores.iter().filter(|c| c.runtime.as_deref() == Some("web")).map(|c| c.id.clone()).collect();
-        r.systems.retain(|s| !web.contains(&s.default_core));
-        r
+        serde_json::from_str(JSON).expect("data/systems.json parses")
     })
 }
 
@@ -120,15 +123,18 @@ pub fn cores_for(system_id: &str) -> Vec<&'static Core> {
 mod tests {
     use super::*;
     #[test]
-    fn web_runtime_systems_are_left_out() {
-        assert!(registry().cores.iter().any(|c| c.id == "ruffle" && c.runtime.as_deref() == Some("web")));
-        assert!(system("flash").is_none());
-        assert!(system_for_extension("swf").is_none());
+    fn flash_is_a_system_played_by_an_external_runtime() {
+        let ruffle = core("ruffle").expect("ruffle is in the registry");
+        assert!(ruffle.is_external() && ruffle.runtime.as_deref() == Some("web"));
+        let flash = system("flash").expect("flash is offered");
+        assert_eq!((flash.default_core.as_str(), flash.short_name.as_str()), ("ruffle", "SWF"));
+        assert_eq!(system_for_extension("SWF").unwrap().id, "flash");
+        assert!(!core("mgba").unwrap().is_external());
     }
 
     #[test]
-    fn all_27_systems_load_and_resolve() {
-        assert_eq!(systems().len(), 27);
+    fn all_28_systems_load_and_resolve() {
+        assert_eq!(systems().len(), 28);
         assert_eq!(system_for_extension("GBA").unwrap().id, "gba");
         assert_eq!(system_for_extension("sfc").unwrap().id, "snes");
         assert_eq!(system_for_extension("md").unwrap().id, "genesis");

@@ -113,6 +113,13 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         else com.blainemiller.parlor.cheats.CheatCodec.apply(h, systemId, list)
     }
     fun coreHandle(): Long = h
+    // Core options of the running game (the pause menu's options screen): read what the core declares and change a value live.
+    /** Option keys changed from the pause menu during this session: the ones the core only reads at start are listed as needing a restart (a paused core has not read them yet, so the list outlives the options screen). */
+    val optionChanges: MutableSet<String> = java.util.Collections.synchronizedSet(LinkedHashSet())
+    fun optionsJson(): String? = synchronized(runLock) { if (h == 0L) null else Native.optionsJson(h) }
+    fun optionsChanged(): Boolean = synchronized(runLock) { h != 0L && Native.optionsChanged(h) == 1 }
+    fun setCoreOption(key: String, value: String) = synchronized(runLock) { if (h != 0L) Native.setOption(h, key, value) }
+    fun clearCoreOption(key: String) = synchronized(runLock) { if (h != 0L) Native.optionReset(h, key) }
     /** Runs [block] while the emulation thread is not inside the core. */
     fun <T> locked(block: () -> T): T = synchronized(runLock) { block() }
 

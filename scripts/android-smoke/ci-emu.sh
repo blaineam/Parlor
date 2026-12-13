@@ -244,6 +244,61 @@ PY
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
   grep -q "core options applied: [1-9]" "$OUT/logcat-parlor.txt" && echo "SET PASS: the saved option reached the core when the game started" || { echo "SET FAIL: saved options not applied to the game"; rc=1; }
   grep -q "rewind level=LONG" "$OUT/logcat-parlor.txt" && echo "SET PASS: the saved rewind level reached the game" || { echo "SET FAIL: rewind level not applied"; rc=1; }
+  # Per-game options from the pause menu: the running core's own list, one change kept for this game only (over the core-wide value),
+  # one the core only reads at start (restart-needed notice), then the file layout and a reset.
+  python3 -I - "$OUT/catalog.json" "${PICK[0]:-}" > "$OUT/pick2.txt" <<'PY'
+import json,sys
+c=json.load(open(sys.argv[1])); skip=sys.argv[2]
+def pick(restart):
+    for o in c["options"]:
+        if o["key"]==skip or not o.get("visible",True) or len(o["values"])<2: continue
+        if (o.get("apply")=="restart" or "restart" in o.get("desc","").lower())!=restart: continue
+        cur=o["value"]; other=[v for v in o["values"] if v["value"]!=cur][0]
+        return [o["key"],o["desc"],other["value"],other["label"]]
+    return ["","","",""]
+for r in (False,True):
+    for x in pick(r): print(x)
+PY
+  mapfile -t P2 < "$OUT/pick2.txt"
+  tap_re "Control menu: Menu"; sleep 2; tap_desc "Game options"; sleep 3
+  wait_for "Use for this game only" 15; sleep 2; $SH "$OUT/g1-game-options.png"
+  has "Use for this game only" && echo "SET PASS: the pause menu opens the running core's options" || { echo "SET FAIL: no game options screen"; rc=1; }
+  GID="debug-Super_Mario_Bros.nes"
+  tap_re ".*Use for this game only.*"; sleep 1
+  has "kept for .* and no other game" && echo "SET PASS: the game-only switch says where changes go" || { echo "SET FAIL: game-only note missing"; rc=1; }
+  if [ -n "${P2[0]}" ]; then
+    E2="$(python3 -I -c 'import re,sys;print(".*"+re.escape(sys.argv[1])+".*")' "${P2[1]}")"; L2="$(python3 -I -c 'import re,sys;print(re.escape(sys.argv[1]))' "${P2[3]}")"
+    tap_re "$E2"; sleep 1; tap_re "$L2(, .*)?"; sleep 2; $SH "$OUT/g2-game-only-set.png"
+    adb shell "run-as $PKG cat files/coreopts/fceumm.json" > "$OUT/coreopts-game.json" 2>&1
+    python3 -I - "$OUT/coreopts-game.json" "$GID" "${P2[0]}" "${P2[2]}" "${PICK[0]:-}" "${PICK[2]:-}" <<'PY' && echo "SET PASS: the change is kept for this game only, the core-wide value is untouched" || { echo "SET FAIL: per-game value not stored beside the core-wide one"; rc=1; }
+import json,sys
+o=json.load(open(sys.argv[1])); g=o["games"][sys.argv[2]]
+assert g[sys.argv[3]]==sys.argv[4], g
+assert sys.argv[3] not in o.get("user",{}), o
+if sys.argv[5]: assert o["user"][sys.argv[5]]==sys.argv[6], o
+PY
+    has "This game" && echo "SET PASS: the option is marked as this game's" || { echo "SET FAIL: no this-game mark"; rc=1; }
+  else echo "SET FAIL: no live option to change"; rc=1; fi
+  if [ -n "${P2[4]}" ]; then
+    E3="$(python3 -I -c 'import re,sys;print(".*"+re.escape(sys.argv[1])+".*")' "${P2[5]}")"; L3="$(python3 -I -c 'import re,sys;print(re.escape(sys.argv[1]))' "${P2[7]}")"
+    tap_re "$E3"; sleep 1; tap_re "$L3(, .*)?"; sleep 2; $SH "$OUT/g3-option-set.png"
+  else echo "SET FAIL: no start-only option to change"; rc=1; fi
+  tap_desc "Back"; sleep 2; $SH "$OUT/g4-back-in-game.png"
+  read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+  sleep 3   # the core runs again and reads the changed option, which tells it the option is start-only
+  tap_re "Control menu: Menu"; sleep 2; tap_desc "Game options"; sleep 3
+  tap_re ".*Use for this game only.*"; sleep 1
+  $SH "$OUT/g4b-restart-needed.png"
+  has "Restart needed" && has "Restart game" && echo "SET PASS: a start-only option lists under Restart needed with a Restart game button" || { echo "SET FAIL: no restart notice"; rc=1; }
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/8)) 250; done; sleep 1
+  tap_re "Reset this game's options"; sleep 2; $SH "$OUT/g5-reset-confirm.png"
+  tap_desc "Reset"; sleep 2
+  adb shell "run-as $PKG cat files/coreopts/fceumm.json" > "$OUT/coreopts-game2.json" 2>&1
+  python3 -I - "$OUT/coreopts-game2.json" "$GID" <<'PY' && echo "SET PASS: resetting the game's options leaves the core-wide ones" || { echo "SET FAIL: reset wrong"; rc=1; }
+import json,sys
+o=json.load(open(sys.argv[1])); assert not o.get("games",{}).get(sys.argv[2]), o; assert o.get("user"), o
+PY
+  adb shell am force-stop $PKG
   # Controllers and Credits in German
   adb shell am force-stop $PKG
   adb shell cmd locale set-app-locales $PKG --locales de >/dev/null 2>&1
@@ -272,13 +327,13 @@ library)
   tap_class() {
     local xy; xy="$(dump | python3 -I -c "
 import re,sys
-x=sys.stdin.read(); cls=sys.argv[1]
+x=sys.stdin.read(); cls=sys.argv[1]; back=int(sys.argv[2]) if len(sys.argv)>2 else 1; pts=[]
 for m in re.finditer(r'<node [^>]*>',x):
     t=m.group(0)
     if 'class=\"'+cls+'\"' in t:
-        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; last=(a[0]+a[2])//2,(a[1]+a[3])//2
-if 'last' in dir(): print(*last)
-" "$1")"
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t); a=[int(v) for v in b.groups()]; pts.append(((a[0]+a[2])//2,(a[1]+a[3])//2))
+if len(pts)>=back: print(*pts[-back])
+" "$1" "${2:-1}")"
     [ -n "$xy" ] && adb shell input tap $xy
   }
   long_re() {
@@ -310,10 +365,17 @@ a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g
   tap_desc "Layout"; sleep 1; tap_desc "List"; sleep 2; $SH "$OUT/l5-list.png"
   uiprefs | grep -q 'name="layout">List' && echo "LIB PASS: the List layout was chosen and saved" || { echo "LIB FAIL: layout not saved"; rc=1; }
   tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2; $SH "$OUT/l6-covers.png"
+  # The Wall: cabinets, and handhelds drawn as handhelds (the screenshots are checked by eye; the layout choice and a tile are checked here)
+  tap_desc "Layout"; sleep 1; tap_desc "Wall"; sleep 3; $SH "$OUT/l6a-wall.png"
+  uiprefs | grep -q 'name="layout">Wall' && echo "LIB PASS: the Wall layout was chosen and saved" || { echo "LIB FAIL: Wall layout not saved"; rc=1; }
+  has "Twin Layers|Drop Catch|Comet Lanes" && echo "LIB PASS: the wall lists the games as tiles" || { echo "LIB FAIL: no wall tiles"; rc=1; }
+  adb shell input swipe 540 1700 540 500 400; sleep 2; $SH "$OUT/l6b-wall-scrolled.png"
+  adb shell input swipe 540 1700 540 500 400; sleep 2; $SH "$OUT/l6c-wall-more.png"
+  tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2
   tap_re "Filter Sort: Recently added"; sleep 1; tap_desc "Title"; sleep 2
   tap_class android.widget.EditText; sleep 1; adb shell input text "Concentration"; adb shell input keyevent KEYCODE_ENTER; sleep 2
   long_re "Concentration Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"
-  tap_class android.widget.EditText; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Renamed%sRoom"; sleep 1
+  tap_class android.widget.EditText 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Renamed%sRoom"; sleep 1
   adb shell input keyevent KEYCODE_ENTER; sleep 1
   tap_desc "Find cover online"; FOUND=0; for i in $(seq 1 20); do if has "artwork|Cover added"; then FOUND=1; break; fi; sleep 2; done; $SH "$OUT/l8-find-cover.png"
   [ $FOUND = 1 ] && echo "LIB PASS: Find cover online ran and said what it found" || { echo "LIB FAIL: no answer from the cover lookup"; rc=1; }
@@ -332,6 +394,44 @@ PY
   adb shell am start -n $PKG/.MainActivity --es set_cover "starter-gem-grotto:/data/user/0/$PKG/files/debug/cover.png" >/dev/null; sleep 12; tap_class android.widget.EditText; sleep 1; adb shell input text "Gem"; adb shell input keyevent KEYCODE_ENTER; sleep 2; $SH "$OUT/l9-cover.png"
   adb shell run-as $PKG ls files/covers > "$OUT/covers-ls.txt" 2>&1
   grep -q '\.jpg' "$OUT/covers-ls.txt" && libjson | grep -q '"coverCustom":true' && echo "LIB PASS: a picked cover was stored (downscaled JPEG) and kept as the player's own" || { echo "LIB FAIL: cover not stored"; rc=1; }
+  # Identification against a libretro-database list (served by a local stand-in; the real source is the libretro-database repository). The list
+  # holds the CRC-32 of a clean NES dump (header skipped), so the game must be matched by content, not by its file name.
+  DATROOT="$(mktemp -d)"; mkdir -p "$DATROOT/metadat/no-intro"
+  python3 -I - "$ROOT/Showcase/roms/nes/rhde.nes" "$DATROOT/metadat/no-intro/Nintendo - Nintendo Entertainment System.dat" <<'PY'
+import sys,zlib
+d=open(sys.argv[1],'rb').read(); body=d[16:] if d[:4]==b'NES\x1a' else d
+open(sys.argv[2],'w').write('clrmamepro (\n\tname "Nintendo - Nintendo Entertainment System"\n)\n\ngame (\n\tname "Concentration Champions (USA) (Rev 2)"\n\tregion "USA"\n\trom ( name "Concentration Champions (USA) (Rev 2).nes" size %d crc %08x )\n)\n' % (len(body), zlib.crc32(body)&0xffffffff))
+PY
+  python3 -m http.server 8078 --bind 127.0.0.1 --directory "$DATROOT" > "$OUT/dat-server.log" 2>&1 & DATSRV=$!
+  adb reverse tcp:8078 tcp:8078; sleep 1
+  adb push -q "$ROOT/Showcase/roms/nes/rhde.nes" /data/local/tmp/aa.nes && adb shell "cat /data/local/tmp/aa.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > files/debug/Aa_Plain_Room.nes'"
+  adb shell am force-stop $PKG
+  adb shell am start -n $PKG/.MainActivity --es dat_base http://127.0.0.1:8078 --es addfile "/data/user/0/$PKG/files/debug/Aa_Plain_Room.nes" >/dev/null; sleep 12
+  has "Aa Plain Room" && echo "LIB PASS: the added game shows its file's own title before identification" || { echo "LIB FAIL: game not added"; rc=1; }
+  adb shell "run-as $PKG ls files/databases" > "$OUT/db-before.txt" 2>&1
+  grep -q "Nintendo" "$OUT/db-before.txt" && { echo "LIB FAIL: a list was downloaded before the player asked"; rc=1; } || echo "LIB PASS: nothing is downloaded until the player asks"
+  long_re "Aa Plain Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2
+  read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' '); CX=$((W/2)); CY=$((H/2))
+  adb shell input swipe $CX $((CY+300)) $CX $((CY-500)) 300; sleep 1; $SH "$OUT/i1-editor-identity.png"
+  has "Not identified yet" && echo "LIB PASS: the editor says the game is not identified yet" || { echo "LIB FAIL: no not-identified line"; rc=1; }
+  tap_class android.widget.EditText; sleep 1; adb shell input text "champions"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+  tap_desc "Search"; for i in $(seq 1 15); do has "Concentration Champions" && break; sleep 2; done; sleep 1; $SH "$OUT/i2-search-results.png"
+  has "Concentration Champions" && echo "LIB PASS: a title search finds the game in the downloaded list" || { echo "LIB FAIL: search found nothing"; rc=1; }
+  adb shell "run-as $PKG ls files/databases" > "$OUT/db-after.txt" 2>&1
+  grep -q "Nintendo - Nintendo Entertainment System.dat" "$OUT/db-after.txt" && echo "LIB PASS: the list was downloaded when the player searched and is kept on the device" || { echo "LIB FAIL: list not cached"; rc=1; }
+  grep -q "GET /metadat/no-intro/Nintendo%20-%20Nintendo%20Entertainment%20System.dat" "$OUT/dat-server.log" && echo "LIB PASS: the request was the libretro-database path for the system" || { echo "LIB FAIL: unexpected request"; rc=1; }
+  tap_re "Concentration Champions.*"; sleep 2; $SH "$OUT/i3-picked.png"
+  libjson | python3 -I -c "
+import json,sys
+a=json.load(sys.stdin); g=[x for x in a if x['id']=='debug-Aa_Plain_Room.nes'][0]
+sys.exit(0 if g['dbTitle']=='Concentration Champions (USA) (Rev 2)' and g['identityPinned'] and g['identified'] and g['region']=='USA' else 1)" && echo "LIB PASS: the picked identity was saved (database name, region, pinned)" || { echo "LIB FAIL: picked identity not saved"; rc=1; }
+  tap_desc "Identify from the database"; for i in $(seq 1 15); do has "Matched by" && break; sleep 2; done; sleep 1; $SH "$OUT/i4-identified.png"
+  has "Matched by CRC-32" && echo "LIB PASS: Identify matched the dump by its CRC-32 (header skipped)" || { echo "LIB FAIL: no CRC match"; rc=1; }
+  adb shell input swipe $CX $((CY-300)) $CX $((CY+700)) 300; sleep 1
+  tap_desc "Save"; sleep 2; $SH "$OUT/i5-library-identified.png"
+  tap_class android.widget.EditText; sleep 1; adb shell input text "Champions"; sleep 2; $SH "$OUT/i6-library-search.png"
+  has "Concentration Champions" && ! has "Aa Plain Room" && echo "LIB PASS: the library shows the database title" || { echo "LIB FAIL: library title not updated"; rc=1; }
+  kill $DATSRV 2>/dev/null; adb reverse --remove tcp:8078 2>/dev/null
   adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt"; [ -s "$OUT/crash.txt" ] && { echo "LIB FAIL: crash"; rc=1; } || echo "LIB PASS: no crash"
   ;;
 slots)

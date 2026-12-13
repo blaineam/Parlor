@@ -52,6 +52,9 @@ struct SyncEntry: Codable, Equatable, Sendable {
     var systemID: String = ""
     var playSeconds: Double = 0
     var thumbnail: Data?
+    /// When the writing device started the session this state belongs to (auto states only; nil from older builds).
+    /// A device that is playing a game yields it to a device whose session started later (see `HandoverPolicy`).
+    var sessionStartedAt: Date?
     /// Opaque server version, used for optimistic concurrency on upload.
     var remoteTag: String?
 }

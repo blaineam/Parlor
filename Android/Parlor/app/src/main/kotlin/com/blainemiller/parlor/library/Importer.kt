@@ -20,11 +20,12 @@ data class ImportReport(val added: List<String>, val already: List<String>, val 
  * zips are extracted (streamed, zip-slip and inflate-ratio guarded), then each staged folder is turned into games:
  * a `.cue` or `.m3u` plus the files it names becomes ONE game, everything else with a known extension is one ROM.
  * The system comes from header sniffing then the extension table of the shared data/systems.json. The CRC-32
- * is streamed and stored; the Apple app's database lookup downloads No-Intro DATs, which needs INTERNET, so
- * that step waits for the online milestone (docs/ANDROID-LAUNCH.md).
+ * is streamed and stored; each new game is then identified against the libretro-database list for its system
+ * (downloaded once when the first game of a system is imported, then cached; see [com.blainemiller.parlor.identify.GameDatabase]).
  */
-class Importer(private val ctx: Context, private val store: LibraryStore) {
+class Importer(private val ctx: Context, private val store: LibraryStore, private val identifier: com.blainemiller.parlor.identify.Identifier? = null) {
     @Volatile var cancelled = false
+    private var onProgress: (String) -> Unit = {}
 
     companion object {
         const val MAX_ENTRIES = 20_000
@@ -65,6 +66,7 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
         } ?: u.lastPathSegment?.substringAfterLast('/') ?: "game"
 
     fun run(sources: List<Source>, progress: (String) -> Unit): ImportReport {
+        onProgress = progress
         val added = ArrayList<String>(); val already = ArrayList<String>(); val skipped = ArrayList<Pair<String, String>>()
         val stage = File(ctx.cacheDir, "import-" + UUID.randomUUID()).also { it.mkdirs() }
         try {
@@ -183,7 +185,10 @@ class Importer(private val ctx: Context, private val store: LibraryStore) {
         // Flat folder: sheets refer to their siblings by bare name.
         for (f in files) f.copyTo(File(dst, f.name), overwrite = true)
         if (entry.extension.lowercase() == "cue") fixCue(File(dst, entry.name), dst)
-        store.add(Game(id, cleanTitle(entry.name), system.id, entry.name, crc, System.currentTimeMillis(), discs = files.map { it.name }))
+        val game = Game(id, cleanTitle(entry.name), system.id, entry.name, crc, System.currentTimeMillis(), discs = files.map { it.name })
+        store.add(game)
+        // Identify against the libretro-database list for the system (downloaded once, then cached; a failure just leaves the file's own title).
+        if (identifier != null && !cancelled) { onProgress(ctx.getString(R.string.imp_identifying, label)); runCatching { identifier?.identify(game, download = true) } }
         added += label
     }
 

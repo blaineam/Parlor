@@ -465,6 +465,22 @@ mod tests {
     }
 
     #[test]
+    fn a_swf_is_added_as_a_flash_game_and_a_renamed_file_is_not() {
+        let (t, paths, mut lib) = setup("imp-swf");
+        let src = t.join("in");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("mole_game.swf"), crate::flash::tiny_swf(550, 400, [200, 30, 120], true)).unwrap();
+        std::fs::write(src.join("not_flash.swf"), pseudo(400, 7)).unwrap();
+        let r = import_paths(&paths, &mut lib, &[src.clone()], &Progress::new());
+        assert_eq!(r.added.len(), 1, "{:?} {:?}", r.added.len(), r.unsupported);
+        let g = &r.added[0];
+        assert_eq!((g.system_id.as_str(), g.title.as_str()), ("flash", "mole game"));
+        assert!(paths.roms().join(&g.file_name).exists());
+        assert_eq!(crate::systems::system(&g.system_id).unwrap().default_core, "ruffle");
+        assert_eq!(g.core_id(), "ruffle");
+    }
+
+    #[test]
     fn cue_bin_repair_and_multi_disc() {
         let (t, paths, mut lib) = setup("imp2");
         let src = t.join("in");
