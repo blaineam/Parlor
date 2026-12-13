@@ -52,8 +52,11 @@ class Covers(private val ctx: Context) {
 
     fun delete(name: String) { if (name.isNotEmpty()) File(dir, name).delete() }
 
-    /** Candidate names for the lookup: the file's own name first (a No-Intro name matches exactly), then the shown title. */
-    fun names(g: Game): List<String> = listOf(g.file.substringBeforeLast('.'), g.title).filter { it.isNotBlank() }.distinct()
+    /** Candidate names for the lookup: the database name first (identified games; it is the thumbnail repository's own spelling), then the file's name, then the shown title, then other regions of the same title. */
+    fun names(g: Game): List<String> = (listOf(g.databaseTitle, g.file.substringBeforeLast('.'), g.title) + (if (g.databaseTitle.isNotBlank()) siblings(g) else emptyList())).filter { it.isNotBlank() }.distinct()
+
+    /** Other regions of the identified title from the cached database list (offline only), tried after the game's own name. */
+    var siblings: (Game) -> List<String> = { emptyList() }
 
     /** Looks the cover up (blocking: call off the main thread). Box art, then title screen, then in-game snap. */
     fun fetch(g: Game): Outcome {

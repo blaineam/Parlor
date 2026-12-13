@@ -94,6 +94,8 @@ class LibraryOps(
     val store: LibraryStore, val covers: Covers, val onLayout: (LibLayout) -> Unit, val onSort: (LibSort) -> Unit,
     /** Reloads the list after a change. */
     val reload: () -> Unit,
+    /** Game identification against the libretro-database lists (editor: Identify, search). */
+    val identifier: com.blainemiller.parlor.identify.Identifier, val db: com.blainemiller.parlor.identify.GameDatabase,
 )
 
 /** Era years as the Apple app prints them (`Era.span`). */
@@ -541,6 +543,7 @@ fun CreditsScreen(text: String, onBack: () -> Unit) {
             l == "@intro2" -> stringResource(R.string.cr_intro2)
             l == "@starter" -> stringResource(R.string.cr_starter)
             l == "@cores" -> stringResource(R.string.cr_cores)
+            l == "@database" -> stringResource(R.string.cr_database)
             l == "@wordmark" -> stringResource(R.string.cr_wordmark)
             l == "@outro" -> stringResource(R.string.cr_outro)
             l.startsWith("@entry|") -> l.split("|").let { p -> stringResource(R.string.cr_entry, p[1], p[2], p[3], p[4]) }

@@ -28,6 +28,7 @@ Every third-party game is listed with its license, credit and source in Showcase
 
 ## Data fetched at runtime on the user's request (not bundled)
 - Community cheat codes: libretro-database `cht/` (CC BY-SA 4.0), downloaded per game when the user taps "Download codes"; attribution is shown in the cheat manager.
+- Game identification (Android, as on Apple): libretro-database `metadat/no-intro` and `metadat/redump` DATs (CC BY-SA 4.0, the No-Intro and Redump catalogues), downloaded per system when the user taps Identify or imports games, cached on the device, never bundled; credited on the Android Credits screen.
 - Achievement data, badges and leaderboards: RetroAchievements.org, only when the user signs in with their own account.
 
 ## Test ROMs for the N64, DS and PSP cores (`Showcase/roms/{n64,nds,psp}`)
