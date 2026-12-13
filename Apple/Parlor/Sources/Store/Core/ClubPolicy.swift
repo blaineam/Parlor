@@ -29,6 +29,8 @@ enum Grandfather: Equatable, Sendable {
 enum ClubPolicy {
     /// Manual save slots per game for a non-member. The automatic resume / quick-save slot is not counted.
     static let freeManualSlots = 3
+    /// Manual slots per game for the club (and early installs).
+    static let memberManualSlots = 12
 
     /// `originalVersion` is `AppTransaction.originalAppVersion` (iOS/tvOS: the build number of the first install; macOS: the app
     /// version). `cutoff` is the first build number (iOS/tvOS) or version (macOS) that has the club. Sandbox and Xcode builds

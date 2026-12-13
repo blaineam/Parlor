@@ -179,7 +179,7 @@ struct ClubFeatureCopy: Identifiable {
     static let all: [ClubFeatureCopy] = [
         .init(feature: .customization, title: "Make it yours", free: "One good default look", club: "Skin maker, custom and imported skins, every colour pack, CRT and LCD looks with their sliders, themes"),
         .init(feature: .pictureControls, title: "Picture controls", free: "Aspect-correct fit, default filter", club: "Scaling, filter and crop choices"),
-        .init(feature: .saveSlots, title: "Save slots", free: "3 slots per game, plus automatic resume", club: "Unlimited slots. Your saves are never locked"),
+        .init(feature: .saveSlots, title: "Save slots", free: "3 slots per game, plus automatic resume", club: "Up to 12 slots per game. Your saves are never locked"),
         .init(feature: .longRewind, title: "Long rewind", free: "Short rewind, jump back 10 or 30 seconds", club: "Long rewind and a 60 second jump"),
         .init(feature: .cheats, title: "Cheats", free: "Play the game as it is", club: "Enter, manage and apply cheat codes"),
         .init(feature: .capture, title: "Capture", free: "Play, and your system screenshot buttons", club: "Screenshots, GIFs, recording, streaming and sharing"),

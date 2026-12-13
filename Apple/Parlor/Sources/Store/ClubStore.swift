@@ -54,6 +54,12 @@ struct ClubBridge: Sendable {
     }
 }
 
+/// A plain, thread-safe mirror of "is every club feature open", for code that is not on the main actor (capture, the emulation
+/// session). `ClubStore` keeps it current. Starts open: until the answer is known, nobody is locked.
+enum ClubAccess {
+    nonisolated(unsafe) static var isOpen = true
+}
+
 @Observable
 @MainActor
 final class ClubStore {
@@ -65,7 +71,7 @@ final class ClubStore {
     private(set) var isWorking = false
     var message: String?
     /// App Review screenshots and previews only: the simulator has no StoreKit products, so a capture sets what the screen shows.
-    var captureOpen: Bool?
+    var captureOpen: Bool? { didSet { publish() } }
 
     /// Every club feature is available: a member (own purchase, Player Won, Ultimate) or a grandfathered install.
     var isOpen: Bool { captureOpen ?? ClubPolicy.isOpen(member: isMember, grandfather: grandfather) }
@@ -107,7 +113,10 @@ final class ClubStore {
         isMember = defaults.bool(forKey: Self.memberKey)
         // The last verified answer is remembered so the app starts right offline; nothing remembered means unknown (open).
         grandfather = memory.read().flatMap { Grandfather(stored: $0) } ?? .unknown
+        publish()
     }
+
+    private func publish() { ClubAccess.isOpen = isOpen }
 
     func start() {
         guard updates == nil else { return }
@@ -133,6 +142,7 @@ final class ClubStore {
                 memory.write(g.stored)
             }
         }
+        publish()
         if products.isEmpty { products = await loadProducts() }
     }
 
