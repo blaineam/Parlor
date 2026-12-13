@@ -418,7 +418,8 @@ final class PlayerSession: @unchecked Sendable {
 
     /// Called once the game has loaded: asks the policy for a plan and hands it to the host. Remote play and hardcore never record.
     private func setUpRewind(_ r: CoreRunner) {
-        let level = RewindPolicy.level(system: system?.id)
+        var level = RewindPolicy.level(system: system?.id)
+        if level == .long, ClubPolicy.requiresClub(rewindLevelIsLong: true), !ClubAccess.isOpen { level = .short }   // the saved choice is kept
         let fps = r.av.fps
         rewindPlan = RewindPolicy.plan(system: system?.id, level: level, fps: fps, stateBytes: r.serializeSize, tier: CoreDefaults.currentTier)
         r.configureRewind(rewindPlan)
@@ -475,7 +476,8 @@ final class PlayerSession: @unchecked Sendable {
     /// Hotkey, touch button or pause-menu row: jump back by the step set in Settings. The game keeps running (or stays paused when the pause menu is open).
     @discardableResult
     func jumpBack(seconds: Int? = nil) -> String {
-        let secs = seconds ?? RewindPolicy.jumpSeconds
+        var secs = seconds ?? RewindPolicy.jumpSeconds
+        if ClubPolicy.requiresClub(rewindJumpSeconds: secs), !ClubAccess.isOpen { secs = 30 }
         if let why = rewindBlock { message = why.message; return why.message }
         guard let r = runner, let plan = rewindPlan, plan.jumpAvailable else {
             let m = "Rewind isn't on for this game"; message = m; return m

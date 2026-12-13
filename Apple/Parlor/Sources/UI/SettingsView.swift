@@ -57,7 +57,10 @@ struct SettingsView: View {
                 } footer: { Text("Haptics are on by default; interface sounds are off.") }
                 ParlorSection("Saving", tint: Palette.mint) {
                     Toggle("Resume where I left off", isOn: $resumeWhereILeftOff)
-                    Picker("Back button goes back", selection: $rewindJump) { ForEach(RewindJumpStep.allCases) { Text($0.title).tag($0.rawValue) } }
+                    Picker("Back button goes back", selection: $rewindJump) { ForEach(RewindJumpStep.allCases.filter { ClubStore.shared.isOpen || !ClubPolicy.requiresClub(rewindJumpSeconds: $0.rawValue) }) { Text($0.title).tag($0.rawValue) } }
+                    if !ClubStore.shared.isOpen {
+                        ParlorRow(title: "60 second jump and long rewind", symbol: "clock.arrow.circlepath", tint: Palette.pink).clubLocked(.longRewind, "60 second jump and long rewind")
+                    }
                 } footer: { Text("On: Parlor saves your exact place every 30 seconds, when you pause, leave the app or quit, and puts you back there next time. Games that keep their own saves (memory cards, battery saves) are always kept. Off: games start fresh and no place is saved. Resume is skipped during remote play and Hardcore achievements, and a few systems cannot resume (see Systems and cores). Back (in the pause menu, on a skin, or Select and D-pad down) jumps the game back by the step you pick; rewind per system is under Systems and cores.") }
                 #if !os(tvOS)
                 ParlorSection("Friends", tint: Palette.violet) {
