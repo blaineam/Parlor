@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Apple/Parlor/Resources/Localizable.xcstrings: the Neon Club screen in nine languages (en source).
+"""Writes Apple/Parlor/Resources/Club.xcstrings: the Neon Club screen in nine languages (en source).
 Only club strings live here; everything else in the app keeps falling back to English until it is localised."""
 import json, os
 L = ["de","es","fr","it","ja","ko","pt-BR","zh-Hans"]
@@ -53,7 +53,7 @@ for k,v in S.items():
     loc = {"en":{"stringUnit":{"state":"translated","value":k}}}
     for l,t in v.items(): loc[l] = {"stringUnit":{"state":"translated","value":t}}
     cat["strings"][k] = {"extractionState":"manual","localizations":loc}
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Apple", "Parlor", "Resources", "Localizable.xcstrings")
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Apple", "Parlor", "Resources", "Club.xcstrings")
 json.dump(cat, open(out,"w"), ensure_ascii=False, indent=2, sort_keys=True)
 n = len(S); assert all(len(v)==8 for v in S.values()), [k for k,v in S.items() if len(v)!=8]
 print(n, "keys x 9 languages")

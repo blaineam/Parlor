@@ -85,8 +85,8 @@ final class ClubStore {
             switch try await product.purchase() {
             case .success(let result):
                 if case .verified(let t) = result { await t.finish(); await refresh() }
-                else { notice = String(localized: "The purchase could not be verified. Try Restore Purchases.") }
-            case .pending: notice = String(localized: "The purchase is waiting for approval.")
+                else { notice = String(localized: "The purchase could not be verified. Try Restore Purchases.", table: "Club") }
+            case .pending: notice = String(localized: "The purchase is waiting for approval.", table: "Club")
             case .userCancelled: break
             @unknown default: break
             }
@@ -98,6 +98,6 @@ final class ClubStore {
         busy = true; notice = nil; defer { busy = false }
         do { try await syncPurchases() } catch { notice = error.localizedDescription; return }
         await refresh()
-        notice = isMember ? String(localized: "Purchases restored.") : String(localized: "No Neon Club purchase was found for this Apple Account.")
+        notice = isMember ? String(localized: "Purchases restored.", table: "Club") : String(localized: "No Neon Club purchase was found for this Apple Account.", table: "Club")
     }
 }

@@ -33,7 +33,7 @@ targetTemplates:
       - path: Resources/Glyphs.xcassets
       - path: Resources/Fonts
         buildPhase: resources
-      - path: Resources/Localizable.xcstrings
+      - path: Resources/Club.xcstrings
       # Optional, gitignored: Resources/Local/ScreenScraper.json holds the owner's ScreenScraper developer credentials (docs/MEDIA-SCANS.md).
       - path: Resources/Local
         type: folder

@@ -1,0 +1,160 @@
+# Apple build and test lanes for the app itself, in CI because the QA rules forbid simulators and Swift tests on the owner's Mac:
+#   ios    iOS simulator: ParlorLogicTests (policies, Neon Club model and the free-sync guards) and ParlorClubKitTests (StoreKit
+#          Testing against Support/Parlor.storekit), then the Neon Club screen on iPhone and iPad (en, de, ja, member).
+#   tvos   Apple TV: the app compiles for the tvOS simulator and the club screen renders (tvOS must work without the club).
+#   mac    macOS: the app compiles and the club screen renders.
+# Screenshots are uploaded as artifacts and viewed by a person before the change is called ready.
+name: apple-club
+
+on:
+  pull_request:
+    paths:
+      - "Apple/**"
+      - "crates/**"
+      - "scripts/club-shots*.sh"
+      - ".github/workflows/apple-club.yml"
+  push:
+    branches: [main]
+    paths: ["Apple/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-club-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - run: brew install xcodegen
+      - name: Provide TetherKit (project.yml links ../../../Tether/swift/TetherKit)
+        run: |
+          set -euo pipefail
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-apple-ios-sim }
+      - uses: Swatinem/rust-cache@v2
+        with: { key: ios-sim }
+      - run: scripts/build-host.sh iphonesimulator
+      - name: Pick simulators
+        id: sims
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -20
+          pick() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          want=sys.argv[1]; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith(want) and d['isAvailable']]
+          devs.sort(key=lambda d:(('Pro' not in d['name']), d['name'])); print(devs[0]['udid'])" "$1"; }
+          echo "iphone=$(pick iPhone)" >> "$GITHUB_OUTPUT"
+          echo "ipad=$(pick iPad)" >> "$GITHUB_OUTPUT"
+      - name: Tests (logic + StoreKit)
+        working-directory: Apple/Parlor
+        run: |
+          set -euo pipefail
+          xcodebuild test -project Parlor.xcodeproj -scheme Parlor -destination "id=${{ steps.sims.outputs.iphone }}" \
+            CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
+            -only-testing:ParlorLogicTests -only-testing:ParlorClubKitTests -resultBundlePath "$RUNNER_TEMP/tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E "Test Case|error:|TEST |Executed" | tail -80
+          grep -q "TEST SUCCEEDED" "$RUNNER_TEMP/test.log"
+      - name: Screenshots (iPhone, iPad)
+        if: ${{ always() }}
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Parlor.app"
+          scripts/club-shots.sh "${{ steps.sims.outputs.iphone }}" iphone "$APP" "$RUNNER_TEMP/shots"
+          scripts/club-shots.sh "${{ steps.sims.outputs.ipad }}" ipad "$APP" "$RUNNER_TEMP/shots"
+          ls -l "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: club-ios
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/test.log
+
+  tvos:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - run: brew install xcodegen
+      - name: Provide TetherKit
+        run: |
+          set -euo pipefail
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-apple-tvos-sim }
+      - uses: Swatinem/rust-cache@v2
+        with: { key: tvos-sim }
+      - run: scripts/build-host.sh appletvsimulator
+      - name: Apple TV simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available | grep -i "apple tv" | head -5 || true
+          if ! xcrun simctl list devices available | grep -qi "apple tv"; then xcodebuild -downloadPlatform tvOS; fi
+          udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('Apple TV') and d['isAvailable']]
+          print(devs[0]['udid'])")
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Build (tvOS simulator)
+        working-directory: Apple/Parlor
+        run: |
+          set -euo pipefail
+          xcodebuild build -project Parlor.xcodeproj -scheme ParlorTV -configuration Debug -destination "id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD " | tail -30
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+      - name: Screenshots (Apple TV)
+        run: scripts/club-shots.sh "${{ steps.sim.outputs.udid }}" tv "$RUNNER_TEMP/dd/Build/Products/Debug-appletvsimulator/Parlor.app" "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: club-tvos
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/build.log
+
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - run: brew install xcodegen
+      - name: Provide TetherKit
+        run: |
+          set -euo pipefail
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-apple-darwin }
+      - uses: Swatinem/rust-cache@v2
+        with: { key: macos }
+      - run: scripts/build-host.sh macosx
+      - name: Build (macOS)
+        working-directory: Apple/Parlor
+        run: |
+          set -euo pipefail
+          xcodebuild build -project Parlor.xcodeproj -scheme ParlorMac -configuration Debug -destination "platform=macOS" \
+            CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD " | tail -30
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+      - name: Screenshots (Mac)
+        run: scripts/club-shots-mac.sh "$RUNNER_TEMP/dd/Build/Products/Debug/Parlor.app" "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: club-mac
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/build.log
