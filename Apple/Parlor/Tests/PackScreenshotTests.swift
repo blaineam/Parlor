@@ -4,6 +4,7 @@
 // (which has no StoreKit products, so the prices come from `PackStore.capturePrices`). The PNG is written to a fixed host folder and
 // attached to the test result; it never touches the player's data. It is also a smoke test that the screen lays out at phone size.
 #if os(iOS)
+import StoreKit
 import SwiftUI
 import UIKit
 import XCTest
