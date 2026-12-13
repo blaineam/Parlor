@@ -348,5 +348,24 @@
     <string name="ra_saved_none">Play a game once with RetroAchievements on and its list shows here, even offline.</string>
     <string name="ra_saved_note">Showing the list from your last session</string>
     <string name="ra_saved_a11y">%1$s, %2$d of %3$d achievements</string>
+    <string name="menu_core_options">Game options</string>
+    <string name="co_game_only">Use for this game only</string>
+    <string name="co_game_only_on">Changes below are kept for %1$s and no other game.</string>
+    <string name="co_game_only_off">Changes below apply to every %1$s game.</string>
+    <string name="co_live_note">Changes take effect right away where the core allows it. A few are only read when a game starts and say so.</string>
+    <string name="co_settings_note">These are the options this core offers, set once for every game it plays. In a game, the pause menu can keep a change for that game only.</string>
+    <string name="co_restart_title">Restart needed</string>
+    <string name="co_restart_body">%1$s only take effect when the game starts.</string>
+    <string name="co_restart_btn">Restart game</string>
+    <string name="co_restart_sub">Reopens the core and resumes from your last autosave</string>
+    <string name="co_from_cache">Showing the list from the last time a game used this core.</string>
+    <string name="co_this_game">This game</string>
+    <string name="co_reset_game">Reset this game\'s options</string>
+    <string name="co_reset_all">Reset to defaults</string>
+    <string name="co_reset_game_q">Reset this game\'s options?</string>
+    <string name="co_reset_all_q">Reset %1$s to its defaults?</string>
+    <string name="co_reset_game_msg">This game goes back to the options you have for %1$s.</string>
+    <string name="co_reset_all_msg">Every option you changed for %1$s goes back to Parlor\'s default, for all games. Options kept for a single game stay.</string>
+    <string name="co_reset_do">Reset</string>
     <string name="layout_wall">Wall</string>
 </resources>

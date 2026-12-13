@@ -348,5 +348,24 @@
     <string name="ra_saved_none">Spiele ein Spiel einmal mit eingeschaltetem RetroAchievements, dann erscheint seine Liste hier, auch offline.</string>
     <string name="ra_saved_note">Liste aus deiner letzten Sitzung</string>
     <string name="ra_saved_a11y">%1$s, %2$d von %3$d Erfolgen</string>
+    <string name="menu_core_options">Spieloptionen</string>
+    <string name="co_game_only">Nur für dieses Spiel verwenden</string>
+    <string name="co_game_only_on">Änderungen unten gelten nur für %1$s und kein anderes Spiel.</string>
+    <string name="co_game_only_off">Änderungen unten gelten für jedes %1$s-Spiel.</string>
+    <string name="co_live_note">Änderungen wirken sofort, wo der Core es erlaubt. Einige werden erst beim Spielstart gelesen und sagen das.</string>
+    <string name="co_settings_note">Dies sind die Optionen dieses Cores, einmal für jedes seiner Spiele gesetzt. Im Spiel kann das Pausenmenü eine Änderung nur für dieses Spiel behalten.</string>
+    <string name="co_restart_title">Neustart nötig</string>
+    <string name="co_restart_body">%1$s wirken erst beim Spielstart.</string>
+    <string name="co_restart_btn">Spiel neu starten</string>
+    <string name="co_restart_sub">Öffnet den Core neu und setzt vom letzten Autospeicherstand fort</string>
+    <string name="co_from_cache">Zeigt die Liste vom letzten Mal, als ein Spiel diesen Core nutzte.</string>
+    <string name="co_this_game">Dieses Spiel</string>
+    <string name="co_reset_game">Optionen dieses Spiels zurücksetzen</string>
+    <string name="co_reset_all">Auf Standard zurücksetzen</string>
+    <string name="co_reset_game_q">Optionen dieses Spiels zurücksetzen?</string>
+    <string name="co_reset_all_q">%1$s auf Standard zurücksetzen?</string>
+    <string name="co_reset_game_msg">Dieses Spiel kehrt zu deinen Optionen für %1$s zurück.</string>
+    <string name="co_reset_all_msg">Jede für %1$s geänderte Option kehrt für alle Spiele zum Parlor-Standard zurück. Optionen einzelner Spiele bleiben.</string>
+    <string name="co_reset_do">Zurücksetzen</string>
     <string name="layout_wall">Wand</string>
 </resources>
