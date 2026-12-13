@@ -290,7 +290,7 @@ PY
   tap_re ".*Use for this game only.*"; sleep 1
   $SH "$OUT/g4b-restart-needed.png"
   has "Restart needed" && has "Restart game" && echo "SET PASS: a start-only option lists under Restart needed with a Restart game button" || { echo "SET FAIL: no restart notice"; rc=1; }
-  adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/8)) 300; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/8)) 300; sleep 1
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/8)) 250; done; sleep 1
   tap_re "Reset this game's options"; sleep 2; $SH "$OUT/g5-reset-confirm.png"
   tap_desc "Reset"; sleep 2
   adb shell "run-as $PKG cat files/coreopts/fceumm.json" > "$OUT/coreopts-game2.json" 2>&1
