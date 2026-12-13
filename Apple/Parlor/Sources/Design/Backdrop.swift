@@ -5,11 +5,14 @@ import SwiftUI
 struct ParlorBackdrop: View {
     var tint: Color = Palette.pink
     var floor = true   // kept for call-site compatibility; the backdrop has no floor texture any more
+    @AppStorage(ClubThemes.defaultsKey) private var clubTheme = ""
 
     var body: some View {
+        // A Neon Club wall theme replaces the navy wall and the glow colour, for members only.
+        let theme = ClubAppearance.theme(id: clubTheme)
         ZStack {
-            Palette.floor
-            RadialGradient(colors: [tint.opacity(0.10), .clear], center: .top, startRadius: 0, endRadius: 420)
+            if let theme { LinearGradient(colors: [Color(clubHex: theme.wallTop), Color(clubHex: theme.wallBottom)], startPoint: .top, endPoint: .bottom) } else { Palette.floor }
+            RadialGradient(colors: [(theme.map { Color(clubHex: $0.accent) } ?? tint).opacity(theme == nil ? 0.10 : 0.16), .clear], center: .top, startRadius: 0, endRadius: 420)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)

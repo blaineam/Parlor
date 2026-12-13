@@ -18,6 +18,11 @@ struct ParlorApp: App {
 
     init() {
         PFont.registerFonts()
+        #if DEBUG
+        // Screenshot rigs: `--club-theme club.theme.aurora` picks a Neon Club theme (applies with `--club-member`).
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "--club-theme"), i + 1 < a.count { UserDefaults.standard.set(a[i + 1], forKey: ClubThemes.defaultsKey) }
+        #endif
         #if os(macOS)
         ScreenshotHooks.scheduleMacSnapshot()
         #endif

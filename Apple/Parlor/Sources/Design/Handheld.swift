@@ -33,7 +33,11 @@ struct HandheldView: View {
     let form: HandheldForm
     var lit = false
     private var color: Color { game.system?.neon ?? Palette.violet }
-    private var bodyColor: Color { Color(hex: (SystemLooks.look(game.systemID) ?? SystemLooks.fallback).shell.body) }
+    @AppStorage(ClubThemes.defaultsKey) private var clubTheme = ""
+    private var bodyColor: Color {
+        if let t = ClubAppearance.theme(id: clubTheme) { return Color(clubHex: t.handheldBody) }   // Neon Club colourway, members only
+        return Color(hex: (SystemLooks.look(game.systemID) ?? SystemLooks.fallback).shell.body)
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -45,7 +49,7 @@ struct HandheldView: View {
                                                        bottomTrailingRadius: s.bottomTrailingRadius * u, topTrailingRadius: s.radius * u, style: .continuous)
                     shape.fill(bodyColor).overlay(shape.strokeBorder(Palette.line.opacity(0.7), lineWidth: max(0.75, u * 0.5))).placed(r, u)
                 }
-                Rectangle().fill(color.opacity(0.9)).placed(s.stripe, u)
+                Rectangle().fill((ClubAppearance.theme(id: clubTheme).map { Color(clubHex: $0.accent) } ?? color).opacity(0.9)).placed(s.stripe, u)
                 ForEach(Array(s.bezels.enumerated()), id: \.offset) { i, r in
                     RoundedRectangle(cornerRadius: 3 * u, style: .continuous).fill(Color(hex: 0x07060F)).placed(r, u)
                     if i == 0 {

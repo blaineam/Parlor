@@ -74,6 +74,7 @@ struct SettingsView: View {
                 }
                 // Optional membership: the last row, never a banner or a prompt. Hidden in release builds until ClubRelease.isOpen.
                 ClubSettingsRow()
+                if ClubStorefront.visible { ClubThemePicker() }
             }
             .parlorList()
             .toggleStyle(.parlor).parlorRows()

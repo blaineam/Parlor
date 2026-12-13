@@ -768,6 +768,65 @@
         }
       }
     },
+    "Look": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspecto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparence"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspetto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모양"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparência"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
+          }
+        }
+      }
+    },
     "Manage Subscription": {
       "extractionState": "manual",
       "localizations": {
@@ -1712,6 +1771,65 @@
         }
       }
     },
+    "Standard": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estándar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrão"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准"
+          }
+        }
+      }
+    },
     "Subscribe": {
       "extractionState": "manual",
       "localizations": {
@@ -2003,6 +2121,65 @@
           "stringUnit": {
             "state": "translated",
             "value": "重试"
+          }
+        }
+      }
+    },
+    "Wall theme, cabinet and handheld colours and a neon accent, set together. They apply while you are a member; your choice is kept if membership ends.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wandthema, Farben für Automaten und Handhelds und ein Neon-Akzent, zusammen eingestellt. Sie gelten, solange du Mitglied bist; deine Wahl bleibt erhalten, falls die Mitgliedschaft endet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wall theme, cabinet and handheld colours and a neon accent, set together. They apply while you are a member; your choice is kept if membership ends."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema de pared, colores de recreativas y portátiles y un acento de neón, todo junto. Se aplican mientras seas miembro; tu elección se conserva si la membresía termina."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thème de mur, couleurs de bornes et de portables et accent néon, réglés ensemble. Ils s'appliquent tant que vous êtes membre ; votre choix est conservé si l'abonnement prend fin."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema della parete, colori per cabinati e portatili e un accento neon, impostati insieme. Si applicano finché sei un membro; la tua scelta viene conservata se l'abbonamento termina."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁のテーマ、筐体と携帯機のカラー、ネオンのアクセントをまとめて設定します。メンバーの間だけ適用され、メンバーシップが終了しても選択は保持されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "벽 테마, 캐비닛과 휴대기 색상, 네온 강조색을 함께 설정합니다. 멤버인 동안 적용되며 멤버십이 끝나도 선택은 유지됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema de parede, cores de fliperama e portáteis e um destaque neon, definidos juntos. Valem enquanto você for membro; sua escolha é mantida se a assinatura terminar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "墙面主题、街机和掌机配色以及霓虹强调色，一并设置。会员期间生效；会员到期后你的选择会保留。"
           }
         }
       }

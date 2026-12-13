@@ -56,16 +56,19 @@ struct CabinetView: View {
     static let aspect: CGFloat = 100.0 / 168.0
     let game: Game
     var lit = false
+    @AppStorage(ClubThemes.defaultsKey) private var clubTheme = ""
     private var color: Color { game.system?.neon ?? Palette.violet }
 
     var body: some View {
+        let theme = ClubAppearance.theme(id: clubTheme)   // Neon Club colourway (members only): body, panel and accent
+        let side = theme.map { Color(clubHex: $0.accent) } ?? color
         GeometryReader { geo in
             let u = geo.size.width / 100       // design grid: 100 wide x 168 tall
             ZStack(alignment: .top) {
                 // cabinet body with side art
-                RoundedRectangle(cornerRadius: 5 * u, style: .continuous).fill(Color(hex: 0x07060F))
+                RoundedRectangle(cornerRadius: 5 * u, style: .continuous).fill(theme.map { Color(clubHex: $0.cabinetBody) } ?? Color(hex: 0x07060F))
                 RoundedRectangle(cornerRadius: 5 * u, style: .continuous).strokeBorder(Palette.line.opacity(0.7), lineWidth: max(0.75, u * 0.5))
-                HStack { Rectangle().fill(color.opacity(0.85)).frame(width: 3 * u); Spacer(); Rectangle().fill(color.opacity(0.85)).frame(width: 3 * u) }
+                HStack { Rectangle().fill(side.opacity(0.85)).frame(width: 3 * u); Spacer(); Rectangle().fill(side.opacity(0.85)).frame(width: 3 * u) }
                     .clipShape(RoundedRectangle(cornerRadius: 5 * u, style: .continuous)).padding(.top, 14 * u)
 
                 // marquee: backlit, system name in plain tracked caps
@@ -81,9 +84,9 @@ struct CabinetView: View {
                     .frame(width: 76 * u, height: 64 * u).clipShape(RoundedRectangle(cornerRadius: 1.5 * u)).offset(y: 27 * u).allowsHitTesting(false)
 
                 // control panel: angled, one stick, two buttons
-                Panel().fill(Palette.boothHi).frame(width: 88 * u, height: 17 * u).offset(y: 100 * u)
+                Panel().fill(theme.map { Color(clubHex: $0.cabinetPanel) } ?? Palette.boothHi).frame(width: 88 * u, height: 17 * u).offset(y: 100 * u)
                 Circle().fill(Palette.cream.opacity(0.85)).frame(width: 5 * u, height: 5 * u).offset(x: -24 * u, y: 107 * u)
-                Circle().fill(Palette.pink.opacity(0.9)).frame(width: 4.5 * u, height: 4.5 * u).offset(x: 14 * u, y: 108 * u)
+                Circle().fill((theme.map { Color(clubHex: $0.accent) } ?? Palette.pink).opacity(0.9)).frame(width: 4.5 * u, height: 4.5 * u).offset(x: 14 * u, y: 108 * u)
                 Circle().fill(Palette.cream.opacity(0.85)).frame(width: 4.5 * u, height: 4.5 * u).offset(x: 25 * u, y: 108 * u)
 
                 // coin door: two slots with a small red lamp each

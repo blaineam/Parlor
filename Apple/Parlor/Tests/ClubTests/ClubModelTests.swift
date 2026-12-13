@@ -96,3 +96,40 @@ final class ClubModelTests: XCTestCase {
         XCTAssertTrue(ClubRelease.storefrontVisible(debug: false, arguments: ["--club"]))
     }
 }
+
+final class ClubThemeTests: XCTestCase {
+    let member = ClubEntitlement(state: .member(plan: .lifetime, expires: nil), source: .appStore, verifiedAt: Date())
+
+    func hue(_ rgb: UInt32) -> Double {
+        let r = Double((rgb >> 16) & 255) / 255, g = Double((rgb >> 8) & 255) / 255, b = Double(rgb & 255) / 255
+        let mx = max(r, g, b), mn = min(r, g, b), d = mx - mn
+        if d < 0.04 { return -1 }
+        var h: Double
+        if mx == r { h = ((g - b) / d).truncatingRemainder(dividingBy: 6) } else if mx == g { h = (b - r) / d + 2 } else { h = (r - g) / d + 4 }
+        h *= 60; if h < 0 { h += 360 }
+        return h
+    }
+
+    func testEveryThemeIsClubGatedAndNeverYellow() {
+        XCTAssertGreaterThanOrEqual(ClubThemes.all.count, 6)
+        for t in ClubThemes.all {
+            XCTAssertTrue(ClubGate.isClubCosmetic(id: t.id), t.id)
+            for c in [t.wallTop, t.wallBottom, t.cabinetBody, t.cabinetPanel, t.handheldBody, t.accent] {
+                let h = hue(c); XCTAssertFalse(h >= 38 && h <= 75, "\(t.id) #\(String(c, radix: 16)) is yellow, gold or amber (hue \(h))")
+            }
+        }
+        XCTAssertEqual(Set(ClubThemes.all.map(\.id)).count, ClubThemes.all.count)
+    }
+    func testThemeAppliesOnlyForMembers() {
+        let id = ClubThemes.all[0].id
+        XCTAssertNil(ClubThemes.active(id: id, entitlement: .none))
+        XCTAssertEqual(ClubThemes.active(id: id, entitlement: member)?.id, id)
+        XCTAssertNil(ClubThemes.active(id: nil, entitlement: member))
+        XCTAssertNil(ClubThemes.active(id: "unknown", entitlement: member))
+    }
+    func testLapsedMemberKeepsTheChoiceButSeesTheFreeLook() {
+        let id = ClubThemes.all[1].id
+        let lapsed = ClubEntitlement(state: .member(plan: .monthly, expires: Date().addingTimeInterval(-5)), source: .appStore, verifiedAt: Date())
+        XCTAssertNil(ClubThemes.active(id: id, entitlement: lapsed))
+    }
+}

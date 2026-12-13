@@ -11,7 +11,7 @@ extension BuiltInSkins {
             portrait(p, f, W: 744, H: 1133, u: 1.5, device: .pad),
             landscape(p, f, W: 1133, H: 744, u: 1.5, device: .pad),
         ]
-        return Skin(id: "parlor.\(p.key).\(f.rawValue)", name: p.name + f.suffix, author: "Parlor", systems: f.systems, translucent: true, layouts: layouts, origin: .builtIn)
+        return Skin(id: "\(p.idPrefix).\(p.key).\(f.rawValue)", name: p.name + f.suffix, author: "Parlor", systems: f.systems, translucent: true, layouts: layouts, origin: .builtIn)
     }
 
     /// Any built-in skin generated at a given size (foldables use the room they really have).
@@ -20,8 +20,8 @@ extension BuiltInSkins {
         if let c = Classic.allCases.first(where: { $0.id == skinID }) {
             return classicLayout(c, W: width, H: height, u: unit, device: device, orientation: orientation, thumbLine: thumbLine)
         }
-        for p in palettes {
-            for f in Family.allCases where "parlor.\(p.key).\(f.rawValue)" == skinID {
+        for p in palettes + clubPalettes {
+            for f in Family.allCases where "\(p.idPrefix).\(p.key).\(f.rawValue)" == skinID {
                 return orientation == .portrait ? portrait(p, f, W: width, H: height, u: unit, device: device)
                     : landscape(p, f, W: width, H: height, u: unit, device: device, thumbLine: thumbLine)
             }
