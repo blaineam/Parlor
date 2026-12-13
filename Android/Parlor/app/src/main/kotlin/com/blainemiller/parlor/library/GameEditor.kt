@@ -95,6 +95,7 @@ fun GameEditor(game: Game, ops: LibraryOps, onClose: () -> Unit) {
                 Box(Modifier.width(120.dp).testTag("ed-art")) { GameArt(g, ops.covers) }
                 Pill(stringResource(R.string.ed_pick), Palette.boothHi, Modifier.fillMaxWidth().testTag("ed-pick")) { picker.launch("image/*") }
                 Pill(stringResource(R.string.ed_find), Palette.boothHi, Modifier.fillMaxWidth().testTag("ed-find")) { findCover() }
+                status?.let { Text(stringResource(it), color = Palette.pink, fontSize = 13.sp, modifier = Modifier.testTag("ed-status")) }
                 if (g.cover.isNotEmpty()) Pill(stringResource(R.string.ed_clear), Palette.panel, Modifier.fillMaxWidth().testTag("ed-clear")) {
                     val old = g.cover; ops.store.update(g.id) { it.copy(cover = "", coverCustom = false) }; ops.covers.delete(old); g = ops.store.byId(g.id) ?: g; ops.reload(); status = null
                 }
@@ -155,7 +156,6 @@ fun GameEditor(game: Game, ops: LibraryOps, onClose: () -> Unit) {
                     idMsg?.let { Text(it, color = Palette.pink, fontSize = 13.sp, modifier = Modifier.testTag("id-status")) }
                     Text(stringResource(R.string.id_note), color = Palette.dim, fontSize = 11.sp)
                 }
-                status?.let { Text(stringResource(it), color = Palette.pink, fontSize = 13.sp, modifier = Modifier.testTag("ed-status")) }
                 Text(stringResource(R.string.ed_note), color = Palette.dim, fontSize = 11.sp)
             }
         },
