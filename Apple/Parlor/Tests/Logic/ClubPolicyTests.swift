@@ -41,4 +41,7 @@ final class ClubPolicyTests: XCTestCase {
         XCTAssertFalse(ClubPolicy.requiresClub(rewindJumpSeconds: 30))
         XCTAssertTrue(ClubPolicy.requiresClub(rewindJumpSeconds: 60))
     }
+    func testEveryClubFeatureIsListed() {
+        XCTAssertEqual(Set(ClubFeature.allCases.map(\.rawValue)), ["customization", "cheats", "capture", "longRewind", "pictureControls", "saveSlots"])
+    }
 }

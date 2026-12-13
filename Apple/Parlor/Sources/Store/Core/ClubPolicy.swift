@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Neon Club: which features are club-only for NEW installs, and who keeps everything. Pure Foundation so the logic tests compile it.
-// The free player never changes: playing, every core, controls and remapping, netplay, achievements, iCloud sync, picture
-// scaling/filter/crop, Short rewind and every existing save stay free for everyone, forever.
+// The free player stays good: playing, every core, controls and remapping, netplay, achievements, iCloud sync, Short rewind and
+// every existing save stay free for everyone, forever. Picture scaling, filter and crop are club options; the free picture is
+// the aspect-correct fit with the default filter and no crop.
 //
 import Foundation
 
@@ -12,6 +13,7 @@ enum ClubFeature: String, CaseIterable, Sendable {
     case cheats          // entering, managing and applying cheat codes
     case capture         // screenshots, GIF/recording, stream, commentary, sharing captures
     case longRewind      // the "Long" rewind level and the 60 second jump
+    case pictureControls // picture scaling, filter and crop choices (free: aspect-correct fit, default filter, automatic crop)
     case saveSlots       // manual save-state slots beyond the free cap
 }
 
