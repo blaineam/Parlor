@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI: the Mac direct-download build reads the private Miller Suite app list from the `MILLER_SUITE_REGISTRY_JSON` secret, so the DMG gets Player Won; without the secret it falls back to the empty list
 - Storage on this device (Settings > iCloud): lists the downloaded games that are also in the player's own iCloud library with real sizes, frees the ones you pick, and has an optional rule that frees games not played for 30 to 180 days when free space is under 2 to 16 GB. Games kept downloaded and games not in iCloud are never touched; saves, states and covers stay. Free for everyone, nothing uploaded or hosted, and the existing Remove downloads button is unchanged.
 - Docs: ASC-NOTES and PLAY-DATA-SAFETY updated for the owner decisions of 2026-12-13 (App Privacy: Data Not Collected; EU non-trader; Neon Club and pack purchases handled by Apple, no telemetry).
 - CI: `apple-build` workflow builds the app on iOS (plus ParlorLogicTests), Apple TV (ad-hoc signed so CloudKit has its entitlement) and macOS on GitHub runners, so the QA rules need no host simulator. The iOS 27.1 fold keep-clear in `SkinOverlay` is compiled only with Xcode 27 (`#if compiler(>=6.4)`), because the runners have Xcode 26.
