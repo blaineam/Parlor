@@ -12,6 +12,24 @@ export default {
       description: 'ParlorTests + ParlorLogicTests (policies, registry, catalogs, import/identify) on the simulator',
       tags: ['regression'],
     },
+    // Compile-only gates for the other Apple platforms (the app's logic is covered by `ios`): the Neon Club and pack screens are
+    // cross-platform SwiftUI, and a missing symbol on macOS or tvOS only shows up when that platform is built.
+    mac: {
+      type: 'xcodebuild-test', action: 'build',
+      project: 'Apple/Parlor/Parlor.xcodeproj', scheme: 'ParlorMac',
+      destination: 'platform=macOS',
+      xcodegen: true,
+      description: 'ParlorMac builds (compile only)',
+      tags: ['regression'],
+    },
+    tvos: {
+      type: 'xcodebuild-test', action: 'build',
+      project: 'Apple/Parlor/Parlor.xcodeproj', scheme: 'ParlorTV',
+      destination: 'generic/platform=tvOS Simulator',
+      xcodegen: true,
+      description: 'ParlorTV builds for the tvOS Simulator (compile only)',
+      tags: ['regression'],
+    },
     android: { type: 'gradle', cwd: 'Android/Parlor', unit: 'testDebugUnitTest', lease: 'build', description: 'Android unit tests', tags: ['regression'] },
   },
   release: { requireGreen: ['cargo', 'ios'] },
