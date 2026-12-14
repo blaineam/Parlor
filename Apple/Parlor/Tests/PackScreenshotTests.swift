@@ -59,11 +59,9 @@ final class PackScreenshotTests: XCTestCase {
                                 ClubPlan(id: ClubProductID.yearly, price: Decimal(string: "39.99")!, displayPrice: "$39.99"),
                                 ClubPlan(id: ClubProductID.lifetime, price: Decimal(string: "79.99")!, displayPrice: "$79.99")]
 
-    private func clubStore(owns: Bool = false, early: Bool = false) async -> ClubStore {
-        let memory = MemoryClaim()
-        let store = ClubStore(defaults: UserDefaults(suiteName: "ClubShots.\(UUID().uuidString)")!, memory: memory, cutoff: "15",
-                              ownsClub: { owns }, suiteGrants: { false }, products: { [] },
-                              appInstall: { (early ? "14" : "15", .production) })
+    private func clubStore(owns: Bool = false) async -> ClubStore {
+        let store = ClubStore(defaults: UserDefaults(suiteName: "ClubShots.\(UUID().uuidString)")!,
+                              ownsClub: { owns }, suiteGrants: { false }, products: { [] })
         store.capturePlans = Self.plans
         await store.refresh()
         return store
@@ -88,15 +86,12 @@ final class PackScreenshotTests: XCTestCase {
 
     func testClubScreens() async throws {
         let free = await clubStore()
-        let early = await clubStore(early: true)
         let member = await clubStore(owns: true)
         for (tag, size) in [("phone", Self.phone), ("pad", Self.pad)] {
             try await shoot(ClubSheet(store: free), size: size, name: "club-free-\(tag)")
-            try await shoot(ClubSheet(store: early), size: size, name: "club-early-\(tag)")
             try await shoot(ClubSheet(store: member), size: size, name: "club-member-\(tag)")
         }
         XCTAssertFalse(free.isOpen)
-        XCTAssertTrue(early.isEarlySupporter)
         XCTAssertTrue(member.isMember)
     }
 

@@ -12,21 +12,19 @@ private final class MemoryBacking: ClaimBacking {
 private final class Facts: @unchecked Sendable {
     var owns = false
     var suite = false
-    var install: (version: String?, environment: ClubEnvironment)?
-    init(install: (version: String?, environment: ClubEnvironment)? = nil) { self.install = install }
 }
 
 @MainActor
 final class ClubStoreTests: XCTestCase {
-    private func make(_ facts: Facts, cutoff: String? = "15", memory: MemoryBacking = MemoryBacking(), defaults: UserDefaults? = nil) -> ClubStore {
-        ClubStore(defaults: defaults ?? UserDefaults(suiteName: "ClubStoreTests.\(UUID().uuidString)")!, memory: memory, cutoff: cutoff,
-                  ownsClub: { facts.owns }, suiteGrants: { facts.suite }, products: { [] }, appInstall: { facts.install })
+    private func make(_ facts: Facts, defaults: UserDefaults? = nil) -> ClubStore {
+        ClubStore(defaults: defaults ?? UserDefaults(suiteName: "ClubStoreTests.\(UUID().uuidString)")!,
+                  ownsClub: { facts.owns }, suiteGrants: { facts.suite }, products: { [] })
     }
 
-    override func tearDown() { ClubAccess.isOpen = true }
+    override func tearDown() { ClubAccess.isOpen = false }
 
     func testNewInstallIsLockedUntilItJoins() async {
-        let facts = Facts(install: ("15", .production))
+        let facts = Facts()
         let store = make(facts)
         await store.refresh()
         XCTAssertFalse(store.isOpen)
@@ -38,46 +36,27 @@ final class ClubStoreTests: XCTestCase {
         XCTAssertTrue(ClubAccess.isOpen)
     }
 
-    func testEarlyInstallKeepsEverythingAndIsRemembered() async {
-        let memory = MemoryBacking()
-        let store = make(Facts(install: ("14", .production)), memory: memory)
+    func testNobodyIsExemptByInstallDate() async {
+        let store = make(Facts())
+        XCTAssertFalse(store.isOpen, "a fresh store with nothing remembered is the free tier")
         await store.refresh()
-        XCTAssertTrue(store.isOpen)
-        XCTAssertTrue(store.isEarlySupporter)
-        // Next launch, offline: the remembered answer still opens everything.
-        let offline = make(Facts(install: nil), memory: memory)
-        XCTAssertTrue(offline.isOpen)
-        await offline.refresh()
-        XCTAssertTrue(offline.isOpen)
+        XCTAssertFalse(store.isOpen)
+        XCTAssertFalse(ClubAccess.isOpen)
     }
 
-    func testUnverifiableNeverLocksAnyone() async {
-        let noAnswer = make(Facts(install: nil))
-        await noAnswer.refresh()
-        XCTAssertTrue(noAnswer.isOpen)
-        let noCutoff = make(Facts(install: ("15", .production)), cutoff: nil)
-        await noCutoff.refresh()
-        XCTAssertTrue(noCutoff.isOpen, "a build with no cutoff configured locks nobody")
-    }
-
-    func testSandboxAndXcodeNeverGrandfather() async {
-        for env in [ClubEnvironment.sandbox, .xcode] {
-            let store = make(Facts(install: ("1", env)))
-            await store.refresh()
-            XCTAssertFalse(store.isOpen, "\(env)")
-        }
-    }
-
-    func testAVerifiedYesIsNotDowngradedByATestFlightBuild() async {
-        let memory = MemoryBacking()
-        await make(Facts(install: ("14", .production)), memory: memory).refresh()
-        let testFlight = make(Facts(install: ("1", .sandbox)), memory: memory)
-        await testFlight.refresh()
-        XCTAssertTrue(testFlight.isOpen)
+    func testMembershipIsRememberedForTheNextLaunch() async {
+        let defaults = UserDefaults(suiteName: "ClubRemember.\(UUID().uuidString)")!
+        let facts = Facts(); facts.owns = true
+        await make(facts, defaults: defaults).refresh()
+        let next = make(Facts(), defaults: defaults)
+        XCTAssertTrue(next.isOpen, "a member is not locked at launch while StoreKit is still answering")
+        XCTAssertTrue(ClubAccess.isOpen)
+        await next.refresh()
+        XCTAssertFalse(next.isOpen, "a lapsed membership locks once StoreKit says so")
     }
 
     func testPlayerWonOpensTheClubAndLapseLocksAgain() async {
-        let facts = Facts(install: ("15", .production))
+        let facts = Facts()
         let store = make(facts)
         facts.suite = true
         await store.refresh()
@@ -89,7 +68,7 @@ final class ClubStoreTests: XCTestCase {
     }
 
     func testSaveCapOnlyBlocksNewSlots() async {
-        let store = make(Facts(install: ("15", .production)))
+        let store = make(Facts())
         await store.refresh()
         XCTAssertTrue(store.canSaveSlot(3, existing: [1, 2]))
         XCTAssertFalse(store.canSaveSlot(4, existing: [1, 2, 3]))

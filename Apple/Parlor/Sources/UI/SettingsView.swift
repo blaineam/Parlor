@@ -27,7 +27,7 @@ struct SettingsView: View {
                     NavigationLink { TouchControlsView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Touch controls and skins", subtitle: "Pick, import or tune a skin", glyph: "glyph-skin", tint: Palette.pink) }
                     NavigationLink { PackView() } label: { ParlorRow(title: "Colour packs", subtitle: "Optional extras for your touch controls", symbol: "paintpalette", tint: Palette.violet) }
                     #endif
-                    NavigationLink { ClubView().navigationTitle("Neon Club") } label: { ParlorRow(title: "Neon Club", subtitle: ClubStore.shared.isEarlySupporter ? "Yours, thanks for being early" : "Optional membership", symbol: "sparkles", tint: Palette.pink) }
+                    NavigationLink { ClubView().navigationTitle("Neon Club") } label: { ParlorRow(title: "Neon Club", subtitle: "Optional membership", symbol: "sparkles", tint: Palette.pink) }
                 }
                 ParlorSection("Library", tint: Palette.pink) {
                     Button { Task { await maintenance.identify(games, context: context) } } label: { ParlorRow(title: "Identify unrecognized games", symbol: "magnifyingglass", tint: Palette.mint) }.disabled(maintenance.isRunning)

@@ -39,8 +39,6 @@ struct ClubView: View {
     @ViewBuilder private var status: some View {
         if store.isMember {
             banner("You're in the Neon Club. Thank you.", symbol: "sparkles", tint: Palette.mint)
-        } else if store.isEarlySupporter {
-            banner("Yours, thanks for being early. Everything here stays yours for good.", symbol: "heart.fill", tint: Palette.pink)
         } else {
             Text("Parlor stays a great free emulator. The club adds extras for people who want them.")
                 .font(PFont.callout).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center).frame(maxWidth: 560 * ten)

@@ -44,7 +44,7 @@ Skins are per-device presentation. They are never sent to a friend, a remote sea
 
 1. Keychain: done on iOS/iPad (`keychain-access-groups` `$(AppIdentifierPrefix)com.blainemiller.suite` in `Parlor.entitlements` and `Parlor-prodck.entitlements`; `SuiteBridge.sharedKeychainGroup`). Still to do in the developer portal: the iCloud container `iCloud.com.blainemiller.suite` on the App ID (then add it to `icloud-container-identifiers`), needed only for the CloudKit entitlement source. Until then a subscription bought in a sibling app is picked up through the shared keychain item on a device, and one bought here is honoured here.
 2. (Done 2026-12-12, unsubmitted, MISSING_METADATA until review screenshots are attached.) Created the three pack products in App Store Connect (`$1.99`), attach review screenshots, label the paid features in the store copy (Apple 2.3.2) and keep the optional-support note. Create the Player Won subscriptions in Parlor's own group when the owner approves prices.
-3. Parlor is a free app: no grandfathering, no price flip. The FAQ line "No ads, no subscription" on the site and in the store copy must be updated in the same release.
+3. Parlor is a free app. Neon Club gates extras for everyone alike: there is no grandfathering and no install-date check (owner decision 2026-12-13; exceptions are handled case by case by the owner). Membership is remembered for offline launches and re-checked against StoreKit; nothing fails open. The FAQ line "No ads, no subscription" on the site and in the store copy must be updated in the same release.
 4. Nothing is submitted from this branch. Parlor 1.0.1 for Mac waits for 1.0.0 to leave review.
 
 ## Ideas for later packs (need engine work)
