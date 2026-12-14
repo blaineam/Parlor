@@ -198,6 +198,7 @@ final class CaptureController: @unchecked Sendable {
 
     func startRecording() {
         guard !isRecording else { return }
+        guard ClubAccess.isOpen else { message = Self.clubNote; return }
         if streamState != .off, let p = pipeline { _ = p } else if !ensurePipeline(stream: false) { return }
         guard let p = pipeline, p.startRecording(to: newFileURL(ext: "mp4")) else { return }
         isRecording = true; recordingSeconds = 0
@@ -218,7 +219,10 @@ final class CaptureController: @unchecked Sendable {
 
     // MARK: replay, screenshot, GIF
 
+    static let clubNote = "Capture is part of the Neon Club"
+
     func saveReplay() {
+        guard ClubAccess.isOpen else { message = Self.clubNote; return }
         guard let p = pipeline, settings.replayEnabled, settings.replaySeconds > 0 else { message = "Turn on instant replay in the capture settings first"; return }
         let url = newFileURL(ext: "mp4")
         Task { [weak self] in
@@ -229,6 +233,7 @@ final class CaptureController: @unchecked Sendable {
     }
 
     func screenshot() {
+        guard ClubAccess.isOpen else { message = Self.clubNote; return }
         guard let r = renderer else { return }
         let url = newFileURL(ext: "png")
         let s = settings
@@ -239,6 +244,7 @@ final class CaptureController: @unchecked Sendable {
     }
 
     func makeGIF(from clip: URL? = nil) {
+        guard ClubAccess.isOpen else { message = Self.clubNote; return }
         guard let src = clip ?? lastClip, src.pathExtension == "mp4" else { message = "Record or save a replay first, then make a GIF"; return }
         let out = src.deletingPathExtension().appendingPathExtension("gif")
         Task { [weak self] in
@@ -253,6 +259,7 @@ final class CaptureController: @unchecked Sendable {
 
     func startStream(key: String) {
         guard streamState == .off else { return }
+        guard ClubAccess.isOpen else { message = Self.clubNote; return }
         guard !key.isEmpty, let pub = RTMPPublisher(url: target.serverURL, key: key) else { message = "Check the server address and stream key"; return }
         guard ensurePipeline(stream: true) else { return }
         publisher = pub

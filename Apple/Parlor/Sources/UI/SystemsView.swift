@@ -82,7 +82,10 @@ struct SystemPictureView: View {
             } footer: { Text("A test card drawn with the same filter the game uses. Changes apply to every \(system.name) game.") }
             ParlorSection("Picture", tint: Palette.violet) { DisplayOptions(settings: $settings) }
             ParlorSection("Rewind", tint: Palette.mint) {
-                Picker("Rewind history", selection: $rewind) { ForEach(RewindLevel.allCases) { Text($0.title).tag($0) } }
+                Picker("Rewind history", selection: $rewind) { ForEach(RewindLevel.allCases.filter { ClubStore.shared.isOpen || !ClubPolicy.requiresClub(rewindLevelIsLong: $0 == .long) }) { Text($0.title).tag($0) } }
+                if !ClubStore.shared.isOpen {
+                    ParlorRow(title: "Long rewind", symbol: "clock.arrow.circlepath", tint: Palette.pink).clubLocked(.longRewind, "Long rewind")
+                }
             } footer: { Text(RewindPolicy.summary(system: system.id, level: rewind) + " Off in Hardcore achievements and remote play. Applies the next time a game starts.") }
             let cores = CoreCatalog.cores(for: system.id).compactMap { CoreInfo.byID($0.id) }.filter(\.isAvailable)
             if !cores.isEmpty {

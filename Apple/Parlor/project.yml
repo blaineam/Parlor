@@ -20,13 +20,26 @@ settings:
 packages:
   TetherKit:
     path: ../../../Tether/swift/TetherKit
+  MillerSuite:
+    path: ../../packaging/macos/MillerSuite
 targetTemplates:
   ParlorApp:
     type: application
     dependencies:
       - package: TetherKit
+      - package: MillerSuite
     sources:
+      # Sources/Club is the package-only Neon Club entitlement model (Package.swift, `swift test`); its type names overlap the app's own
+      # ClubFeature/ClubPlan, so it is not compiled into the app until the two are reconciled.
       - path: Sources
+        excludes: [Club]
+      # Packs and Player Won: Apple Root CA G3 (public, fingerprint-checked) verifies subscription receipts offline; the support note is in nine languages.
+      - path: Resources/AppleRootCA-G3.cer
+        buildPhase: resources
+      # Private Miller Suite app list: copied in by scripts/provide-suite-registry.sh, git-ignored, never committed. Optional so public CI still builds (no Player Won there).
+      - path: Resources/miller-suite-registry.json
+        buildPhase: resources
+        optional: true
       - path: Resources/StarterPack
         type: folder
         buildPhase: resources
@@ -219,7 +232,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests
-        excludes: [Logic, SyncTests, TVUI, FlashUI, FlashQA]
+        excludes: [Logic, SyncTests, ClubTests, TVUI, FlashUI, FlashQA]
     dependencies:
       - target: Parlor
     settings:
@@ -230,6 +243,8 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Parlor.app/Parlor"
+        # StoreKitTest's own SDK header uses a deprecated StoreKit 1 type; the project's warnings-as-errors would fail the import. Silenced for the test bundle only.
+        OTHER_SWIFT_FLAGS: ["$(inherited)", "-Xcc", "-Wno-deprecated-declarations"]
   ParlorTVUITests:
     type: bundle.ui-testing
     platform: tvOS
@@ -260,6 +275,7 @@ targets:
     sources:
       - path: Tests/Logic
       - path: Sources/Skins/Core
+      - path: Sources/Store/Core
       - path: Sources/Player/Core
       - path: Sources/Core/SystemRegistry.swift
       - path: Sources/Core/AutosavePolicy.swift

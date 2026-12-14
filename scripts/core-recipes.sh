@@ -35,7 +35,7 @@ recipe() {
     desmume)  REPO=https://github.com/libretro/desmume.git; SUBDIR=desmume/src/frontend/libretro; MAKEFILE=Makefile.libretro; MAKEARGS="DESMUME_JIT=0 DESMUME_JIT_ARM=0 DESMUME_OPENGL=0"
       case "${SDK:-}" in macosx) PLATFORM=osx ;; iphone*) PLATFORM=ios-arm64 ;; appletv*) PLATFORM=tvos-arm64 ;; esac ;;
     # PSP: GL backend (desktop core GL on macOS, GLES on iOS/tvOS) through the host's GL bridge; the CPU runs as an interpreter (no JIT in store builds).
-    ppsspp)   REPO=https://github.com/hrydgard/ppsspp.git; SUBDIR=libretro; MAKEFILE=Makefile; MAKEARGS="TARGET_ARCH=arm64 WITH_DYNAREC=1"; CDEFS="-DPNG_ARM_NEON_OPT=0"   # the arm64 JIT sources are linked (PPSSPP_ARCH(ARM64) needs them) but never run: the host answers GET_JIT_CAPABLE=false
+    ppsspp)   REPO=https://github.com/hrydgard/ppsspp.git; PIN=a21c3f379f22b94b5e6e5d500607fdc05635604f; SUBDIR=libretro; MAKEFILE=Makefile; MAKEARGS="TARGET_ARCH=arm64 WITH_DYNAREC=1"; CDEFS="-DPNG_ARM_NEON_OPT=0"   # the arm64 JIT sources are linked (PPSSPP_ARCH(ARM64) needs them) but never run: the host answers GET_JIT_CAPABLE=false
       case "${SDK:-}" in macosx) PLATFORM=osx ;; iphone*) PLATFORM=ios-arm64 ;; appletv*) PLATFORM=tvos-arm64 ;; esac ;;
     # N64: GLideN64 (GL / GLES3) through the host's GL bridge. parallel-RDP/RSP need Vulkan and a JIT (lightning): off. No dynarec: cached interpreter.
     mupen64plus_next) REPO=https://github.com/libretro/mupen64plus-libretro-nx.git; MAKEFILE=Makefile; MAKEARGS="HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 WITH_DYNAREC="

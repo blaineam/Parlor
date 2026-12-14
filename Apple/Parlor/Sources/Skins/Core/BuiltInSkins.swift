@@ -49,9 +49,32 @@ enum BuiltInSkins {
         .init(key: "lagoon", name: "Lagoon", background: "#06232B", body: "#0E4A5599", pressed: "#4FD8B8", text: "#DDF7F1", stroke: "#8EF0DC33"),
     ]
 
+    /// Colourways sold in packs (`PackID.paletteKeys`). New content only: nothing that shipped free moved here. They reuse every layout,
+    /// so a pack adds looks, never controls. Like the free ones, none uses yellow, gold or amber.
+    static let packPalettes: [Palette] = [
+        // Neon Tubes: dark and glowing
+        .init(key: "cherry", name: "Cherry Cola", background: "#1A0A10", body: "#4A162699", pressed: "#FF5C7A", text: "#FFE9EE", stroke: "#FFFFFF22"),
+        .init(key: "ultraviolet", name: "Ultraviolet", background: "#120A26", body: "#3A267099", pressed: "#B58CFF", text: "#F0E8FF", stroke: "#FFFFFF22"),
+        .init(key: "seafoam", name: "Seafoam", background: "#04201C", body: "#0F5A4C99", pressed: "#5CFFD0", text: "#E0FFF6", stroke: "#8EF0DC33"),
+        .init(key: "electric", name: "Electric Blue", background: "#061430", body: "#123C8099", pressed: "#4DB8FF", text: "#E4F2FF", stroke: "#FFFFFF22"),
+        // Daylight: light backgrounds, dark lettering
+        .init(key: "rose", name: "Rose Quartz", background: "#F4E6EA", body: "#FFFFFFB8", pressed: "#D6537A", text: "#3A2230", stroke: "#00000022"),
+        .init(key: "sky", name: "Sky", background: "#E3EEF7", body: "#FFFFFFB8", pressed: "#3C86D6", text: "#1D2B3A", stroke: "#00000022"),
+        .init(key: "mintleaf", name: "Mint Leaf", background: "#E2F1EA", body: "#FFFFFFB8", pressed: "#2FA37A", text: "#17342A", stroke: "#00000022"),
+        .init(key: "lilac", name: "Lilac Mist", background: "#ECE6F6", body: "#FFFFFFB8", pressed: "#8057D6", text: "#2B2142", stroke: "#00000022"),
+        // Pocket Plastics: translucent handheld shells
+        .init(key: "grape", name: "Grape Clear", background: "#2A1B3F", body: "#6C4FA8AA", pressed: "#FF8BD2", text: "#FFF0FA", stroke: "#FFFFFF33"),
+        .init(key: "ice", name: "Ice Clear", background: "#CFE3EE", body: "#FFFFFF99", pressed: "#1E88B8", text: "#0F2F3F", stroke: "#00000022"),
+        .init(key: "smoke", name: "Smoke", background: "#1C1D22", body: "#55586499", pressed: "#8FF0E0", text: "#F2F4F8", stroke: "#FFFFFF22"),
+        .init(key: "teal", name: "Atomic Teal", background: "#0A2E33", body: "#1D7C7F99", pressed: "#FF7A66", text: "#E8FFFD", stroke: "#FFFFFF33"),
+    ]
+
+    /// Every palette a skin can be generated from (free first).
+    static var allPalettes: [Palette] { palettes + packPalettes }
+
     /// The classic skins (one per system, modelled on its own pad) come first, so they are what "Automatic" shows. The three
     /// palette skins keep their ids, so a saved choice still resolves.
-    static let all: [Skin] = Classic.allCases.map { classic($0) } + palettes.flatMap { p in Family.allCases.map { skin(palette: p, family: $0) } }
+    static let all: [Skin] = Classic.allCases.map { classic($0) } + allPalettes.flatMap { p in Family.allCases.map { skin(palette: p, family: $0) } }
 
     static func skin(id: String) -> Skin? { all.first { $0.id == id } }
     static func skins(for system: String) -> [Skin] { all.filter { $0.supports(system: system) } }

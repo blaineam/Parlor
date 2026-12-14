@@ -20,7 +20,7 @@ extension BuiltInSkins {
         if let c = Classic.allCases.first(where: { $0.id == skinID }) {
             return classicLayout(c, W: width, H: height, u: unit, device: device, orientation: orientation, thumbLine: thumbLine)
         }
-        for p in palettes {
+        for p in allPalettes {
             for f in Family.allCases where "parlor.\(p.key).\(f.rawValue)" == skinID {
                 return orientation == .portrait ? portrait(p, f, W: width, H: height, u: unit, device: device)
                     : landscape(p, f, W: width, H: height, u: unit, device: device, thumbLine: thumbLine)

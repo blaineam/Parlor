@@ -5,9 +5,11 @@
 <key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array>
 <!-- iCloud key-value storage: app preferences that follow you across your own devices (see Sources/Sync/App/SettingsSync.swift). -->
 <key>com.apple.developer.ubiquity-kvstore-identifier</key><string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
-<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string></array>
+<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string><string>iCloud.com.blainemiller.suite</string></array>
 <!-- Silent pushes so CloudKit can wake the app when another device saves. Use "production" for TestFlight/App Store. -->
 <key>aps-environment</key><string>development</string>
 <!-- Universal links: invite links https://tether-relay.wemiller.workers.dev/parlor/?c=CODE open the app (apple-app-site-association is served by the Tether relay Worker). -->
 <key>com.apple.developer.associated-domains</key><array><string>applinks:tether-relay.wemiller.workers.dev</string></array>
+<!-- Miller Suite: one keychain group shared with the sibling apps so Player Won, bought anywhere, unlocks here (Sources/Store/PackStore.swift). -->
+<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)com.blainemiller.suite</string></array>
 </dict></plist>

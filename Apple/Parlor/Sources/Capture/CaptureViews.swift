@@ -70,15 +70,19 @@ struct CaptureMenuSection: View {
                 ParlorRow(title: capture.isRecording ? "Stop recording" : "Record clean video",
                           symbol: capture.isRecording ? "stop.circle.fill" : "record.circle", tint: capture.isRecording ? Palette.red : Palette.cyan)
             }
+            .clubLocked(.capture, "Record clean video")
             Button { capture.screenshot() } label: { ParlorRow(title: "Clean screenshot", symbol: "camera") }
+                .clubLocked(.capture, "Clean screenshot")
             Button { capture.saveReplay() } label: { ParlorRow(title: "Save the last \(capture.settings.replaySeconds) seconds", symbol: "gobackward") }
                 .disabled(!capture.settings.replayEnabled)
+                .clubLocked(.capture, "Save the last seconds")
             Toggle(isOn: Binding(get: { capture.settings.streamerMode }, set: { capture.settings.streamerMode = $0; StreamerMode.shared.isOn = $0 })) {
                 ParlorRow(title: "Streamer mode", symbol: "eye.slash")
             }.toggleStyle(.parlor)
             Button { capture.requireRights { showStream = true } } label: {
                 ParlorRow(title: capture.streamState == .off ? "Go live" : "Live stream", symbol: "dot.radiowaves.left.and.right")
             }
+            .clubLocked(.capture, "Go live")
             NavigationLink { CaptureSettingsView(capture: capture) } label: { ParlorRow(title: "Capture settings", symbol: "slider.horizontal.3") }
             if let url = capture.lastClip { CaptureShareRow(url: url, capture: capture) }
         } footer: {

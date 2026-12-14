@@ -11,6 +11,7 @@ struct ParlorApp: App {
     #elseif os(macOS)
     @NSApplicationDelegateAdaptor(ParlorMacAppDelegate.self) private var appDelegate
     #endif
+    @Environment(\.scenePhase) private var scenePhase
     let container: ModelContainer = {
         MainActor.assumeIsolated { ProfileRuntime.model.start() }   // claim this profile's settings before anything reads them
         return SyncConfig.makeContainer()
@@ -35,7 +36,9 @@ struct ParlorApp: App {
                 StarterPack.migrateLegacy(in: container.mainContext)
                 StarterPack.repairCovers(in: container.mainContext)
                 SyncBootstrap.start(container)
+                Task { try? await Task.sleep(for: .seconds(20)); StorageService.shared.runAutoRule() }
             }
+            .task { PackStore.shared.start(); ClubStore.shared.start() }
             .task {
                 Importer.purgeDocumentsImportedAsGames(from: container.mainContext)
                 #if DEBUG
@@ -50,6 +53,7 @@ struct ParlorApp: App {
             .preferredColorScheme(.dark)
         }
         .modelContainer(container)
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await PackStore.shared.refresh() } } }   // packs and Player Won: re-check on foreground
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
         #endif

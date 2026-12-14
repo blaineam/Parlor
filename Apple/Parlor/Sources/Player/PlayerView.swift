@@ -216,7 +216,7 @@ struct PlayerView: View {
     private var chosenSkin: Skin? {
         guard let sys = session.system?.id else { return nil }
         let r = TouchPrefs().resolve(system: sys, game: game.id.uuidString)
-        if let id = r.skinID, id != "none", let s = SkinStore.shared.skin(id: id), s.supports(system: sys) { return s }
+        if let id = r.skinID, id != "none", let s = SkinStore.shared.skin(id: id), SkinAccess.allows(s), s.supports(system: sys) { return s }
         if r.skinID == "none" { return nil }
         return SkinStore.shared.skins(for: sys).first
     }
@@ -314,7 +314,7 @@ struct PauseMenu: View {
                     }
                 }
                 ParlorSection("Save states", tint: Palette.cyan) {
-                    ForEach(1...3, id: \.self) { n in
+                    ForEach(1...(ClubStore.shared.isOpen ? ClubPolicy.memberManualSlots : ClubPolicy.freeManualSlots), id: \.self) { n in
                         HStack(spacing: 10) {
                             Image("glyph-save-state").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundStyle(Palette.cyan).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
@@ -329,6 +329,10 @@ struct PauseMenu: View {
                             Button("Load") { if session.slotExists(n) { session.loadSlot(n); dismiss() } else { Task { await session.loadSlotDownloading(n); dismiss() } } }.buttonStyle(.parlor(.secondary, compact: true)).disabled((!session.slotExists(n) && session.cloudSlot(n) == nil) || RAService.shared.hardcoreActive)
                         }
                     }
+                    if !ClubStore.shared.isOpen {
+                        ParlorRow(title: "More save slots", subtitle: "Up to \(ClubPolicy.memberManualSlots) per game with the Neon Club", symbol: "plus.square.on.square", tint: Palette.pink)
+                            .clubLocked(.saveSlots, "More save slots")
+                    }
                 }
                 CaptureMenuSection(capture: session.capture, showStream: $showStream)
                 #if os(macOS)
@@ -337,6 +341,7 @@ struct PauseMenu: View {
                 ParlorSection("Extras", tint: Palette.pink) {
                     NavigationLink { AchievementsView(game: session.game) } label: { ParlorRow(title: "Achievements", glyph: "glyph-achievements", tint: Palette.mint) }
                     NavigationLink { CheatManagerView(game: session.game, apply: { session.applyCheats($0) }) } label: { ParlorRow(title: "Cheats", glyph: "glyph-cheats", tint: Palette.pink) }
+                        .clubLocked(.cheats, "Cheats")
                     NavigationLink { ControllersView(systemID: session.system?.id, gameID: session.game.id.uuidString) } label: { ParlorRow(title: "Controllers and buttons", glyph: "glyph-controller", tint: Palette.cyan) }
                     if session.netplay == nil, let online = session.system.flatMap({ OnlineSystem(systemID: $0.id) }) {
                         NavigationLink { OnlinePlayView(system: online, session: session, onRestart: { dismiss() }) } label: { ParlorRow(title: "Online play", subtitle: "Community servers for \(online.shortName) multiplayer", symbol: "network", tint: Palette.violetText) }
@@ -434,9 +439,11 @@ struct DisplayOptions: View {
     var body: some View {
         if showsScreens { Picker("Screens", selection: $settings.dsLayout) { ForEach(DisplaySettings.DSLayout.allCases) { Text($0.rawValue).tag($0) } } }
         Picker("Scaling", selection: $settings.scaling) { ForEach(DisplaySettings.Scaling.allCases) { Text($0.label).tag($0) } }
+            .clubLocked(.pictureControls, "Scaling")
         Text(settings.scaling.note).font(PFont.caption).foregroundStyle(settings.scaling == .fillScreen || settings.scaling == .stretch ? Palette.pink : Palette.textMuted)
         if !showsScreens {
             Picker("Crop borders", selection: $settings.crop) { ForEach(CropMode.allCases) { Text($0.rawValue).tag($0) } }
+                .clubLocked(.pictureControls, "Crop borders")
             Text(settings.crop.note).font(PFont.caption).foregroundStyle(Palette.textMuted)
         }
         #if os(iOS)
@@ -445,12 +452,14 @@ struct DisplayOptions: View {
         Picker("Touch controls", selection: $settings.controls) { ForEach(ControlsPlacement.allCases) { Text($0.rawValue).tag($0) } }
         #endif
         Picker("Filter", selection: $settings.filter) { ForEach(DisplaySettings.Filter.allCases) { Text($0.rawValue).tag($0) } }
+            .clubLocked(.pictureControls, "Filter")
         Picker("Look", selection: $settings.look) { ForEach(DisplaySettings.Look.allCases) { Text($0.rawValue).tag($0) } }
-        if settings.look == .crt {
+            .clubLocked(.customization, "CRT and LCD looks")
+        if settings.look == .crt, ClubStore.shared.isOpen {
             StrengthControl(title: "Scanlines", value: $settings.scanlineStrength, range: 0...1)
             StrengthControl(title: "Screen curve", value: $settings.curvature, range: 0...1)
             StrengthControl(title: "Phosphor mask", value: $settings.maskStrength, range: 0...0.6)
-        } else if settings.look == .lcd {
+        } else if settings.look == .lcd, ClubStore.shared.isOpen {
             StrengthControl(title: "Grid", value: $settings.scanlineStrength, range: 0...1)
         }
     }

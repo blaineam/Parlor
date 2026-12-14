@@ -122,7 +122,7 @@ final class PlayerSession: @unchecked Sendable {
 
     private func apply() {
         #if DEBUG
-        let display = debugDisplay ?? self.display
+        let display = (debugDisplay ?? self.display).limitedToFree(!ClubAccess.isOpen)
         #endif
         renderer?.configure(settings: display, aspect: frameAspect ?? runner?.av.aspect ?? system?.aspect ?? 4.0 / 3.0, system: system?.id)
         applyDSLayout()
@@ -394,7 +394,7 @@ final class PlayerSession: @unchecked Sendable {
                 lastFrameDims = (f.width, f.height)
                 frameAspect = Float(f.width) / Float(f.height)
                 #if DEBUG
-                let display = debugDisplay ?? self.display
+                let display = (debugDisplay ?? self.display).limitedToFree(!ClubAccess.isOpen)
                 #endif
                 renderer?.configure(settings: display, aspect: frameAspect ?? 1, system: system?.id)
             }
@@ -418,7 +418,8 @@ final class PlayerSession: @unchecked Sendable {
 
     /// Called once the game has loaded: asks the policy for a plan and hands it to the host. Remote play and hardcore never record.
     private func setUpRewind(_ r: CoreRunner) {
-        let level = RewindPolicy.level(system: system?.id)
+        var level = RewindPolicy.level(system: system?.id)
+        if level == .long, ClubPolicy.requiresClub(rewindLevelIsLong: true), !ClubAccess.isOpen { level = .short }   // the saved choice is kept
         let fps = r.av.fps
         rewindPlan = RewindPolicy.plan(system: system?.id, level: level, fps: fps, stateBytes: r.serializeSize, tier: CoreDefaults.currentTier)
         r.configureRewind(rewindPlan)
@@ -475,7 +476,8 @@ final class PlayerSession: @unchecked Sendable {
     /// Hotkey, touch button or pause-menu row: jump back by the step set in Settings. The game keeps running (or stays paused when the pause menu is open).
     @discardableResult
     func jumpBack(seconds: Int? = nil) -> String {
-        let secs = seconds ?? RewindPolicy.jumpSeconds
+        var secs = seconds ?? RewindPolicy.jumpSeconds
+        if ClubPolicy.requiresClub(rewindJumpSeconds: secs), !ClubAccess.isOpen { secs = 30 }
         if let why = rewindBlock { message = why.message; return why.message }
         guard let r = runner, let plan = rewindPlan, plan.jumpAvailable else {
             let m = "Rewind isn't on for this game"; message = m; return m
@@ -555,8 +557,13 @@ final class PlayerSession: @unchecked Sendable {
 
     func reset() { if netplay != nil { return }; coreLock.lock(); runner?.reset(); RAService.shared.reset(); coreLock.unlock(); message = "Reset" }
 
+    /// Slots that already hold a save for this game.
+    func existingSlots() -> Set<Int> { Set((1...ClubPolicy.memberManualSlots).filter { slotExists($0) }) }
+
     func saveSlot(_ n: Int) {
         if netplay != nil { message = "Save states are off during remote play"; return }
+        // Free players keep 3 manual slots per game; an existing slot can always be overwritten, loaded or deleted.
+        guard ClubPolicy.canSaveSlot(n, existing: existingSlots(), open: ClubAccess.isOpen) else { message = "More save slots are part of the Neon Club"; return }
         coreLock.lock(); let d = runner?.serialize(); coreLock.unlock()
         guard let d else { message = "This core can't save states"; return }
         try? d.write(to: slotURL(n), options: .atomic)
@@ -693,6 +700,8 @@ final class PlayerSession: @unchecked Sendable {
         let cheats = list ?? cheatStore?.cheats ?? []
         coreLock.lock(); defer { coreLock.unlock() }
         if RAService.shared.hardcoreActive || RAService.shared.hardcoreLikely { CheatCodec.clear(runner: r); return [:] }
+        // Cheats are a Neon Club feature (or kept by early installs). Saved cheats are never deleted, they just are not applied.
+        if !ClubAccess.isOpen { CheatCodec.clear(runner: r); return [:] }
         return CheatCodec.apply(cheats, system: sys, runner: r)
     }
 }
