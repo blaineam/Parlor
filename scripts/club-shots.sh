@@ -11,8 +11,9 @@ xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --ba
 xcrun simctl install "$UDID" "$APP"
 shot() { local n="$1"; shift
   xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
-  xcrun simctl launch "$UDID" $BID "$@" 2>&1 | sed "s/^/launch $n: /"
+  xcrun simctl launch --stderr="$OUT/$PFX-$n.err" "$UDID" $BID "$@" 2>&1 | sed "s/^/launch $n: /"
   sleep "${WAIT:-8}"
+  [ -s "$OUT/$PFX-$n.err" ] && { echo "stderr($n):"; head -20 "$OUT/$PFX-$n.err"; }
   xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -c "$BID" | sed "s/^/running($n): /"
   xcrun simctl io "$UDID" screenshot "$OUT/$PFX-$n.png" >/dev/null 2>&1 && echo "shot $PFX-$n"
 }
@@ -30,10 +31,10 @@ for f in $(ls -t ~/Library/Logs/DiagnosticReports/Parlor-*.ips 2>/dev/null | hea
 import json,sys
 t=open(sys.argv[1]).read().split("\n",1)
 d=json.loads(t[1]) if len(t)>1 else {}
-print("exception:",d.get("exception"),"asi:",d.get("asi"))
+print("exception:",d.get("exception"),"asi:",d.get("asi"),"faultingThread:",d.get("faultingThread"),"keys:",list(d.keys())[:40])
 imgs=d.get("usedImages",[])
 for th in d.get("threads",[]):
-    if th.get("triggered"):
+    if th.get("triggered") or th.get("id")==d.get("faultingThread"):
         for fr in th.get("frames",[])[:18]:
             im=imgs[fr["imageIndex"]] if fr.get("imageIndex",-1)>=0 and fr["imageIndex"]<len(imgs) else {}
             print("  ",im.get("name","?"),fr.get("symbol","?"),fr.get("sourceFile",""),fr.get("sourceLine",""))
