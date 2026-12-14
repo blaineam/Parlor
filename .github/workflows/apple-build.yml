@@ -51,6 +51,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with: { key: ios-sim }
       - run: scripts/build-host.sh iphonesimulator
+      - name: Regenerate the project (the private suite registry resource is absent in CI)
+        run: cd Apple/Parlor && xcodegen generate
       - name: Pick simulator
         id: sims
         run: |
@@ -99,6 +101,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with: { key: tvos-sim }
       - run: scripts/build-host.sh appletvsimulator
+      - name: Regenerate the project (the private suite registry resource is absent in CI)
+        run: cd Apple/Parlor && xcodegen generate
       - name: Apple TV simulator
         id: sim
         run: |
@@ -148,6 +152,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with: { key: macos }
       - run: scripts/build-host.sh macosx
+      - name: Regenerate the project (the private suite registry resource is absent in CI)
+        run: cd Apple/Parlor && xcodegen generate
       - name: Build (macOS)
         working-directory: Apple/Parlor
         run: |
