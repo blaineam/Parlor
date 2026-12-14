@@ -18,12 +18,12 @@ def _listed(path):
 ANDROID_CORES = _listed("Android/cores.txt")              # what the Android build really contains
 DESKTOP_CORES = _listed("scripts/shippable-cores.txt")    # what the Windows and Linux builds really contain
 N_ANDROID = len([x for x in SYS if CORE[x["defaultCore"]]["id"] in ANDROID_CORES])
-MAC_DMG_LIVE = True   # the Mac DMG release is published (macos-v1.1.1); the download card changes wording
+MAC_DMG_LIVE = True   # the Mac DMG release is published (macos-v1.1.2); the download card changes wording
 WIN_URL = REPO + "/releases"
 # Each download card links to its own release tag, never /releases/latest: GitHub marks only one release "Latest", and the Mac and
 # desktop releases are separate. Bump these two tags when a new release is published.
 DESKTOP_TAG_URL = REPO + "/releases/tag/desktop-v0.3.0-rc.2"
-MAC_TAG_URL = REPO + "/releases/tag/macos-v1.1.1"
+MAC_TAG_URL = REPO + "/releases/tag/macos-v1.1.2"
 # Windows: direct download (the Microsoft Store bans game-system emulators, so it is not a channel); docs/WINDOWS-DISTRIBUTION.md
 
 # The signing vote (docs/SIGNING-VOTE.md): one public GitHub issue, a thumbs-up is the vote. The URL and N live in data/signing-vote.json
