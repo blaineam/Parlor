@@ -9,7 +9,7 @@ import StoreKit
 final class ClubStore {
     static let shared = ClubStore()
 
-    private(set) var entitlement: ClubEntitlement
+    internal(set) var entitlement: ClubEntitlement
     private(set) var products: [ClubPlan: Product] = [:]
     private(set) var productsFailed = false
     private(set) var loadingProducts = false
