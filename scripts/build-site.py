@@ -18,8 +18,13 @@ def _listed(path):
 ANDROID_CORES = _listed("Android/cores.txt")              # what the Android build really contains
 DESKTOP_CORES = _listed("scripts/shippable-cores.txt")    # what the Windows and Linux builds really contain
 N_ANDROID = len([x for x in SYS if CORE[x["defaultCore"]]["id"] in ANDROID_CORES])
-MAC_DMG_LIVE = False   # flip to True the day the Mac DMG release is published (docs/RELEASE-1.1.0.md); the download card changes wording
-WIN_URL = REPO + "/releases"   # Windows: direct download (the Microsoft Store bans game-system emulators, so it is not a channel); docs/WINDOWS-DISTRIBUTION.md
+MAC_DMG_LIVE = True   # the Mac DMG release is published (macos-v1.1.1); the download card changes wording
+WIN_URL = REPO + "/releases"
+# Each download card links to its own release tag, never /releases/latest: GitHub marks only one release "Latest", and the Mac and
+# desktop releases are separate. Bump these two tags when a new release is published.
+DESKTOP_TAG_URL = REPO + "/releases/tag/desktop-v0.3.0-rc.2"
+MAC_TAG_URL = REPO + "/releases/tag/macos-v1.1.1"
+# Windows: direct download (the Microsoft Store bans game-system emulators, so it is not a channel); docs/WINDOWS-DISTRIBUTION.md
 
 # The signing vote (docs/SIGNING-VOTE.md): one public GitHub issue, a thumbs-up is the vote. The URL and N live in data/signing-vote.json
 # (also read by the Windows app and scripts/signing-vote-count.sh). An empty url leaves the block off the site.
@@ -267,9 +272,9 @@ page("games/index.html", f"Free games · {NAME}", f"The free games that come wit
 
 # ---------------------------------------------------------------- download
 D1 = card("APPLE", "iPhone, iPad, Mac and Apple TV: free on the <a href='" + STORE_URL + "'>App Store</a>.", "c1")
-D2 = card("WINDOWS", "Direct download from <a href='" + WIN_URL + "/latest'>GitHub Releases</a>: a portable zip for x64 and Arm64, plus installer packages, with checksums. Windows builds are not signed yet, so Windows may show a SmartScreen warning the first time you run one.", "c2")
-D3 = card("LINUX", "A tarball on the same <a href='" + WIN_URL + "/latest'>GitHub Releases</a> page, with checksums. Remote seats need Cisco's OpenH264 library; the app tells you what to download if it is missing, and controller seats work without it.", "c3")
-D5 = card("MAC · DIRECT", ("Prefer no App Store? <a href='" + WIN_URL + "/latest'>Download the DMG</a> from GitHub Releases: a notarized build for Apple silicon, with a checksum. The direct build does not sync through iCloud."
+D2 = card("WINDOWS", "Direct download from <a href='" + DESKTOP_TAG_URL + "'>GitHub Releases</a>: a portable zip for x64 and Arm64, plus installer packages, with checksums. Windows builds are not signed yet, so Windows may show a SmartScreen warning the first time you run one.", "c2")
+D3 = card("LINUX", "A tarball on the same <a href='" + DESKTOP_TAG_URL + "'>GitHub Releases</a> page, with checksums. Remote seats need Cisco's OpenH264 library; the app tells you what to download if it is missing, and controller seats work without it.", "c3")
+D5 = card("MAC · DIRECT", ("Prefer no App Store? <a href='" + MAC_TAG_URL + "'>Download the DMG</a> from GitHub Releases: a notarized build for Apple silicon, with a checksum. The direct build does not sync through iCloud."
      if MAC_DMG_LIVE else "Prefer no App Store? A notarized DMG for Apple silicon, with a checksum, is coming to <a href='" + WIN_URL + "'>GitHub Releases</a>. Until it is published, the App Store build above is the way to get Parlor on a Mac. The direct build will not sync through iCloud."), "c1")
 D4 = card("ANDROID", "Closed beta on Google Play, Android 8 or newer, arm64 phones and tablets: <a href='{UP}android/'>join the beta</a>.", "c4")
 WIN_HELP = ("<p class=\"sub\" style=\"margin-top:16px\"><b>Running an unsigned Windows build.</b> Windows may show \"Windows protected your PC\" with an unknown publisher. "
