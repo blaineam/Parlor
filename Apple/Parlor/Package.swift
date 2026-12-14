@@ -9,6 +9,9 @@ let package = Package(
     targets: [
         .target(name: "ParlorSyncCore", path: "Sources/Sync/Core",
                 swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]),
+        .target(name: "ParlorClubCore", path: "Sources/Club/Core",
+                swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]),
+        .testTarget(name: "ParlorClubTests", dependencies: ["ParlorClubCore"], path: "Tests/ClubTests"),
         .testTarget(name: "ParlorSyncTests", dependencies: ["ParlorSyncCore"], path: "Tests/SyncTests"),
     ]
 )
