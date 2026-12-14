@@ -36,6 +36,7 @@ struct ParlorApp: App {
                 StarterPack.migrateLegacy(in: container.mainContext)
                 StarterPack.repairCovers(in: container.mainContext)
                 SyncBootstrap.start(container)
+                Task { try? await Task.sleep(for: .seconds(20)); StorageService.shared.runAutoRule() }
             }
             .task { PackStore.shared.start(); ClubStore.shared.start() }
             .task {
