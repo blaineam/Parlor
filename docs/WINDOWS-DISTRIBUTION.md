@@ -62,6 +62,22 @@ It is free, publicly trusted, and fits an open-source project. If it is refused,
 
 Signing runs only on `desktop-v*` tags and only when `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID` and `SIGNPATH_PROJECT_SLUG` all exist. Ordinary builds, pull requests and an unconfigured fork never sign and never fail for lack of secrets.
 
+## Plan: Artifact Signing, if the vote reaches its threshold (not built)
+
+Triggered by the signing vote (`docs/SIGNING-VOTE.md`, N thumbs-up on the public issue, count with `scripts/signing-vote-count.sh`). Until then the builds are unsigned.
+
+Owner steps:
+
+1. Azure subscription (pay as you go), then create an **Artifact Signing account** (resource provider `Microsoft.CodeSigning`) in a supported region. Pricing is per month by tier (Basic includes 5,000 signatures a month, Premium 100,000); the pricing page did not show the dollar amount when checked on 2026-12-13, so confirm it (the owner's estimate is about $10 a month for Basic) at <https://azure.microsoft.com/en-us/pricing/details/artifact-signing/>.
+2. **Identity validation** (public trust): submit the legal name and ID check in the Azure portal. Availability for individual developers depends on country and is unverified for the owner.
+3. Create a **certificate profile** (Public Trust). Note the account name, profile name and endpoint.
+4. Create an Entra app registration with a federated credential for this repo (`repo:blaineam/Parlor:ref:refs/tags/desktop-v*` style subject) and grant it the "Artifact Signing Certificate Profile Signer" role on the account. No stored key.
+5. Set repo variables `PARLOR_MSIX_PUBLISHER` (the certificate subject exactly, which is the validated name) and the Azure ids below.
+
+Workflow change (documented, not made): in `desktop.yml` replace the SignPath step with `azure/login` (OIDC, `id-token: write`) followed by `azure/artifact-signing-action` over the MSIX files and both `parlor.exe` files, same tag-only and secrets-present guards as SignPath, so pull requests and forks still never sign. Needed variables: tenant, client and subscription ids, endpoint, account name, certificate profile name. Because Artifact Signing certificates are short-lived, sign with RFC 3161 timestamping so signatures stay valid after expiry. Then update the download page (remove the unsigned note, set `url` in `data/signing-vote.json` empty so the vote disappears) and the About row goes with it.
+
+Fallbacks, in order: **SignPath Foundation** (free for open source, section above; publisher shown is the Foundation) and, if neither is available, **stay unsigned** with the checksum and the "Run anyway" instructions on the download page.
+
 ## winget and Scoop
 
 `scripts/release-manifests.py --version <v> --dist <folder>` writes the winget manifest (`packaging/winget/manifests/b/BlaineMiller/Parlor/<v>/`, the layout of `microsoft/winget-pkgs`) and the Scoop manifest (`packaging/scoop/parlor.json`). The release job runs it on a tag and attaches both to the draft release. It uses the signed MSIX as the winget installer when the package job found a signature, otherwise the portable zip (`InstallerType: zip` with a nested `portable` `parlor.exe`). Hashes are computed from the files; nothing is submitted.

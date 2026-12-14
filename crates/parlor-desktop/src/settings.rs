@@ -576,6 +576,25 @@ fn settings_systems(ui: &mut egui::Ui) -> Option<String> {
     open
 }
 
+/// The signing-vote link from `data/signing-vote.json`, baked in at build time. Only the Windows app shows it (the
+/// signature matters there), and only when the owner has filled the URL in. `PARLOR_SIGNING_VOTE_PREVIEW=1` forces the row
+/// with a placeholder link so CI can photograph it on any platform. The app never fetches the page itself.
+fn signing_vote_url() -> Option<String> {
+    if std::env::var_os("PARLOR_SIGNING_VOTE_PREVIEW").is_some() {
+        return Some("https://github.com/blaineam/Parlor/issues".into());
+    }
+    if !cfg!(windows) {
+        return None;
+    }
+    vote_url_from(include_str!("../../../data/signing-vote.json"))
+}
+
+fn vote_url_from(json: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    let u = v.get("url")?.as_str()?.trim();
+    u.starts_with("https://github.com/").then(|| u.to_string())
+}
+
 fn settings_about(ui: &mut egui::Ui) {
     let t = crate::i18n::tr;
     ui.add_space(6.0);
@@ -604,6 +623,15 @@ fn settings_about(ui: &mut egui::Ui) {
             ui.label(RichText::new(RUFFLE_APACHE).small().color(TEXT_FAINT));
         });
     });
+    if let Some(url) = signing_vote_url() {
+        section(ui, t("Signed builds"), MINT, None, |ui| {
+            ui.add_space(4.0);
+            ui.label(RichText::new(t("Windows warns about apps without a paid signature. Parlor is free; signing is optional and costs about $10 a month, so it only happens if enough people want it.")).size(13.0).color(TEXT_MUTED));
+            if row(ui, t("Signed Windows builds"), Some(t("Opens in your web browser")), t("Cast your vote"), true).clicked() {
+                crate::link::open_in_browser(&url);
+            }
+        });
+    }
     section(ui, t("Free and open source"), MINT, None, |ui| {
         if row(ui, t("Source code"), Some(t("Opens in your web browser")), "github.com/blaineam/Parlor", true).clicked() {
             crate::link::open_in_browser("https://github.com/blaineam/Parlor");
@@ -624,6 +652,13 @@ mod tests {
     fn the_ruffle_licences_are_in_the_credits() {
         assert!(RUFFLE_MIT.contains("Permission is hereby granted") && RUFFLE_MIT.contains("Ruffle"));
         assert!(RUFFLE_APACHE.contains("Apache License") && RUFFLE_APACHE.contains("Version 2.0"));
+    }
+    #[test]
+    fn the_signing_vote_file_parses_and_an_empty_url_hides_the_row() {
+        assert_eq!(vote_url_from(include_str!("../../../data/signing-vote.json")).is_some(), !include_str!("../../../data/signing-vote.json").contains("\"url\": \"\""));
+        assert_eq!(vote_url_from(r#"{"url":""}"#), None);
+        assert_eq!(vote_url_from(r#"{"url":"http://evil.example/x"}"#), None);
+        assert_eq!(vote_url_from(r#"{"url":"https://github.com/blaineam/Parlor/issues/1"}"#).as_deref(), Some("https://github.com/blaineam/Parlor/issues/1"));
     }
     #[test]
     fn jump_steps_are_the_ones_apple_offers() {
