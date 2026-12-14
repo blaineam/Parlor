@@ -1,5 +1,5 @@
 {
   "_comment": "The one place for the signing vote. Fill url in with the public GitHub issue (see docs/SIGNING-VOTE.md) after the owner posts it; the site (scripts/build-site.py), the Windows app (Settings > About) and scripts/signing-vote-count.sh all read this file. An empty url hides the vote everywhere. threshold is N: the number of thumbs-up after which the owner subscribes and turns signing on.",
-  "url": "",
+  "url": "https://github.com/blaineam/Parlor/issues/72",
   "threshold": 40
 }
