@@ -48,14 +48,12 @@ struct ClubView: View {
                 restoreRow
                 manageRow
                 if let n = club.notice { Text(n).font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true) }
-            } footer: {
-                Text("Monthly and yearly memberships renew automatically until cancelled. Cancel any time in your Apple Account settings. Lifetime is paid once and does not renew.", tableName: "Club")
+                Text("Monthly and yearly memberships renew automatically until cancelled. Cancel any time in your Apple Account settings. Lifetime is paid once and does not renew.", tableName: "Club").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
             }
             ParlorSection(String(localized: "What membership adds", table: "Club"), tint: Palette.pink) {
                 ParlorRow(title: String(localized: "Cosmetic extras", table: "Club"), subtitle: String(localized: "New skins, wall themes, cabinet and handheld colours, neon accents and app icons.", table: "Club"), symbol: "paintpalette", tint: Palette.pink)
                 ParlorRow(title: String(localized: "Cloud library tools", table: "Club"), subtitle: String(localized: "Free up space on a device, see where each game lives and more, all on top of your own iCloud.", table: "Club"), symbol: "icloud", tint: Palette.sky)
-            } footer: {
-                Text("Parlor never hosts, stores, serves, mirrors or indexes games. Your cloud library is your own iCloud account and your own storage.", tableName: "Club")
+                Text("Parlor never hosts, stores, serves, mirrors or indexes games. Your cloud library is your own iCloud account and your own storage.", tableName: "Club").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
             }
             ParlorSection(String(localized: "About Neon Club", table: "Club"), tint: Palette.violet) {
                 Text("Membership funds new features and the fixes every new device and OS update needs. Parlor is made by one person who looks after more than 24 apps in their spare time. If you find it useful, thank you. If not, enjoy the free app.", tableName: "Club")
