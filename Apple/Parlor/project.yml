@@ -29,7 +29,10 @@ targetTemplates:
       - package: TetherKit
       - package: MillerSuite
     sources:
+      # Sources/Club is the package-only Neon Club entitlement model (Package.swift, `swift test`); its type names overlap the app's own
+      # ClubFeature/ClubPlan, so it is not compiled into the app until the two are reconciled.
       - path: Sources
+        excludes: [Club]
       # Packs and Player Won: Apple Root CA G3 (public, fingerprint-checked) verifies subscription receipts offline; the support note is in nine languages.
       - path: Resources/AppleRootCA-G3.cer
         buildPhase: resources
@@ -229,7 +232,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests
-        excludes: [Logic, SyncTests, TVUI, FlashUI, FlashQA]
+        excludes: [Logic, SyncTests, ClubTests, TVUI, FlashUI, FlashQA]
     dependencies:
       - target: Parlor
     settings:
