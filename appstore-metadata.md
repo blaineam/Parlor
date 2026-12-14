@@ -58,13 +58,19 @@ No ads. No tracking. No accounts needed. Works fully offline once your games are
 
 Free and open source:
 
-Neon Parlor is free, forever, and open source under the AGPL. Read the code, see exactly which freely licensed games and emulation cores are inside, and send improvements at github.com/blaineam/Parlor. We do not include, host or link to commercial games or BIOS files, and we never will.
+Neon Parlor is free and open source under the AGPL, and the free app stays free. Playing, every system, controls and remapping, online play with friends, achievements, iCloud sync, short rewind and every save you already have are never locked.
+
+Optional Neon Club (monthly, yearly or lifetime): extras for people who want them, such as custom and imported skins and colour looks, picture scaling and filter choices, cheats, screenshots and recording, long rewind, and more than three save slots per game. Optional one-time colour packs for the touch controls are also available. Paid features are labelled in the app and completely optional. They fund new features and the fixes each new device and software update requires; Parlor is one of more than 24 apps maintained by one person in their spare time. Prices are shown in the app by the App Store. Subscriptions renew until cancelled in your Apple Account settings, and Neon Club is also included with Player Won and Ultimate.
+
+The source code stays open: see exactly which freely licensed games and emulation cores are inside, and send improvements at github.com/blaineam/Parlor.
+
+We do not include, host or link to commercial games or BIOS files, and we never will.
 
 ## keywords
 emulator,retro,arcade,8-bit,16-bit,handheld,controller,multiplayer,co-op,couch,homebrew,classic
 
 ## promotional_text
-Retro games, together. Bring your own games, pick up a controller, and invite friends with a link. Free and open source, no ads, no accounts, works offline.
+Retro games, together. Bring your own games, pick up a controller, and invite friends with a link. Free and open source, no ads, no accounts, works offline. Optional extras are available in the app.
 
 ## whats_new
 New: Flash movies. Import .swf files you own and play them offline on iPhone, iPad and Mac, with touch, controller, keyboard or mouse.
@@ -73,12 +79,14 @@ New on Apple TV: the Top Shelf shows the games you played last and your favorite
 
 Handheld systems now look like handhelds on the library wall. Eleven more systems are supported (see the description for the full list), including Atari Jaguar as an experiment.
 
+New and optional: Neon Club, with extras such as custom skins and looks, picture options, cheats, capture, long rewind and more save slots, plus optional colour packs. Playing, controls, online play, achievements, iCloud sync and your existing saves stay free.
+
 Controllers: rumble, button remapping, dead zones and four players on one keyboard. Touch controls are drawn like each system's own pad and fit foldables and iPhone Duo. Friends who join from a browser get a pad that matches the game, and tapping an invite link opens the app. Bumper Bash can be played alone against a computer player.
 
 ## review_notes
-GUIDELINE 4.7.0 / 4.7.4 INDEX of games or software available in the app that are not embedded in the binary: NONE. Neon Parlor has no store, catalog or browser of external games, and it does not offer, list, download, stream or link to any game or software outside the app bundle. (Name, developer and URL columns requested: there are no rows.) (1) Everything we provide is embedded: the original Parlor Arcade games and the freely licensed open-source homebrew in the starter pack (author and license of each: THIRD_PARTY_NOTICES.md and Homebrew/README.md at https://github.com/blaineam/Parlor), the emulation cores (frameworks inside the signed bundle) and the Flash runtime (Ruffle, bundled files, never downloaded or updated). (2) The only other games are files the user already owns and imports with the system Files picker (on iPhone, iPad and Mac this includes .swf Flash movies the user supplies; none is included). (3) The optional online features below provide no games or software. This is the same index we sent in the Resolution Center on 2026-12-09, and we attach it to the review notes of every version. The Mac build, the Windows build and each store build add no downloaded games.
+GUIDELINE 4.7.0 / 4.7.4 INDEX of games or software available in the app that are not embedded in the binary: NONE. Neon Parlor has no store, catalog or browser of external games, and it does not offer, list, download, stream or link to any game or software outside the app bundle. (Name, developer and URL columns requested: there are no rows.) (1) Everything we provide is embedded: the original Parlor Arcade games and the freely licensed open-source homebrew in the starter pack (author and license of each: THIRD_PARTY_NOTICES.md and Homebrew/README.md at https://github.com/blaineam/Parlor), the emulation cores (frameworks inside the signed bundle) and the Flash runtime (Ruffle, bundled files, never downloaded or updated). (2) The only other games are files the user already owns and imports with the system Files picker (on iPhone, iPad and Mac this includes .swf Flash movies the user supplies; none is included). (3) The optional online features below provide no games or software. This is the same index we sent in the Resolution Center on 2026-12-09, and we attach it to the review notes of every version. No version adds downloaded games.
 
-HOW TO TEST WITH NO ACCOUNT, NO FILES AND NO SECOND PERSON: open the app, pick a game from the shelf and press Play (keyboard or any controller). Bumper Bash is the original 2-4 player game: with one player in the lobby, Start begins a match against a computer-controlled bot. Save states, rewind, auto-resume and cheats are in the in-game menu. Colour skins and the optional colour packs are iPhone/iPad only. No account or login is required for anything.
+HOW TO TEST WITH NO ACCOUNT, NO FILES AND NO SECOND PERSON: open the app, pick a game from the shelf and press Play (keyboard or any controller). Bumper Bash is the original 2-4 player game: with one player in the lobby, Start begins a match against a computer-controlled bot. Save states, rewind, auto-resume and cheats are in the in-game menu. PAID FEATURES (all optional, labelled in the app): (1) Neon Club, an auto-renewing subscription (monthly, yearly) or one-time lifetime purchase, opened from Settings > Neon Club or from any control marked NEON CLUB. It unlocks: custom and imported skins and the skin maker, CRT/LCD looks, picture scaling/filter/crop choices, cheats, capture (screenshots, GIF, recording, streaming), long rewind and the 60 second jump, and save slots 4 to 12 (three per game and the auto-resume slot are free). (2) Optional one-time colour packs for the touch controls (iPhone and iPad). (3) Player Won / Ultimate, a separate suite membership, includes Neon Club. Everything else is free: playing, every system, controls, online play, achievements, iCloud sync, short rewind and all existing saves. Nothing already saved is ever deleted or locked. Restore Purchases is on the Neon Club screen. Prices come from the App Store. Terms of Use link: Apple standard EULA; Privacy: https://wemiller.com/privacy/. To test the purchases use the sandbox Apple Account in the review information; the free app needs no account. No account or login is required for anything.
 
 Neon Parlor contains NO commercial games and NO BIOS or firmware and never downloads or runs executable code. The description lists supported systems only to tell players which of their own files will run; names are trademarks of their owners, no affiliation, no console logos.
 
