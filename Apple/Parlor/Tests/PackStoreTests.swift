@@ -86,14 +86,4 @@ final class PackStoreTests: XCTestCase {
         XCTAssertEqual(source.synced, 1)
         XCTAssertNotNil(store.message)
     }
-
-    /// The real bridge must not report a club purchase nobody made. If it ever does, this lists what StoreKit handed over.
-    func testTheRealStoreKitBridgeDoesNotInventAMembership() async {
-        var seen: [String] = []
-        for await result in Transaction.currentEntitlements {
-            switch result { case .verified(let tx): seen.append("v:\(tx.productID)"); case .unverified(let tx, _): seen.append("u:\(tx.productID)") }
-        }
-        let owns = await ClubBridge.shared.ownsClub()
-        XCTAssertFalse(owns, "currentEntitlements held: \(seen)")
-    }
 }

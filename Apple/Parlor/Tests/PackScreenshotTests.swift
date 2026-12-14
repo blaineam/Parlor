@@ -30,7 +30,7 @@ final class PackScreenshotTests: XCTestCase {
     func testPackScreenIsDrawnAtPhoneSize() async throws {
         let defaults = UserDefaults(suiteName: "PackScreenshotTests.\(UUID().uuidString)")!
         let store = PackStore(source: NoSource(), claim: FreePackClaim(primary: MemoryClaim(), secondary: MemoryClaim()), defaults: defaults,
-                              suiteCovers: { false }, suiteProducts: { [] }, grantsClub: { false })
+                              suiteCovers: { false }, suiteProducts: { [] }, grantsClub: { false }, clubCovers: { false })
         for p in PackID.allCases { store.capturePrices[p] = "$1.99" }
 
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
