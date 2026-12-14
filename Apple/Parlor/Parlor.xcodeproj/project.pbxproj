@@ -462,6 +462,7 @@
 		92CE9699ACECC85BFC5946FF /* ZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46357936973112C4E94B8635 /* ZipReader.swift */; };
 		93670A9D70555194EE632A87 /* RANetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F0471F77837FC49E644F4 /* RANetwork.swift */; };
 		936D1DD4B66AFA0B792822C7 /* SkinArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236D7CB6509BB84BFC1FF9A5 /* SkinArchive.swift */; };
+		938B0392BB84A2DCE717366C /* AAStoreKitReset.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92493377D03855A280D17A0 /* AAStoreKitReset.swift */; };
 		939E94D422A54B3F75E815F2 /* CueSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FFD552B1AAC8A6D83D7F91 /* CueSheet.swift */; };
 		93F5EBC12AA9B8BF5D27FD7B /* RoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E62D5B431D150F8F8700A79A /* RoomView.swift */; };
 		94B3D1F8245C0C70E09BAD87 /* RewindPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FE639C3350FF5C25DDB892F /* RewindPolicyTests.swift */; };
@@ -1049,6 +1050,7 @@
 		A75861B710DC98FD4B6BD8A5 /* miller-suite-registry.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "miller-suite-registry.json"; sourceTree = "<group>"; };
 		A7EFB35D66D265FD1C11256C /* SystemsGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemsGallery.swift; sourceTree = "<group>"; };
 		A89FB1B9E66696A28237CC33 /* ControllerSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerSupportTests.swift; sourceTree = "<group>"; };
+		A92493377D03855A280D17A0 /* AAStoreKitReset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AAStoreKitReset.swift; sourceTree = "<group>"; };
 		AA88610E87C31E655C3B7427 /* SettingsSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSync.swift; sourceTree = "<group>"; };
 		AA89227D4E6D4A159DAF23ED /* RewindBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewindBadge.swift; sourceTree = "<group>"; };
 		AB68F9E80146F420A740987B /* TopShelfTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopShelfTests.swift; sourceTree = "<group>"; };
@@ -1359,6 +1361,7 @@
 		3686127BD87F285721054982 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				A92493377D03855A280D17A0 /* AAStoreKitReset.swift */,
 				FE1997765C08F76F410E9339 /* CaptureHostTests.swift */,
 				09D4E53C10B9B8CC7B26E4CD /* ClubStoreTests.swift */,
 				DBC9D4EF16A95452066973AD /* CoverBackfillTests.swift */,
@@ -2769,6 +2772,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				938B0392BB84A2DCE717366C /* AAStoreKitReset.swift in Sources */,
 				53F678A67EE98BF991C41D9F /* CaptureHostTests.swift in Sources */,
 				28888B0B1B044D3818B92739 /* ClubStoreTests.swift in Sources */,
 				B0FD54A87306D08B94C02F00 /* CoverBackfillTests.swift in Sources */,
@@ -3081,6 +3085,11 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				OTHER_SWIFT_FLAGS = (
+					"$(inherited)",
+					"-Xcc",
+					"-Wno-deprecated-declarations",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor.tests;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "Support/Parlor-Bridging-Header.h";
@@ -3203,6 +3212,11 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
+				);
+				OTHER_SWIFT_FLAGS = (
+					"$(inherited)",
+					"-Xcc",
+					"-Wno-deprecated-declarations",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.parlor.tests;
 				SDKROOT = iphoneos;

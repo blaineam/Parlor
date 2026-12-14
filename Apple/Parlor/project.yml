@@ -240,6 +240,8 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Parlor.app/Parlor"
+        # StoreKitTest's own SDK header uses a deprecated StoreKit 1 type; the project's warnings-as-errors would fail the import. Silenced for the test bundle only.
+        OTHER_SWIFT_FLAGS: ["$(inherited)", "-Xcc", "-Wno-deprecated-declarations"]
   ParlorTVUITests:
     type: bundle.ui-testing
     platform: tvOS
