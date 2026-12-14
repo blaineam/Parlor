@@ -13,8 +13,9 @@ codesign --force --deep --sign - --entitlements "$W/ent.plist" "$W/Parlor.app" >
 snap() { local n="$1"; shift; rm -f "$OUT/mac-$n.png"
   for try in 1 2 3; do
     defaults delete com.blainemiller.parlor.shots >/dev/null 2>&1; rm -rf "$PARLOR_DATA_ROOT"
-    timeout 90 "$W/Parlor.app/Contents/MacOS/Parlor" --snapshot "$OUT/mac-$n.png" "$@" >"$OUT/mac-$n.log" 2>&1 & local app=$!
-    sleep 3; open "$W/Parlor.app" >/dev/null 2>&1; wait $app
+    "$W/Parlor.app/Contents/MacOS/Parlor" --snapshot "$OUT/mac-$n.png" "$@" >"$OUT/mac-$n.log" 2>&1 & local app=$!
+    ( sleep 90; kill $app 2>/dev/null ) & local dog=$!
+    sleep 3; open "$W/Parlor.app" >/dev/null 2>&1; wait $app; kill $dog 2>/dev/null
     [ -f "$OUT/mac-$n.png" ] && { rm -f "$OUT/mac-$n.log"; echo "shot mac-$n"; return; }
   done; echo "FAILED mac-$n"; }
 snap club --seed-demo --screen club --club-demo --window-size 900x1100

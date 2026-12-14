@@ -65,12 +65,13 @@ jobs:
           echo "iphone=$(pick iPhone)" >> "$GITHUB_OUTPUT"
           echo "ipad=$(pick iPad)" >> "$GITHUB_OUTPUT"
       - name: Tests (logic + StoreKit)
+        timeout-minutes: 30
         working-directory: Apple/Parlor
         run: |
           set -euo pipefail
           xcodebuild test -project Parlor.xcodeproj -scheme Parlor -destination "id=${{ steps.sims.outputs.iphone }}" \
             CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
-            -only-testing:ParlorLogicTests -only-testing:ParlorClubKitTests -resultBundlePath "$RUNNER_TEMP/tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E "Test Case|error:|TEST |Executed" | tail -80
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 120 -only-testing:ParlorLogicTests -only-testing:ParlorClubKitTests -resultBundlePath "$RUNNER_TEMP/tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E "Test Case|error:|TEST |Executed" | tail -80
           grep -q "TEST SUCCEEDED" "$RUNNER_TEMP/test.log"
       - name: Screenshots (iPhone, iPad)
         if: ${{ always() }}
