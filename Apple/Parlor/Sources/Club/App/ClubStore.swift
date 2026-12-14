@@ -56,6 +56,9 @@ final class ClubStore {
     }
 
     func refresh() async {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--club-member") { return }   // screenshot rig: keep the fake member
+        #endif
         var records: [ClubTransaction] = []
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result else { continue }
