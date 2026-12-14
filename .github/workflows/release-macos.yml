@@ -100,6 +100,11 @@ jobs:
           cp -R packaging/macos/TetherKit "$dest/TetherKit"
           ls "$dest/TetherKit/Sources/TetherKit"
 
+      # The private Miller Suite app list is git-ignored but the Xcode project copies it into the app: stub it as the other CI builds do
+      # (an unparsable-free empty list means no Player Won in this build).
+      - name: Stub the private suite registry
+        run: echo '{}' > Apple/Parlor/Resources/miller-suite-registry.json
+
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-apple-darwin
