@@ -13,10 +13,10 @@ struct ClubView: View {
 
     @MainActor init(store: ClubStore? = nil) { _store = State(initialValue: store ?? ClubStore.shared) }
 
-    private var ordered: [Product] { store.products.sorted { Self.rank($0) < Self.rank($1) } }
-    private var current: Product? { store.products.first { $0.id == chosen } ?? ordered.first { $0.id == ClubProductID.yearly } ?? ordered.first }
-    private var monthly: Product? { store.products.first { $0.id == ClubProductID.monthly } }
-    private static func rank(_ p: Product) -> Int { ClubProductID.all.firstIndex(of: p.id) ?? 9 }
+    private var ordered: [ClubPlan] { store.plans.sorted { Self.rank($0) < Self.rank($1) } }
+    private var current: ClubPlan? { store.plans.first { $0.id == chosen } ?? ordered.first { $0.id == ClubProductID.yearly } ?? ordered.first }
+    private var monthly: ClubPlan? { store.plans.first { $0.id == ClubProductID.monthly } }
+    private static func rank(_ p: ClubPlan) -> Int { ClubProductID.all.firstIndex(of: p.id) ?? 9 }
 
     var body: some View {
         ScrollView {
@@ -69,7 +69,7 @@ struct ClubView: View {
             }
             ForEach(ordered, id: \.id) { product in plan(product) }
             if let product = current {
-                Button { Task { await store.buy(product) } } label: { Text(cta(product)).frame(maxWidth: .infinity) }
+                Button { Task { await store.buy(planID: product.id) } } label: { Text(cta(product)).frame(maxWidth: .infinity) }
                     .buttonStyle(.parlor(.primary)).disabled(store.isWorking)
                     .accessibilityIdentifier("ClubJoin")
             }
@@ -77,7 +77,7 @@ struct ClubView: View {
         .frame(maxWidth: 560 * ten)
     }
 
-    private func plan(_ product: Product) -> some View {
+    private func plan(_ product: ClubPlan) -> some View {
         let isOn = product.id == current?.id
         let saving = product.id == ClubProductID.yearly ? monthly.flatMap { PlanMath.yearlySavingPercent(monthly: $0.price, yearly: product.price) } : nil
         return Button { chosen = product.id } label: {
@@ -107,13 +107,13 @@ struct ClubView: View {
         .accessibilityIdentifier("ClubPlan.\(product.id.split(separator: ".").last ?? "")")
     }
 
-    private static func name(_ p: Product) -> String {
-        switch p.id { case ClubProductID.monthly: "Monthly"; case ClubProductID.yearly: "Yearly"; case ClubProductID.lifetime: "Lifetime"; default: p.displayName }
+    private static func name(_ p: ClubPlan) -> String {
+        switch p.id { case ClubProductID.monthly: "Monthly"; case ClubProductID.yearly: "Yearly"; case ClubProductID.lifetime: "Lifetime"; default: "Plan" }
     }
-    private static func priceLine(_ p: Product) -> String {
+    private static func priceLine(_ p: ClubPlan) -> String {
         switch p.id { case ClubProductID.monthly: "\(p.displayPrice) / month"; case ClubProductID.yearly: "\(p.displayPrice) / year"; default: p.displayPrice }
     }
-    private func cta(_ p: Product) -> String {
+    private func cta(_ p: ClubPlan) -> String {
         p.id == ClubProductID.lifetime ? "Get the club for good, \(p.displayPrice)" : "Join the Neon Club, \(Self.priceLine(p))"
     }
 

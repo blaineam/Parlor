@@ -54,6 +54,13 @@ struct ClubBridge: Sendable {
     }
 }
 
+/// One plan as the screen shows it. Built from the StoreKit product (the only source of prices), or supplied by a capture.
+struct ClubPlan: Identifiable, Equatable {
+    let id: String
+    let price: Decimal
+    let displayPrice: String
+}
+
 /// A plain, thread-safe mirror of "is every club feature open", for code that is not on the main actor (capture, the emulation
 /// session). `ClubStore` keeps it current. Starts open: until the answer is known, nobody is locked.
 enum ClubAccess {
@@ -72,6 +79,9 @@ final class ClubStore {
     var message: String?
     /// App Review screenshots and previews only: the simulator has no StoreKit products, so a capture sets what the screen shows.
     var captureOpen: Bool? { didSet { publish() } }
+    var capturePlans: [ClubPlan] = []
+    /// What the screen offers: the StoreKit products, or (capture rig only) the plans it was handed.
+    var plans: [ClubPlan] { products.isEmpty ? capturePlans : products.map { ClubPlan(id: $0.id, price: $0.price, displayPrice: $0.displayPrice) } }
 
     /// Every club feature is available: a member (own purchase, Player Won, Ultimate) or a grandfathered install.
     var isOpen: Bool { captureOpen ?? ClubPolicy.isOpen(member: isMember, grandfather: grandfather) }
@@ -149,6 +159,11 @@ final class ClubStore {
     func buy(_ product: Product) async {
         isWorking = true; defer { isWorking = false }
         do { if try await bridge.buy(product) { await refresh() } } catch { message = error.localizedDescription }
+    }
+
+    func buy(planID: String) async {
+        guard let product = products.first(where: { $0.id == planID }) else { return }
+        await buy(product)
     }
 
     func restore() async {
