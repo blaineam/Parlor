@@ -43,6 +43,7 @@ struct KeepSettingsRows: View {
         default: EmptyView()
         }
         ParlorRow(title: "Downloaded games", subtitle: "Game files on this device", symbol: "internaldrive", tint: Palette.sky, value: ByteCountFormatter.string(fromByteCount: keep.downloadedBytes, countStyle: .file))
+        NavigationLink { StorageView() } label: { ParlorRow(title: "Storage on this device", subtitle: "Free up space, game by game", symbol: "chart.bar.xaxis", tint: Palette.sky) }
         Button { confirmRemove = true } label: { ParlorRow(title: keep.lastRemoval ?? "Remove downloads", symbol: "trash", tint: Palette.red) }
             .confirmationDialog("Remove downloaded games?", isPresented: $confirmRemove) {
                 Button("Remove downloads", role: .destructive) { keep.removeDownloads() }
