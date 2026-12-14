@@ -33,7 +33,6 @@ targetTemplates:
       # Packs and Player Won: Apple Root CA G3 (public, fingerprint-checked) verifies subscription receipts offline; the support note is in nine languages.
       - path: Resources/AppleRootCA-G3.cer
         buildPhase: resources
-      - path: Resources/Localizable.xcstrings
       # Private Miller Suite app list: copied in by scripts/provide-suite-registry.sh, git-ignored, never committed. Optional so public CI still builds (no Player Won there).
       - path: Resources/miller-suite-registry.json
         buildPhase: resources

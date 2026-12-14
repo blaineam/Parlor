@@ -145,7 +145,6 @@
 		2A1CE74563063C8FE31A748C /* MakerCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28591E1ED3B790F446671B8F /* MakerCanvas.swift */; };
 		2A20535E9BF22CE5C69208AB /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69B43AFBA83FF9ADF4977A7 /* Typography.swift */; };
 		2A2B1E6354CD26D3D54F7796 /* SkinArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236D7CB6509BB84BFC1FF9A5 /* SkinArchive.swift */; };
-		2A59A64B0B3D8AF79B407E39 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B1BA0C182120BBBD1579C41C /* Localizable.xcstrings */; };
 		2AE4DEAE8E13EA3FD03D9BDD /* ClassicSkins.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D7FD40F4F1588A5F743D289 /* ClassicSkins.swift */; };
 		2B49BFDEAFB8F0D84E4C7E0F /* RemoteSeatLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF7E88DE9B534F638D991CE /* RemoteSeatLibrary.swift */; };
 		2B5EC0034329F02CA1C26F63 /* SkinRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B995605FAFD7ECDA352CDEE8 /* SkinRenderer.swift */; };
@@ -639,7 +638,6 @@
 		C646393F0E04203146BB71A0 /* Flash in Resources */ = {isa = PBXBuildFile; fileRef = 879A175BE02563470B643D98 /* Flash */; };
 		C6F6CE7B679FCCF1D1062154 /* PortDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDF3195AACD9CF564BC6B51F /* PortDevice.swift */; };
 		C70FD1EE29A2F2A2C0E6833B /* PictureGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADEB73B49E72F737099140E3 /* PictureGeometry.swift */; };
-		C7F8C405330B76D39BDCC4F8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B1BA0C182120BBBD1579C41C /* Localizable.xcstrings */; };
 		C802B5A0F8AC5943A54ED3EC /* SystemLooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB962C3907C34EE8CAC89DF /* SystemLooks.swift */; };
 		C818B3195A4ED4361C417E99 /* TouchControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9E12BC7AF5B9F03A239B32 /* TouchControlsView.swift */; };
 		C8326FE2B0AFB3FBBA413CCA /* ROMHasher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666A6337FCFFF00AAF952AFC /* ROMHasher.swift */; };
@@ -799,7 +797,6 @@
 		F872C8BAEE14491E4C60733D /* CHDHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22450845E11760611F8A48A /* CHDHeader.swift */; };
 		F8D6BEE985B7887775457DAD /* SkinRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B995605FAFD7ECDA352CDEE8 /* SkinRenderer.swift */; };
 		F914C255EE0D5BEAC7D66076 /* MirrorUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91402A92EE1EE3A088D1BB3F /* MirrorUI.swift */; };
-		F94CFC88B428F8BD52F55222 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B1BA0C182120BBBD1579C41C /* Localizable.xcstrings */; };
 		F9B66AA02DB73FCCD43A131A /* ProfileCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 194565F157BD6200CEBD616C /* ProfileCore.swift */; };
 		F9C2D887D49A9277CB53A5D5 /* TopShelfModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033B5C0AB97B3C67285CFFD5 /* TopShelfModel.swift */; };
 		F9E2D5A9227442C1A5DDFF8C /* FlashSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9785D4878ECFD56D24464FA4 /* FlashSchemeHandler.swift */; };
@@ -1061,7 +1058,6 @@
 		AE0FE10E92BB1047AF5BF001 /* CoverImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverImage.swift; sourceTree = "<group>"; };
 		B031AD572ED5351B728E661F /* PrintedLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintedLabel.swift; sourceTree = "<group>"; };
 		B06F9660A9C4A0438B2DEC6E /* LibraryMaintenance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryMaintenance.swift; sourceTree = "<group>"; };
-		B1BA0C182120BBBD1579C41C /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		B1D6B3A0B77A3047903D9FF2 /* ImportPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportPipelineTests.swift; sourceTree = "<group>"; };
 		B330C921BFC602988D7A0F95 /* CaptureLastFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureLastFrame.swift; sourceTree = "<group>"; };
 		B36D52D0B1E6DE4B4F1D5388 /* ClipWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipWriter.swift; sourceTree = "<group>"; };
@@ -1760,7 +1756,6 @@
 				D76CE1F6928EE81BDE2E5DCD /* Assets-macOS.xcassets */,
 				60083BE87D9BBFA67B589237 /* Assets-tvOS.xcassets */,
 				A364660DCE5560B225002C10 /* Glyphs.xcassets */,
-				B1BA0C182120BBBD1579C41C /* Localizable.xcstrings */,
 				A75861B710DC98FD4B6BD8A5 /* miller-suite-registry.json */,
 			);
 			path = Resources;
@@ -2056,7 +2051,6 @@
 				854D92247941B3861CA22D47 /* LICENSE-Yellowtail-Apache-2.0.txt in Resources */,
 				32BFF5DB0B00021E0AB5E40C /* Local in Resources */,
 				C40263B974CA1971BF9933D8 /* Localizable.xcstrings in Resources */,
-				F94CFC88B428F8BD52F55222 /* Localizable.xcstrings in Resources */,
 				536CEDCA6DE4D896E97B308A /* StarterPack in Resources */,
 				89F2179381B7151603890294 /* Yellowtail-Subset.ttf in Resources */,
 				75A45EB4908C4C6B3EA4B99E /* miller-suite-registry.json in Resources */,
@@ -2074,7 +2068,6 @@
 				ED0537EF01033D039E2426B9 /* LICENSE-Yellowtail-Apache-2.0.txt in Resources */,
 				3FD7D5CF04AC56C387944CFA /* Local in Resources */,
 				EE1BDB5AF273DE88568C1055 /* Localizable.xcstrings in Resources */,
-				2A59A64B0B3D8AF79B407E39 /* Localizable.xcstrings in Resources */,
 				BD65ECC3991BFBFCC8CA37DA /* StarterPack in Resources */,
 				4EB617D44E37C5268FBE8899 /* Yellowtail-Subset.ttf in Resources */,
 				1F1117BC952DCF7B29575B36 /* miller-suite-registry.json in Resources */,
@@ -2092,7 +2085,6 @@
 				A142C25374E475FF4E1173A4 /* LICENSE-Yellowtail-Apache-2.0.txt in Resources */,
 				215DA8230F9C1AEEB77F58AD /* Local in Resources */,
 				FF23C870EE6959FDAFEE80DC /* Localizable.xcstrings in Resources */,
-				C7F8C405330B76D39BDCC4F8 /* Localizable.xcstrings in Resources */,
 				6F278C974423CBD2227120FA /* StarterPack in Resources */,
 				B9D73CF0F570C8841503BE88 /* Yellowtail-Subset.ttf in Resources */,
 				06043EB1D667B187DA2F07C8 /* miller-suite-registry.json in Resources */,
