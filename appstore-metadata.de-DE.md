@@ -53,13 +53,15 @@ Keine Werbung. Kein Tracking. Keine Konten nötig. Funktioniert komplett offline
 
 Kostenlos und Open Source:
 
-Neon Parlor ist dauerhaft kostenlos und quelloffen unter der AGPL. Lies den Code, sieh genau, welche frei lizenzierten Spiele und Emulationskerne enthalten sind, und schicke Verbesserungen über github.com/blaineam/Parlor. Wir liefern, hosten oder verlinken keine kommerziellen Spiele oder BIOS-Dateien und werden das nie tun.
+Neon Parlor ist kostenlos und quelloffen (AGPL), und die kostenlose App bleibt kostenlos. Spielen, Steuerung, Online-Spiel, Erfolge, iCloud-Sync, kurzes Zurückspulen und deine Spielstände werden nie gesperrt. Lies den Code, sieh, welche frei lizenzierten Spiele und Emulationskerne enthalten sind, und schicke Verbesserungen über github.com/blaineam/Parlor.
+
+Optional: Der Neon Club (monatlich, jährlich, lebenslang) bietet eigene Skins und Looks, Bildoptionen, Cheats, Aufnahme, langes Zurückspulen und mehr Speicherplätze; dazu optionale Farbpakete. Bezahlfunktionen sind gekennzeichnet und freiwillig, sie finanzieren neue Funktionen und OS-Anpassungen; eine Person betreut Parlor und mehr als 24 weitere Apps. Preise zeigt der App Store; Abos laufen bis zur Kündigung. In Player Won und Ultimate enthalten. Wir liefern, hosten oder verlinken keine kommerziellen Spiele oder BIOS-Dateien und werden das nie tun.
 
 ## keywords
 emulator,retro,arcade,8-bit,16-bit,handheld,controller,mehrspieler,koop,sofa,homebrew,klassiker
 
 ## promotional_text
-Retro-Spiele gemeinsam. Bring deine Spiele mit, nimm einen Controller, lade Freunde per Link ein. Kostenlos, Open Source, ohne Werbung und Konten, offline nutzbar.
+Retro-Spiele gemeinsam. Eigene Spiele, ein Controller, Freunde per Link einladen. Kostenlos, Open Source, ohne Werbung und Konten, offline. Optionale Extras.
 
 ## whats_new
 Neu: Flash-Filme. Importiere .swf-Dateien, die du besitzt, und spiele sie offline auf iPhone, iPad und Mac – mit Touch, Controller, Tastatur oder Maus.
@@ -67,6 +69,8 @@ Neu: Flash-Filme. Importiere .swf-Dateien, die du besitzt, und spiele sie offlin
 Neu auf Apple TV: Das Top Shelf zeigt deine zuletzt gespielten Spiele und Favoriten auf dem Home-Bildschirm; wähle eines aus und leg sofort los.
 
 Handheld-Systeme sehen an der Bibliothekswand jetzt wie Handhelds aus. Elf weitere Systeme werden unterstützt (die vollständige Liste steht in der Beschreibung), darunter Atari Jaguar als Experiment.
+
+Neu und optional: der Neon Club mit Extras wie eigenen Skins und Looks, Bildoptionen, Cheats, Aufnahme, langem Zurückspulen und mehr Speicherplätzen, dazu optionale Farbpakete. Spielen, Steuerung, Online-Spiel, Erfolge, iCloud-Sync und deine vorhandenen Spielstände bleiben kostenlos.
 
 Controller: Vibration, Tastenbelegung, Totzonen und vier Spieler an einer Tastatur. Die Touch-Steuerung sieht aus wie das Pad des jeweiligen Systems und passt zu faltbaren Geräten und dem iPhone Duo. Freunde, die per Browser beitreten, bekommen ein passendes Pad, und ein Einladungslink öffnet die App. Bumper Bash lässt sich allein gegen einen Computergegner spielen.
 
