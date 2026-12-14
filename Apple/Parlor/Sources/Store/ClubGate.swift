@@ -25,10 +25,11 @@ private struct ClubLock: ViewModifier {
         if ClubStore.shared.allows(feature) {
             content
         } else {
-            content
-                .opacity(0.55)
-                .allowsHitTesting(false)
-                .overlay(alignment: .trailing) { ClubChip().padding(.trailing, 6) }
+            // The chip sits beside the control, never over its value.
+            HStack(spacing: 8) {
+                content.opacity(0.55).allowsHitTesting(false)
+                ClubChip()
+            }
                 .overlay {
                     Button { show = true } label: { Color.clear.contentShape(Rectangle()) }
                         #if os(tvOS)

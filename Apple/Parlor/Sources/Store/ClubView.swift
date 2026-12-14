@@ -158,7 +158,7 @@ private struct ClubSign: View {
             }
         }
         .frame(maxWidth: .infinity).padding(.vertical, 28 * ten)
-        .background(RadialGradient(colors: [Palette.pink.opacity(0.22), Palette.violet.opacity(0.10), .clear], center: .center, startRadius: 4, endRadius: 300 * ten))
+        .background(EllipticalGradient(colors: [Palette.pink.opacity(0.22), Palette.violet.opacity(0.10), .clear], center: .center, startRadiusFraction: 0, endRadiusFraction: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Neon Club")
         .accessibilityAddTraits(.isHeader)
@@ -231,7 +231,7 @@ private struct ClubFeatureArt: View {
         case .saveSlots:
             HStack(spacing: 4) {
                 ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 3).fill(Palette.mint.opacity(0.8)) }
-                Text("∞").font(.system(.title3, design: .rounded).weight(.black)).foregroundStyle(Palette.pink).minimumScaleFactor(0.5)
+                Text("12").font(.system(.headline, design: .rounded).weight(.black)).foregroundStyle(Palette.pink).minimumScaleFactor(0.5).lineLimit(1)
             }
         case .longRewind:
             VStack(spacing: 4) {

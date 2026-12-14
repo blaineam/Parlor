@@ -111,7 +111,7 @@ private struct NeonSign: View {
         }
         .frame(maxWidth: .infinity).padding(.vertical, 28)
         .background(
-            RadialGradient(colors: [Palette.pink.opacity(0.22), Palette.violet.opacity(0.10), .clear], center: .center, startRadius: 4, endRadius: 280)
+            EllipticalGradient(colors: [Palette.pink.opacity(0.22), Palette.violet.opacity(0.10), .clear], center: .center, startRadiusFraction: 0, endRadiusFraction: 1)
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Parlor colour packs")
