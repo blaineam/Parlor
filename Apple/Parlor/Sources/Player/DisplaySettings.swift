@@ -32,6 +32,15 @@ struct DisplaySettings: Codable, Equatable, Sendable {
     /// iPhone and iPad: whether touch controls float over a picture that fills the screen, or stay out of its way.
     var controls: ControlsPlacement { get { controlsChoice ?? .skinDefault } set { controlsChoice = newValue } }
 
+    /// What a player without the Neon Club gets: the aspect-correct fit, sharp pixels, the clean look, automatic crop. Saved
+    /// choices are kept untouched (they return the moment the club is open again); this only limits what is drawn.
+    func limitedToFree(_ limit: Bool) -> DisplaySettings {
+        guard limit else { return self }
+        var d = self
+        d.scaling = .aspectFit; d.filter = .sharp; d.look = .clean; d.crop = .auto
+        return d
+    }
+
     var scaling: Scaling = .aspectFit
     var filter: Filter = .sharp
     var look: Look = .clean

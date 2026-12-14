@@ -1,0 +1,57 @@
+{
+  "identifier": "P4RL0R01",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "PARLOR_PACK_TUBES",
+      "localizations": [
+        {
+          "description": "Four dark neon colourways for the touch controls",
+          "displayName": "Neon Tubes pack",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.parlor.pack.tubes",
+      "referenceName": "Neon Tubes pack",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "PARLOR_PACK_DAYLIGHT",
+      "localizations": [
+        {
+          "description": "Four light colourways for the touch controls",
+          "displayName": "Daylight pack",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.parlor.pack.daylight",
+      "referenceName": "Daylight pack",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "PARLOR_PACK_POCKET",
+      "localizations": [
+        {
+          "description": "Four translucent handheld colourways for the touch controls",
+          "displayName": "Pocket Plastics pack",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.parlor.pack.pocket",
+      "referenceName": "Pocket Plastics pack",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {},
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

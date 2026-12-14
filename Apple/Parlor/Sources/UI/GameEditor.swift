@@ -54,6 +54,7 @@ struct GameEditor: View {
                 ParlorSection("Play", tint: Palette.mint) {
                     NavigationLink { AchievementsView(game: game) } label: { ParlorRow(title: "Achievements", symbol: "trophy", tint: Palette.mint) }
                     NavigationLink { CheatManagerView(game: game) } label: { ParlorRow(title: "Cheats", glyph: "glyph-cheats", tint: Palette.pink) }
+                        .clubLocked(.cheats, "Cheats")
                     Toggle("Favorite", isOn: $game.isFavorite)
                     if cores.count > 1 {
                         Picker("Core", selection: $game.coreOverride) {

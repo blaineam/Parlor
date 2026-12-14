@@ -93,7 +93,7 @@ final class MediaScanTests: XCTestCase {
         let q = URLComponents(url: u, resolvingAgainstBaseURL: false)!.queryItems!.reduce(into: [String: String]()) { $0[$1.name] = $1.value }
         XCTAssertEqual(q["systemeid"], "12"); XCTAssertEqual(q["crc"], "ABCD1234"); XCTAssertEqual(q["romnom"], "Example Land"); XCTAssertEqual(q["devid"], "dev")
         XCTAssertNil(ScreenScraperClient.lookupURL(config: cfg, systemID: "parlor", title: "A", fileName: "a", crc32: "", sha1: "", size: 0), "native games are never looked up")
-        XCTAssertEqual(Set(ScreenScraperClient.systemIDs.keys), Set(SystemLooks.all.map(\.id)).subtracting(["chip8"]), "every system with a look has a ScreenScraper id, except CHIP-8, which ScreenScraper has no system for")
+        XCTAssertEqual(Set(ScreenScraperClient.systemIDs.keys), Set(SystemLooks.all.map(\.id)).subtracting(["chip8", "flash"]), "every system with a look has a ScreenScraper id, except CHIP-8 and Flash, which ScreenScraper has no system for")
     }
 
     func testConfigNeedsAllThreeAndNeverComesFromTheRepo() {
