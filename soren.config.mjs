@@ -32,5 +32,5 @@ export default {
     },
     android: { type: 'gradle', cwd: 'Android/Parlor', unit: 'testDebugUnitTest', lease: 'build', description: 'Android unit tests', tags: ['regression'] },
   },
-  release: { requireGreen: ['cargo', 'ios'] },
+  release: { requireGreen: ['cargo', 'ios', 'mac', 'tvos'] },
 };
