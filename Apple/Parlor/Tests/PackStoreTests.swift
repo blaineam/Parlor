@@ -26,7 +26,7 @@ final class PackStoreTests: XCTestCase {
         let k = MemoryClaimBacking()
         let box = suiteBox ?? SuiteBox(suite)
         let store = PackStore(source: source, claim: FreePackClaim(primary: k, secondary: MemoryClaimBacking()), defaults: d,
-                              suiteCovers: { box.covers }, suiteProducts: { [] }, grantsClub: { false })
+                              suiteCovers: { box.covers }, suiteProducts: { [] }, grantsClub: { false }, clubCovers: { false })
         return (store, source, k, d)
     }
     final class SuiteBox: @unchecked Sendable { var covers: Bool; init(_ c: Bool) { covers = c } }
@@ -46,7 +46,7 @@ final class PackStoreTests: XCTestCase {
         XCTAssertFalse(store.entitlements.isUnlocked(.pocket))
         // A relaunch with no App Store answer still starts unlocked from the cached facts.
         let relaunched = PackStore(source: FakePackSource(), claim: FreePackClaim(primary: MemoryClaimBacking(), secondary: MemoryClaimBacking()),
-                                   defaults: defaults, suiteCovers: { false }, suiteProducts: { [] }, grantsClub: { false })
+                                   defaults: defaults, suiteCovers: { false }, suiteProducts: { [] }, grantsClub: { false }, clubCovers: { false })
         XCTAssertTrue(relaunched.entitlements.isUnlocked(.tubes))
     }
 
@@ -85,5 +85,15 @@ final class PackStoreTests: XCTestCase {
         await store.restore()
         XCTAssertEqual(source.synced, 1)
         XCTAssertNotNil(store.message)
+    }
+
+    /// The real bridge must not report a club purchase nobody made. If it ever does, this lists what StoreKit handed over.
+    func testTheRealStoreKitBridgeDoesNotInventAMembership() async {
+        var seen: [String] = []
+        for await result in Transaction.currentEntitlements {
+            switch result { case .verified(let tx): seen.append("v:\(tx.productID)"); case .unverified(let tx, _): seen.append("u:\(tx.productID)") }
+        }
+        let owns = await ClubBridge.shared.ownsClub()
+        XCTAssertFalse(owns, "currentEntitlements held: \(seen)")
     }
 }
