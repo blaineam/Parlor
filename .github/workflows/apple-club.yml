@@ -128,7 +128,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild build -project Parlor.xcodeproj -scheme ParlorTV -configuration Debug -destination "id=${{ steps.sim.outputs.udid }}" \
-            CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD " | tail -30
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD " | tail -30
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
       - name: Screenshots (Apple TV)
         run: scripts/club-shots.sh "${{ steps.sim.outputs.udid }}" tv "$RUNNER_TEMP/dd/Build/Products/Debug-appletvsimulator/Parlor.app" "$RUNNER_TEMP/shots"
