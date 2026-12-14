@@ -58,11 +58,9 @@ No ads. No tracking. No accounts needed. Works fully offline once your games are
 
 Free and open source:
 
-Neon Parlor is free and open source under the AGPL, and the free app stays free. Playing, every system, controls and remapping, online play with friends, achievements, iCloud sync, short rewind and every save you already have are never locked.
+Neon Parlor is free and open source under the AGPL, and the free app stays free: playing, every system, controls, online play, achievements, iCloud sync, short rewind and every save you have are never locked. Read the code, see exactly which freely licensed games and emulation cores are inside, and send improvements at github.com/blaineam/Parlor.
 
-Optional Neon Club (monthly, yearly or lifetime): extras for people who want them, such as custom and imported skins and colour looks, picture scaling and filter choices, cheats, screenshots and recording, long rewind, and more than three save slots per game. Optional one-time colour packs for the touch controls are also available. Paid features are labelled in the app and completely optional. They fund new features and the fixes each new device and software update requires; Parlor is one of more than 24 apps maintained by one person in their spare time. Prices are shown in the app by the App Store. Subscriptions renew until cancelled in your Apple Account settings, and Neon Club is also included with Player Won and Ultimate.
-
-The source code stays open: see exactly which freely licensed games and emulation cores are inside, and send improvements at github.com/blaineam/Parlor.
+Optional extras: Neon Club (monthly, yearly or lifetime) adds custom skins and looks, picture options, cheats, capture, long rewind and more save slots, and optional one-time colour packs are available. Paid features are labelled in the app and entirely optional. They fund new features and the fixes each new device and OS update needs; one person maintains Parlor and more than 24 other apps. Prices come from the App Store, and subscriptions renew until cancelled. Neon Club is included with Player Won and Ultimate.
 
 We do not include, host or link to commercial games or BIOS files, and we never will.
 
@@ -70,7 +68,7 @@ We do not include, host or link to commercial games or BIOS files, and we never 
 emulator,retro,arcade,8-bit,16-bit,handheld,controller,multiplayer,co-op,couch,homebrew,classic
 
 ## promotional_text
-Retro games, together. Bring your own games, pick up a controller, and invite friends with a link. Free and open source, no ads, no accounts, works offline. Optional extras are available in the app.
+Retro games, together. Bring your own games, pick up a controller, and invite friends with a link. Free and open source, no ads, no accounts, offline. Optional extras.
 
 ## whats_new
 New: Flash movies. Import .swf files you own and play them offline on iPhone, iPad and Mac, with touch, controller, keyboard or mouse.
