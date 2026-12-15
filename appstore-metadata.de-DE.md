@@ -49,13 +49,16 @@ Spiele auf deine Art:
 
 Leise gebaut:
 
-Keine Werbung. Kein Tracking. Keine Konten nötig. Funktioniert komplett offline, sobald deine Spiele auf dem Gerät sind. Die wenigen optionalen Online-Funktionen (Cover, Spielerkennung, Cheats, Erfolge, Spielen aus der Ferne) laufen nur, wenn du sie nutzt, und das kostenlose Relay protokolliert nichts.
+Keine Werbung. Kein Tracking. Keine Konten nötig. Funktioniert komplett offline, sobald deine Spiele auf dem Gerät sind. Die wenigen optionalen Online-Funktionen laufen nur, wenn du sie nutzt, und das kostenlose Relay protokolliert nichts.
 
 Kostenlos und Open Source:
 
-Neon Parlor ist kostenlos und quelloffen (AGPL), und die kostenlose App bleibt kostenlos. Spielen, Steuerung, Online-Spiel, Erfolge, iCloud-Sync, kurzes Zurückspulen und deine Spielstände werden nie gesperrt. Lies den Code, sieh, welche frei lizenzierten Spiele und Emulationskerne enthalten sind, und schicke Verbesserungen über github.com/blaineam/Parlor.
+Neon Parlor ist kostenlos und quelloffen (AGPL), und die kostenlose App bleibt kostenlos. Spielen, Steuerung, Online-Spiel, Erfolge, iCloud-Sync, kurzes Zurückspulen und deine Spielstände werden nie gesperrt. Quellcode: github.com/blaineam/Parlor.
 
 Optional: Der Neon Club (monatlich, jährlich, lebenslang) bietet eigene Skins und Looks, Bildoptionen, Cheats, Aufnahme, langes Zurückspulen und mehr Speicherplätze; dazu optionale Farbpakete. Bezahlfunktionen sind gekennzeichnet und freiwillig, sie finanzieren neue Funktionen und OS-Anpassungen; eine Person betreut Parlor und mehr als 24 weitere Apps. Preise zeigt der App Store; Abos laufen bis zur Kündigung. In Player Won und Ultimate enthalten. Wir liefern, hosten oder verlinken keine kommerziellen Spiele oder BIOS-Dateien und werden das nie tun.
+
+Datenschutzerklärung: https://wemiller.com/privacy/
+Nutzungsbedingungen (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
 emulator,retro,arcade,8-bit,16-bit,handheld,controller,mehrspieler,koop,sofa,homebrew,klassiker

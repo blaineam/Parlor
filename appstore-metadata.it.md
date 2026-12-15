@@ -49,13 +49,16 @@ Gioca a modo tuo:
 
 Costruita con discrezione:
 
-Niente pubblicità. Niente tracciamento. Nessun account necessario. Funziona completamente offline una volta che i giochi sono sul dispositivo. Le poche funzioni online facoltative (copertine, riconoscimento dei giochi, trucchi, obiettivi, gioco a distanza) si attivano solo quando le usi e il relay gratuito non registra nulla.
+Niente pubblicità. Niente tracciamento. Nessun account necessario. Funziona completamente offline una volta che i giochi sono sul dispositivo. Le poche funzioni online facoltative si attivano solo quando le usi e il relay gratuito non registra nulla.
 
 Gratis e open source:
 
-Neon Parlor è gratis e open source (AGPL), e l'app gratuita resta gratuita. Giocare, i comandi, il gioco online, i traguardi, iCloud, il riavvolgimento breve e i tuoi salvataggi non vengono mai bloccati. Leggi il codice, scopri quali giochi con licenza libera e quali core di emulazione sono inclusi e invia i tuoi miglioramenti su github.com/blaineam/Parlor.
+Neon Parlor è gratis e open source (AGPL), e l'app gratuita resta gratuita. Giocare, i comandi, il gioco online, i traguardi, iCloud, il riavvolgimento breve e i tuoi salvataggi non vengono mai bloccati. Codice sorgente: github.com/blaineam/Parlor.
 
 Facoltativo: il Neon Club (mensile, annuale o a vita) aggiunge skin e look personalizzati, opzioni dell'immagine, trucchi, acquisizione, riavvolgimento lungo e più slot di salvataggio; ci sono anche pacchetti colore a pagamento unico. Le funzioni a pagamento sono indicate e facoltative; finanziano nuove funzioni e correzioni di sistema, e una sola persona mantiene Parlor e oltre 24 app. L'App Store mostra i prezzi; gli abbonamenti si rinnovano fino alla disdetta. Incluso in Player Won e Ultimate. Non includiamo, ospitiamo né colleghiamo giochi commerciali o file BIOS, e non lo faremo mai.
+
+Informativa sulla privacy: https://wemiller.com/privacy/
+Termini di utilizzo (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
 emulatore,retro,arcade,8 bit,16 bit,portatile,controller,multigiocatore,coop,divano,homebrew

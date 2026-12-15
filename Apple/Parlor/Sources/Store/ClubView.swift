@@ -131,7 +131,7 @@ struct ClubView: View {
             }
             .font(PFont.caption).foregroundStyle(Palette.cyan)
             #else
-            Text("Privacy Policy: wemiller.com/privacy").font(PFont.caption).foregroundStyle(Palette.textFaint)
+            Text("Privacy Policy: wemiller.com/privacy\nTerms of Use: apple.com/legal/internet-services/itunes/dev/stdeula").font(PFont.caption).foregroundStyle(Palette.textFaint).multilineTextAlignment(.center)
             #endif
         }
         .padding(.bottom, 24 * ten)

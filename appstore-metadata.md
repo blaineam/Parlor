@@ -64,6 +64,9 @@ Optional extras: Neon Club (monthly, yearly or lifetime) adds custom skins and l
 
 We do not include, host or link to commercial games or BIOS files, and we never will.
 
+Privacy Policy: https://wemiller.com/privacy/
+Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
 ## keywords
 emulator,retro,arcade,8-bit,16-bit,handheld,controller,multiplayer,co-op,couch,homebrew,classic
 

@@ -57,6 +57,9 @@ Neon Parlor는 무료이며 AGPL 오픈 소스이고, 무료 앱은 계속 무�
 
 선택 사항인 추가 기능: Neon Club(월간, 연간, 평생)은 사용자 지정 스킨과 룩, 화면 옵션, 치트, 캡처, 긴 되감기, 더 많은 저장 슬롯을 제공하며, 한 번 결제하는 색상 팩도 있습니다. 유료 기능은 앱에 표시되며 모두 선택 사항입니다. 새 기능과 새 기기·OS 업데이트마다 필요한 수정에 쓰이며, 한 사람이 Parlor와 24개 이상의 다른 앱을 관리합니다. 가격은 App Store에 표시되고 구독은 해지할 때까지 갱신됩니다. Neon Club은 Player Won과 Ultimate에 포함됩니다.에서 개선 사항을 보내 주세요. 상용 게임이나 BIOS 파일은 포함하거나 호스팅하거나 링크하지 않으며, 앞으로도 그렇게 하지 않습니다.
 
+개인정보 처리방침: https://wemiller.com/privacy/
+이용 약관(EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
 ## keywords
 에뮬레이터,레트로,아케이드,8비트,16비트,휴대용,컨트롤러,멀티플레이,협동,소파,홈브류,클래식
 
