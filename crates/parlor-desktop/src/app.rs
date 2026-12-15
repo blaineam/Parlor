@@ -181,6 +181,8 @@ pub struct App {
     /// A running Identify / Fetch artwork lookup.
     pub ident: Option<crate::identify::Job>,
     pub mirror: crate::mirror_sync::State,
+    /// Neon Club (docs/NEON-CLUB.md, "Desktop licence"): the saved license and the Settings row; inert while `licence::RELEASE_OPEN` is false.
+    pub club: crate::club::ClubUi,
     /// A clip being recorded (GIF).
     pub recorder: Option<crate::capture::Recorder>,
     /// The system whose picture page is open in Settings, and the preview's test card texture.
@@ -296,6 +298,7 @@ impl App {
         }
         let mut pads = Pads::new();
         pads.profiles = prefs.pad_profiles.clone();
+        let club = crate::club::ClubUi::load(&paths.root);
         let mut a = App {
             paths,
             lib,
@@ -331,6 +334,7 @@ impl App {
             onboarding: false,
             ident: None,
             mirror: Default::default(),
+            club,
             recorder: None,
             settings_system: String::new(),
             card_tex: None,
