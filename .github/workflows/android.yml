@@ -173,7 +173,7 @@ jobs:
           # The AAB too, when it was built (it is the file that goes to Play).
           for a in out/*.aab; do ./scripts/check-android-play-purity.sh "$a"; done
 
-      - name: Sideload variant (licensed Neon Club, never uploaded to Play): licence tests + debug APK
+      - name: Sideload variant (licensed Neon Club, never uploaded to Play) - licence tests and debug APK
         if: github.ref_type != 'tag'
         working-directory: Android/Parlor
         run: |
