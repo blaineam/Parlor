@@ -429,7 +429,7 @@ mod tests {
         assert_eq!(body, r#"{"app":"parlor-linux"}"#);
         let mut lines = head.lines();
         assert_eq!(lines.next().unwrap(), "POST /v1/licence/refresh HTTP/1.1");
-        let names: Vec<String> = lines.map(|l| l.split(':').next().unwrap().to_ascii_lowercase()).collect();
+        let names: Vec<String> = lines.filter(|l| !l.is_empty()).map(|l| l.split(':').next().unwrap().to_ascii_lowercase()).collect();
         let allowed = ["host", "user-agent", "accept", "accept-encoding", "authorization", "content-type", "content-length", "connection"];
         for n in &names {
             assert!(allowed.contains(&n.as_str()), "unexpected header {n}");
