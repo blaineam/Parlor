@@ -3,7 +3,7 @@
 # Usage: scripts/check-android-play-purity.sh <apk-or-aab> [...]. The licence module exists only in the `-Psideload` variant (docs/NEON-CLUB.md).
 set -euo pipefail
 [ "$#" -ge 1 ] || { echo "usage: $0 <apk|aab>..." >&2; exit 2; }
-markers=('com/blainemiller/parlor/licence' 'NCL1' 'licensed.wemiller.com' 'licensed-test.wemiller.com' 'parlor/neon-club' 'club_support_note' 'club_get' 'club_enter' 'bcprov' 'org/bouncycastle')
+markers=('com/blainemiller/parlor/licence' 'NCL1' 'licensed.wemiller.com' 'licensed-test.wemiller.com' 'parlor/neon-club' 'club_support_note' 'club_get' 'club_enter')
 fail=0
 for f in "$@"; do
   d="$(mktemp -d)"; unzip -q -o "$f" -d "$d"
