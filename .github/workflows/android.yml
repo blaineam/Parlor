@@ -166,6 +166,22 @@ jobs:
           ./gradlew assembleDebug --console=plain
           mkdir -p ../../out && cp app/build/outputs/apk/debug/*.apk ../../out/
 
+      - name: Play policy guard (the Play build has no licence or purchase code)
+        run: |
+          shopt -s nullglob
+          ./scripts/check-android-play-purity.sh out/*.apk
+          # The AAB too, when it was built (it is the file that goes to Play).
+          for a in out/*.aab; do ./scripts/check-android-play-purity.sh "$a"; done
+
+      - name: Sideload variant (licensed Neon Club, never uploaded to Play): licence tests + debug APK
+        if: github.ref_type != 'tag'
+        working-directory: Android/Parlor
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          ./gradlew testDebugUnitTest assembleDebug -Psideload --console=plain
+          mkdir -p ../../sideload && cp app/build/outputs/apk/debug/*.apk ../../sideload/
+          ls ../../sideload
+
       - name: 16 KB page-size check (every packaged .so)
         run: ./scripts/check-android-16k.sh Android/Parlor/app/src/main/jniLibs out/*.aab out/*.apk
 

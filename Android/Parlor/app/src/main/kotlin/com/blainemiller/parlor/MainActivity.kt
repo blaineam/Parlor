@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         Systems.load(this); Skins.load(this); Looks.load(this)
-        RaService.init(this); AppSettings.init(this)
+        RaService.init(this); AppSettings.init(this); com.blainemiller.parlor.club.ClubAccess.init(this)
         if (BuildConfig.DEBUG) intent?.getStringExtra("ra_host")?.let { RaService.debugHost(it) }   // before the saved session signs in (the CI lane points rcheevos at a local test server)
         RaService.resumeSession()
         store = LibraryStore(this)

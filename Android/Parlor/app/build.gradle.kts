@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Sideload variant (docs/NEON-CLUB.md step 5): `-Psideload` adds the licence module, the Neon Club screen and its strings. The default build
+// (the Google Play track, android.yml) never includes them: it compiles the empty hook in src/play instead. CI proves the Play APK is clean.
+val sideload = project.hasProperty("sideload")
+
 android {
     namespace = "com.blainemiller.parlor"
     // Play requires targetSdk 36 (Android 16) for new apps and updates from 2026-08-31 (verify: developer.android.com/google/play/requirements/target-sdk).
@@ -17,6 +21,7 @@ android {
         // Play needs a strictly increasing integer per upload; local builds stay at 1.
         versionCode = (project.findProperty("parlorVersionCode") as String?)?.toInt() ?: 1
         versionName = (project.findProperty("parlorVersionName") as String?) ?: "0.1.0-dev"
+        buildConfigField("boolean", "SIDELOAD", sideload.toString())
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=none") }
@@ -24,6 +29,13 @@ android {
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     buildFeatures { compose = true; buildConfig = true }
+    if (sideload) {
+        sourceSets.getByName("main").java.srcDir("src/sideload/kotlin")
+        sourceSets.getByName("main").res.srcDir("src/sideload/res")
+        sourceSets.getByName("test").java.srcDir("src/testSideload/kotlin")
+    } else {
+        sourceSets.getByName("main").java.srcDir("src/play/kotlin")
+    }
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets").get().asFile)
     packaging {
         // Cores are dlopen()ed by file path, so they must exist on disk (see docs/ANDROID.md).
@@ -79,6 +91,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The scanner pulls in an old Fragment; the activity-result APIs the file pickers use need 1.3 or newer (lint: InvalidFragmentVersionForActivityResult).
     implementation("androidx.fragment:fragment:1.8.5")
+    // Ed25519 for the licence check (platform Ed25519 needs Android 13; minSdk is 26). Sideload variant only.
+    if (sideload) implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
     testImplementation("org.json:json:20240303")
 }

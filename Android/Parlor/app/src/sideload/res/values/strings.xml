@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="club_title">Neon Club</string>
+    <string name="club_row_sub">Optional membership. Everything that is free stays free.</string>
+    <string name="club_status_none">Not a member</string>
+    <string name="club_status_open">Member</string>
+    <string name="club_status_until">Member until %1$s</string>
+    <string name="club_status_grace">Membership ended. Still on until %1$s; refresh your licence.</string>
+    <string name="club_status_ended">Membership ended</string>
+    <string name="club_status_revoked">This licence was cancelled or refunded</string>
+    <string name="club_status_rejected">That key is not a valid Neon Club licence for Parlor</string>
+    <string name="club_free_line">Everything in Parlor that was free stays free.</string>
+    <string name="club_privacy">Parlor sends nothing, ever, except when you tap Refresh: then it sends your licence key to the licence server, and nothing else. No account, no analytics.</string>
+    <string name="club_get">Get a licence</string>
+    <string name="club_enter">Enter licence key</string>
+    <string name="club_key_label">Paste your licence key</string>
+    <string name="club_save">Save</string>
+    <string name="club_cancel">Cancel</string>
+    <string name="club_saved">Licence saved</string>
+    <string name="club_key_bad">That key did not work. Check it is the whole key and that it has not ended.</string>
+    <string name="club_refresh">Refresh licence</string>
+    <string name="club_refreshing">Refreshing...</string>
+    <string name="club_refresh_ok">Licence refreshed</string>
+    <string name="club_refresh_offline">Could not reach the licence server. Your licence still works offline.</string>
+    <string name="club_refresh_none">No active membership was found for this licence.</string>
+    <string name="club_refresh_nokey">There is no licence to refresh.</string>
+    <string name="club_remove">Remove licence</string>
+    <string name="club_removed">Licence removed from this device</string>
+    <string name="club_support_note">Paid features are completely optional. Paying funds new features and the fixes each new device or operating system update requires. Parlor is made and kept up by one person, in spare time, alongside more than twenty-four other apps, and it does not earn enough to live on. If you find it useful, your support is appreciated. The free app stays free either way. Scripture Alone stays free.</string>
+</resources>
