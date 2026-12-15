@@ -257,6 +257,7 @@ private struct PlanCard: View {
     let tint: Color
     let store: PackStore
     @State private var chosen: String?
+    @State private var trialEligible: [String: Bool] = [:]
 
     private var ordered: [Product] { products.sorted { days($0) < days($1) } }
     private var monthly: Product? { products.first { $0.subscription?.subscriptionPeriod.unit == .month && $0.subscription?.subscriptionPeriod.value == 1 } }
@@ -275,11 +276,25 @@ private struct PlanCard: View {
         guard p.subscription?.subscriptionPeriod.unit == .year, let m = monthly else { return nil }
         return PlanMath.yearlySavingPercent(monthly: m.price, yearly: p.price)
     }
+    private func unit(_ u: Product.SubscriptionPeriod.Unit) -> PackPeriodUnit {
+        switch u { case .day: .day; case .week: .week; case .month: .month; case .year: .year; @unknown default: .month }
+    }
+    /// A free trial this person can actually still get (StoreKit says who is eligible).
+    private func freeTrial(_ p: Product) -> Product.SubscriptionOffer? {
+        guard trialEligible[p.id] == true, let offer = p.subscription?.introductoryOffer, offer.paymentMode == .freeTrial else { return nil }
+        return offer
+    }
     private func trial(_ p: Product) -> String? {
-        guard let offer = p.subscription?.introductoryOffer, offer.paymentMode == .freeTrial else { return nil }
-        let unit: String
-        switch offer.period.unit { case .day: unit = "day"; case .week: unit = "week"; case .month: unit = "month"; case .year: unit = "year"; @unknown default: unit = "period" }
-        return "\(offer.period.value)-\(unit) free trial"
+        guard let offer = freeTrial(p) else { return nil }
+        return TrialDisclosure.trialLength(count: offer.period.value, unit: unit(offer.period.unit))
+    }
+    /// Trial length, the price billed afterward and the auto-renew and cancel wording, from StoreKit's own values.
+    private func disclosure(_ p: Product) -> String? {
+        guard let period = p.subscription?.subscriptionPeriod, period.value == 1 else { return nil }
+        if let offer = freeTrial(p) {
+            return TrialDisclosure.trialLine(trialCount: offer.period.value, trialUnit: unit(offer.period.unit), price: p.displayPrice, period: unit(period.unit))
+        }
+        return TrialDisclosure.renewLine(price: p.displayPrice, period: unit(period.unit))
     }
 
     var body: some View {
@@ -315,7 +330,15 @@ private struct PlanCard: View {
                     Text("Subscribe for \(product.displayPrice) / \(word(product))").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.parlor(.primary, tint: tint)).disabled(store.isWorking)
+                if let line = disclosure(product) {
+                    Text(line).font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("PackTrialDisclosure")
+                }
             }
+        }
+        .task {
+            for product in products { trialEligible[product.id] = await product.subscription?.isEligibleForIntroOffer ?? false }
         }
         .padding(16)
         .background(Palette.booth, in: RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous))
