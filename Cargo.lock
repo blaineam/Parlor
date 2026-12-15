@@ -3139,6 +3139,7 @@ dependencies = [
  "png",
  "qrcode",
  "rfd",
+ "ring",
  "rustls",
  "serde",
  "serde_json",

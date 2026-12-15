@@ -9,6 +9,7 @@
 mod achievements;
 mod app;
 mod cheat;
+mod club;
 mod http;
 mod i18n;
 mod identify;
@@ -22,6 +23,7 @@ mod flash_play;
 mod friends;
 mod fonts;
 mod library;
+mod licence;
 mod link;
 mod looks;
 mod media;
