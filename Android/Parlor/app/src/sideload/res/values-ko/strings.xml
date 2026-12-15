@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="club_title">Neon Club</string>
+    <string name="club_row_sub">선택 사항인 멤버십입니다. 무료 기능은 계속 무료입니다.</string>
+    <string name="club_status_none">멤버가 아닙니다</string>
+    <string name="club_status_open">멤버</string>
+    <string name="club_status_until">%1$s까지 멤버</string>
+    <string name="club_status_grace">멤버십이 끝났습니다. %1$s까지는 유효합니다. 라이선스를 새로고침하세요.</string>
+    <string name="club_status_ended">멤버십이 끝났습니다</string>
+    <string name="club_status_revoked">이 라이선스는 취소되었거나 환불되었습니다</string>
+    <string name="club_status_rejected">이 키는 Parlor용 유효한 Neon Club 라이선스가 아닙니다</string>
+    <string name="club_free_line">Parlor에서 무료였던 기능은 계속 무료입니다.</string>
+    <string name="club_privacy">Parlor는 새로고침을 누를 때만 라이선스 키를 라이선스 서버로 보내며, 그 외에는 아무것도 보내지 않습니다. 계정도, 분석도 없습니다.</string>
+    <string name="club_get">라이선스 받기</string>
+    <string name="club_enter">라이선스 키 입력</string>
+    <string name="club_key_label">라이선스 키를 붙여넣으세요</string>
+    <string name="club_save">저장</string>
+    <string name="club_cancel">취소</string>
+    <string name="club_saved">라이선스를 저장했습니다</string>
+    <string name="club_key_bad">이 키는 작동하지 않았습니다. 키 전체인지, 만료되지 않았는지 확인하세요.</string>
+    <string name="club_refresh">라이선스 새로고침</string>
+    <string name="club_refreshing">새로고침 중...</string>
+    <string name="club_refresh_ok">라이선스를 새로고침했습니다</string>
+    <string name="club_refresh_offline">라이선스 서버에 연결할 수 없습니다. 라이선스는 오프라인에서도 작동합니다.</string>
+    <string name="club_refresh_none">이 라이선스의 활성 멤버십을 찾지 못했습니다.</string>
+    <string name="club_refresh_nokey">새로고침할 라이선스가 없습니다.</string>
+    <string name="club_remove">라이선스 제거</string>
+    <string name="club_removed">이 기기에서 라이선스를 제거했습니다</string>
+    <string name="club_support_note">유료 기능은 전적으로 선택 사항입니다. 후원금은 새로운 기능과 새 기기·운영체제 업데이트마다 필요한 수정에 쓰입니다. Parlor는 24개가 넘는 다른 앱과 함께 한 사람이 여가 시간에 만들고 관리하며, 생계를 꾸릴 만큼의 수익은 나지 않습니다. 유용하게 쓰셨다면 응원해 주시면 감사하겠습니다. 무료 앱은 어떤 경우에도 무료입니다. Scripture Alone은 계속 무료입니다.</string>
+</resources>

@@ -82,6 +82,8 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           ./gradlew assembleDebug assembleRelease bundleRelease testDebugUnitTest --console=plain -PparlorVersionCode=${{ github.run_number }} -PparlorVersionName=0.0.0-qa
+      - name: Play policy guard (no licence or purchase code in the Play build)
+        run: ./scripts/check-android-play-purity.sh Android/Parlor/app/build/outputs/apk/debug/*.apk Android/Parlor/app/build/outputs/apk/release/*.apk Android/Parlor/app/build/outputs/bundle/release/*.aab
       - name: Collect
         run: |
           mkdir -p qa-apks qa-libs/jniLibs

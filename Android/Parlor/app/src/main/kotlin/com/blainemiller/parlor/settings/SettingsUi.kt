@@ -59,7 +59,7 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit) {
         Pill(stringResource(R.string.join_back), Palette.panel, Modifier.testTag("back")) { back() }
         Spacer(Modifier.height(14.dp))
         when (val p = page) {
-            Page.Hub -> Hub { page = Page.SystemList }
+            Page.Hub -> Hub(ctx) { page = Page.SystemList }
             Page.SystemList -> SystemList(ctx) { page = Page.System(it) }
             is Page.System -> Systems.byId(p.id)?.let { SystemPage(ctx, it) { page = Page.Options(p.id) } }
             is Page.Options -> Systems.byId(p.id)?.let { CoreOptionsPanel(ctx, it, null, null, null) }
@@ -80,7 +80,7 @@ internal fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScop
 }
 
 @Composable
-private fun Hub(onSystems: () -> Unit) {
+private fun Hub(ctx: Context, onSystems: () -> Unit) {
     var jump by remember { mutableIntStateOf(AppSettings.jumpSeconds) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Title(stringResource(R.string.set_title))
@@ -93,6 +93,7 @@ private fun Hub(onSystems: () -> Unit) {
         }
         Pill(stringResource(R.string.set_systems), Palette.boothHi, Modifier.fillMaxWidth().testTag("settings-systems")) { onSystems() }
         Text(stringResource(R.string.set_systems_sub), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        ExtraSettings.Rows(ctx)
     }
 }
 
