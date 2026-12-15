@@ -30,11 +30,11 @@ android {
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     buildFeatures { compose = true; buildConfig = true }
     if (sideload) {
-        sourceSets.getByName("main").java.srcDir("src/sideload/kotlin")
+        sourceSets.getByName("main").kotlin.srcDir("src/sideload/kotlin")
         sourceSets.getByName("main").res.srcDir("src/sideload/res")
-        sourceSets.getByName("test").java.srcDir("src/testSideload/kotlin")
+        sourceSets.getByName("test").kotlin.srcDir("src/testSideload/kotlin")
     } else {
-        sourceSets.getByName("main").java.srcDir("src/play/kotlin")
+        sourceSets.getByName("main").kotlin.srcDir("src/play/kotlin")
     }
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets").get().asFile)
     packaging {
