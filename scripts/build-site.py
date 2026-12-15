@@ -24,6 +24,7 @@ WIN_URL = REPO + "/releases"
 # desktop releases are separate. Bump these two tags when a new release is published.
 DESKTOP_TAG_URL = REPO + "/releases/tag/desktop-v0.3.0-rc.2"
 MAC_TAG_URL = REPO + "/releases/tag/macos-v1.1.2"
+DESKTOP_LIVE = False   # flip to True when a Windows and Linux release is published, and point DESKTOP_TAG_URL at it; until then those cards say coming soon
 # Windows: direct download (the Microsoft Store bans game-system emulators, so it is not a channel); docs/WINDOWS-DISTRIBUTION.md
 
 # The signing vote (docs/SIGNING-VOTE.md): one public GitHub issue, a thumbs-up is the vote. The URL and N live in data/signing-vote.json
@@ -43,7 +44,7 @@ def store_button(up, big=True):
 
 def store_status():
     if STORE_URL:
-        return '<p class="status"><b class="blink">●</b>Free on the App Store for iPhone, iPad, Mac and Apple TV, and as a direct download for Windows, Linux and Mac. On Android? <a href="android/">Join the closed beta on Google Play</a>.</p>'
+        return '<p class="status"><b class="blink">●</b>Free on the App Store for iPhone, iPad, Mac and Apple TV, and as a direct download for Mac. Windows and Linux are coming soon. On Android? <a href="android/">Join the closed beta on Google Play</a>.</p>'
     return f'<p class="status"><b class="blink">●</b>{STORE_NAME} 1.0 is in App Store review for iPhone, iPad, Mac and Apple TV. Free, no ads.</p>'
 
 def page(path, title, desc, body, current, depth, og="assets/social-card.png"):
@@ -122,7 +123,7 @@ FAQ_TEASER = [
  ("Does it come with games?", "<p>No commercial games, BIOS or firmware, ever. You bring games you own. A starter pack of free, freely licensed homebrew and our own originals is one tap away, so there is something to play on first launch.</p>"),
  ("Is it really free?", "<p>Yes. No ads, no subscription, no accounts, no tracking. The code is open source, so you can read what it does.</p>"),
  ("What can it play?", "<p>" + str(N_SYSTEMS) + " systems: " + SYSLINE + ". The Android beta has " + str(N_ANDROID) + " of them (no Nintendo 64, Nintendo DS or PSP yet). <a href=\"{UP}systems/\">See the list, with the core behind each</a>.</p>"),
- ("Which devices?", f"<p>iPhone, iPad, Mac (Apple silicon) and Apple TV, live on the App Store, and the Mac also as a direct download. Windows and Linux as a <a href=\"{WIN_URL}\">direct download</a> from GitHub Releases. An Android beta shares the same engine: <a href=\"android/\">join the closed beta</a>.</p>"),
+ ("Which devices?", f"<p>iPhone, iPad, Mac (Apple silicon) and Apple TV, live on the App Store, and the Mac also as a direct download. Windows and Linux are coming soon as a direct download from <a href=\"{WIN_URL}\">GitHub Releases</a>. An Android beta shares the same engine: <a href=\"android/\">join the closed beta</a>.</p>"),
  ("Do my friends need the app?", "<p>No. Friends can join from a link in the app or just a browser, with no account. In a browser their phone shows a pad drawn like the system's own controller.</p>"),
  ("Is my library private?", "<p>Yes. Saves and games sync through your own iCloud, and the relay for play with friends forwards small game messages and logs nothing.</p>"),
 ]
@@ -191,7 +192,7 @@ FEAT = [
    ("iPHONE, iPAD, MAC, APPLE TV", "Built natively for each, with a couch-first library on Apple TV, where the Top Shelf shows your recent games and favorites on the Home Screen. Each Apple TV profile gets its own library."),
    ("ICLOUD SYNC (OPTIONAL)", "Library, covers, saves, save states, settings and game files follow you between devices through your own iCloud."),
    ("WORKS OFFLINE", "On a plane, in the car, in a cabin. Everything works once your games are on the device."),
-   ("WINDOWS AND LINUX", "The same app, not a cut-down one: the era shelves, the wall, settings, cheats, RetroAchievements, play with friends and remote seats. A direct download from GitHub Releases."),
+   ("WINDOWS AND LINUX", "The same app, not a cut-down one: the era shelves, the wall, settings, cheats, RetroAchievements, play with friends and remote seats. Coming soon as a direct download from GitHub Releases."),
    ("MAC, DIRECT DOWNLOAD", "A notarized build for Apple silicon from GitHub Releases, if you would rather not use the App Store. It does not sync through iCloud."),
    ("ANDROID BETA", "A closed beta on Google Play shares the same engine and looks like the iPhone app: library, Classic touch skins, controllers, play with friends, cheats, save slots and rewind. Not yet: Nintendo 64, Nintendo DS, PSP, Flash, RetroAchievements and the skin maker. <a href=\"{UP}android/\">Join it</a>."),
    ("AIRPLAY", "Send the game to the TV from iPhone, iPad or Mac while your device stays free.")]),
@@ -272,15 +273,17 @@ page("games/index.html", f"Free games · {NAME}", f"The free games that come wit
 
 # ---------------------------------------------------------------- download
 D1 = card("APPLE", "iPhone, iPad, Mac and Apple TV: free on the <a href='" + STORE_URL + "'>App Store</a>.", "c1")
-D2 = card("WINDOWS", "Direct download from <a href='" + DESKTOP_TAG_URL + "'>GitHub Releases</a>: a portable zip for x64 and Arm64, plus installer packages, with checksums. Windows builds are not signed yet, so Windows may show a SmartScreen warning the first time you run one.", "c2")
-D3 = card("LINUX", "A tarball on the same <a href='" + DESKTOP_TAG_URL + "'>GitHub Releases</a> page, with checksums. Remote seats need Cisco's OpenH264 library; the app tells you what to download if it is missing, and controller seats work without it.", "c3")
+D2 = card("WINDOWS", ("Direct download from <a href='" + DESKTOP_TAG_URL + "'>GitHub Releases</a>: a portable zip for x64 and Arm64, plus installer packages, with checksums. Windows builds are not signed yet, so Windows may show a SmartScreen warning the first time you run one."
+     if DESKTOP_LIVE else "Coming soon. Parlor for Windows will be a free direct download from <a href='" + WIN_URL + "'>GitHub Releases</a>, with checksums. For now it is on the App Store for Apple devices and in closed beta on Android."), "c2")
+D3 = card("LINUX", ("A tarball on the same <a href='" + DESKTOP_TAG_URL + "'>GitHub Releases</a> page, with checksums. Remote seats need Cisco's OpenH264 library; the app tells you what to download if it is missing, and controller seats work without it."
+     if DESKTOP_LIVE else "Coming soon. Parlor for Linux will be a tarball on the same <a href='" + WIN_URL + "'>GitHub Releases</a> page, with checksums."), "c3")
 D5 = card("MAC · DIRECT", ("Prefer no App Store? <a href='" + MAC_TAG_URL + "'>Download the DMG</a> from GitHub Releases: a notarized build for Apple silicon, with a checksum. The direct build does not sync through iCloud."
      if MAC_DMG_LIVE else "Prefer no App Store? A notarized DMG for Apple silicon, with a checksum, is coming to <a href='" + WIN_URL + "'>GitHub Releases</a>. Until it is published, the App Store build above is the way to get Parlor on a Mac. The direct build will not sync through iCloud."), "c1")
 D4 = card("ANDROID", "Closed beta on Google Play, Android 8 or newer, arm64 phones and tablets: <a href='{UP}android/'>join the beta</a>.", "c4")
 WIN_HELP = ("<p class=\"sub\" style=\"margin-top:16px\"><b>Running an unsigned Windows build.</b> Windows may show \"Windows protected your PC\" with an unknown publisher. "
     "Check the file against the SHA-256 checksum on the release page, then choose <i>More info</i> and <i>Run anyway</i>. The portable zip is the simplest way to start; "
     "the installer package needs a signature, so it will not install until Parlor is signed.</p>")
-VOTE_BLOCK = WIN_HELP + (
+VOTE_BLOCK = (WIN_HELP if DESKTOP_LIVE else "") + (
     ("<h2 class=\"px\" style=\"margin-top:28px;font-size:clamp(16px,2.4vw,24px)\">Want signed Windows builds? Cast your vote</h2>"
      "<p class=\"sub\">A proper certificate removes the unknown-publisher warning. It costs about $10 a month, and Parlor is free, optional and made by one person who also makes 24+ other apps, so it only happens if enough people want it. "
      f"If the issue reaches {SIGNING_VOTE_N} thumbs-up, signing gets switched on, and signed builds stay open source. "
