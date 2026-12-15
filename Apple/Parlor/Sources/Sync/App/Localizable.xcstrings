@@ -1949,6 +1949,918 @@
           }
         }
       }
+    },
+    "pack.trialLength.day" : {
+      "comment" : "Free-trial length on a subscription row (%lld = number of units). Nine store locales.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-day free trial"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-tägige kostenlose Testphase"
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prueba gratuita de %lld día"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prueba gratuita de %lld días"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Essai gratuit de %lld jour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Essai gratuit de %lld jours"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prova gratuita di %lld giorno"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prova gratuita di %lld giorni"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld日間の無料体験"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld일 무료 체험"
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Teste gratuito de %lld dia"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Teste gratuito de %lld dias"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld天免费试用"
+          }
+        }
+      }
+    },
+    "pack.trialLine.day" : {
+      "comment" : "Under the subscribe button for a plan with a free trial: %1$@ = trial length, %2$@ = StoreKit price billed afterward. Auto-renew and cancel wording required by App Review 3.1.2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, then %2$@ per day. Renews automatically until you cancel in your Apple Account settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, danach %2$@ pro Tag. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, luego %2$@ al día. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, puis %2$@ par jour. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, poi %2$@ al giorno. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、その後は%2$@／日。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, 이후 %2$@/일. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, depois %2$@ por dia. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，之后每天%2$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
+          }
+        }
+      }
+    },
+    "pack.renewLine.day" : {
+      "comment" : "Under the subscribe button for a plan without a trial: %1$@ = StoreKit price. Auto-renew and cancel wording required by App Review 3.1.2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ per day. Renews automatically until you cancel in your Apple Account settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pro Tag. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ al día. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ par jour. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ al giorno. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@／日。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/일. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ por dia. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天%1$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
+          }
+        }
+      }
+    },
+    "pack.trialLength.week" : {
+      "comment" : "Free-trial length on a subscription row (%lld = number of units). Nine store locales.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-week free trial"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-wöchige kostenlose Testphase"
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prueba gratuita de %lld semana"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prueba gratuita de %lld semanas"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Essai gratuit de %lld semaine"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Essai gratuit de %lld semaines"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prova gratuita di %lld settimana"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prova gratuita di %lld settimane"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld週間の無料体験"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld주 무료 체험"
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Teste gratuito de %lld semana"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Teste gratuito de %lld semanas"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld周免费试用"
+          }
+        }
+      }
+    },
+    "pack.trialLine.week" : {
+      "comment" : "Under the subscribe button for a plan with a free trial: %1$@ = trial length, %2$@ = StoreKit price billed afterward. Auto-renew and cancel wording required by App Review 3.1.2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, then %2$@ per week. Renews automatically until you cancel in your Apple Account settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, danach %2$@ pro Woche. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, luego %2$@ a la semana. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, puis %2$@ par semaine. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, poi %2$@ alla settimana. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、その後は%2$@／週。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, 이후 %2$@/주. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, depois %2$@ por semana. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，之后每周%2$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
+          }
+        }
+      }
+    },
+    "pack.renewLine.week" : {
+      "comment" : "Under the subscribe button for a plan without a trial: %1$@ = StoreKit price. Auto-renew and cancel wording required by App Review 3.1.2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ per week. Renews automatically until you cancel in your Apple Account settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pro Woche. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a la semana. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ par semaine. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ alla settimana. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@／週。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/주. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ por semana. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周%1$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
+          }
+        }
+      }
+    },
+    "pack.trialLength.month" : {
+      "comment" : "Free-trial length on a subscription row (%lld = number of units). Nine store locales.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-month free trial"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-monatige kostenlose Testphase"
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prueba gratuita de %lld mes"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prueba gratuita de %lld meses"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Essai gratuit de %lld mois"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Essai gratuit de %lld mois"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prova gratuita di %lld mese"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prova gratuita di %lld mesi"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldか月間の無料体験"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개월 무료 체험"
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Teste gratuito de %lld mês"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Teste gratuito de %lld meses"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld个月免费试用"
+          }
+        }
+      }
+    },
+    "pack.trialLine.month" : {
+      "comment" : "Under the subscribe button for a plan with a free trial: %1$@ = trial length, %2$@ = StoreKit price billed afterward. Auto-renew and cancel wording required by App Review 3.1.2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, then %2$@ per month. Renews automatically until you cancel in your Apple Account settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, danach %2$@ pro Monat. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, luego %2$@ al mes. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, puis %2$@ par mois. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, poi %2$@ al mese. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、その後は%2$@／月。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, 이후 %2$@/월. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, depois %2$@ por mês. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，之后每月%2$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
+          }
+        }
+      }
+    },
+    "pack.renewLine.month" : {
+      "comment" : "Under the subscribe button for a plan without a trial: %1$@ = StoreKit price. Auto-renew and cancel wording required by App Review 3.1.2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ per month. Renews automatically until you cancel in your Apple Account settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pro Monat. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ al mes. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ par mois. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ al mese. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@／月。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/월. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ por mês. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月%1$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
+          }
+        }
+      }
+    },
+    "pack.trialLength.year" : {
+      "comment" : "Free-trial length on a subscription row (%lld = number of units). Nine store locales.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-year free trial"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-jährige kostenlose Testphase"
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prueba gratuita de %lld año"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prueba gratuita de %lld años"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Essai gratuit de %lld an"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Essai gratuit de %lld ans"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prova gratuita di %lld anno"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Prova gratuita di %lld anni"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld年間の無料体験"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld년 무료 체험"
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Teste gratuito de %lld ano"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Teste gratuito de %lld anos"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld年免费试用"
+          }
+        }
+      }
+    },
+    "pack.trialLine.year" : {
+      "comment" : "Under the subscribe button for a plan with a free trial: %1$@ = trial length, %2$@ = StoreKit price billed afterward. Auto-renew and cancel wording required by App Review 3.1.2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, then %2$@ per year. Renews automatically until you cancel in your Apple Account settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, danach %2$@ pro Jahr. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, luego %2$@ al año. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, puis %2$@ par an. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, poi %2$@ all'anno. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、その後は%2$@／年。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, 이후 %2$@/년. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, depois %2$@ por ano. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，之后每年%2$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
+          }
+        }
+      }
+    },
+    "pack.renewLine.year" : {
+      "comment" : "Under the subscribe button for a plan without a trial: %1$@ = StoreKit price. Auto-renew and cancel wording required by App Review 3.1.2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ per year. Renews automatically until you cancel in your Apple Account settings."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pro Jahr. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ al año. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ par an. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ all'anno. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@／年。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/년. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ por ano. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每年%1$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
+          }
+        }
+      }
     }
   }
 }
