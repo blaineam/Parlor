@@ -53,9 +53,12 @@ Sin anuncios. Sin rastreo. No necesitas cuenta. Funciona sin conexión una vez q
 
 Gratis y de código abierto:
 
-Neon Parlor es gratis y de código abierto (AGPL), y la app gratuita sigue siendo gratuita. Jugar, controles, juego en línea, logros, iCloud, rebobinado corto y tus partidas guardadas nunca se bloquean. Lee el código, consulta exactamente qué juegos con licencia libre y qué núcleos de emulación incluye y envía mejoras en github.com/blaineam/Parlor.
+Neon Parlor es gratis y de código abierto (AGPL), y la app gratuita sigue siendo gratuita. Jugar, controles, juego en línea, logros, iCloud, rebobinado corto y tus partidas guardadas nunca se bloquean. Código fuente: github.com/blaineam/Parlor.
 
 Opcional: el Neon Club (mensual, anual o de por vida) añade skins y aspectos personalizados, opciones de imagen, trucos, capturas, rebobinado largo y más ranuras de guardado, y hay packs de color de pago único. Las funciones de pago están indicadas y son opcionales; financian nuevas funciones y arreglos del sistema, y una sola persona mantiene Parlor y más de 24 apps. El App Store muestra los precios y las suscripciones se renuevan hasta cancelarlas. Incluido en Player Won y Ultimate. No incluimos, alojamos ni enlazamos juegos comerciales ni archivos BIOS, y nunca lo haremos.
+
+Política de privacidad: https://wemiller.com/privacy/
+Términos de uso (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
 emulador,retro,arcade,8 bits,16 bits,portátil,mando,multijugador,cooperativo,sofá,homebrew,clásicos

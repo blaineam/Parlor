@@ -57,6 +57,9 @@ Neon Parlor 免费，并以 AGPL 协议开源，免费版会一直免费：游�
 
 可选的附加功能：Neon Club（按月、按年或终身）提供自定义皮肤和外观、画面选项、金手指、捕捉、长倒带和更多存档位，另有一次性购买的可选配色包。付费功能在应用内都有标注，完全可选。它们用于支持新功能，以及每款新设备和每次系统更新所需的修复；Parlor 和另外 24 多款应用都由一个人维护。价格由 App Store 显示，订阅会持续续订直至取消。Neon Club 已包含在 Player Won 和 Ultimate 中。 提交改进。我们不包含、不托管、也不链接任何商业游戏或 BIOS 文件，今后也不会。
 
+隐私政策： https://wemiller.com/privacy/
+使用条款（EULA）： https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
 ## keywords
 模拟器,复古,街机,8位,16位,掌机,手柄,多人,合作,沙发,自制游戏,经典
 

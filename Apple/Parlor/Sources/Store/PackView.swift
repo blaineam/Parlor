@@ -83,6 +83,17 @@ struct PackView: View {
                 .buttonStyle(.parlor(.secondary, compact: true))
                 .disabled(store.isWorking).accessibilityIdentifier("PackRestoreButton")
             if let message = store.message { Text(message).font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center) }
+            // Player Won is an auto-renewing subscription sold on this screen, so it carries the same legal links as the club screen.
+            #if !os(tvOS)
+            HStack(spacing: 18) {
+                Link("Privacy Policy", destination: PackCopy.privacyURL)
+                Link("Terms of Use", destination: PackCopy.termsURL)
+            }
+            .font(PFont.caption).foregroundStyle(Palette.cyan)
+            #else
+            Text("Privacy Policy: wemiller.com/privacy\nTerms of Use: apple.com/legal/internet-services/itunes/dev/stdeula")
+                .font(PFont.caption).foregroundStyle(Palette.textFaint).multilineTextAlignment(.center)
+            #endif
         }
         .padding(.top, 8).padding(.bottom, 24)
     }

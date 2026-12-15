@@ -49,13 +49,16 @@ Jouez à votre façon :
 
 Conçu en toute discrétion :
 
-Pas de publicité. Pas de suivi. Aucun compte requis. Fonctionne entièrement hors ligne une fois vos jeux sur l'appareil. Les rares fonctions en ligne facultatives (jaquettes, identification des jeux, triches, succès, jeu à distance) ne s'activent que lorsque vous les utilisez, et le relais gratuit ne conserve aucun journal.
+Pas de publicité. Pas de suivi. Aucun compte requis. Fonctionne hors ligne. Les rares fonctions en ligne facultatives ne s'activent que lorsque vous les utilisez, et le relais gratuit ne conserve aucun journal.
 
 Gratuit et open source :
 
-Neon Parlor est gratuit et open source (AGPL), et l'app gratuite reste gratuite. Jouer, les commandes, le jeu en ligne, les succès, iCloud, le retour arrière court et vos sauvegardes ne sont jamais verrouillés. Lisez le code et proposez vos améliorations sur github.com/blaineam/Parlor.
+Neon Parlor est gratuit et open source (AGPL), et l'app gratuite reste gratuite. Jouer, les commandes, le jeu en ligne et vos sauvegardes ne sont jamais verrouillés. Code source : github.com/blaineam/Parlor.
 
 Facultatif : le Neon Club (mensuel, annuel ou à vie) ajoute skins et looks, options d'image, triche, capture, retour arrière long et plus de sauvegardes ; des packs de couleurs existent aussi. Les fonctions payantes sont signalées et facultatives ; elles financent nouveautés et corrections système, et une seule personne maintient Parlor et plus de 24 apps. Prix affichés par l'App Store ; abonnements renouvelés jusqu'à résiliation. Inclus dans Player Won et Ultimate. Nous n'incluons, n'hébergeons ni ne relions aucun jeu commercial ni fichier BIOS, et ne le ferons jamais.
+
+Politique de confidentialité : https://wemiller.com/privacy/
+Conditions d'utilisation (EULA) : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
 émulateur,rétro,arcade,8 bits,16 bits,portable,manette,multijoueur,coop,canapé,homebrew,classique
