@@ -40,11 +40,12 @@ private sealed interface Page {
     data object SystemList : Page
     data class System(val id: String) : Page
     data class Options(val id: String) : Page
+    data object Romm : Page
 }
 
 /** Settings (docs/UX.md): the length of "go back", then each system's rewind history and its core's options. */
 @Composable
-fun SettingsScreen(ctx: Context, onBack: () -> Unit) {
+fun SettingsScreen(ctx: Context, romm: com.blainemiller.parlor.romm.RommModel, onBack: () -> Unit) {
     var page by remember { mutableStateOf<Page>(Page.Hub) }
     val back: () -> Unit = {
         page = when (val p = page) {
@@ -52,6 +53,7 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit) {
             Page.SystemList -> Page.Hub
             is Page.System -> Page.SystemList
             is Page.Options -> Page.System(p.id)
+            Page.Romm -> Page.Hub
         }
     }
     BackHandler { back() }
@@ -59,7 +61,8 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit) {
         Pill(stringResource(R.string.join_back), Palette.panel, Modifier.testTag("back")) { back() }
         Spacer(Modifier.height(14.dp))
         when (val p = page) {
-            Page.Hub -> Hub(ctx) { page = Page.SystemList }
+            Page.Hub -> Hub(ctx, { page = Page.SystemList }, { page = Page.Romm })
+            Page.Romm -> com.blainemiller.parlor.romm.RommSettings(romm)
             Page.SystemList -> SystemList(ctx) { page = Page.System(it) }
             is Page.System -> Systems.byId(p.id)?.let { SystemPage(ctx, it) { page = Page.Options(p.id) } }
             is Page.Options -> Systems.byId(p.id)?.let { CoreOptionsPanel(ctx, it, null, null, null) }
@@ -80,7 +83,7 @@ internal fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScop
 }
 
 @Composable
-private fun Hub(ctx: Context, onSystems: () -> Unit) {
+private fun Hub(ctx: Context, onSystems: () -> Unit, onRomm: () -> Unit) {
     var jump by remember { mutableIntStateOf(AppSettings.jumpSeconds) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Title(stringResource(R.string.set_title))
@@ -93,6 +96,9 @@ private fun Hub(ctx: Context, onSystems: () -> Unit) {
         }
         Pill(stringResource(R.string.set_systems), Palette.boothHi, Modifier.fillMaxWidth().testTag("settings-systems")) { onSystems() }
         Text(stringResource(R.string.set_systems_sub), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(10.dp))
+        Pill(stringResource(R.string.romm_server), Palette.boothHi, Modifier.fillMaxWidth().testTag("settings-romm")) { onRomm() }
+        Text(stringResource(R.string.romm_server_sub), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         ExtraSettings.Rows(ctx)
     }
 }

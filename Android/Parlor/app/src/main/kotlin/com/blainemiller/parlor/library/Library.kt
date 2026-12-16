@@ -20,6 +20,8 @@ data class Game(
     val databaseTitle: String = "", val region: String = "", val year: Int = 0, val identified: Boolean = false,
     /** The player chose this identity (or "not in the list"), so automatic identification never changes it again. */
     val identityPinned: Boolean = false,
+    /** Where the game came from when it is a copy of a game on the player's own server (`romm:<server>:<id>`); empty for files the player added. */
+    val source: String = "",
 )
 
 /** Library index: one JSON file in app-private storage; game files live under files/games/<id>/. */
@@ -52,7 +54,7 @@ class LibraryStore(private val ctx: Context) {
                     o.optLong("added"), o.optLong("played"), o.optBoolean("starter"),
                     o.optJSONArray("discs")?.let { d -> (0 until d.length()).map { d.getString(it) } } ?: emptyList(),
                     o.optBoolean("favorite"), o.optString("cover"), o.optBoolean("coverCustom"), o.optBoolean("titleCustom"),
-                    o.optString("dbTitle"), o.optString("region"), o.optInt("year"), o.optBoolean("identified"), o.optBoolean("identityPinned"))
+                    o.optString("dbTitle"), o.optString("region"), o.optInt("year"), o.optBoolean("identified"), o.optBoolean("identityPinned"), o.optString("source"))
             }.toMutableList()
         }.getOrDefault(mutableListOf())
     }
@@ -62,7 +64,7 @@ class LibraryStore(private val ctx: Context) {
         for (g in items) a.put(JSONObject().put("id", g.id).put("title", g.title).put("system", g.systemId).put("file", g.file)
             .put("crc32", g.crc32).put("added", g.addedAt).put("played", g.lastPlayed).put("starter", g.starter).put("discs", JSONArray(g.discs))
             .put("favorite", g.favorite).put("cover", g.cover).put("coverCustom", g.coverCustom).put("titleCustom", g.titleCustom)
-            .put("dbTitle", g.databaseTitle).put("region", g.region).put("year", g.year).put("identified", g.identified).put("identityPinned", g.identityPinned))
+            .put("dbTitle", g.databaseTitle).put("region", g.region).put("year", g.year).put("identified", g.identified).put("identityPinned", g.identityPinned).put("source", g.source))
         val tmp = File(index.path + ".tmp"); tmp.writeText(a.toString()); tmp.renameTo(index)
     }
 

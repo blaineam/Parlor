@@ -12,6 +12,7 @@
         android:label="Parlor"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.Parlor">
         <!-- Meta Quest (Horizon OS) runs this same APK as a 2D panel app; see docs/QUEST.md. Ignored by every other device. -->
         <meta-data android:name="com.oculus.supportedDevices" android:value="quest2|questpro|quest3|quest3s" />
