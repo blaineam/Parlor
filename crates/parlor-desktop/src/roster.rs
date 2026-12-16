@@ -33,11 +33,60 @@ pub struct Roster {
     pub delay: u8,
     pub max_prediction: u8,
     pub members: Vec<Member>,
+    /// True while no game is chosen yet (the pre-game lobby): `core`, `title` and `crc` are empty and Start is off.
+    pub pre: bool,
+    /// Suggestions from the table, at most [`MAX_PICKS`], newest last, one per member.
+    pub picks: Vec<Pick>,
+}
+
+/// One member's "let's play this" (docs/NETPLAY.md, "Pre-game lobby").
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pick {
+    pub token: String,
+    pub core: String,
+    pub crc: String,
+    pub title: String,
+    pub sys: String,
+}
+
+/// A game in someone's library as the lobby sees it: only the core id, crc, title and system id, never a path or file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LibEntry {
+    pub core: String,
+    pub crc: String,
+    pub title: String,
+    pub sys: String,
+}
+
+pub const MAX_PICKS: usize = 8;
+pub const MAX_LIB: usize = 300;
+pub const MAX_LIB_TITLE: usize = 60;
+
+impl LibEntry {
+    /// Same core and, when both sides know a crc, the same crc.
+    pub fn same_game(&self, other: &LibEntry) -> bool {
+        self.core == other.core && (self.crc.is_empty() || other.crc.is_empty() || self.crc.eq_ignore_ascii_case(&other.crc))
+    }
+    fn to_json(&self) -> Value {
+        json!({"core": self.core, "crc": self.crc, "title": self.title, "sys": self.sys})
+    }
+    fn from_json(v: &Value) -> Option<LibEntry> {
+        let core: String = v["core"].as_str()?.chars().take(64).collect();
+        if core.is_empty() {
+            return None;
+        }
+        Some(LibEntry {
+            core,
+            crc: v["crc"].as_str().unwrap_or("").chars().take(16).collect(),
+            title: v["title"].as_str().unwrap_or("").chars().take(MAX_LIB_TITLE).collect(),
+            sys: v["sys"].as_str().unwrap_or("").chars().take(32).collect(),
+        })
+    }
 }
 
 impl Default for Roster {
     fn default() -> Roster {
-        Roster { core: String::new(), title: String::new(), crc: String::new(), max_players: 4, started: false, delay: 2, max_prediction: 12, members: vec![] }
+        Roster { core: String::new(), title: String::new(), crc: String::new(), max_players: 4, started: false, delay: 2, max_prediction: 12, members: vec![], pre: false, picks: vec![] }
     }
 }
 
@@ -143,6 +192,64 @@ impl Roster {
         }
     }
 
+    /// Records `tok`'s suggestion when it names a game in `common` (the host's own computed set) and `tok` is in the room. It replaces
+    /// that member's previous one; at most [`MAX_PICKS`] are kept, newest last. Returns whether it was accepted.
+    pub fn suggest(&mut self, tok: &str, core: &str, crc: &str, common: &[LibEntry]) -> bool {
+        if !self.pre || self.me(tok).is_none() {
+            return false;
+        }
+        let want = LibEntry { core: core.into(), crc: crc.into(), title: String::new(), sys: String::new() };
+        let Some(e) = common.iter().find(|e| e.same_game(&want)) else { return false };
+        self.picks.retain(|p| p.token != tok);
+        self.picks.push(Pick { token: tok.into(), core: e.core.clone(), crc: e.crc.clone(), title: e.title.clone(), sys: e.sys.clone() });
+        while self.picks.len() > MAX_PICKS {
+            self.picks.remove(0);
+        }
+        true
+    }
+
+    pub fn unsuggest(&mut self, tok: &str) {
+        self.picks.retain(|p| p.token != tok);
+    }
+
+    /// The host chooses `game`: the game is set, `pre`, the suggestions and every ready are cleared.
+    pub fn choose(&mut self, game: &LibEntry, max_players: u8) {
+        self.core = game.core.clone();
+        self.title = game.title.clone();
+        self.crc = game.crc.clone();
+        self.max_players = max_players.clamp(1, 4);
+        self.pre = false;
+        self.picks.clear();
+        self.clear_ready();
+    }
+
+    /// The host goes back to picking (only before the match has started). Returns whether it did.
+    pub fn back_to_picking(&mut self) -> bool {
+        if self.started || self.pre {
+            return false;
+        }
+        self.core.clear();
+        self.title.clear();
+        self.crc.clear();
+        self.max_players = 4;
+        self.pre = true;
+        self.picks.clear();
+        self.clear_ready();
+        true
+    }
+
+    fn clear_ready(&mut self) {
+        for m in self.members.iter_mut().filter(|m| !m.spectator) {
+            m.ready = false;
+        }
+    }
+
+    /// Drops suggestions from members no longer in the room.
+    pub fn prune_picks(&mut self) {
+        let toks: Vec<String> = self.members.iter().map(|m| m.token.clone()).collect();
+        self.picks.retain(|p| toks.contains(&p.token));
+    }
+
     pub fn num_slots(&self) -> usize {
         self.used_slots().max(1)
     }
@@ -150,7 +257,8 @@ impl Roster {
     pub fn encode(&self) -> Value {
         json!({"k": "pl", "t": "roster",
             "game": {"core": self.core, "title": self.title, "crc": self.crc, "max": self.max_players},
-            "started": self.started, "delay": self.delay, "pred": self.max_prediction,
+            "started": self.started, "delay": self.delay, "pred": self.max_prediction, "pre": self.pre,
+            "picks": self.picks.iter().map(|p| json!({"tok": p.token, "core": p.core, "crc": p.crc, "title": p.title, "sys": p.sys})).collect::<Vec<_>>(),
             "members": self.members.iter().map(|m| json!({"tok": m.token, "peer": m.peer, "ready": m.ready, "spec": m.spectator, "plat": m.platform, "slots": m.slots})).collect::<Vec<_>>()})
     }
 
@@ -167,7 +275,15 @@ impl Roster {
             delay: j["delay"].as_i64().unwrap_or(2).clamp(0, 8) as u8,
             max_prediction: j["pred"].as_i64().unwrap_or(12).clamp(0, 24) as u8,
             members: vec![],
+            pre: j["pre"].as_bool().unwrap_or(false),
+            picks: vec![],
         };
+        if let Some(ps) = j["picks"].as_array() {
+            for p in ps.iter().take(MAX_PICKS) {
+                let (Some(tok), Some(e)) = (p["tok"].as_str().filter(|t| !t.is_empty() && t.len() <= 64), LibEntry::from_json(p)) else { continue };
+                r.picks.push(Pick { token: tok.into(), core: e.core, crc: e.crc, title: e.title, sys: e.sys });
+            }
+        }
         for m in ms.iter().take(16) {
             let Some(tok) = m["tok"].as_str().filter(|t| t.len() <= 64) else { continue };
             let mut mem = Member::new(tok, m["peer"].as_i64().unwrap_or(-1), &m["plat"].as_str().unwrap_or("").chars().take(24).collect::<String>());
@@ -178,6 +294,40 @@ impl Roster {
         }
         Some(r)
     }
+}
+
+/// `{"k":"pl","t":"lib"}`: this player's netplay-capable games, to the host only. Title at most 60 chars, at most 300 entries.
+pub fn lib(token: &str, games: &[LibEntry]) -> Value {
+    json!({"k": "pl", "t": "lib", "tok": token, "games": games.iter().take(MAX_LIB).map(LibEntry::to_json).collect::<Vec<_>>()})
+}
+/// Reads a `lib` or `common` message's `games` from an untrusted peer.
+pub fn decode_games(j: &Value) -> Vec<LibEntry> {
+    j["games"].as_array().map(|a| a.iter().take(MAX_LIB).filter_map(LibEntry::from_json).collect()).unwrap_or_default()
+}
+/// `{"k":"pl","t":"common"}`: host to everyone.
+pub fn common_msg(games: &[LibEntry]) -> Value {
+    json!({"k": "pl", "t": "common", "games": games.iter().take(MAX_LIB).map(LibEntry::to_json).collect::<Vec<_>>()})
+}
+pub fn suggest(token: &str, core: &str, crc: &str) -> Value {
+    json!({"k": "pl", "t": "suggest", "tok": token, "core": core, "crc": crc})
+}
+pub fn unsuggest(token: &str) -> Value {
+    json!({"k": "pl", "t": "unsuggest", "tok": token})
+}
+
+/// The games every seated player has: the host's own entries that `allowed` accepts and that each of `others` also holds (same core
+/// and, when both know a crc, same crc). One entry per game, sorted by title, at most [`MAX_LIB`].
+pub fn common_games(host: &[LibEntry], others: &[&[LibEntry]], allowed: &dyn Fn(&LibEntry) -> bool) -> Vec<LibEntry> {
+    let mut out: Vec<LibEntry> = vec![];
+    for e in host {
+        if !allowed(e) || out.iter().any(|o| o.same_game(e)) || !others.iter().all(|lib| lib.iter().any(|g| g.same_game(e))) {
+            continue;
+        }
+        out.push(e.clone());
+    }
+    out.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()).then_with(|| a.core.cmp(&b.core)));
+    out.truncate(MAX_LIB);
+    out
 }
 
 pub fn hello(token: &str, couch: usize, spectate: bool, core: &str, crc: &str) -> Value {
@@ -279,5 +429,136 @@ mod tests {
         }
         assert_eq!(h["k"], "pl");
         assert_eq!(h["t"], "hello");
+    }
+
+    fn e(core: &str, crc: &str, title: &str) -> LibEntry {
+        LibEntry { core: core.into(), crc: crc.into(), title: title.into(), sys: "nes".into() }
+    }
+
+    fn lobby() -> Roster {
+        let mut r = Roster { pre: true, ..Roster::default() };
+        r.hello("a", 0, 1, false, "windows-x64");
+        r.hello("b", 1, 1, false, "linux-x64");
+        r
+    }
+
+    #[test]
+    fn a_pregame_roster_round_trips_with_pre_and_picks() {
+        let mut r = lobby();
+        let common = vec![e("fceumm", "AABBCCDD", "Rhde"), e("bumperbash", "", "Bumper Bash")];
+        assert!(r.suggest("b", "fceumm", "aabbccdd", &common));
+        let wire = r.encode();
+        assert_eq!(wire["pre"], true);
+        assert_eq!(wire["game"]["core"], "");
+        assert_eq!(wire["picks"][0]["tok"], "b");
+        assert_eq!(wire["picks"][0]["sys"], "nes");
+        let back = Roster::decode(&wire).unwrap();
+        assert_eq!(back, r);
+        assert!(back.pre && !back.started);
+        // A roster from an older peer has neither field.
+        let old = Roster::decode(&json!({"game": {"core": "bumperbash"}, "members": []})).unwrap();
+        assert!(!old.pre && old.picks.is_empty());
+    }
+
+    #[test]
+    fn decoding_caps_picks_and_drops_bad_entries() {
+        let picks: Vec<Value> = (0..20).map(|i| json!({"tok": format!("t{i}"), "core": "fceumm", "crc": "0123456789abcdef0123", "title": "x".repeat(200), "sys": "nes"})).collect();
+        let mut all = picks.clone();
+        all.insert(0, json!({"tok": "z", "core": ""}));
+        all.insert(0, json!({"core": "fceumm"}));
+        let r = Roster::decode(&json!({"game": {}, "members": [], "pre": true, "picks": all})).unwrap();
+        assert_eq!(r.picks.len(), 6, "the first {} are read, the two bad ones among them are dropped", MAX_PICKS);
+        let r = Roster::decode(&json!({"game": {}, "members": [], "pre": true, "picks": picks})).unwrap();
+        assert_eq!(r.picks.len(), MAX_PICKS);
+        assert_eq!(r.picks[0].crc.len(), 16);
+        assert_eq!(r.picks[0].title.chars().count(), MAX_LIB_TITLE);
+    }
+
+    #[test]
+    fn lib_and_common_messages_encode_and_decode_with_limits() {
+        let games: Vec<LibEntry> = (0..400).map(|i| e("fceumm", &format!("{i:08x}"), &"t".repeat(100))).collect();
+        let m = lib("tok", &games);
+        assert_eq!((m["k"].as_str(), m["t"].as_str(), m["tok"].as_str()), (Some("pl"), Some("lib"), Some("tok")));
+        let back = decode_games(&m);
+        assert_eq!(back.len(), MAX_LIB);
+        assert!(back.iter().all(|g| g.title.chars().count() <= MAX_LIB_TITLE));
+        assert_eq!(m["games"][0].as_object().unwrap().len(), 4, "core, crc, title, sys and nothing else");
+        let c = common_msg(&back[..2]);
+        assert_eq!(c["t"], "common");
+        assert_eq!(decode_games(&c).len(), 2);
+        assert!(decode_games(&json!({"t": "lib"})).is_empty());
+        assert_eq!(decode_games(&json!({"games": [{"core": ""}, {"nope": 1}, {"core": "a"}]})).len(), 1);
+    }
+
+    #[test]
+    fn common_is_the_games_everyone_has_sorted_by_title() {
+        let host = vec![e("fceumm", "11111111", "Zed"), e("mgba", "22222222", "alpha"), e("fceumm", "33333333", "Mid"), e("clown", "", "Blank crc"), e("fceumm", "11111111", "Zed")];
+        let guest = vec![e("mgba", "22222222", "alpha"), e("fceumm", "11111111", "Zed"), e("fceumm", "99999999", "Mid"), e("clown", "5555", "Blank crc")];
+        let c = common_games(&host, &[&guest], &|_| true);
+        let titles: Vec<&str> = c.iter().map(|g| g.title.as_str()).collect();
+        assert_eq!(titles, vec!["alpha", "Blank crc", "Zed"], "a different crc of the same core is a different game; an unknown crc matches; no duplicates");
+        let none = common_games(&host, &[&guest, &[]], &|_| true);
+        assert!(none.is_empty(), "a player who has nothing leaves nothing in common");
+        let alone = common_games(&host, &[], &|g| g.core == "mgba");
+        assert_eq!(alone.len(), 1, "the allow-list filter applies");
+        let many: Vec<LibEntry> = (0..500).map(|i| e("c", &format!("{i:08x}"), "t")).collect();
+        assert_eq!(common_games(&many, &[], &|_| true).len(), MAX_LIB);
+    }
+
+    #[test]
+    fn suggest_is_validated_replaced_capped_and_withdrawn() {
+        let mut r = lobby();
+        let common = vec![e("fceumm", "11111111", "One"), e("mgba", "", "Two")];
+        assert!(!r.suggest("a", "fceumm", "22222222", &common), "not in common (wrong crc)");
+        assert!(!r.suggest("a", "snes9x", "", &common), "not in common");
+        assert!(!r.suggest("ghost", "fceumm", "11111111", &common), "not in the room");
+        assert!(r.picks.is_empty());
+        assert!(r.suggest("a", "fceumm", "11111111", &common));
+        assert!(r.suggest("b", "mgba", "ffff", &common), "an unknown crc on the common side matches");
+        assert_eq!(r.picks[1].crc, "", "the host's own entry is recorded, not the caller's");
+        assert!(r.suggest("a", "mgba", "", &common));
+        assert_eq!(r.picks.iter().map(|p| p.token.as_str()).collect::<Vec<_>>(), vec!["b", "a"], "a new suggestion replaces the old and goes last");
+        r.unsuggest("b");
+        assert_eq!(r.picks.len(), 1);
+        for i in 0..12 {
+            r.hello(&format!("m{i}"), 10 + i, 1, true, "");
+            assert!(r.suggest(&format!("m{i}"), "mgba", "", &common));
+        }
+        assert_eq!(r.picks.len(), MAX_PICKS);
+        assert_eq!(r.picks.last().unwrap().token, "m11", "newest last");
+        r.started = false;
+        r.pre = false;
+        assert!(!r.suggest("a", "mgba", "", &common), "no suggestions once a game is chosen");
+    }
+
+    #[test]
+    fn choosing_and_going_back_clear_picks_and_ready() {
+        let mut r = lobby();
+        r.members[0].ready = true;
+        r.hello("w", 2, 1, true, "");
+        let common = vec![e("mgba", "22222222", "Two")];
+        assert!(r.suggest("b", "mgba", "22222222", &common));
+        r.choose(&common[0], 2);
+        assert!(!r.pre && r.picks.is_empty());
+        assert_eq!((r.core.as_str(), r.title.as_str(), r.crc.as_str(), r.max_players), ("mgba", "Two", "22222222", 2));
+        assert!(r.members.iter().filter(|m| !m.spectator).all(|m| !m.ready));
+        assert!(r.members[2].ready, "a watcher is always ready");
+        r.members[1].ready = true;
+        assert!(r.back_to_picking());
+        assert!(r.pre && r.core.is_empty() && r.title.is_empty() && r.crc.is_empty() && !r.members[1].ready);
+        assert!(!r.back_to_picking(), "already picking");
+        r.choose(&common[0], 4);
+        r.started = true;
+        assert!(!r.back_to_picking(), "not once the match has started");
+    }
+
+    #[test]
+    fn picks_of_members_who_left_are_pruned() {
+        let mut r = lobby();
+        let common = vec![e("mgba", "", "Two")];
+        assert!(r.suggest("b", "mgba", "", &common));
+        r.disconnected(1);
+        r.prune_picks();
+        assert!(r.picks.is_empty());
     }
 }

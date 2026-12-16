@@ -5,10 +5,11 @@
 //! nothing; the room is gone when the last peer leaves.
 use crate::netcode::{NetShared, NetStatus};
 use crate::relay::{self, Event, Peer, Relay};
-use crate::roster::{self, Roster};
+use crate::roster::{self, LibEntry, Roster};
 use parlor_netplay::session::{Config, Outgoing};
 use parlor_netplay::Allowlist;
 use serde_json::Value;
+use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -56,6 +57,16 @@ pub struct Room {
     pub peers: Vec<Peer>,
     pub me: Option<u32>,
     pub token: String,
+    /// True for a room opened with no game (the pre-game lobby): the host can pick, and go back to picking.
+    pub pregame: bool,
+    /// The games every seated player has (host: computed here; guest: the host's `common` message).
+    pub common: Vec<LibEntry>,
+    /// This player's own netplay-capable games (full records, so the host can start the one chosen).
+    my_games: Vec<GameInfo>,
+    /// Host only: each guest's `lib`, by token.
+    libs: HashMap<String, Vec<LibEntry>>,
+    lib_dirty: bool,
+    common_dirty: bool,
     base: String,
     relay: Option<Relay>,
     pending_code: Option<Receiver<Result<String, String>>>,
@@ -101,6 +112,12 @@ impl Room {
             peers: vec![],
             me: None,
             token: token(),
+            pregame: false,
+            common: vec![],
+            my_games: vec![],
+            libs: HashMap::new(),
+            lib_dirty: true,
+            common_dirty: false,
             base: relay::base(),
             relay: None,
             pending_code: None,
@@ -120,13 +137,115 @@ impl Room {
         }
         r.roster = Roster { core: game.core_id.clone(), title: game.title.clone(), crc: game.crc.clone(), max_players: Allowlist::embedded().get(&game.core_id).map(|e| e.max_players as u8).unwrap_or(4).clamp(1, 4), ..Roster::default() };
         r.game = Some(game);
+        r.request_code();
+        r
+    }
+
+    /// Opens a room with no game chosen yet: everyone picks together (docs/NETPLAY.md, "Pre-game lobby").
+    pub fn lobby(name: &str) -> Room {
+        let mut r = Room::blank(name, true);
+        r.pregame = true;
+        r.roster = Roster { pre: true, ..Roster::default() };
+        r.request_code();
+        r
+    }
+
+    fn request_code(&mut self) {
         let (tx, rx) = channel();
-        let base = r.base.clone();
+        let base = self.base.clone();
         std::thread::spawn(move || {
             let _ = tx.send(relay::new_code(&base));
         });
-        r.pending_code = Some(rx);
-        r
+        self.pending_code = Some(rx);
+    }
+
+    /// The library as this room sees it, called every frame with the player's whole library. Only games a desktop can play in a room
+    /// (`available`) are kept, and only core id, crc, title and system id ever leave this device (to the host, when it is not us).
+    pub fn set_library(&mut self, games: &[GameInfo]) {
+        let mine: Vec<GameInfo> = games.iter().filter(|g| !g.core_id.is_empty() && available(&g.core_id, &g.system_id).is_ok()).take(roster::MAX_LIB).cloned().collect();
+        if mine == self.my_games {
+            return;
+        }
+        self.my_games = mine;
+        self.lib_dirty = true;
+        self.common_dirty = true;
+    }
+
+    fn my_entries(&self) -> Vec<LibEntry> {
+        self.my_games.iter().map(|g| LibEntry { core: g.core_id.clone(), crc: g.crc.clone(), title: g.title.chars().take(roster::MAX_LIB_TITLE).collect(), sys: g.system_id.clone() }).collect()
+    }
+
+    /// Host: recompute the common set from the libraries and send it to everyone.
+    fn publish_common(&mut self) {
+        self.common_dirty = false;
+        let mut kinds = self.roster.platforms();
+        kinds.sort();
+        kinds.dedup();
+        let refs: Vec<&str> = kinds.iter().map(|s| s.as_str()).collect();
+        let empty: Vec<LibEntry> = vec![];
+        let others: Vec<&[LibEntry]> = self.roster.members.iter().filter(|m| !m.spectator && m.token != self.token).map(|m| self.libs.get(&m.token).unwrap_or(&empty).as_slice()).collect();
+        let al = Allowlist::embedded();
+        let allowed = |e: &LibEntry| available(&e.core, &e.sys).is_ok() && al.check_peers(&e.core, &e.sys, &refs).is_ok();
+        let common = roster::common_games(&self.my_entries(), &others, &allowed);
+        self.common = common;
+        self.send_control(roster::common_msg(&self.common), None);
+        // A suggestion that fell out of the common set (someone joined without it) is withdrawn.
+        let keep: Vec<roster::Pick> = self.roster.picks.iter().filter(|p| self.common.iter().any(|e| e.core == p.core && (e.crc.is_empty() || p.crc.is_empty() || e.crc.eq_ignore_ascii_case(&p.crc)))).cloned().collect();
+        if keep.len() != self.roster.picks.len() {
+            self.roster.picks = keep;
+            self.publish();
+        }
+    }
+
+    /// Host: pick `core`/`crc` from the common set. False when it is not there or this player cannot start it.
+    pub fn choose(&mut self, core: &str, crc: &str) -> bool {
+        if !self.is_host || !self.roster.pre || self.phase != Phase::Lobby {
+            return false;
+        }
+        let want = LibEntry { core: core.into(), crc: crc.into(), title: String::new(), sys: String::new() };
+        let Some(entry) = self.common.iter().find(|e| e.same_game(&want)).cloned() else { return false };
+        let Some(game) = self.my_games.iter().find(|g| g.core_id == entry.core && (entry.crc.is_empty() || g.crc.is_empty() || g.crc.eq_ignore_ascii_case(&entry.crc))).cloned() else { return false };
+        let max = Allowlist::embedded().get(&entry.core).map(|e| e.max_players as u8).unwrap_or(4);
+        self.roster.choose(&entry, max);
+        self.ready = false;
+        self.game = Some(game);
+        self.error = None;
+        self.publish();
+        true
+    }
+
+    /// Host: un-choose the game and let the table pick again (before the match starts).
+    pub fn back_to_picking(&mut self) {
+        if !self.is_host || !self.pregame || self.phase != Phase::Lobby || !self.roster.back_to_picking() {
+            return;
+        }
+        self.ready = false;
+        self.game = None;
+        self.publish();
+        self.publish_common();
+    }
+
+    /// Anyone: "let's play this".
+    pub fn suggest(&mut self, core: &str, crc: &str) {
+        if self.is_host {
+            let tok = self.token.clone();
+            let common = self.common.clone();
+            if self.roster.suggest(&tok, core, crc, &common) {
+                self.publish();
+            }
+        } else {
+            self.send_control(roster::suggest(&self.token, core, crc), None);
+        }
+    }
+
+    pub fn unsuggest(&mut self) {
+        if self.is_host {
+            let tok = self.token.clone();
+            self.roster.unsuggest(&tok);
+            self.publish();
+        } else {
+            self.send_control(roster::unsuggest(&self.token), None);
+        }
     }
 
     /// Joins the room in `invite` (a code, an invite link or a `neonparlor://room` link).
@@ -173,7 +292,7 @@ impl Room {
     }
 
     pub fn can_start(&self) -> bool {
-        self.is_host && self.phase == Phase::Lobby && self.roster.all_ready() && self.roster.players().iter().any(|m| !m.slots.is_empty())
+        self.is_host && self.phase == Phase::Lobby && !self.roster.pre && self.game.is_some() && self.roster.all_ready() && self.roster.players().iter().any(|m| !m.slots.is_empty())
     }
 
     pub fn take_notices(&self) -> Vec<&'static str> {
@@ -266,6 +385,7 @@ impl Room {
         match e {
             Event::Welcome { me, peers, .. } => {
                 self.me = Some(me);
+                self.lib_dirty = true; // a reconnect sends the library again
                 self.peers = peers;
                 self.notice = None;
                 if self.phase == Phase::Connecting {
@@ -275,6 +395,9 @@ impl Room {
                     let (token, plat) = (self.token.clone(), roster::platform());
                     self.roster.hello(&token, me as i64, self.couch, false, &plat);
                     self.publish();
+                    if self.roster.pre {
+                        self.common_dirty = true;
+                    }
                 } else {
                     self.send_hello();
                 }
@@ -295,7 +418,9 @@ impl Room {
                 self.peers.retain(|p| p.id != id);
                 if self.is_host {
                     self.roster.disconnected(id);
+                    self.roster.prune_picks();
                     self.publish();
+                    self.common_dirty = self.roster.pre;
                 } else if self.roster.members.first().map(|m| m.peer == id as i64).unwrap_or(false) && matches!(self.phase, Phase::Lobby | Phase::Playing) {
                     self.phase = Phase::Ended("The host left the game.".into());
                 }
@@ -326,7 +451,7 @@ impl Room {
                 let Some(tok) = tok else { return };
                 let plat: String = j["plat"].as_str().unwrap_or("").chars().take(24).collect();
                 let system = self.game.as_ref().map(|g| g.system_id.clone()).unwrap_or_default();
-                if self.roster.me(&tok).is_none() {
+                if self.roster.me(&tok).is_none() && !self.roster.pre {
                     if let Some(why) = self.platform_problem(&system, &plat) {
                         self.send_control(roster::refuse(&tok, &why), Some(from));
                         return;
@@ -334,6 +459,41 @@ impl Room {
                 }
                 self.roster.hello(&tok, from as i64, j["couch"].as_u64().unwrap_or(1) as usize, j["spec"].as_bool().unwrap_or(false), &plat);
                 self.publish();
+                if self.roster.pre {
+                    self.common_dirty = true; // the newcomer gets the common set too (it is re-sent to everyone)
+                }
+            }
+            Some("lib") if self.is_host => {
+                // Only a member's own connection may set its library; it is held in memory for the common set and never stored.
+                let Some(t) = tok else { return };
+                if self.roster.me(&t).map(|m| m.peer == from as i64 && !m.spectator).unwrap_or(false) {
+                    self.libs.insert(t, roster::decode_games(j));
+                    self.common_dirty = true;
+                }
+            }
+            Some("suggest") if self.is_host => {
+                let Some(t) = tok else { return };
+                if self.roster.me(&t).map(|m| m.peer == from as i64).unwrap_or(false) {
+                    let core: String = j["core"].as_str().unwrap_or("").chars().take(64).collect();
+                    let crc: String = j["crc"].as_str().unwrap_or("").chars().take(16).collect();
+                    let common = self.common.clone();
+                    if self.roster.suggest(&t, &core, &crc, &common) {
+                        self.publish();
+                    }
+                }
+            }
+            Some("unsuggest") if self.is_host => {
+                let Some(t) = tok else { return };
+                if self.roster.me(&t).map(|m| m.peer == from as i64).unwrap_or(false) {
+                    self.roster.unsuggest(&t);
+                    self.publish();
+                }
+            }
+            Some("common") if !self.is_host => {
+                // Only the host (the first member) sets the table.
+                if self.roster.members.first().map(|m| m.peer == from as i64).unwrap_or(false) {
+                    self.common = roster::decode_games(j);
+                }
             }
             Some("refuse") if !self.is_host => {
                 if tok.as_deref() == Some(self.token.as_str()) {
@@ -358,7 +518,13 @@ impl Room {
                 if self.roster.members.is_empty() && r.started {
                     self.joined_after_start = true;
                 }
+                if r.pre && !self.roster.pre {
+                    self.lib_dirty = true; // back to picking: the host needs our library again
+                }
                 self.roster = r;
+                if let Some(on) = self.my_member().filter(|m| !m.spectator).map(|m| m.ready) {
+                    self.ready = on; // the host clears everyone's ready when it picks or goes back
+                }
                 self.guest_resolve_game(find);
             }
             _ => {}
@@ -366,6 +532,13 @@ impl Room {
     }
 
     fn guest_resolve_game(&mut self, find: &dyn Fn(&str, &str, &str) -> Option<GameInfo>) {
+        if self.roster.pre || self.roster.core.is_empty() {
+            // Nothing chosen yet: nothing to resolve, and no "you need X" message.
+            self.game = None;
+            self.error = None;
+            self.ready = false;
+            return;
+        }
         if self.game.as_ref().map(|g| g.core_id != self.roster.core).unwrap_or(true) {
             self.game = find(&self.roster.core, &self.roster.crc, &self.roster.title);
             self.error = None;
@@ -388,6 +561,24 @@ impl Room {
     }
 
     fn housekeeping(&mut self) {
+        if self.phase == Phase::Lobby && self.roster.pre {
+            if self.is_host {
+                let toks: Vec<String> = self.roster.members.iter().map(|m| m.token.clone()).collect();
+                self.libs.retain(|t, _| toks.contains(t));
+                if self.common_dirty && self.me.is_some() {
+                    self.publish_common();
+                }
+            } else if self.lib_dirty && self.me.is_some() {
+                // A seated player tells the host which games it has (core, crc, title, system id only). Watchers do not send it.
+                if let Some(m) = self.my_member() {
+                    if !m.spectator && !self.spectate {
+                        let entries = self.my_entries();
+                        self.send_control(roster::lib(&self.token, &entries), None);
+                        self.lib_dirty = false;
+                    }
+                }
+            }
+        }
         if !self.is_host && self.phase == Phase::Lobby && self.my_member().is_none() && self.me.is_some() && self.last_hello.elapsed() > Duration::from_millis(1500) {
             self.send_hello();
         }
@@ -408,6 +599,8 @@ impl Room {
                 for g in gone {
                     self.roster.disconnected(g);
                 }
+                self.roster.prune_picks();
+                self.common_dirty = self.roster.pre;
                 self.publish();
             }
         }
@@ -489,6 +682,9 @@ mod tests {
         }
     }
 
+    /// Tests that point `PARLOR_RELAY` at their own local relay must not overlap.
+    static RELAY_ENV: Mutex<()> = Mutex::new(());
+
     fn game() -> GameInfo {
         GameInfo { id: String::new(), core_id: "bumperbash".into(), system_id: String::new(), title: "Bumper Bash".into(), crc: String::new() }
     }
@@ -510,6 +706,7 @@ mod tests {
     /// hashes of the two peers agree. The same code runs against the deployed relay in `netplay_live_relay` and in CI with a core.
     #[test]
     fn two_peers_play_a_match_through_the_relay_protocol() {
+        let _env = RELAY_ENV.lock().unwrap_or_else(|e| e.into_inner());
         std::env::set_var("PARLOR_RELAY", crate::testrelay::start());
         let find = |core: &str, crc: &str, title: &str| Some(GameInfo { id: String::new(), core_id: core.into(), system_id: String::new(), title: title.into(), crc: crc.into() });
         let mut host = Peer { room: Room::host(game(), "Hosty"), net: None, sim: Toy(1), played: 0 };
@@ -584,5 +781,54 @@ mod tests {
         assert!(matches!(Room::join("not a code", "x").phase, Phase::Ended(_)));
         assert!(available("bumperbash", "").is_ok());
         assert!(available("fceumm", "nes").is_err(), "only verified cores play on desktop until Windows and Linux evidence exists");
+    }
+
+    /// A lobby with no game: both players share the library, the guest suggests, the host picks, then the game is set for both.
+    #[test]
+    fn a_pregame_lobby_picks_a_common_game_through_the_relay() {
+        let _env = RELAY_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        std::env::set_var("PARLOR_RELAY", crate::testrelay::start());
+        let find = |core: &str, crc: &str, title: &str| Some(GameInfo { id: String::new(), core_id: core.into(), system_id: String::new(), title: title.into(), crc: crc.into() });
+        let mut host = Room::lobby("Hosty");
+        host.set_library(&[game()]);
+        let t0 = Instant::now();
+        while host.code.is_empty() {
+            host.poll(&find);
+            assert!(t0.elapsed() < Duration::from_secs(10), "no room code");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let mut guest = Room::join(&host.code, "Guesty");
+        guest.set_library(&[game()]);
+        let mut suggested = false;
+        let mut chose = false;
+        loop {
+            assert!(t0.elapsed() < Duration::from_secs(10), "never got through: host {:?} guest {:?} common {:?}", host.roster, guest.roster, host.common);
+            host.poll(&find);
+            guest.poll(&find);
+            if !suggested && guest.my_member().is_some() && guest.common.len() == 1 {
+                guest.suggest("bumperbash", "");
+                suggested = true;
+            }
+            if suggested && !chose && host.roster.picks.len() == 1 && guest.roster.picks.len() == 1 {
+                assert_eq!(host.roster.picks[0].core, "bumperbash");
+                assert!(!host.can_start(), "no Start while picking");
+                chose = host.choose("bumperbash", "");
+            }
+            if chose && !guest.roster.pre && guest.game.is_some() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(host.roster.picks.is_empty() && guest.roster.picks.is_empty() && guest.error.is_none());
+        assert_eq!((guest.roster.core.as_str(), host.roster.max_players), ("bumperbash", guest.roster.max_players));
+        host.back_to_picking();
+        let t1 = Instant::now();
+        while !guest.roster.pre {
+            guest.poll(&find);
+            host.poll(&find);
+            assert!(t1.elapsed() < Duration::from_secs(5), "guest never went back to picking");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(guest.game.is_none() && guest.error.is_none());
     }
 }
