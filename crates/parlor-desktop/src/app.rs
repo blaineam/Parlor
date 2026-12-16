@@ -153,6 +153,10 @@ pub struct App {
     pub cheats: Option<CheatUi>,
     pub ra: crate::achievements::RaState,
     pub room: Option<crate::room::Room>,
+    /// The library as a room sees it, rebuilt only when `room_games_sig` changes (friends.rs).
+    pub room_games: Vec<crate::room::GameInfo>,
+    pub room_games_sig: u64,
+    pub room_games_ready: bool,
     /// A remote-seat session (a friend's browser or phone takes a controller), and the tap the game threads feed it through.
     pub seat: Option<crate::seat::SeatHost>,
     pub seat_tap: Arc<crate::seat::Tap>,
@@ -310,6 +314,9 @@ impl App {
             cheats: None,
             ra: crate::achievements::RaState::new(),
             room: None,
+            room_games: vec![],
+            room_games_sig: 0,
+            room_games_ready: false,
             seat: None,
             seat_tap: crate::seat::Tap::new(),
             seat_ui: Default::default(),
