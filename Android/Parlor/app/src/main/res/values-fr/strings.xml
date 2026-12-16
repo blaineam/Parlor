@@ -104,6 +104,10 @@
     <string name="np_err_full">Cette salle est pleine.</string>
     <string name="np_err_code">Saisis le code de la salle (4 à 8 lettres et chiffres).</string>
     <string name="np_need_game">Il te faut %1$s dans ta bibliothèque pour rejoindre. Ajoute le même fichier de jeu et reviens.</string>
+    <string name="np_pick_title">Choisir un jeu</string>
+    <string name="np_a11y_open_pre">Salle ouverte. Choisissez un jeu.</string>
+    <string name="np_a11y_brb_pre">Reconnexion. Choisissez un jeu.</string>
+    <string name="np_host_missing">%1$s n\'est plus dans ta bibliothèque. Choisis un autre jeu.</string>
     <string name="np_host_left">L\'hôte a quitté la partie.</string>
     <string name="np_refused">L\'hôte n\'a pas pu te placer.</string>
     <string name="np_cant_start">Impossible de lancer le jeu à distance.</string>
@@ -441,4 +445,18 @@
     <string name="romm_menu">Depuis le serveur RomM</string>
     <string name="romm_server_sub">Parcourez et téléchargez des jeux depuis votre propre serveur.</string>
     <string name="romm_e_http">Le http:// simple ne fonctionne sur Android que pour les noms se terminant par .local, .lan, .home.arpa, .internal, .localdomain ou .ts.net. Pour tout autre cas, utilisez une adresse https://.</string>
+    <string name="np_lobby_start">Ouvrir un salon</string>
+    <string name="np_lobby_start_sub">Ouvre d\'abord une salle, puis choisissez un jeu ensemble.</string>
+    <string name="np_lobby_title">Choisir un jeu ensemble</string>
+    <string name="np_lobby_common">Jeux que tout le monde a</string>
+    <string name="np_lobby_none">Aucun jeu en commun pour l\'instant.</string>
+    <string name="np_lobby_suggestions">Suggestions</string>
+    <string name="np_lobby_by">Suggéré par %1$s</string>
+    <string name="np_lobby_suggest">Suggérer</string>
+    <string name="np_lobby_withdraw">Retirer</string>
+    <string name="np_lobby_play">Jouer à celui-ci</string>
+    <string name="np_lobby_back">Revenir au choix</string>
+    <string name="np_lobby_pick_first">Choisis un jeu pour commencer</string>
+    <string name="np_lobby_host_picks">L\'hôte choisit le jeu. Suggère celui qui te plaît.</string>
+    <string name="np_share_msg_lobby">Rejoins mon salon sur Parlor et choisissons un jeu ensemble : %1$s</string>
 </resources>

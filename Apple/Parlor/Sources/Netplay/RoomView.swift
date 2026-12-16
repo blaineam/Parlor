@@ -13,6 +13,17 @@ struct RoomSeat: Identifiable, Equatable {
     var isEmpty: Bool { name.isEmpty }
 }
 
+/// One game in the "Pick a game" lists.
+struct PickRow: Identifiable {
+    var id: String
+    var game: NetGame
+    var system: String
+    /// Who suggested it (suggestion rows only).
+    var by: String?
+    /// This player's own suggestion.
+    var mine = false
+}
+
 /// Everything the room screen shows, as plain values (so it renders without a network, and in previews and screenshots).
 struct RoomState {
     var title: String
@@ -28,6 +39,12 @@ struct RoomState {
     var spectating = false
     var myReady = false
     var error: String?
+    /// No game chosen yet: show "Pick a game".
+    var pre = false
+    /// The host may undo the choice (a room opened without a game, match not started).
+    var canGoBack = false
+    var picks: [PickRow] = []
+    var common: [PickRow] = []
 }
 
 /// The room: a neon OPEN sign over a diner booth. Four seats, a ticket with the table code and QR, and the ready/start buttons.
@@ -40,6 +57,10 @@ struct RoomView: View {
     var onReady: (Bool) -> Void = { _ in }
     var onStart: () -> Void = {}
     var onLeave: () -> Void = {}
+    var onSuggest: (NetGame) -> Void = { _ in }
+    var onUnsuggest: () -> Void = {}
+    var onChoose: (NetGame) -> Void = { _ in }
+    var onBack: () -> Void = {}
 
     var body: some View {
         GeometryReader { geo in
@@ -49,11 +70,11 @@ struct RoomView: View {
                     topBar
                     if wide {
                         HStack(alignment: .top, spacing: 28 * ten) {
-                            VStack(spacing: 20 * ten) { sign; ticket }.frame(maxWidth: .infinity)
+                            VStack(spacing: 20 * ten) { sign; ticket; pickSection }.frame(maxWidth: .infinity)
                             VStack(spacing: 20 * ten) { booth; yourSeat; actions }.frame(maxWidth: .infinity)
                         }
                     } else {
-                        sign; ticket; booth; yourSeat; actions
+                        sign; ticket; pickSection; booth; yourSeat; actions
                     }
                 }
                 .padding(.horizontal, 20 * ten).padding(.vertical, 16 * ten)
@@ -84,15 +105,19 @@ struct RoomView: View {
         return VStack(spacing: 12 * ten) {
             NeonText(word, color: color, font: PFont.sign(72 * ten), tracking: 8, glow: 20)
             VStack(spacing: 2) {
-                Text("Now playing").font(PFont.caption).foregroundStyle(Palette.textMuted)
-                Text(state.title).font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                if state.pre {
+                    Text(state.title).font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                } else {
+                    Text("Now playing").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    Text(state.title).font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                }
             }
         }
         .padding(.vertical, 26 * ten).padding(.horizontal, 18 * ten).frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous).fill(Palette.ink))
         .overlay(NeonTube(shape: RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous), color: Palette.cyan, width: 2.5, glow: 10))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(word == "OPEN" ? "Room open" : word == "LIVE" ? "Match in progress" : "Reconnecting"). Now playing \(state.title).")
+        .accessibilityLabel("\(word == "OPEN" ? "Room open" : word == "LIVE" ? "Match in progress" : "Reconnecting"). \(state.pre ? "Pick a game." : "Now playing \(state.title).")")
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -111,7 +136,7 @@ struct RoomView: View {
                         .lineLimit(1).minimumScaleFactor(0.5).accessibilityLabel("Room code \(code.map(String.init).joined(separator: " "))")
                     #if !os(tvOS)
                     if let url = state.inviteURL {
-                        ShareLink(item: url, message: Text("Join my game of \(state.title) on Parlor")) { Label("Share invite", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: url, message: Text(state.pre ? "Join my room on Parlor" : "Join my game of \(state.title) on Parlor")) { Label("Share invite", systemImage: "square.and.arrow.up") }
                             .buttonStyle(.parlor(.secondary, compact: true))
                     }
                     #endif
@@ -120,6 +145,54 @@ struct RoomView: View {
             }
             .parlorCard(padding: 16)
         }
+    }
+
+    @ViewBuilder private var pickSection: some View {
+        if state.pre {
+            VStack(alignment: .leading, spacing: 12 * ten) {
+                HStack {
+                    Text("Games in common").font(PFont.headline)
+                    Spacer()
+                    Text("\(state.common.count) in common").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                }
+                .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+                if !state.picks.isEmpty {
+                    Text("Suggestions").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    ForEach(state.picks) { pickRow($0, suggestion: true) }
+                }
+                Text("Games everyone has").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                if state.common.isEmpty {
+                    Text("No game in common yet. Everyone needs the same game in their library.").font(PFont.caption).foregroundStyle(Palette.textFaint)
+                } else {
+                    LazyVStack(spacing: 8 * ten) { ForEach(state.common) { pickRow($0, suggestion: false) } }
+                }
+                if !state.isHost {
+                    Text("Suggest a game. The host chooses.").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                }
+            }
+            .parlorCard(padding: 16)
+        }
+    }
+
+    private func pickRow(_ r: PickRow, suggestion: Bool) -> some View {
+        HStack(spacing: 10 * ten) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(r.game.title.isEmpty ? r.game.core : r.game.title).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(2)
+                Text(suggestion ? "\(r.system) · suggested by \(r.by ?? "someone")" : r.system).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if r.mine {
+                Button("Withdraw", action: onUnsuggest).buttonStyle(.parlor(.secondary, compact: true))
+            } else if !suggestion {
+                Button("Suggest") { onSuggest(r.game) }.buttonStyle(.parlor(.secondary, compact: true))
+            }
+            if state.isHost {
+                Button("Play this") { onChoose(r.game) }.buttonStyle(.parlor(.primary, compact: true))
+            }
+        }
+        .padding(.vertical, 10 * ten).padding(.horizontal, 12 * ten)
+        .background(RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous).fill(Palette.ink.opacity(0.8)))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous).strokeBorder(r.mine ? Palette.cyan : Palette.line.opacity(0.6), lineWidth: r.mine ? 2 : 1))
     }
 
     private var booth: some View {
@@ -166,16 +239,19 @@ struct RoomView: View {
     @ViewBuilder private var actions: some View {
         VStack(spacing: 12 * ten) {
             if let e = state.error { Label(e, systemImage: "exclamationmark.triangle.fill").font(PFont.caption).foregroundStyle(Palette.pink) }
-            if !state.spectating {
+            if !state.spectating && !state.pre {
                 Button { onReady(!state.myReady) } label: { Text(state.myReady ? "Not ready" : "I'm ready").frame(maxWidth: .infinity) }
                     .buttonStyle(.parlor(state.myReady ? .secondary : .primary))
                     .disabled(state.error != nil && !state.isHost)
             }
             if state.isHost {
-                Button(action: onStart) { Text(state.canStart ? "Start the game" : "Waiting for everyone to be ready").frame(maxWidth: .infinity) }
+                Button(action: onStart) { Text(state.canStart ? "Start the game" : state.pre ? "Pick a game to start" : "Waiting for everyone to be ready").frame(maxWidth: .infinity) }
                     .buttonStyle(.parlor()).disabled(!state.canStart)
+                if state.canGoBack {
+                    Button(action: onBack) { Text("Back to picking").frame(maxWidth: .infinity) }.buttonStyle(.parlor(.secondary))
+                }
             } else {
-                Text(state.started ? "Joining the match…" : "The host starts the game when everyone is ready.").font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center)
+                Text(state.started ? "Joining the match…" : state.pre ? "The host picks the game." : "The host starts the game when everyone is ready.").font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center)
             }
         }
     }
