@@ -50,6 +50,19 @@ impl App {
         }
         let name = self.friends.name.clone();
         self.room = Some(Room::host(GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone() }, &name));
+        self.room_games_ready = false;
+        self.sheet = Sheet::Room;
+    }
+
+    /// Opens a room with no game chosen yet, so everyone picks together.
+    pub fn start_lobby(&mut self) {
+        if self.room.is_some() {
+            self.sheet = Sheet::Room; // already in a room: show it
+            return;
+        }
+        let name = self.friends.name.clone();
+        self.room = Some(Room::lobby(&name));
+        self.room_games_ready = false;
         self.sheet = Sheet::Room;
     }
 
@@ -65,17 +78,40 @@ impl App {
         }
         let name = self.friends.name.clone();
         self.room = Some(Room::join(invite, &name));
+        self.room_games_ready = false;
         self.sheet = Sheet::Room;
+    }
+
+    /// The games this player can offer a room, rebuilt only when the library changed (a cheap signature per frame, no allocation) so
+    /// the allow-list checks and file checks never run every frame. A game whose file is not on this device is left out.
+    fn refresh_room_games(&mut self, room: &mut Room) {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for g in &self.lib.games {
+            (&g.id, &g.crc32, &g.title, &g.system_id, &g.core_override, &g.file_name).hash(&mut h);
+        }
+        let sig = h.finish();
+        if sig == self.room_games_sig && self.room_games_ready {
+            return;
+        }
+        self.room_games_sig = sig;
+        self.room_games_ready = true;
+        self.room_games = self
+            .lib
+            .games
+            .iter()
+            .filter(|g| g.storage_path(&self.paths).map(|p| p.exists()).unwrap_or(true))
+            .map(|g| GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone() })
+            .collect();
+        room.set_library(&self.room_games);
     }
 
     /// Once a frame: relay events, roster, and the hand-off to a match.
     pub fn room_poll(&mut self, ctx: &egui::Context) {
         let Some(mut room) = self.room.take() else { return };
-        let found: Vec<GameInfo> = self.lib.games.iter().map(|g| GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone() }).collect();
-        let find = |core: &str, crc: &str, title: &str| -> Option<GameInfo> {
-            let same: Vec<&GameInfo> = found.iter().filter(|g| g.core_id == core).collect();
-            same.iter().find(|g| !crc.is_empty() && g.crc.eq_ignore_ascii_case(crc)).or_else(|| same.iter().find(|g| crc.is_empty() && g.title == title)).map(|g| (*g).clone())
-        };
+        self.refresh_room_games(&mut room);
+        let found = &self.room_games;
+        let find = |core: &str, crc: &str, title: &str| -> Option<GameInfo> { crate::room::find_game(found, core, crc, title) };
         let action = room.poll(&find);
         ctx.request_repaint_after(Duration::from_millis(60));
         if let Some(Action::Start(game, shared)) = action {
@@ -112,6 +148,11 @@ impl App {
             None,
             Close,
             Join,
+            Lobby,
+            Choose(String, String),
+            Suggest(String, String),
+            Unsuggest,
+            Back,
             Leave,
             Start,
             Ready(bool),
@@ -133,6 +174,12 @@ impl App {
                         todo = Do::Close;
                     }
                 });
+                ui.add_space(4.0);
+                ui.separator();
+                ui.label(RichText::new(tr("Or open a room first and pick the game together.")).small().color(TEXT_MUTED));
+                if ui.button(tr("Start a lobby")).clicked() {
+                    todo = Do::Lobby;
+                }
             });
         } else {
             let (invite, link, qr_text) = {
@@ -155,7 +202,8 @@ impl App {
                     }
                     Phase::Ended(_) => {}
                     _ => {
-                        ui.label(RichText::new(&room.roster.title).heading().color(CREAM));
+                        let heading = if room.roster.pre { tr("Pick a game").to_string() } else { room.roster.title.clone() };
+                        ui.label(RichText::new(heading).heading().color(CREAM));
                         if room.is_host {
                             ui.horizontal(|ui| {
                                 if let Some(t) = &qr {
@@ -193,6 +241,50 @@ impl App {
                                 }
                             });
                         }
+                        if room.roster.pre && room.phase == Phase::Lobby {
+                            ui.add_space(6.0);
+                            label_caps(ui, tr("Suggested"));
+                            let picks = room.roster.picks.clone();
+                            if picks.is_empty() {
+                                ui.label(RichText::new(tr("Nothing suggested yet.")).small().color(TEXT_FAINT));
+                            }
+                            for p in &picks {
+                                ui.horizontal(|ui| {
+                                    let who = room.roster.me(&p.token).map(|m| if m.token == room.token { tr("You").to_string() } else { room.name_of(m) }).unwrap_or_default();
+                                    ui.label(RichText::new(&p.title).color(CREAM));
+                                    ui.label(RichText::new(who).small().color(CYAN));
+                                    if room.is_host && ui.button(tr("Play this")).clicked() {
+                                        todo = Do::Choose(p.core.clone(), p.crc.clone());
+                                    }
+                                    if p.token == room.token && ui.button(tr("Withdraw")).clicked() {
+                                        todo = Do::Unsuggest;
+                                    }
+                                });
+                            }
+                            ui.add_space(6.0);
+                            label_caps(ui, tr("Games you all have"));
+                            if room.common.is_empty() {
+                                ui.label(RichText::new(tr("No game in common yet. Add the same game on each computer.")).small().color(TEXT_FAINT));
+                            }
+                            let mine = room.roster.picks.iter().find(|p| p.token == room.token).map(|p| (p.core.clone(), p.crc.clone()));
+                            egui::ScrollArea::vertical().max_height(180.0).id_salt("common").show(ui, |ui| {
+                                for g in &room.common {
+                                    ui.horizontal(|ui| {
+                                        ui.label(RichText::new(&g.title).color(CREAM));
+                                        if room.is_host && ui.button(tr("Play this")).clicked() {
+                                            todo = Do::Choose(g.core.clone(), g.crc.clone());
+                                        }
+                                        if mine.as_ref().map(|(c, k)| c == &g.core && k == &g.crc).unwrap_or(false) {
+                                            if ui.button(tr("Withdraw")).clicked() {
+                                                todo = Do::Unsuggest;
+                                            }
+                                        } else if ui.button(tr("Suggest")).clicked() {
+                                            todo = Do::Suggest(g.core.clone(), g.crc.clone());
+                                        }
+                                    });
+                                }
+                            });
+                        }
                         if let Some(e) = &room.error {
                             ui.add_space(4.0);
                             ui.label(RichText::new(tr_room(e)).color(RED));
@@ -221,11 +313,14 @@ impl App {
                         ui.add_space(6.0);
                         ui.horizontal(|ui| {
                             let want = !room.ready;
-                            if ui.add_enabled(room.error.is_none() && !room.spectate, egui::Button::new(if room.ready { tr("Not ready") } else { tr("Ready") })).clicked() {
+                            if ui.add_enabled(room.error.is_none() && !room.spectate && !room.roster.pre, egui::Button::new(if room.ready { tr("Not ready") } else { tr("Ready") })).clicked() {
                                 todo = Do::Ready(want);
                             }
                             if room.is_host && ui.add_enabled(room.can_start(), primary_button(tr("Start"))).clicked() {
                                 todo = Do::Start;
+                            }
+                            if room.is_host && room.pregame && !room.roster.pre && !room.roster.started && ui.button(tr("Back to picking")).clicked() {
+                                todo = Do::Back;
                             }
                         });
                     }
@@ -246,6 +341,27 @@ impl App {
             Do::Join => {
                 let t = std::mem::take(&mut self.friends.join_text);
                 self.join_friends(&t);
+            }
+            Do::Lobby => self.start_lobby(),
+            Do::Choose(core, crc) => {
+                if let Some(r) = &mut self.room {
+                    r.choose(&core, &crc);
+                }
+            }
+            Do::Suggest(core, crc) => {
+                if let Some(r) = &mut self.room {
+                    r.suggest(&core, &crc);
+                }
+            }
+            Do::Unsuggest => {
+                if let Some(r) = &mut self.room {
+                    r.unsuggest();
+                }
+            }
+            Do::Back => {
+                if let Some(r) = &mut self.room {
+                    r.back_to_picking();
+                }
             }
             Do::Leave => {
                 if let Some(r) = &mut self.room {

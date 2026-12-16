@@ -52,6 +52,7 @@ struct LibraryView: View {
     @State private var guestInvite: RemoteInvite?
     #endif
     @State private var showJoin = false
+    @State private var showLobby = false
     @State private var importRun: ImportRun?
     @State private var sync = SyncService.shared
     @State private var showStarter = false
@@ -244,7 +245,7 @@ struct LibraryView: View {
         .modifier(PlayerPresenter(game: $playing))
         .overlay { HandoffProgressCard() }
         .modifier(TopShelfHooks(games: games, play: play))
-        .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin))
+        .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin, lobby: $showLobby))
         .alert("Remote play isn't available for this game", isPresented: Binding(get: { netplayUnavailable != nil }, set: { if !$0 { netplayUnavailable = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(netplayUnavailable ?? "") }
@@ -387,6 +388,7 @@ struct LibraryView: View {
                 .tag(SidebarItem.system(s.id))
             }
             Section {
+                Button { showLobby = true } label: { sidebarRow("Start a lobby", symbol: "person.3.fill", tint: Palette.mint, count: nil) }.buttonStyle(.plain)
                 Button { showJoin = true } label: { sidebarRow("Join a friend", symbol: "person.badge.plus", tint: Palette.cyan, count: nil) }.buttonStyle(.plain)
                 Button { showSettings = true } label: { sidebarRow("Settings", symbol: "gearshape.fill", tint: Palette.violet, count: nil) }.buttonStyle(.plain)
             }
@@ -452,6 +454,7 @@ struct LibraryView: View {
             Button { importing = true } label: { Image(systemName: "plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Add games")
             #endif
             Button { showStarter = true } label: { Image(systemName: "gift") }.buttonStyle(.parlorIcon()).accessibilityLabel("Starter games").accessibilityIdentifier("header.starter")
+            Button { showLobby = true } label: { Image(systemName: "person.3.fill") }.buttonStyle(.parlorIcon()).accessibilityLabel("Start a lobby").accessibilityIdentifier("header.lobby")
             Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Join a friend's game").accessibilityIdentifier("header.join")
             Button { showSettings = true } label: { Image(systemName: "gearshape") }.buttonStyle(.parlorIcon()).accessibilityLabel("Settings").accessibilityIdentifier("header.settings")
         }
@@ -825,13 +828,16 @@ struct PlayerPresenter: ViewModifier {
 struct NetplayPresenter: ViewModifier {
     @Binding var host: Game?
     @Binding var join: Bool
+    @Binding var lobby: Bool
     func body(content: Content) -> some View {
         #if os(macOS)
         content
+            .sheet(isPresented: $lobby) { NetplayFlow(entry: .lobby).frame(minWidth: 720, minHeight: 640) }
             .sheet(item: $host) { NetplayFlow(entry: .host($0)).frame(minWidth: 720, minHeight: 640) }
             .sheet(isPresented: $join) { NetplayFlow(entry: .join).frame(minWidth: 720, minHeight: 640) }
         #else
         content
+            .fullScreenCover(isPresented: $lobby) { NetplayFlow(entry: .lobby) }
             .fullScreenCover(item: $host) { NetplayFlow(entry: .host($0)) }
             .fullScreenCover(isPresented: $join) { NetplayFlow(entry: .join) }
         #endif
