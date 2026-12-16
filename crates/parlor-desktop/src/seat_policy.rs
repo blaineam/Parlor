@@ -231,6 +231,13 @@ impl KeyLimiter {
     pub fn fired(&mut self) {
         self.pending = false;
     }
+    /// A guest's first keyframe after joining goes out at once, whatever the backoff says: a joiner has no picture to freeze on, so a
+    /// delay is a blank screen. It still counts as a grant, so everything after it is rate limited as usual.
+    pub fn request_first(&mut self, now: f64) {
+        self.grants.retain(|g| now - *g < Self::WINDOW);
+        self.last = self.last.max(now);
+        self.grants.push(now);
+    }
     /// The time a delayed keyframe is due, if one is waiting.
     pub fn due_at(&self) -> Option<f64> {
         self.pending.then_some(self.last)
@@ -289,13 +296,14 @@ impl FpsGovernor {
     }
 }
 
-/// Whether a bitrate-only change is worth rebuilding the encoder for (a rebuild cuts a keyframe, which is itself a burst): a cut of a
-/// quarter or more goes at once, a rise only when it is half again, and either only `min_gap_ok` seconds after the last rebuild.
+/// Whether a bitrate-only change is worth rebuilding the encoder for (a rebuild cuts a keyframe, which is itself a burst): a cut of 10 %
+/// or more goes through (a mild loss cut must reach the encoder), a rise only when it is 30 % or more (so 2500 -> 3500 is reachable),
+/// and either only five seconds after the last rebuild.
 pub fn bitrate_rebuild(current_kbps: i64, wanted_kbps: i64, since_last_rebuild_s: f64) -> bool {
     if since_last_rebuild_s < 5.0 {
         return false;
     }
-    wanted_kbps * 4 <= current_kbps * 3 || wanted_kbps * 2 >= current_kbps * 3
+    wanted_kbps * 10 <= current_kbps * 9 || wanted_kbps * 10 >= current_kbps * 13
 }
 
 pub fn megabytes_per_hour(video_kbps: i64, audio_kbps: i64) -> i64 {
@@ -603,6 +611,24 @@ mod tests {
     }
 
     #[test]
+    fn a_new_guests_first_keyframe_skips_the_backoff() {
+        let mut k = KeyLimiter::default();
+        // Drive the limiter into its four second backoff.
+        let mut t = 0.0;
+        for _ in 0..6 {
+            let w = k.request(t).unwrap();
+            k.fired();
+            t += w + 0.01;
+        }
+        assert!(k.gap(t) >= 4.0);
+        let before = k.request(t).unwrap();
+        assert!(before > 0.0, "an ordinary request is delayed");
+        k.fired();
+        k.request_first(t);
+        assert!(k.request(t + 0.1).unwrap() >= 3.0, "after the first one everything is rate limited again");
+    }
+
+    #[test]
     fn keyframe_limiter_backs_off_while_requests_keep_coming() {
         let mut k = KeyLimiter::default();
         let (mut t, mut fired) = (0.0, vec![]);
@@ -673,9 +699,14 @@ mod tests {
     #[test]
     fn a_bitrate_rebuild_is_rare_and_cuts_go_first() {
         assert!(!bitrate_rebuild(2500, 1000, 2.0), "never within five seconds");
-        assert!(bitrate_rebuild(2500, 1800, 6.0), "a cut of a quarter or more");
-        assert!(!bitrate_rebuild(2500, 2300, 60.0));
-        assert!(!bitrate_rebuild(2500, 3500, 60.0), "a small rise waits");
+        assert!(bitrate_rebuild(2500, 1800, 6.0), "a big cut");
+        assert!(bitrate_rebuild(2500, 2250, 6.0), "a mild cut of 10 % reaches the encoder");
+        assert!(bitrate_rebuild(2500, 2000, 6.0), "a cut under 25 % is applied too");
+        assert!(!bitrate_rebuild(2500, 2300, 60.0), "under 10 % is noise");
+        assert!(!bitrate_rebuild(2500, 2400, 60.0));
+        assert!(bitrate_rebuild(2500, 3500, 60.0), "the auto ceiling is reachable from the plan rate");
+        assert!(!bitrate_rebuild(2500, 3000, 60.0), "a small rise waits");
         assert!(bitrate_rebuild(2000, 3000, 60.0));
+        assert!(!bitrate_rebuild(2500, 1000, 4.9), "cuts are still at most every five seconds");
     }
 }

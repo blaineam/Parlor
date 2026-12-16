@@ -381,7 +381,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
                 if gone { drop(g, notify: true) } else { changed = true }
             case "channel":
                 if d["label"] as? String == "ctl" { lock.lock(); let gu = guests[g]; lock.unlock(); if let gu { sendSeat(gu); if isPaused { sendPauseState(gu.id) } } }
-            case "key": requestKeyframe()
+            case "key": requestKeyframe(from: g)
             case "data": handleData(g, d)
             case "stats":
                 lock.lock()
@@ -404,9 +404,18 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     /// A guest lost a frame (PLI from the engine) or its page stalled. At most one keyframe a second reaches the encoder (more slowly
     /// while requests keep coming, see `RemoteKeyframeLimiter`). Requests inside the gap are not dropped but merged into one that goes
     /// out when the gap is over: a dropped request left a frozen guest waiting for the next scheduled keyframe.
-    private func requestKeyframe() {
+    private func requestKeyframe(from guest: UInt32? = nil) {
         let now = Date().timeIntervalSince1970
-        lock.lock(); let wait = keyLimiter.request(now: now); lock.unlock()
+        lock.lock()
+        // A joiner's first request skips the backoff: it has no picture yet.
+        if let guest, var gu = guests[guest], !gu.firstKeyDone {
+            gu.firstKeyDone = true; guests[guest] = gu
+            keyLimiter.requestFirst(now: now)
+            lock.unlock()
+            onKeyframeRequest?()
+            return
+        }
+        let wait = keyLimiter.request(now: now); lock.unlock()
         guard let wait else { return }
         if wait <= 0 { onKeyframeRequest?(); return }
         queue.asyncAfter(deadline: .now() + wait) { [weak self] in
@@ -431,7 +440,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
             lock.unlock()
         case "ping":
             if let ts = m["ts"] { sendCtl(g, ["t": "pong", "ts": ts]) }
-        case "key": requestKeyframe()   // the page's stall watchdog: it has shown nothing for a while and wants a fresh picture
+        case "key": requestKeyframe(from: g)   // the page's stall watchdog: it has shown nothing for a while and wants a fresh picture
         case "lib": sendLibrary(g)
         case "cover":
             lock.lock(); let n = config.library.count; lock.unlock()

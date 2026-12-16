@@ -122,6 +122,8 @@ pub struct Guest {
     pub loss_percent: f64,
     pub tx_kbps: i64,
     pub joined: Instant,
+    /// Its first keyframe request after joining is granted at once (see `KeyLimiter::request_first`).
+    pub first_key_done: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -267,7 +269,7 @@ impl Table {
         let name: String = d["n"].as_str().unwrap_or("Guest").chars().filter(|c| *c != '\n' && *c != '\r').take(20).collect();
         let id = self.next_id;
         self.next_id += 1;
-        self.guests.insert(id, Guest { id, relay_peer: from, gid, name: if name.is_empty() { "Guest".into() } else { name }, state: State::Pending, seat: None, watch_only: false, rtt_ms: -1, loss_percent: 0.0, tx_kbps: 0, joined: Instant::now() });
+        self.guests.insert(id, Guest { id, relay_peer: from, gid, name: if name.is_empty() { "Guest".into() } else { name }, state: State::Pending, seat: None, watch_only: false, rtt_ms: -1, loss_percent: 0.0, tx_kbps: 0, joined: Instant::now(), first_key_done: false });
         self.offers.insert(id, sdp.to_string());
         let mut fx = vec![Fx::Changed];
         if self.cfg.auto_approve {
@@ -400,7 +402,7 @@ impl Table {
                 }
                 vec![]
             }
-            Some("key") => self.key_request(),
+            Some("key") => self.key_request(Some(g)),
             Some("data") => self.data(g, e["d"].as_str().unwrap_or("")),
             Some("stats") => {
                 if let Some(gu) = self.guests.get_mut(&g) {
@@ -417,8 +419,15 @@ impl Table {
 
     /// A guest lost a frame or its page stalled: at most one keyframe a second reaches the encoder (see `policy::KeyLimiter`). A request
     /// inside the gap is merged into one that `sweep` releases when the gap is over, not dropped.
-    fn key_request(&mut self) -> Vec<Fx> {
+    fn key_request(&mut self, guest: Option<u32>) -> Vec<Fx> {
         let now = self.epoch.elapsed().as_secs_f64();
+        if let Some(gu) = guest.and_then(|g| self.guests.get_mut(&g)) {
+            if !gu.first_key_done {
+                gu.first_key_done = true;
+                self.keys.request_first(now);
+                return vec![Fx::Keyframe];
+            }
+        }
         match self.keys.request(now) {
             Some(w) if w <= 0.0 => vec![Fx::Keyframe],
             _ => vec![],
@@ -438,7 +447,7 @@ impl Table {
                 vec![]
             }
             // The page's stall watchdog: it has shown no picture for a while and wants a fresh keyframe.
-            Some("key") => self.key_request(),
+            Some("key") => self.key_request(Some(g)),
             Some("ping") => match m.get("ts") {
                 Some(ts) => vec![Fx::Ctl(Some(g), json!({"t": "pong", "ts": ts}))],
                 None => vec![],
@@ -477,7 +486,7 @@ impl Table {
         self.paused = reason.map(String::from);
         let mut fx = vec![Fx::Ctl(None, match reason { Some(r) => pause_msg(r), None => json!({"t": "resumed"}) })];
         if reason.is_none() {
-            fx.push(Fx::Keyframe); // the picture on the guests' side is stale: give it a clean frame right away
+            fx.extend(self.key_request(None)); // the picture on the guests' side is stale: a clean frame, through the same limiter
         }
         fx
     }
@@ -953,6 +962,22 @@ mod tests {
     }
 
     #[test]
+    fn resume_keyframe_goes_through_the_limiter_and_a_joiners_first_key_does_not_wait() {
+        let mut t = table();
+        t.incoming(1, &join("a", "SECRETSECRET1234", 1, "v=0"), true);
+        t.approve(1, None, false);
+        t.set_paused(Some("menu"));
+        assert!(t.set_paused(None).contains(&Fx::Keyframe), "the first one goes at once");
+        t.set_paused(Some("menu"));
+        assert!(!t.set_paused(None).contains(&Fx::Keyframe), "a quick second resume is held back by the limiter");
+        // A guest who joins now still gets its first keyframe immediately, then is rate limited.
+        t.incoming(2, &join("b", "SECRETSECRET1234", 1, "v=0"), true);
+        t.approve(2, None, true);
+        assert_eq!(t.engine_event(&json!({"e": "key", "g": 2})), vec![Fx::Keyframe]);
+        assert!(t.engine_event(&json!({"e": "key", "g": 2})).is_empty());
+    }
+
+    #[test]
     fn engine_events_pings_pauses_and_keyframes() {
         let mut t = table();
         t.incoming(1, &join("a", "SECRETSECRET1234", 1, "v=0"), true);
@@ -968,8 +993,8 @@ mod tests {
         assert!(t.set_paused(Some("menu")).is_empty(), "idempotent");
         let fx = t.set_paused(None);
         assert!(fx.contains(&Fx::Keyframe) && fx.iter().any(|f| matches!(f, Fx::Ctl(None, v) if v["t"] == "resumed")));
-        // Keyframe requests are rate limited to one per 0.4 s.
-        assert_eq!(t.engine_event(&json!({"e": "key", "g": 1})), vec![Fx::Keyframe]);
+        // Keyframe requests are rate limited to one per second.
+        assert_eq!(t.engine_event(&json!({"e": "key", "g": 1})), vec![Fx::Keyframe], "guest 1's first request");
         assert!(t.engine_event(&json!({"e": "key", "g": 1})).is_empty());
         // A guest that disconnects after being live is dropped; one that leaves with "bye" frees the seat at once.
         t.engine_event(&json!({"e": "state", "g": 1, "s": "connected"}));

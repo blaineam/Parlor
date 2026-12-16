@@ -53,6 +53,8 @@ struct RemoteGuest: Identifiable, Equatable, Sendable {
     var bweKbps = -1
     var txKbps = 0
     var joinedAt = Date()
+    /// Its first keyframe request after joining is granted at once (see `RemoteKeyframeLimiter.requestFirst`).
+    var firstKeyDone = false
 }
 
 /// How much the slowest connection takes, learned from what actually happens to the stream: it starts sharp and only
@@ -246,10 +248,6 @@ enum RemoteSeatPolicy {
     /// A tick in the guest page needs both switches: the app-wide Haptics setting and the touch controls' own.
     static func hapticsAllowed(global: Bool, touch: Bool) -> Bool { global && touch }
 
-    /// Keyframe requests (a guest lost a frame, or its page stalled) reach the encoder at most this often: each one costs a frame of
-    /// 30 to 40 KB that every guest receives.
-    static let keyframeGap = 1.0
-
     /// The highest bitrate the automatic link loop may climb to. The old ceiling (6 Mbps) let a clean spell ramp the stream far above
     /// the 2.5 Mbps plan, and the next loss burst then dropped it again: guests saw 1 to 6 Mbps swings, each fall a lossy second.
     /// A fixed quality keeps its own start rate as the ceiling.
@@ -257,13 +255,6 @@ enum RemoteSeatPolicy {
 
     /// What `RemoteLink.step` may not exceed for a quality choice.
     static func linkCeiling(_ q: RemoteQuality) -> Int { q == .auto ? autoCeilingKbps : q.start.kbps }
-
-    /// What to do with a keyframe request: nil = one is already waiting, fold this into it; otherwise how many seconds to wait before
-    /// asking the encoder (0 = now). Requests inside the gap are delayed, never dropped: a dropped one left a frozen guest waiting for
-    /// the next scheduled keyframe.
-    static func keyframeDelay(now: Double, last: Double, pending: Bool) -> Double? {
-        pending ? nil : max(0, last + keyframeGap - now)
-    }
 
     static func layout(forCore core: String) -> String {
         let c = core.lowercased()
@@ -341,6 +332,14 @@ struct RemoteKeyframeLimiter: Equatable, Sendable {
     }
 
     mutating func fired() { pending = false }
+
+    /// A guest's first keyframe after joining goes out at once, whatever the backoff says: a joiner has no picture to freeze on, so a
+    /// delay is a blank screen. It still counts as a grant, so everything after it is rate limited as usual.
+    mutating func requestFirst(now: Double) {
+        grants.removeAll { now - $0 >= Self.window }
+        last = max(last, now)
+        grants.append(now)
+    }
 }
 
 /// Decides when the stream drops from 60 to 30 frames and when it may go back. 60 fps from a heavy core (split-screen N64) or over a lossy

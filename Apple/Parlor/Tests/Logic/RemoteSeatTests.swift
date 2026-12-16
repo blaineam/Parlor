@@ -102,13 +102,19 @@ final class RemoteSeatTests: XCTestCase {
         for id in ["nes", "snes", "genesis", "gba", "n64", "psx", "lynx", "ngpc", "wswan", "vb", "jaguar", "atari2600", "flash", "pce"] { XCTAssertEqual(RemoteSeatPad.systemName(forSystem: id), id) }
     }
 
-    func testKeyframeRequestsAreDelayedNotDropped() {
-        // First request goes at once; a second one inside the gap waits for the gap to end instead of being thrown away.
-        XCTAssertEqual(RemoteSeatPolicy.keyframeDelay(now: 10, last: 0, pending: false), 0)
-        let wait = RemoteSeatPolicy.keyframeDelay(now: 10.1, last: 10, pending: false)
-        XCTAssertEqual(try XCTUnwrap(wait), RemoteSeatPolicy.keyframeGap - 0.1, accuracy: 1e-9)
-        XCTAssertNil(RemoteSeatPolicy.keyframeDelay(now: 10.2, last: 10.4, pending: true), "one is already waiting: merge")
-        XCTAssertEqual(RemoteSeatPolicy.keyframeDelay(now: 11.5, last: 10.4, pending: false), 0)
+    func testANewGuestsFirstKeyframeSkipsTheBackoff() throws {
+        var k = RemoteKeyframeLimiter()
+        var t = 0.0
+        for _ in 0..<6 { let w = try XCTUnwrap(k.request(now: t)); k.fired(); t += w + 0.01 }
+        XCTAssertGreaterThanOrEqual(k.gap(now: t), 4)
+        XCTAssertGreaterThan(try XCTUnwrap(k.request(now: t)), 0, "an ordinary request is delayed")
+        k.fired()
+        k.requestFirst(now: t)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(k.request(now: t + 0.1)), 3, "after the first one everything is rate limited again")
+    }
+
+    func testAGuestStartsWithItsFirstKeyframeStillOwed() {
+        XCTAssertFalse(RemoteGuest(id: 1, relayPeer: 1, name: "A").firstKeyDone)
     }
 
     /// The evidence for the "frame rate drops to zero until a button is pressed" report: when the core gives no new picture (a still
