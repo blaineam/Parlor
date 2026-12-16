@@ -124,7 +124,9 @@ class RommCoreTest {
     @Test fun safeFileNamesAreOneCleanComponent() {
         assertEquals("a-b", safeName("a/b"))
         assertEquals("a-b", safeName("a\\b"))
-        assertEquals("download", safeName("../.."))
+        assertEquals("download", safeName("..."))
+        assertFalse(safeName("../../etc/passwd").contains("/"))
+        assertFalse(safeName("../../etc/passwd").startsWith("."))
         assertEquals("download", safeName(""))
         assertFalse(safeName("x".repeat(500)).length > 180)
     }
