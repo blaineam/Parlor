@@ -394,4 +394,18 @@
     <string name="co_reset_all_msg">%1$s에서 바꾼 모든 옵션이 모든 게임에서 Parlor 기본값으로 돌아갑니다. 개별 게임용 옵션은 유지됩니다.</string>
     <string name="co_reset_do">초기화</string>
     <string name="layout_wall">벽</string>
+    <string name="np_lobby_start">로비 만들기</string>
+    <string name="np_lobby_start_sub">먼저 방을 열고 함께 게임을 고르세요.</string>
+    <string name="np_lobby_title">함께 게임 고르기</string>
+    <string name="np_lobby_common">모두가 가진 게임</string>
+    <string name="np_lobby_none">아직 모두가 가진 게임이 없어요.</string>
+    <string name="np_lobby_suggestions">추천</string>
+    <string name="np_lobby_by">%1$s님의 추천</string>
+    <string name="np_lobby_suggest">추천하기</string>
+    <string name="np_lobby_withdraw">취소</string>
+    <string name="np_lobby_play">이 게임 하기</string>
+    <string name="np_lobby_back">다시 고르기</string>
+    <string name="np_lobby_pick_first">게임을 골라 시작하세요</string>
+    <string name="np_lobby_host_picks">호스트가 게임을 정해요. 마음에 드는 게임을 추천해 보세요.</string>
+    <string name="np_share_msg_lobby">Parlor 로비에 들어와 함께 게임을 골라요: %1$s</string>
 </resources>

@@ -394,4 +394,18 @@
     <string name="co_reset_all_msg">Cada opción que cambiaste para %1$s vuelve al valor de Parlor, para todos los juegos. Las opciones de un solo juego se conservan.</string>
     <string name="co_reset_do">Restablecer</string>
     <string name="layout_wall">Pared</string>
+    <string name="np_lobby_start">Crear una sala de espera</string>
+    <string name="np_lobby_start_sub">Abre primero una sala y elijan juntos un juego.</string>
+    <string name="np_lobby_title">Elijan un juego juntos</string>
+    <string name="np_lobby_common">Juegos que tienen todos</string>
+    <string name="np_lobby_none">Aún no hay ningún juego que tengan todos.</string>
+    <string name="np_lobby_suggestions">Sugerencias</string>
+    <string name="np_lobby_by">Sugerido por %1$s</string>
+    <string name="np_lobby_suggest">Sugerir</string>
+    <string name="np_lobby_withdraw">Retirar</string>
+    <string name="np_lobby_play">Jugar este</string>
+    <string name="np_lobby_back">Volver a elegir</string>
+    <string name="np_lobby_pick_first">Elige un juego para empezar</string>
+    <string name="np_lobby_host_picks">El anfitrión elige el juego. Sugiere el que te guste.</string>
+    <string name="np_share_msg_lobby">Únete a mi sala en Parlor y elijamos un juego juntos: %1$s</string>
 </resources>

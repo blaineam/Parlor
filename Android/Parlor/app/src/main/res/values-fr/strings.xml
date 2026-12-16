@@ -394,4 +394,18 @@
     <string name="co_reset_all_msg">Chaque option modifiée pour %1$s revient à la valeur de Parlor, pour tous les jeux. Les options propres à un jeu restent.</string>
     <string name="co_reset_do">Réinitialiser</string>
     <string name="layout_wall">Mur</string>
+    <string name="np_lobby_start">Ouvrir un salon</string>
+    <string name="np_lobby_start_sub">Ouvre d\'abord une salle, puis choisissez un jeu ensemble.</string>
+    <string name="np_lobby_title">Choisir un jeu ensemble</string>
+    <string name="np_lobby_common">Jeux que tout le monde a</string>
+    <string name="np_lobby_none">Aucun jeu en commun pour l\'instant.</string>
+    <string name="np_lobby_suggestions">Suggestions</string>
+    <string name="np_lobby_by">Suggéré par %1$s</string>
+    <string name="np_lobby_suggest">Suggérer</string>
+    <string name="np_lobby_withdraw">Retirer</string>
+    <string name="np_lobby_play">Jouer à celui-ci</string>
+    <string name="np_lobby_back">Revenir au choix</string>
+    <string name="np_lobby_pick_first">Choisis un jeu pour commencer</string>
+    <string name="np_lobby_host_picks">L\'hôte choisit le jeu. Suggère celui qui te plaît.</string>
+    <string name="np_share_msg_lobby">Rejoins mon salon sur Parlor et choisissons un jeu ensemble : %1$s</string>
 </resources>

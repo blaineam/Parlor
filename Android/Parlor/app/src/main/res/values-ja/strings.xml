@@ -394,4 +394,18 @@
     <string name="co_reset_all_msg">%1$s で変更したすべてのオプションが、全ゲームでParlorの初期値に戻ります。個別のゲーム用の設定は残ります。</string>
     <string name="co_reset_do">リセット</string>
     <string name="layout_wall">ウォール</string>
+    <string name="np_lobby_start">ロビーを作る</string>
+    <string name="np_lobby_start_sub">先にルームを開いて、みんなでゲームを選びます。</string>
+    <string name="np_lobby_title">みんなでゲームを選ぶ</string>
+    <string name="np_lobby_common">全員が持っているゲーム</string>
+    <string name="np_lobby_none">全員が持っているゲームはまだありません。</string>
+    <string name="np_lobby_suggestions">おすすめ</string>
+    <string name="np_lobby_by">%1$sさんのおすすめ</string>
+    <string name="np_lobby_suggest">おすすめする</string>
+    <string name="np_lobby_withdraw">取り消す</string>
+    <string name="np_lobby_play">これで遊ぶ</string>
+    <string name="np_lobby_back">選び直す</string>
+    <string name="np_lobby_pick_first">ゲームを選んで始めましょう</string>
+    <string name="np_lobby_host_picks">ゲームはホストが決めます。好きなゲームをおすすめしてください。</string>
+    <string name="np_share_msg_lobby">Parlorのロビーに参加して、いっしょにゲームを選ぼう: %1$s</string>
 </resources>

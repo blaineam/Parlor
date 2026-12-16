@@ -394,4 +394,18 @@
     <string name="co_reset_all_msg">你为 %1$s 更改的所有选项将在所有游戏中恢复为 Parlor 默认值。仅针对单个游戏的选项会保留。</string>
     <string name="co_reset_do">重置</string>
     <string name="layout_wall">展示墙</string>
+    <string name="np_lobby_start">创建大厅</string>
+    <string name="np_lobby_start_sub">先开一个房间，然后一起选游戏。</string>
+    <string name="np_lobby_title">一起选游戏</string>
+    <string name="np_lobby_common">大家都有的游戏</string>
+    <string name="np_lobby_none">暂时没有大家都有的游戏。</string>
+    <string name="np_lobby_suggestions">推荐</string>
+    <string name="np_lobby_by">%1$s 的推荐</string>
+    <string name="np_lobby_suggest">推荐</string>
+    <string name="np_lobby_withdraw">撤回</string>
+    <string name="np_lobby_play">玩这个</string>
+    <string name="np_lobby_back">重新选择</string>
+    <string name="np_lobby_pick_first">选一个游戏开始</string>
+    <string name="np_lobby_host_picks">由主持人决定游戏。推荐你喜欢的吧。</string>
+    <string name="np_share_msg_lobby">加入我在 Parlor 的大厅，一起选游戏：%1$s</string>
 </resources>
