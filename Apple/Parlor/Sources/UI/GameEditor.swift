@@ -151,12 +151,13 @@ struct GameEditor: View {
     }
     #endif
 
-    /// The game's own cabinet (or handheld), big, with its system sign and title.
+    /// The game's own cabinet (or handheld, or console set), big, with its system sign and title.
     private var hero: some View {
         VStack(spacing: 10) {
             switch WallPiece.of(systemID: game.systemID) {
             case .cabinet: CabinetView(game: game, lit: true).frame(width: 150 * ten)
             case .handheld(let form): HandheldView(game: game, form: form, lit: true).frame(width: 150 * ten * form.widthFraction)
+            case .console(let form): ConsoleSetView(game: game, form: form, lit: true).frame(width: 150 * ten)
             }
             Text(game.title).font(PFont.title).multilineTextAlignment(.center).foregroundStyle(Palette.text)
             if let s = game.system {

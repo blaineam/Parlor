@@ -1,0 +1,38 @@
+# Review pictures of the library wall pieces (handheld frames, console sets, arcade cabinet), rendered headless on a runner:
+# no simulator and nothing on the owner's Mac. The PNGs are uploaded as the `frames-preview` artifact.
+name: frames-preview
+
+on:
+  pull_request:
+    paths:
+      - "Apple/Parlor/Sources/Core/WallPiece.swift"
+      - "Apple/Parlor/Sources/Core/SystemLooks.swift"
+      - "Apple/Parlor/Sources/Design/Handheld.swift"
+      - "Apple/Parlor/Sources/Design/Console.swift"
+      - "Apple/Parlor/Sources/Design/Cabinet.swift"
+      - "Apple/Parlor/Sources/Design/Systems/FramesGallery.swift"
+      - "scripts/frames-preview*"
+      - ".github/workflows/frames-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frames-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Render the sheets
+        run: scripts/frames-preview.sh build/frames-preview
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: frames-preview
+          path: build/frames-preview/*.png
+          if-no-files-found: error

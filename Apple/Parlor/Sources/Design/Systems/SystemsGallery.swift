@@ -2,7 +2,8 @@
 import SwiftUI
 
 /// Debug screens for screenshots and review (no library or ROM needed):
-///   --systems-gallery wall|chips|detail|sidebar|sheet   [--systems-concept media|screen|spine] [--systems-id nes] [--systems-era handheld]
+///   --systems-gallery wall|chips|detail|sidebar|sheet|frames   [--systems-concept media|screen|spine] [--systems-id nes] [--systems-era handheld]
+///   frames = every wall piece (handhelds, console sets, the arcade cabinet): [--frames-group handhelds|consoles|all]
 enum SystemsGallery {
     static var requested: String? {
         let a = ProcessInfo.processInfo.arguments
@@ -22,6 +23,7 @@ enum SystemsGallery {
         case "detail": SystemDetailView(system: GameSystem.byID(id) ?? GameSystem.all[0], gameCount: 3)
         case "sidebar": SidebarGallery()
         case "sheet": SheetGallery()
+        case "frames": ScrollView { FramesGallery(show: FramesGallery.Show(rawValue: arg("--frames-group") ?? "all") ?? .all) }.parlorScreen()
         default: WallGallery(era: era)
         }
     }
