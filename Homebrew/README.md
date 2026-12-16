@@ -14,7 +14,7 @@ unique titles). Built ROMs are copied into `Showcase/roms/<system>/` (3D systems
 | `snes` | **Aurora Veil** | Two ringed planets over an aurora sky, SPC700 chime | WLA-DX (`wla-65816`, `wla-spc700`) |
 | `sms` | **Gem Grotto** | Two faceted gems in a jewel cave, minor-key PSG chime | WLA-DX (`wla-z80`) |
 | `pce` | **Meteor Parade** | Two comets with tails, raster-split parallax stars | WLA-DX (`wla-huc6280`) |
-| `atari2600` | **Ripple Duel** | Diamond and ring through rippling colour bars | DASM |
+| `atari2600` | **Ripple Duel** | Complete 2-player arena duel: a diamond and a ring fire wobbling ripples across rippling colour bars; first to 7 wins, CPU ring in 1P, SELECT sets ripple speed, ripples speed up as points pile up, title, win screen, restart, music loop and effects (4K) | DASM, `gen_title.py` |
 | `atari7800` | **Prism Chase** | Chase gems and orbs across a rainbow field | DASM, `gen_gfx.py` |
 | `sg1000` | **Dewdrop** | Slide a leaf basket under falling dewdrops, dodge red sparks; TMS9918 sprites, PSG beeps | WLA-DX (`wla-z80`) |
 | `atari800` / `atari5200` | **Lane Run** / **Comet Lanes** | One source, two builds: dodge across lanes (8-bit executable) and the 32 KB 5200 cartridge version | ca65 (cc65), `gen_chars.py` |
