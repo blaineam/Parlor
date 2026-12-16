@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Research: docs/MORE-SYSTEMS.md evaluates 3DS, GameCube, Wii, Wii U, PS2, Vita, Xbox 360, PS3 and PS4 against the no-BIOS, play-together and same-cores rules. Verdict: 3DS yes (Azahar), GameCube/Wii/PS2 later (need an owner exception for iOS/tvOS, no JIT), Wii U/Vita/PS3/PS4/Xbox 360 no. Docs only, nothing shipped.
 
 - Seat page, generic (unskinned) pad: a button could stay held after a resize or full screen change (the pad's cached rectangles were dropped and the release skipped its refresh; the move pass then threw). The rectangles are now re-measured on demand in press, move and release, the held mask is recomputed from the live pointer map, and everything is released on pointer cancel, lost capture, blur, tab hide and when the pad is rebuilt mid-press (release() also never reached the generic pad before).
 - Seat page: Full screen hides itself when `document.fullscreenEnabled` is false, and an enter followed by an exit within 500 ms (an Android WebView whose client lacks `onShowCustomView`) counts as a failure: the entry hides and a toast says so.
