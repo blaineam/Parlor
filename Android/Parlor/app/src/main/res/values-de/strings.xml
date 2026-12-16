@@ -299,6 +299,11 @@
     <string name="seat_leave">Verlassen</string>
     <string name="seat_code">Platz in Raum %1$s</string>
     <string name="seat_failed">Die Platzseite konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="seat_details">Verbindungsdetails</string>
+    <string name="seat_no_browser">Auf diesem Gerät wurde kein Browser gefunden. Kopiere diesen Link und öffne ihn in einem Browser auf einem beliebigen Gerät.</string>
+    <string name="seat_copy_link">Link kopieren</string>
+    <string name="seat_link_copied">Link kopiert</string>
+    <string name="seat_no_browser_copied">Kein Browser gefunden. Der Link ist kopiert: Öffne ihn in einem Browser auf einem beliebigen Gerät.</string>
     <string name="side_label">Seitenleiste: %1$s</string>
     <string name="slot_save_a11y">Speicherplatz %1$d sichern</string>
     <string name="slot_load_a11y">Speicherplatz %1$d laden</string>

@@ -299,6 +299,11 @@
     <string name="seat_leave">Esci</string>
     <string name="seat_code">Posto nella stanza %1$s</string>
     <string name="seat_failed">Impossibile aprire la pagina del posto. Controlla la connessione e riprova.</string>
+    <string name="seat_details">Dettagli di connessione</string>
+    <string name="seat_no_browser">Nessun browser trovato su questo dispositivo. Copia questo link e aprilo in un browser su qualsiasi dispositivo.</string>
+    <string name="seat_copy_link">Copia link</string>
+    <string name="seat_link_copied">Link copiato</string>
+    <string name="seat_no_browser_copied">Nessun browser trovato. Il link è copiato: aprilo in un browser su qualsiasi dispositivo.</string>
     <string name="side_label">Barra laterale: %1$s</string>
     <string name="slot_save_a11y">Salva nello slot %1$d</string>
     <string name="slot_load_a11y">Carica lo slot %1$d</string>

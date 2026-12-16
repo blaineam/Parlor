@@ -299,6 +299,11 @@
     <string name="seat_leave">Leave</string>
     <string name="seat_code">Seat in room %1$s</string>
     <string name="seat_failed">The seat page could not be opened. Check your connection and try again.</string>
+    <string name="seat_details">Connection details</string>
+    <string name="seat_no_browser">No browser was found on this device. Copy this link and open it in a browser on any device.</string>
+    <string name="seat_copy_link">Copy link</string>
+    <string name="seat_link_copied">Link copied</string>
+    <string name="seat_no_browser_copied">No browser was found. The link is copied: open it in a browser on any device.</string>
     <string name="side_label">Sidebar: %1$s</string>
     <string name="slot_save_a11y">Save slot %1$d</string>
     <string name="slot_load_a11y">Load slot %1$d</string>

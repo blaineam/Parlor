@@ -299,6 +299,11 @@
     <string name="seat_leave">退出</string>
     <string name="seat_code">ルーム %1$s の席</string>
     <string name="seat_failed">席のページを開けませんでした。接続を確認してもう一度お試しください。</string>
+    <string name="seat_details">接続の詳細</string>
+    <string name="seat_no_browser">この端末にブラウザが見つかりません。このリンクをコピーして、任意の端末のブラウザで開いてください。</string>
+    <string name="seat_copy_link">リンクをコピー</string>
+    <string name="seat_link_copied">リンクをコピーしました</string>
+    <string name="seat_no_browser_copied">ブラウザが見つかりません。リンクをコピーしました。任意の端末のブラウザで開いてください。</string>
     <string name="side_label">サイドバー：%1$s</string>
     <string name="slot_save_a11y">スロット %1$d に保存</string>
     <string name="slot_load_a11y">スロット %1$d を読み込む</string>

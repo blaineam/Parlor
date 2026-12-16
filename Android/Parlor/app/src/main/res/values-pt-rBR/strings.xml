@@ -299,6 +299,11 @@
     <string name="seat_leave">Sair</string>
     <string name="seat_code">Lugar na sala %1$s</string>
     <string name="seat_failed">Não foi possível abrir a página do lugar. Verifique a conexão e tente novamente.</string>
+    <string name="seat_details">Detalhes da conexão</string>
+    <string name="seat_no_browser">Nenhum navegador foi encontrado neste dispositivo. Copie este link e abra-o em um navegador de qualquer dispositivo.</string>
+    <string name="seat_copy_link">Copiar link</string>
+    <string name="seat_link_copied">Link copiado</string>
+    <string name="seat_no_browser_copied">Nenhum navegador encontrado. O link foi copiado: abra-o em um navegador de qualquer dispositivo.</string>
     <string name="side_label">Barra lateral: %1$s</string>
     <string name="slot_save_a11y">Salvar no slot %1$d</string>
     <string name="slot_load_a11y">Carregar o slot %1$d</string>
