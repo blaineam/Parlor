@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: tapping a Parlor Arcade title could do nothing. A bundled game whose file was missing on this device (a library row synced from another device) tried to download it from iCloud, where starter files are never uploaded; it now restores the file from the app itself. Games that fetch cloud saves before starting now say "Opening…" at once and ignore a second tap while they prepare, instead of looking dead for several seconds.
+- Parlor Arcade now holds only real games. The six one-chip console demos (Aurora Veil, Gem Grotto, Meteor Parade, Ripple Duel, Prism Chase, Lantern Drift) are tagged "Tech demo" and sit under their own console, where they still give App Review a bundled title on SNES, Master System, PC Engine, Atari 2600, 7800 and Lynx. Existing libraries move them off the shelf at launch; nothing is deleted.
 - CI: the Mac direct-download build reads the private Miller Suite app list from the `MILLER_SUITE_REGISTRY_JSON` secret, so the DMG gets Player Won; without the secret it falls back to the empty list
 - Storage on this device (Settings > iCloud): lists the downloaded games that are also in the player's own iCloud library with real sizes, frees the ones you pick, and has an optional rule that frees games not played for 30 to 180 days when free space is under 2 to 16 GB. Games kept downloaded and games not in iCloud are never touched; saves, states and covers stay. Free for everyone, nothing uploaded or hosted, and the existing Remove downloads button is unchanged.
 - Docs: ASC-NOTES and PLAY-DATA-SAFETY updated for the owner decisions of 2026-12-13 (App Privacy: Data Not Collected; EU non-trader; Neon Club and pack purchases handled by Apple, no telemetry).

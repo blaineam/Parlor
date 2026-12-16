@@ -39,6 +39,7 @@ struct LibraryView: View {
     @State private var era: Era?
     @State private var detailSystem: GameSystem?
     @State private var playing: Game?
+    @State private var launching = false
     @State private var editing: Game?
     @State private var identifyingGame: Game?
     @State private var importing = false
@@ -266,6 +267,9 @@ struct LibraryView: View {
 
     /// Start a game; if its file lives only in iCloud, download it first.
     private func play(_ g: Game) {
+        if launching { return }   // a second tap while the first is still preparing must not queue another start
+        // A bundled game whose file is missing here (a synced row from another device, a wiped library) comes back from the app itself.
+        if !g.starterID.isEmpty { StarterPack.restoreROM(for: g) }
         let info = GameInfo(id: g.id.uuidString, title: g.title, systemID: g.systemID, fileName: g.fileName, coreTag: g.coreID,
                             romPresent: g.romURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? true)
         if info.romPresent || !info.hasContent { launch(g, info); return }
@@ -288,7 +292,10 @@ struct LibraryView: View {
     /// Start the player only after this game's cloud saves (battery save + auto-resume state) are on the device.
     private func launch(_ g: Game, _ info: GameInfo) {
         guard info.hasContent, sync.isEnabled, !sync.isOffline else { playing = g; return }
-        Task { await sync.prepareSaves(info); playing = g }
+        // Fetching the cloud saves can take several seconds: say so at once, or the tap looks like it did nothing.
+        launching = true
+        flash("Opening \(g.title)…")
+        Task { await sync.prepareSaves(info); launching = false; playing = g }
     }
 
     private func resume(_ p: ResumePoint) {

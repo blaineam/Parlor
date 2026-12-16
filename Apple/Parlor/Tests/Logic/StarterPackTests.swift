@@ -39,6 +39,13 @@ final class StarterPackTests: XCTestCase {
         }
     }
 
+    /// The Arcade shelf holds real games: the console proof-of-life demos live under their own console as tech demos.
+    func testArcadeShelfHasNoTechDemos() throws {
+        let c = try catalog()
+        for e in c.entries where e.genre == "Tech demo" { XCTAssertFalse(e.isArcade, "\(e.id) is a tech demo, not an Arcade game") }
+        for e in c.entries where e.isArcade { XCTAssertNotEqual(e.genre, "Demo"); XCTAssertNotEqual(e.genre, "Toy") }
+    }
+
     func testBudgetAndShelves() throws {
         let c = try catalog()
         XCTAssertLessThanOrEqual(c.romBytes, 15_000_000, "all sample ROMs stay under 15 MB")
