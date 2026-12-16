@@ -4,11 +4,11 @@ import SwiftData
 import SwiftUI
 
 /// Launch arguments used by `scripts/ux-shots.sh` to open any screen directly with demo data:
-///   --screen onboarding|room|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause
+///   --screen onboarding|room|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause|frames
 ///   --virtual-pad (iPhone and iPad, debug builds): connect the system's on-screen virtual controller, for checks without hardware
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture
+    case onboarding, room, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture, frames
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -138,6 +138,7 @@ private struct DebugHost: View {
         case .join: NetplayFlow(entry: .join)
         case .picture: pictureDebug()
         case .capture: NavigationStack { CaptureSettingsView(capture: CaptureController()) }
+        case .frames: ScrollView { FramesGallery() }.parlorScreen()
         case .pause: PauseMenu(session: PlayerSession(game: game), onQuit: {})
         }
     }
