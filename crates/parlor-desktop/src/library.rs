@@ -4,6 +4,7 @@
 //! media shelves, a wall of cabinets, a cover grid or a list. Controller-first: every action has a pad button, a key and a click.
 use crate::app::{App, EditState, Scope, Sheet};
 use crate::cabinet;
+use crate::console;
 use crate::handheld;
 use crate::looks::{self, Era};
 use crate::media;
@@ -824,15 +825,15 @@ impl App {
             let kind = handheld::piece_for(&g.system_id);
             let shadow_w = if let handheld::Piece::Handheld(f) = kind { cw * f.width_fraction() } else { cw };
             cabinet::floor_shadow(p, pos2(cab.center().x, cab.bottom() + 1.0), shadow_w);
+            let look = sys.map(|s| looks::look(&s.id)).unwrap_or_else(looks::fallback);
+            // Handhelds and console sets (TV, console, pad) stand in the cabinet's cell; only the Arcade shelf keeps the cabinet.
             let piece = match kind {
                 handheld::Piece::Cabinet => {
                     cabinet::paint_cabinet(p, cab, color, &label, cover, &g.title, lit);
                     cab
                 }
-                handheld::Piece::Handheld(form) => {
-                    let body = sys.map(|s| hex(&looks::look(&s.id).shell.body)).unwrap_or(PINK);
-                    handheld::paint_handheld(p, cab, form, body, color, &label, cover, &g.title, lit)
-                }
+                handheld::Piece::Handheld(form) => handheld::paint_handheld(p, cab, form, look, color, &label, cover, &g.title, lit),
+                handheld::Piece::Console(form) => console::paint_set(p, cab, form, look, color, cover, &g.title, lit),
             };
             if focused {
                 p.rect_stroke(piece.expand(3.0), CornerRadius::same(10), Stroke::new(2.5, CYAN), egui::StrokeKind::Outside);
