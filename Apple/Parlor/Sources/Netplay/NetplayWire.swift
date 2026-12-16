@@ -74,13 +74,57 @@ enum Control {
     static func refuse(token: String, why: String) -> JSONValue { .object(["k": .string("pl"), "t": .string("refuse"), "tok": .string(token), "why": .string(why)]) }
     static func ready(token: String, on: Bool) -> JSONValue { .object(["k": .string("pl"), "t": .string("ready"), "tok": .string(token), "on": .bool(on)]) }
     static func couch(token: String, n: Int) -> JSONValue { .object(["k": .string("pl"), "t": .string("couch"), "tok": .string(token), "n": .int(Int64(n))]) }
+    /// The player's own netplay-capable games (core id, crc, title, system id only), member to host. Spectators do not send it.
+    static func lib(token: String, games: [NetGame]) -> JSONValue {
+        .object(["k": .string("pl"), "t": .string("lib"), "tok": .string(token), "games": NetGame.encodeList(games)])
+    }
+    /// Host to everyone: the games every seated player has.
+    static func common(_ games: [NetGame]) -> JSONValue { .object(["k": .string("pl"), "t": .string("common"), "games": NetGame.encodeList(games)]) }
+    static func suggest(token: String, core: String, crc: String) -> JSONValue {
+        .object(["k": .string("pl"), "t": .string("suggest"), "tok": .string(token), "core": .string(core), "crc": .string(crc)])
+    }
+    static func unsuggest(token: String) -> JSONValue { .object(["k": .string("pl"), "t": .string("unsuggest"), "tok": .string(token)]) }
     static func roster(_ r: Roster) -> JSONValue {
-        .object(["k": .string("pl"), "t": .string("roster"),
+        var picks: [JSONValue] = []
+        for p in r.picks.prefix(Roster.maxPicks) {
+            picks.append(.object(["tok": .string(p.token), "core": .string(p.game.core), "crc": .string(p.game.crc), "title": .string(p.game.title), "sys": .string(p.game.sys)]))
+        }
+        return .object(["k": .string("pl"), "t": .string("roster"), "pre": .bool(r.pre), "picks": .array(picks),
                  "game": .object(["core": .string(r.core), "title": .string(r.title), "crc": .string(r.crc), "max": .int(Int64(r.maxPlayers))]),
                  "started": .bool(r.started), "delay": .int(Int64(r.delay)), "pred": .int(Int64(r.maxPrediction)),
                  "members": .array(r.members.map { m in .object(["tok": .string(m.token), "peer": .int(Int64(m.peerID)), "ready": .bool(m.ready), "spec": .bool(m.spectator), "plat": .string(m.platform), "slots": .array(m.slots.map { .int(Int64($0)) })]) })])
     }
 }
+
+/// One game in the pre-game lobby: only the core id, the CRC, the title and the system id. Never a path, a file name or any other hash.
+struct NetGame: Equatable, Hashable, Sendable {
+    static let maxTitle = 60
+    static let maxList = 300
+    var core: String
+    var crc: String
+    var title: String
+    var sys: String
+
+    init(core: String, crc: String, title: String, sys: String) {
+        self.core = String(core.prefix(64)); self.crc = String(crc.prefix(64)).lowercased()
+        self.title = String(title.prefix(Self.maxTitle)); self.sys = String(sys.prefix(32))
+    }
+
+    /// Same core and, when both sides know a crc, the same crc.
+    func matches(_ o: NetGame) -> Bool { core == o.core && (crc.isEmpty || o.crc.isEmpty || crc == o.crc) }
+    var key: String { core + "|" + crc }
+
+    var json: JSONValue { .object(["core": .string(core), "crc": .string(crc), "title": .string(title), "sys": .string(sys)]) }
+    static func decode(_ j: JSONValue) -> NetGame? {
+        guard let core = j["core"]?.string, !core.isEmpty, core.count <= 64 else { return nil }
+        return NetGame(core: core, crc: j["crc"]?.string ?? "", title: j["title"]?.string ?? "", sys: j["sys"]?.string ?? "")
+    }
+    static func decodeList(_ j: JSONValue?) -> [NetGame] { (j?.array ?? []).prefix(maxList).compactMap { decode($0) } }
+    static func encodeList(_ games: [NetGame]) -> JSONValue { .array(games.prefix(maxList).map(\.json)) }
+}
+
+/// A suggestion: who proposed which game.
+struct Pick: Equatable { var token: String; var game: NetGame }
 
 struct Member: Equatable, Identifiable {
     var token: String
@@ -103,6 +147,11 @@ struct Roster: Equatable {
     var delay = 2
     var maxPrediction = 12
     var members: [Member] = []
+    /// No game chosen yet (the pre-game lobby). Then `core`/`title`/`crc` are empty and `maxPlayers` is 4.
+    var pre = false
+    /// Suggestions, newest last, at most `maxPicks`.
+    var picks: [Pick] = []
+    static let maxPicks = 8
 
     var usedSlots: Int { members.reduce(0) { $0 + $1.slots.count } }
     var players: [Member] { members.filter { !$0.spectator } }
@@ -112,7 +161,12 @@ struct Roster: Equatable {
     static func decode(_ j: JSONValue) -> Roster? {
         guard let g = j["game"], let ms = j["members"]?.array else { return nil }
         var r = Roster(core: g["core"]?.string ?? "", title: g["title"]?.string ?? "", crc: g["crc"]?.string ?? "", maxPlayers: min(4, max(1, g["max"]?.intValue ?? 4)))
-        r.started = j["started"]?.boolValue ?? false
+        r.pre = j["pre"]?.boolValue ?? false
+        r.started = !r.pre && (j["started"]?.boolValue ?? false)
+        for p in (j["picks"]?.array ?? []).prefix(Roster.maxPicks) {
+            guard let tok = p["tok"]?.string, tok.count <= 64, let g = NetGame.decode(p) else { continue }
+            r.picks.append(Pick(token: tok, game: g))
+        }
         r.delay = min(8, max(0, j["delay"]?.intValue ?? 2))
         r.maxPrediction = min(24, max(0, j["pred"]?.intValue ?? 12))
         for m in ms.prefix(16) {

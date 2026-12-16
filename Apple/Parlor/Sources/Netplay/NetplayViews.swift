@@ -6,7 +6,7 @@ import TetherKit
 /// "Play with friends": host a room from a game, or join one by code/link. Shown as a full-screen flow
 /// that turns into the Player once everyone is ready.
 struct NetplayFlow: View {
-    enum Entry { case host(Game), join }
+    enum Entry { case host(Game), join, lobby }
     let entry: Entry
     @Query private var games: [Game]
     @State private var model = NetplayModel(findGame: { _, _, _ in nil })
@@ -38,7 +38,9 @@ struct NetplayFlow: View {
             let g = games
             model.findGame = { core, crc, _ in g.first { $0.coreID == core && (crc.isEmpty || $0.crc32.lowercased() == crc.lowercased()) } }
             model.rename(name)
+            model.library = { g.compactMap { NetGame(game: $0) } }
             if case .host(let game) = entry { Task { await model.host(game: game) } }
+            if case .lobby = entry { Task { await model.hostLobby() } }
             if let c = NetplayLaunch.pendingCode { NetplayLaunch.pendingCode = nil; code = c }
             #if DEBUG
             if case .join = entry, let i = ProcessInfo.processInfo.arguments.firstIndex(of: "--netplay-code"), i + 1 < ProcessInfo.processInfo.arguments.count {
@@ -96,7 +98,12 @@ private struct LobbyScreen: View {
 
     var body: some View {
         RoomView(state: state, name: $name, couch: $model.couch,
-                 onRename: { model.rename(name) }, onReady: { model.setReady($0) }, onStart: { model.start() }, onLeave: onClose)
+                 onRename: { model.rename(name) }, onReady: { model.setReady($0) }, onStart: { model.start() }, onLeave: onClose,
+                 onSuggest: { model.suggest($0) }, onUnsuggest: { model.unsuggest() }, onChoose: { model.choose($0) }, onBack: { model.backToPicking() })
+    }
+
+    private func row(_ g: NetGame, by: String? = nil, mine: Bool = false, id: String) -> PickRow {
+        PickRow(id: id, game: g, system: SystemRegistry.system(g.sys)?.name ?? g.sys, by: by, mine: mine)
     }
 
     private var state: RoomState {
@@ -109,9 +116,13 @@ private struct LobbyScreen: View {
             seats.append(RoomSeat(slot: slot, name: isFirst ? base : "\(base) · guest", you: m.token == me?.token, ready: m.ready, away: m.peerID < 0, guest: !isFirst))
         }
         let watchers = model.roster.members.filter(\.spectator).map { model.name(of: $0) + ($0.token == me?.token ? " (you)" : "") }
+        let mine = model.myPick
+        let picks = model.roster.picks.map { p in row(p.game, by: p.token == me?.token ? "you" : model.name(ofToken: p.token), mine: p.token == me?.token, id: "pick-" + p.token) }
+        let common = model.common.map { g in row(g, mine: mine.map { $0.game.matches(g) } ?? false, id: "common-" + g.key) }
         return RoomState(title: model.roster.title.isEmpty ? "Room" : model.roster.title, code: model.lobby.code, qr: model.lobby.inviteQR(scale: 6), inviteURL: model.lobby.inviteURL,
                          seats: seats, watchers: watchers, isHost: model.isHost, connected: model.lobby.isConnected, canStart: model.canStart,
-                         started: model.roster.started, spectating: me?.spectator ?? false, myReady: model.ready, error: model.errorText)
+                         started: model.roster.started, spectating: me?.spectator ?? false, myReady: model.ready, error: model.errorText,
+                         pre: model.roster.pre, canGoBack: model.isHost && model.lobbyMode && !model.roster.pre && !model.roster.started, picks: picks, common: common)
     }
 }
 
@@ -131,5 +142,17 @@ struct NetplayHUD: View {
             }
             Spacer()
         }.padding(.top, 44).frame(maxWidth: .infinity).allowsHitTesting(false)
+    }
+}
+
+extension NetGame {
+    /// What this player offers to a room that is still picking: only games whose core is allowed for remote play.
+    /// Core id, crc, title and system id; no paths or files.
+    init?(game g: Game) {
+        let core = g.coreID
+        guard !core.isEmpty else { return nil }
+        var buf = [CChar](repeating: 0, count: 512)
+        guard pn_check_content(core, g.systemID, 0, &buf, buf.count) == 0 else { return nil }
+        self.init(core: core, crc: g.crc32, title: g.title, sys: g.systemID)
     }
 }
