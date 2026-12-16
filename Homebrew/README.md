@@ -11,7 +11,7 @@ unique titles). Built ROMs are copied into `Showcase/roms/<system>/` (3D systems
 | `ps1` | **Tidebeat** | Four-lane reef rhythm game, dithered 15-bit gradients | PSn00bSDK v0.24 in Docker (downloaded into `.sdk/`) |
 | `psp` | **Dimmer** | 5x5 lamp puzzle, solvable boards, levels | PSPDEV (`~/pspdev`, or the `pspdev/pspdev` Docker image) |
 | `nds` | **Fizzpop** | Stylus bubble popping on the touch screen, HUD on the top screen | BlocksDS in Docker (`skylyrac/blocksds`) |
-| `snes` | **Aurora Veil** | Two ringed planets over an aurora sky, SPC700 chime | WLA-DX (`wla-65816`, `wla-spc700`) |
+| `snes` | **Aurora Veil** | Co-op (1-2 players) sky defence: glide a ringed planet along the veil, catch falling aurora shards (streak multiplier), pulse your ring to bounce debris; a shared shield drains on misses, a wave every eight shards, game over then restart. Parallax stars and aurora curtain, SPC700 looping song and effects | WLA-DX (`wla-65816`, `wla-spc700`), `gen_data.py` |
 | `sms` | **Gem Grotto** | Two faceted gems in a jewel cave, minor-key PSG chime | WLA-DX (`wla-z80`) |
 | `pce` | **Meteor Parade** | Two comets with tails, raster-split parallax stars | WLA-DX (`wla-huc6280`) |
 | `atari2600` | **Ripple Duel** | Diamond and ring through rippling colour bars | DASM |
