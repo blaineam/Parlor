@@ -13,7 +13,7 @@ unique titles). Built ROMs are copied into `Showcase/roms/<system>/` (3D systems
 | `nds` | **Fizzpop** | Stylus bubble popping on the touch screen, HUD on the top screen | BlocksDS in Docker (`skylyrac/blocksds`) |
 | `snes` | **Aurora Veil** | Co-op (1-2 players) sky defence: glide a ringed planet along the veil, catch falling aurora shards (streak multiplier), pulse your ring to bounce debris; a shared shield drains on misses, a wave every eight shards, game over then restart. Parallax stars and aurora curtain, SPC700 looping song and effects | WLA-DX (`wla-65816`, `wla-spc700`), `gen_data.py` |
 | `sms` | **Gem Grotto** | Falling-gem match puzzle (1-2 players): three-gem columns, match 3+ across, down or diagonally, chains, speed ramp, top-out ends the game; two-player sends junk rows; title, score, best, pause, minor-key PSG music loop | WLA-DX (`wla-z80`), `gen_data.py` |
-| `pce` | **Meteor Parade** | Two comets with tails, raster-split parallax stars | WLA-DX (`wla-huc6280`) |
+| `pce` | **Meteor Parade** | Side-scrolling shooter: split the meteor parade, grab power-ups, beat a boss every 4th wave, 2P co-op, raster-split parallax stars | WLA-DX (`wla-huc6280`) |
 | `atari2600` | **Ripple Duel** | Diamond and ring through rippling colour bars | DASM |
 | `atari7800` | **Prism Chase** | Chase gems and orbs across a rainbow field | DASM, `gen_gfx.py` |
 | `sg1000` | **Dewdrop** | Slide a leaf basket under falling dewdrops, dodge red sparks; TMS9918 sprites, PSG beeps | WLA-DX (`wla-z80`) |
