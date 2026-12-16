@@ -3,7 +3,7 @@
 // WallPiece: which object the library wall draws for a game. Systems whose `Era` is `.handheld` are drawn as that handheld
 // (see `Design/Handheld.swift`), every other system as its own console set on a TV with its pad (see `Design/Console.swift`),
 // and only the Parlor Arcade shelf (and any id the table does not know) keeps the arcade cabinet. Pure data, Foundation-only;
-// the desktop app still mirrors the older table in `crates/parlor-desktop/src/handheld.rs` and Android has no wall.
+// the desktop app mirrors it in `crates/parlor-desktop/src/{handheld,console}.rs` and Android has no wall.
 //
 import Foundation
 import CoreGraphics
