@@ -299,6 +299,12 @@
     <string name="seat_leave">Salir</string>
     <string name="seat_code">Asiento en la sala %1$s</string>
     <string name="seat_failed">No se pudo abrir la página del asiento. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="seat_details">Detalles de conexión</string>
+    <string name="seat_details_note">Al cambiarlo, el asiento se reconecta</string>
+    <string name="seat_no_browser">No se encontró ningún navegador en este dispositivo. Copia este enlace y ábrelo en un navegador de cualquier dispositivo.</string>
+    <string name="seat_copy_link">Copiar enlace</string>
+    <string name="seat_link_copied">Enlace copiado</string>
+    <string name="seat_no_browser_copied">No se encontró ningún navegador. El enlace está copiado: ábrelo en un navegador de cualquier dispositivo.</string>
     <string name="side_label">Barra lateral: %1$s</string>
     <string name="slot_save_a11y">Guardar en la ranura %1$d</string>
     <string name="slot_load_a11y">Cargar la ranura %1$d</string>

@@ -299,6 +299,12 @@
     <string name="seat_leave">Quitter</string>
     <string name="seat_code">Place dans la salle %1$s</string>
     <string name="seat_failed">La page de la place n\'a pas pu être ouverte. Vérifiez votre connexion et réessayez.</string>
+    <string name="seat_details">Détails de connexion</string>
+    <string name="seat_details_note">Un changement reconnecte la place</string>
+    <string name="seat_no_browser">Aucun navigateur n\'a été trouvé sur cet appareil. Copiez ce lien et ouvrez-le dans un navigateur sur n\'importe quel appareil.</string>
+    <string name="seat_copy_link">Copier le lien</string>
+    <string name="seat_link_copied">Lien copié</string>
+    <string name="seat_no_browser_copied">Aucun navigateur trouvé. Le lien est copié : ouvrez-le dans un navigateur sur n\'importe quel appareil.</string>
     <string name="side_label">Barre latérale : %1$s</string>
     <string name="slot_save_a11y">Sauvegarder dans l\'emplacement %1$d</string>
     <string name="slot_load_a11y">Charger l\'emplacement %1$d</string>

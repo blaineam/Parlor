@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package com.blainemiller.parlor.netplay
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -35,6 +34,7 @@ fun JoinScreen(initial: Invite?, onBack: () -> Unit, onPlayHere: () -> Unit = {}
     val ctx = LocalContext.current
     var code by remember(initial) { mutableStateOf(initial?.code ?: "") }
     val seat = initial?.seat == true
+    var noBrowserLink by remember { mutableStateOf<String?>(null) }   // set when the device has no browser: the address, to copy
     Column(Modifier.fillMaxSize().background(Palette.ink).windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(20.dp).testTag("join-screen"),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
@@ -56,16 +56,25 @@ fun JoinScreen(initial: Invite?, onBack: () -> Unit, onPlayHere: () -> Unit = {}
                 Pill(stringResource(R.string.join_cancel), Palette.panel, Modifier.testTag("join-cancel")) { onBack() }
                 if (seat && code.length >= 4) Pill(stringResource(R.string.seat_play_here), Palette.pink, Modifier.testTag("join-seat")) { onPlayHere() }
                 if (code.length >= 4) Pill(stringResource(R.string.join_open_guest), Palette.violet, Modifier.testTag("join-guest")) {
-                    openGuestPage(ctx, initial?.copy(code = code) ?: Invite(code))
+                    val inv = initial?.copy(code = code) ?: Invite(code)
+                    if (!openGuestPage(ctx, inv)) noBrowserLink = InviteLink.guestPage(inv)
+                }
+            }
+            noBrowserLink?.let { link ->
+                Spacer(Modifier.height(14.dp))
+                Column(Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.panel).padding(16.dp).testTag("join-nobrowser")) {
+                    Text(stringResource(R.string.seat_no_browser), color = Palette.dim, fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    SelectionContainer { Text(link, color = Palette.cream, fontSize = 13.sp, fontFamily = FontFamily.Monospace) }
+                    Spacer(Modifier.height(10.dp))
+                    Pill(stringResource(R.string.seat_copy_link), Palette.violet, Modifier.testTag("join-copy")) {
+                        copyToClipboard(ctx, link); Toast.makeText(ctx, R.string.seat_link_copied, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
     }
 }
 
-/** Opens the browser guest page; our own App Link is excluded so the chooser never loops back into this screen. */
-fun openGuestPage(ctx: Context, i: Invite) {
-    val view = Intent(Intent.ACTION_VIEW, Uri.parse(InviteLink.guestPage(i))).addCategory(Intent.CATEGORY_BROWSABLE)
-    val chooser = Intent.createChooser(view, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(ctx, "com.blainemiller.parlor.MainActivity")))
-    ctx.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-}
+/** Opens the browser guest page straight in a browser (docs: see [planBrowserOpen]). False when the device has none: the caller shows the address to copy. */
+fun openGuestPage(ctx: Context, i: Invite): Boolean = openInBrowser(ctx, InviteLink.guestPage(i))

@@ -299,6 +299,12 @@
     <string name="seat_leave">离开</string>
     <string name="seat_code">房间 %1$s 的座位</string>
     <string name="seat_failed">无法打开座位页面。请检查网络后重试。</string>
+    <string name="seat_details">连接详情</string>
+    <string name="seat_details_note">更改后座位会重新连接</string>
+    <string name="seat_no_browser">此设备上没有找到浏览器。请复制此链接,在任意设备的浏览器中打开。</string>
+    <string name="seat_copy_link">复制链接</string>
+    <string name="seat_link_copied">链接已复制</string>
+    <string name="seat_no_browser_copied">没有找到浏览器。链接已复制,请在任意设备的浏览器中打开。</string>
     <string name="side_label">边栏：%1$s</string>
     <string name="slot_save_a11y">保存到存档位 %1$d</string>
     <string name="slot_load_a11y">读取存档位 %1$d</string>
