@@ -4,12 +4,12 @@ Run 2026-12-02 on one machine: Apple M4 Pro (14 cores), macOS 27.2.1, Apple clan
 
 ## Test ROMs (no free ROM existed, so we made them)
 
-Original, tiny, deterministic two-player pad toys written for this project (each with its own theme: Aurora Veil ringed planets, Gem Grotto faceted gems, Meteor Parade comets) (source, generated art, build script and built ROM in `Homebrew/`; assembled with WLA-DX 10.8; AGPL-3.0-or-later, original art, no yellow/gold/amber). Each clears all RAM at boot, runs at the console's native frame rate, moves one sprite per player (ringed planet, gem or comet), recolours it on button 1/I/B, plays a tone/blip on button 2/II/A, over a scrolling starfield and a fixed title banner (raster-split scroll on SMS and PCE, separate BG layers on SNES).
+Original, tiny, deterministic two-player pad toys written for this project (each with its own theme: Aurora Veil ringed planets, Gem Grotto faceted gems, Meteor Parade comets; Gem Grotto has since become a full falling-gem puzzle game and the description below no longer fits it) (source, generated art, build script and built ROM in `Homebrew/`; assembled with WLA-DX 10.8; AGPL-3.0-or-later, original art, no yellow/gold/amber). Each clears all RAM at boot, runs at the console's native frame rate, moves one sprite per player (ringed planet, gem or comet), recolours it on button 1/I/B, plays a tone/blip on button 2/II/A, over a scrolling starfield and a fixed title banner (raster-split scroll on SMS and PCE, separate BG layers on SNES).
 
 | ROM | System / mapper | Size | SHA-1 (first 12) | Notes |
 |---|---|---|---|---|
 | `Homebrew/snes/aurora-veil.sfc` | SNES, LoROM, slow, internal header + checksum | 128 KB | 12e9e9aef8e3 | SPC700 sound program uploaded through the IPL protocol (looping BRR square voice) |
-| `Homebrew/sms/gem-grotto.sms` | Master System, `TMR SEGA` header + checksum, region 4 | 32 KB | 8e2a3333a8c6 | SN76489 tones. No `.gg` variant: the 160x144 window would crop the banner |
+| `Homebrew/sms/gem-grotto.sms` | Master System, `TMR SEGA` header + checksum, region 4 | 32 KB | 5bad53552e12 | Now a complete falling-gem puzzle (title, 1-2 players, score, levels, game over, restart), not a toy: SN76489 music loop and effects. No `.gg` variant: the 160x144 window would crop the 256x192 playfield |
 | `Homebrew/pce/meteor-parade.pce` | PC Engine HuCard, 16 x 8 KB banks, vectors at `$FFF6` | 128 KB | 8c8640802e6c | HuC6280 PSG tones; reads two pads through the multitap protocol |
 
 Genesis rows use the existing showcase ROM `Showcase/roms/genesis/FIREBRAWL.bin` (Apache-2.0 code; see Showcase/CATALOG.md) because no Mega Drive test ROM was part of this task. Screenshots: `docs/assets/shots/{aurora-veil,gem-grotto,meteor-parade}-{1,2}.png`.
