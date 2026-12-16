@@ -34,6 +34,14 @@ jobs:
       - run: cargo test --workspace --locked --exclude parlor-host
       - run: cargo test -p parlor-host --locked --lib
 
+  # The browser seat page without a browser: pad geometry for every skin, touch routing, send rate, stall decisions (docs/REMOTE-SEAT.md).
+  seat-page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: node crates/parlor-remote/web/seat-pure.mjs
+
   # Fast Swift lane: the pure sync logic and the Neon Club entitlement model (no Rust, no simulator, no signing).
   apple-logic:
     runs-on: macos-26
