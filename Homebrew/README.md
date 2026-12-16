@@ -15,7 +15,7 @@ unique titles). Built ROMs are copied into `Showcase/roms/<system>/` (3D systems
 | `sms` | **Gem Grotto** | Two faceted gems in a jewel cave, minor-key PSG chime | WLA-DX (`wla-z80`) |
 | `pce` | **Meteor Parade** | Two comets with tails, raster-split parallax stars | WLA-DX (`wla-huc6280`) |
 | `atari2600` | **Ripple Duel** | Diamond and ring through rippling colour bars | DASM |
-| `atari7800` | **Prism Chase** | Chase gems and orbs across a rainbow field | DASM, `gen_gfx.py` |
+| `atari7800` | **Prism Chase** | A real game, 1-2 players co-op: steer a prism over a rainbow field, grab five gems to clear a level while orbs hunt you (more orbs, faster, every level); every third gem is a power gem that makes the orbs shy so you can pop them for doubling points; fire dashes; 3 shared lives, extra life every third level, session high score, title and game-over screens, sound effects and a music loop. Pad 1 fire starts solo, pad 2 fire starts two-player; RESET returns to the title. MARIA 160A with double-buffered zone display lists in RAM, fixed-seed LFSR | DASM, `gen_gfx.py` |
 | `sg1000` | **Dewdrop** | Slide a leaf basket under falling dewdrops, dodge red sparks; TMS9918 sprites, PSG beeps | WLA-DX (`wla-z80`) |
 | `atari800` / `atari5200` | **Lane Run** / **Comet Lanes** | One source, two builds: dodge across lanes (8-bit executable) and the 32 KB 5200 cartridge version | ca65 (cc65), `gen_chars.py` |
 | `uzebox` | **Zombienator** (Uzebox project demo by Peter Hedman, GPL-3.0-or-later) | `.uze` rebuilt unchanged from the project's source with `build.sh`; see Homebrew/uzebox/NOTICE | avr-gcc and the project's packrom |
