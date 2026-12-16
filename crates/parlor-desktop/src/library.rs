@@ -320,6 +320,10 @@ impl App {
                 self.open_starter();
                 ui.close();
             }
+            if ui.button(t("From RomM server")).clicked() {
+                self.open_romm();
+                ui.close();
+            }
         });
         let g = match self.prefs.layout {
             Layout::Wall => Glyph::Wall,
@@ -913,6 +917,7 @@ impl App {
             Sheet::Account => self.ra_sheet(ctx),
             Sheet::Settings(_) => self.settings_sheet(ctx),
             Sheet::Room => self.room_sheet(ctx),
+            Sheet::Romm => self.romm_sheet(ctx),
             Sheet::Starter(sel) => {
                 let Some(cat) = &self.catalog else { return };
                 let have = Catalog::installed_ids(&self.lib);

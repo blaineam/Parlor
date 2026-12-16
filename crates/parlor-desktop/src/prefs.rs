@@ -75,6 +75,9 @@ pub struct Prefs {
     pub ra_user: String,
     pub ra_enabled: bool,
     pub ra_hardcore: bool,
+    /// The owner's own RomM server (docs/ROMM.md): its address and the account name. The password is in the credential store, never here.
+    pub romm_address: String,
+    pub romm_user: String,
     /// The name shown to friends in a room.
     pub net_name: String,
     pub slot: u8,
@@ -110,6 +113,8 @@ impl Default for Prefs {
             ra_user: String::new(),
             ra_enabled: true,
             ra_hardcore: false,
+            romm_address: String::new(),
+            romm_user: String::new(),
             net_name: String::new(),
             slot: 1,
             pad_profiles: BTreeMap::new(),

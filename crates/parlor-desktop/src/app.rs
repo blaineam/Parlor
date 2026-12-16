@@ -62,6 +62,8 @@ pub enum Sheet {
     Settings(crate::settings::Page),
     /// The join entry, or the room once there is one.
     Room,
+    /// The owner's own RomM server: connect, browse, download (docs/ROMM.md).
+    Romm,
 }
 
 pub struct EditState {
@@ -180,6 +182,8 @@ pub struct App {
     pub onboarding: bool,
     /// A running Identify / Fetch artwork lookup.
     pub ident: Option<crate::identify::Job>,
+    /// The RomM sheet's state (romm_ui.rs).
+    pub romm: crate::romm_ui::RommUi,
     pub mirror: crate::mirror_sync::State,
     /// Neon Club (docs/NEON-CLUB.md, "Desktop licence"): the saved license and the Settings row; inert while `licence::RELEASE_OPEN` is false.
     pub club: crate::club::ClubUi,
@@ -333,6 +337,7 @@ impl App {
             full: false,
             onboarding: false,
             ident: None,
+            romm: crate::romm_ui::RommUi::new(),
             mirror: Default::default(),
             club,
             recorder: None,
@@ -649,6 +654,7 @@ impl eframe::App for App {
         self.pads.poll();
         let navs = self.pads.take_nav();
         self.poll_import();
+        self.romm_poll(&ctx);
         self.ra_poll(&ctx);
         self.room_poll(&ctx);
         self.seat_poll(&ctx);

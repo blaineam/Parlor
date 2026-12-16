@@ -36,6 +36,8 @@ mod pad;
 mod picture;
 mod ra;
 mod relay;
+mod romm;
+mod romm_ui;
 mod room;
 mod seat;
 mod seat_policy;
