@@ -15,10 +15,10 @@ shot() { # slug n core rom frame [capture args...]
 R1="150:b:3,200:b:300,210:up:20,260:down:12"
 shot ripple-duel 1 stella_libretro.dylib Homebrew/atari2600/ripple.bin 100 --scale 4
 shot ripple-duel 2 stella_libretro.dylib Homebrew/atari2600/ripple.bin 480 --scale 4 --p1 "$R1"
-# Prism Chase (7800)
-P1="200:b:4,260:right:60,340:up:30"; P2="260:left:50,330:down:40,420:b:4"
+# Prism Chase (7800): pad 2 fire starts the two-player co-op game, both pads then steer a prism
+P1="250:right:40,300:up:30,350:down:25,390:left:20"; P2="100:b:4,250:left:30,300:down:30,350:up:20,400:right:15"
 shot prism-chase 1 prosystem_libretro.dylib Homebrew/atari7800/prism.a78 150 --scale 3
-shot prism-chase 2 prosystem_libretro.dylib Homebrew/atari7800/prism.a78 520 --scale 3 --p1 "$P1" --p2 "$P2"
+shot prism-chase 2 prosystem_libretro.dylib Homebrew/atari7800/prism.a78 420 --scale 3 --p1 "$P1" --p2 "$P2"
 # Lantern Drift (Lynx): button A is the B/A pad pair
 L1="320:a:4,380:right:40,430:down:30,470:a:3,520:up:20,560:left:30,600:a:2,640:right:20"
 shot lantern-drift 1 handy_libretro.dylib Homebrew/lynx/lantern.lnx 299 --scale 4
