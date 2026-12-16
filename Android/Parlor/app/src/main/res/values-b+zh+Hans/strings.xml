@@ -459,4 +459,5 @@
     <string name="np_lobby_pick_first">选一个游戏开始</string>
     <string name="np_lobby_host_picks">由主持人决定游戏。推荐你喜欢的吧。</string>
     <string name="np_share_msg_lobby">加入我在 Parlor 的大厅，一起选游戏：%1$s</string>
+    <string name="romm_e_tailscale">%1$s 是 Tailscale 地址。请使用 Tailscale 名称（如 machine.tailnet.ts.net），或开启 tailscale serve 以使用 https。</string>
 </resources>

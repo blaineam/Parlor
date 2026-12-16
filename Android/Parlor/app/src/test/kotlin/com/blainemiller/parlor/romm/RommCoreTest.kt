@@ -36,6 +36,22 @@ class RommCoreTest {
         assertTrue(ok("http://nas.local").isPlainHttp)
     }
 
+    @Test fun tailscaleNamesWorkOverHttpButTailscaleIpsNeedAName() {
+        // The network security config opens ts.net and its subdomains, so MagicDNS names (short or long) behave like .local.
+        assertEquals("home.tail1234.ts.net:8080", ok("http://home.tail1234.ts.net:8080").display)
+        assertTrue(ok("http://HOME.Tail1234.TS.NET").isPlainHttp)
+        assertEquals(AddressError.PLAIN_HTTP, bad("http://home.tail1234.ts.net.evil.com"))
+        // A static config cannot name an IP range, so a Tailscale address gets its own hint instead of a failed request.
+        assertEquals(AddressError.TAILSCALE_IP, bad("http://100.101.102.103"))
+        assertEquals(AddressError.TAILSCALE_IP, bad("http://100.64.0.1:8080"))
+        assertEquals(AddressError.PLAIN_HTTP, bad("http://100.128.0.1"))
+        assertFalse(RommAddress.parse("https://100.101.102.103", HttpPolicy.ANDROID) is AddressResult.Bad)
+        assertEquals("100.101.102.103", RommHostPolicy.tailscaleIpTyped("http://100.101.102.103:8080/romm"))
+        assertNull(RommHostPolicy.tailscaleIpTyped("https://100.101.102.103"))
+        assertNull(RommHostPolicy.tailscaleIpTyped("http://192.168.1.5"))
+        assertNull(RommHostPolicy.tailscaleIpTyped("http://100.128.0.1"))
+    }
+
     @Test fun desktopAcceptsEveryAddressOnTheOwnersNetwork() {
         for (h in listOf("192.168.1.5", "10.1.2.3", "172.16.0.9", "172.31.255.1", "100.100.1.1", "169.254.1.1", "127.0.0.1", "::1", "fd12::1", "fe80::1", "nas", "nas.local", "x.ts.net"))
             assertTrue(RommHostPolicy.allowsPlainHttp(h, HttpPolicy.DESKTOP), h)

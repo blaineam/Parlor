@@ -152,15 +152,13 @@ RomM counterpart. `ngc` is the GameCube (not Neo Geo Pocket Color); Saturn, Drea
 - `https://` works everywhere. Self-signed certificates are **not** accepted (the system trust store decides); a server
   with a private CA needs that CA installed on the device.
 - `http://` to a server on your own network needs a platform exception, and Parlor adds the narrowest one:
-  - **Apple** (`Apple/Parlor/project.yml`, `info.properties`): `NSAppTransportSecurity` → `NSAllowsLocalNetworking = YES`
-    and nothing else. That lets plain http reach *local* hosts only: bare host names, `.local` names and IP-address hosts
-    (home LAN addresses). There is **no** `NSAllowsArbitraryLoads` and **no** `NSExceptionDomains`. `NSLocalNetworkUsageDescription`
-    now also mentions the RomM server. **Not covered**, on purpose: a fully-qualified name that is not `.local`, such as a Tailscale
-    MagicDNS name (`romm.tailnet.ts.net`) or a public name. For those, use the server's IP address, or an https:// address (for
-    example `tailscale serve`). If the owner wants `*.ts.net` over plain http, that needs an `NSExceptionDomains` entry for
-    `ts.net` (a per-host path, **owner decision, not added**). The app refuses `http://` to such names with an explanation
-    instead of letting iOS fail the request. Not verified on a device whether iOS treats a Tailscale `100.x` address as local
-    (Apple documents IP-address hosts as exempt from ATS; the app-level check accepts `100.64.0.0/10`).
+  - **Apple** (`Apple/Parlor/project.yml`, `info.properties`, all of iOS, iPadOS, tvOS and macOS): `NSAppTransportSecurity` with
+    `NSAllowsLocalNetworking = YES` (bare host names and `.local`) **plus one named exception domain**: `ts.net` with
+    `NSIncludesSubdomains = YES` and `NSExceptionAllowsInsecureHTTPLoads = YES`, so Tailscale MagicDNS names such as
+    `romm.tailnet.ts.net` work over plain http (see "Tailscale"). There is **no** `NSAllowsArbitraryLoads` and no other exception
+    domain. `NSLocalNetworkUsageDescription` also mentions the RomM server. **Not possible:** ATS cannot name an IP range, so a
+    Tailscale `100.x.y.z` address over plain http is refused by the app with a hint (use the `.ts.net` name or https) rather than
+    left to fail inside iOS. Other fully-qualified names that are not `.local` or `.ts.net` need https.
   - **Android** (`app/src/main/res/xml/network_security_config.xml`, set on `<application>`): `base-config` stays
     `cleartextTrafficPermitted="false"`, and one `domain-config` opens cleartext (with subdomains) for `localhost`, `.local`,
     `.lan`, `.home.arpa`, `.internal`, `.localdomain` and `.ts.net` only. A static config cannot name an IP range, so a server
@@ -169,15 +167,31 @@ RomM counterpart. `ngc` is the GameCube (not Neo Geo Pocket Color); Saturn, Drea
     test servers). A unit test keeps the config, the app-level rule (`HttpPolicy.ANDROID`) and the debug config in step.
     **Owner decision, not taken:** to allow plain http to a bare IP, Android would need `usesCleartextTraffic="true"` for the
     whole app with the app-level rule as the only gate. That is a broader exception than this feature needs, so it was not done.
-  - **Desktop**: no platform gate; the app-level rule below applies.
-- The app-level rule is shared by all three platforms and unit-tested (Android applies the narrower list above, because that
-  is all its platform config can open): `http://` is accepted only for loopback, private
-  IPv4 (`10/8`, `172.16/12`, `192.168/16`), link-local, tailnet CGNAT (`100.64/10`), IPv6 loopback/ULA/link-local,
-  single-label names and `.local`/`.lan`/`.home.arpa`/`.internal`/`.localdomain` names (plus `.ts.net` on Android and
-  desktop; Apple turns that off because ATS would block it anyway). Everything else must be `https://`.
+    A Tailscale IP typed as `http://100.x...` gets its own refusal and a live hint under the address field.
+  - **Desktop**: no platform gate; the app-level rule below applies. A Tailscale `100.x` IP therefore works over plain http on
+    Windows and Linux (the tailnet is WireGuard-encrypted); the Apple and Android apps cannot offer that.
+- The app-level rule is unit-tested on all three platforms; each applies what its platform can open. Apple: bare names,
+  `.local`, `.lan`, `.home.arpa`, `.internal`, `.localdomain`, `.ts.net`, plus the private IPv4 and IPv6 ranges below, but not
+  `100.64.0.0/10`. Android: only the names its network security config lists (`localhost`, `.local`, `.lan`, `.home.arpa`,
+  `.internal`, `.localdomain`, `.ts.net`); no IP addresses. Desktop: everything on the owner's own network: loopback, private
+  IPv4 (`10/8`, `172.16/12`, `192.168/16`), link-local, tailnet CGNAT (`100.64/10`), IPv6 loopback/ULA/link-local, bare names and
+  the suffixes above. Everything else must be `https://`.
 - The sign-in sends the password to the server as a form field of one request to `/api/token`; with `https://` it is
   encrypted, with `http://` on a private network it is not. Parlor says so next to the address field only through the
   rule above (the address is refused unless it is on a private network).
+
+## Tailscale
+
+- **A MagicDNS name works over plain http** on every platform: `http://romm.tailnet.ts.net:8080`, or the short name `http://romm`
+  where MagicDNS resolves it. Apple opens `ts.net` with the ATS exception above, Android's network security config lists `ts.net`,
+  and the desktop app accepts it.
+- **Why that is safe:** traffic between two machines on a tailnet is already encrypted end to end by WireGuard, so plain http inside it does not
+  expose the password the way plain http across the internet would.
+- **A Tailscale IP (`100.x.y.z`) needs https or the name** on Apple and Android: ATS and the Android config cannot list an IP range.
+  The app says so in nine languages, in the sign-in error and as a live hint when `http://100.x...` is typed ("use your Tailscale
+  name, like machine.tailnet.ts.net, or turn on tailscale serve for https"). Desktop accepts the IP.
+- **`tailscale serve` gives real https** with a certificate for the machine's `.ts.net` name (`tailscale serve --bg --https=443 http://localhost:8080`),
+  which every platform accepts with no exception at all.
 
 ## Where the code is
 

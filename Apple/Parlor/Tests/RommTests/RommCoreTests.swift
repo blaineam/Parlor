@@ -7,7 +7,7 @@ final class RommAddressTests: XCTestCase {
         if case .success(let a) = RommAddress.parse(s) { return a }
         XCTFail("expected \(s) to parse", file: file, line: line); return nil
     }
-    func err(_ s: String, tailnetNames: Bool = true) -> RommAddressError? { if case .failure(let e) = RommAddress.parse(s, tailnetNames: tailnetNames) { return e }; return nil }
+    func err(_ s: String) -> RommAddressError? { if case .failure(let e) = RommAddress.parse(s) { return e }; return nil }
 
     func testSchemeDefaultsToHTTPSAndSlashesAreTrimmed() {
         XCTAssertEqual(ok("romm.example.com")?.base.absoluteString, "https://romm.example.com")
@@ -25,15 +25,29 @@ final class RommAddressTests: XCTestCase {
 
     func testPlainHTTPOnlyOnPrivateNetworks() {
         for h in ["http://192.168.1.50:8080", "http://10.0.0.10", "http://172.16.4.2", "http://172.31.255.1", "http://127.0.0.1:3000", "http://localhost",
-                  "http://nas", "http://romm.local", "http://nas.lan:8080", "http://100.101.102.103", "http://[::1]:8080", "http://[fd12:3456::1]", "http://169.254.1.1"] {
+                  "http://nas", "http://romm.local", "http://nas.lan:8080", "http://[::1]:8080", "http://[fd12:3456::1]", "http://169.254.1.1"] {
             XCTAssertNotNil(ok(h), h)
         }
         for h in ["http://example.com", "http://8.8.8.8", "http://172.32.0.1", "http://192.169.0.1", "http://100.128.0.1", "http://romm.example.org:8080", "http://[2001:db8::1]"] {
             guard case .plainHTTPNotAllowed? = err(h) else { XCTFail("\(h) must need https"); continue }
         }
+    }
+
+    func testTailscaleNamesWorkOverHTTPButTailscaleIPsNeedAName() {
+        // The ATS exception domain for ts.net (project.yml) opens MagicDNS names, short and long.
         XCTAssertNotNil(ok("http://home.tail1234.ts.net:8080"))
-        XCTAssertNotNil(err("http://home.tail1234.ts.net:8080", tailnetNames: false), "Apple builds refuse tailnet names over http (ATS)")
-        XCTAssertNil(err("https://home.tail1234.ts.net", tailnetNames: false))
+        XCTAssertNotNil(ok("http://HOME.Tail1234.TS.NET"))
+        XCTAssertNotNil(ok("http://home"), "a short MagicDNS name is a bare name")
+        XCTAssertNil(err("https://home.tail1234.ts.net"))
+        XCTAssertNotNil(err("http://example.com.ts.net.evil.com"), "only a name that ends in .ts.net")
+        // ATS cannot list an IP range, so a Tailscale IP needs https or the machine's name, with its own hint.
+        XCTAssertEqual(err("http://100.101.102.103"), .tailscaleAddress(host: "100.101.102.103"))
+        XCTAssertEqual(err("http://100.64.0.1:8080"), .tailscaleAddress(host: "100.64.0.1"))
+        XCTAssertNil(err("https://100.101.102.103"))
+        XCTAssertEqual(RommHostPolicy.tailscaleIPTyped("http://100.101.102.103:8080/romm"), "100.101.102.103")
+        XCTAssertNil(RommHostPolicy.tailscaleIPTyped("https://100.101.102.103"))
+        XCTAssertNil(RommHostPolicy.tailscaleIPTyped("http://192.168.1.5"))
+        XCTAssertNil(RommHostPolicy.tailscaleIPTyped("http://100.128.0.1"))
     }
 
     func testIPv4Parsing() {

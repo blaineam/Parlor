@@ -806,6 +806,18 @@ mod tests {
     }
 
     #[test]
+    fn tailscale_names_and_addresses_over_http() {
+        // MagicDNS names, long and short, behave like .local; only a name that really ends in .ts.net counts.
+        assert_eq!(ok("http://home.tail1234.ts.net:8080").display(), "home.tail1234.ts.net:8080");
+        assert!(!ok("http://HOME.Tail1234.TS.NET").secure);
+        assert!(!ok("http://home").secure);
+        assert_eq!(Address::parse("http://home.tail1234.ts.net.evil.com"), Err(AddressError::PlainHttp("home.tail1234.ts.net.evil.com".into())));
+        // Desktop has no platform gate (no ATS, no network security config), so a Tailscale IP works too: WireGuard encrypts the tailnet.
+        assert!(!ok("http://100.101.102.103:8080").secure);
+        assert!(matches!(Address::parse("http://100.128.0.1"), Err(AddressError::PlainHttp(_))));
+    }
+
+    #[test]
     fn api_url_keeps_sub_path_and_encodes_segments() {
         let a = ok("https://example.com/romm");
         assert_eq!(a.api("platforms", &[]), "https://example.com/romm/api/platforms");

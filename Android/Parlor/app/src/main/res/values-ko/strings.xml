@@ -459,4 +459,5 @@
     <string name="np_lobby_pick_first">게임을 골라 시작하세요</string>
     <string name="np_lobby_host_picks">호스트가 게임을 정해요. 마음에 드는 게임을 추천해 보세요.</string>
     <string name="np_share_msg_lobby">Parlor 로비에 들어와 함께 게임을 골라요: %1$s</string>
+    <string name="romm_e_tailscale">%1$s은(는) Tailscale 주소입니다. machine.tailnet.ts.net 같은 Tailscale 이름을 사용하거나 tailscale serve를 켜서 https를 사용하세요.</string>
 </resources>

@@ -459,4 +459,5 @@
     <string name="np_lobby_pick_first">Wähle ein Spiel zum Starten</string>
     <string name="np_lobby_host_picks">Der Gastgeber wählt das Spiel. Schlage eines vor, das dir gefällt.</string>
     <string name="np_share_msg_lobby">Komm in meine Lobby auf Parlor und wählt gemeinsam ein Spiel: %1$s</string>
+    <string name="romm_e_tailscale">%1$s ist eine Tailscale-Adresse. Verwende deinen Tailscale-Namen, etwa machine.tailnet.ts.net, oder aktiviere tailscale serve für https.</string>
 </resources>

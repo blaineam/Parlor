@@ -27,6 +27,10 @@ struct RommSettingsSection: View {
             #if os(iOS)
             .textContentType(.URL).textInputAutocapitalization(.never).keyboardType(.URL)
             #endif
+        if let h = RommHostPolicy.tailscaleIPTyped(address) {
+            Text(String(format: String(localized: "%@ is a Tailscale address. Use your Tailscale name, like machine.tailnet.ts.net, or turn on tailscale serve for https."), h))
+                .font(PFont.caption).foregroundStyle(Palette.pink).fixedSize(horizontal: false, vertical: true)
+        }
         TextField("User name", text: $username).autocorrectionDisabled().textContentType(.username)
             #if os(iOS)
             .textInputAutocapitalization(.never)
