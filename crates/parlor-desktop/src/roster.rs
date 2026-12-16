@@ -5,7 +5,7 @@
 //! its random per-session token, not the relay peer id, which can change).
 use serde_json::{json, Value};
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct Member {
     pub token: String,
     /// Current relay peer id; -1 while disconnected (the seat is kept for rejoin).
@@ -15,11 +15,23 @@ pub struct Member {
     pub slots: Vec<u8>,
     /// The device kind in the allow-list's vocabulary; empty for an older build that did not say.
     pub platform: String,
+    /// How many seats this member asked for (host-side bookkeeping, not on the wire): kept when a smaller table re-seats everyone.
+    pub couch: u8,
+    /// True when a core with fewer seats turned this player into a watcher; only these are re-seated by the next choose
+    /// (host-side bookkeeping, not on the wire).
+    pub demoted: bool,
+}
+
+/// The wire fields only: `couch` and `demoted` are the host's own bookkeeping.
+impl PartialEq for Member {
+    fn eq(&self, o: &Member) -> bool {
+        self.token == o.token && self.peer == o.peer && self.ready == o.ready && self.spectator == o.spectator && self.slots == o.slots && self.platform == o.platform
+    }
 }
 
 impl Member {
     fn new(token: &str, peer: i64, platform: &str) -> Member {
-        Member { token: token.into(), peer, ready: false, spectator: false, slots: vec![], platform: platform.into() }
+        Member { token: token.into(), peer, ready: false, spectator: false, slots: vec![], platform: platform.into(), couch: 1, demoted: false }
     }
 }
 
@@ -141,6 +153,7 @@ impl Roster {
             m.ready = true;
         } else {
             let want = couch.clamp(1, self.max_players as usize);
+            m.couch = want as u8;
             let free = self.free_slots();
             if free.is_empty() {
                 m.spectator = true; // the table is full: spectate
@@ -158,6 +171,7 @@ impl Roster {
         }
         let Some(i) = self.members.iter().position(|m| m.token == token && !m.spectator) else { return };
         self.members[i].slots.clear();
+        self.members[i].couch = n.clamp(1, 4) as u8;
         let free = self.free_slots();
         self.members[i].slots = free.into_iter().take(n.clamp(1, self.max_players as usize)).collect();
         if self.members[i].slots.is_empty() {
@@ -220,7 +234,30 @@ impl Roster {
         self.max_players = max_players.clamp(1, 4);
         self.pre = false;
         self.picks.clear();
+        self.reseat();
         self.clear_ready();
+    }
+
+    /// Re-seats in join order after a choose, keeping each player's couch count: players who no longer fit become watchers (marked
+    /// `demoted`), and players demoted by an earlier, smaller table get a seat again when this core has room. A member who joined as
+    /// a watcher is never promoted.
+    fn reseat(&mut self) {
+        let max = self.max_players;
+        let mut next = 0u8;
+        for m in self.members.iter_mut().filter(|m| !m.spectator || m.demoted) {
+            let n = m.couch.clamp(1, 4).min(max - next.min(max));
+            if n == 0 {
+                m.spectator = true;
+                m.demoted = true;
+                m.ready = true;
+                m.slots.clear();
+            } else {
+                m.spectator = false;
+                m.demoted = false;
+                m.slots = (next..next + n).collect();
+                next += n;
+            }
+        }
     }
 
     /// The host goes back to picking (only before the match has started). Returns whether it did.
@@ -290,6 +327,7 @@ impl Roster {
             mem.ready = m["ready"].as_bool().unwrap_or(false);
             mem.spectator = m["spec"].as_bool().unwrap_or(false);
             mem.slots = m["slots"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64()).filter(|s| *s < 4).map(|s| s as u8).collect()).unwrap_or_default();
+            mem.couch = (mem.slots.len() as u8).max(1);
             r.members.push(mem);
         }
         Some(r)
@@ -560,5 +598,64 @@ mod tests {
         r.disconnected(1);
         r.prune_picks();
         assert!(r.picks.is_empty());
+    }
+
+    fn lobby_of(couches: &[usize]) -> Roster {
+        let mut r = Roster { pre: true, ..Roster::default() };
+        for (i, c) in couches.iter().enumerate() {
+            r.hello(&format!("p{i}"), i as i64, *c, false, "");
+        }
+        r
+    }
+
+    #[test]
+    fn a_smaller_table_reseats_in_join_order_keeping_couch_counts_and_demotes_the_rest() {
+        let mut r = lobby_of(&[1, 2, 1]);
+        r.hello("w", 9, 1, true, ""); // a real watcher
+        assert_eq!(r.me("p2").unwrap().slots, vec![3]);
+        r.choose(&e("bumperbash", "", "Two player"), 2);
+        assert_eq!(r.me("p0").unwrap().slots, vec![0]);
+        assert_eq!(r.me("p1").unwrap().slots, vec![1], "p1 wanted two seats but one is all that is left");
+        let p2 = r.me("p2").unwrap();
+        assert!(p2.spectator && p2.demoted && p2.slots.is_empty() && p2.ready);
+        assert!(r.members.iter().all(|m| m.slots.iter().all(|s| *s < 2)), "no seat above max");
+        // Back to picking keeps the watcher a watcher.
+        assert!(r.back_to_picking());
+        assert!(r.me("p2").unwrap().spectator);
+        // A bigger core seats the demoted player again, in join order; the real watcher is never promoted.
+        r.choose(&e("mgba", "", "Four player"), 4);
+        assert_eq!(r.me("p0").unwrap().slots, vec![0]);
+        assert_eq!(r.me("p1").unwrap().slots, vec![1, 2], "p1 gets the two seats it asked for again");
+        assert_eq!(r.me("p2").unwrap().slots, vec![3], "the demoted player is seated again");
+        assert!(r.me("w").unwrap().spectator);
+    }
+
+    #[test]
+    fn reseating_never_promotes_a_real_watcher_and_restores_couch_counts() {
+        let mut r = lobby_of(&[2, 1, 1]);
+        r.hello("w", 9, 1, true, "");
+        r.choose(&e("a", "", "A"), 2);
+        assert_eq!(r.me("p0").unwrap().slots, vec![0, 1]);
+        assert!(r.me("p1").unwrap().demoted && r.me("p2").unwrap().demoted);
+        r.back_to_picking();
+        r.choose(&e("b", "", "B"), 3);
+        assert_eq!(r.me("p0").unwrap().slots, vec![0, 1]);
+        assert_eq!(r.me("p1").unwrap().slots, vec![2]);
+        assert!(r.me("p2").unwrap().spectator && r.me("p2").unwrap().demoted, "no seat left for the third");
+        let w = r.me("w").unwrap();
+        assert!(w.spectator && !w.demoted && w.slots.is_empty(), "a real watcher stays a watcher");
+        assert!(r.members.iter().filter(|m| !m.spectator).all(|m| !m.ready), "choosing clears ready");
+        assert!(r.me("p2").unwrap().ready, "watchers read as ready");
+    }
+
+    #[test]
+    fn an_empty_crc_is_unknown_and_matches_either_way() {
+        assert!(e("c", "", "x").same_game(&e("c", "ABCD", "y")));
+        assert!(e("c", "ABCD", "x").same_game(&e("c", "", "y")));
+        assert!(e("c", "ABCD", "x").same_game(&e("c", "abcd", "y")));
+        assert!(!e("c", "ABCD", "x").same_game(&e("c", "ABCE", "y")));
+        assert!(!e("c", "", "x").same_game(&e("d", "", "x")));
+        let common = common_games(&[e("c", "", "A")], &[&[e("c", "1234", "A")]], &|_| true);
+        assert_eq!(common.len(), 1);
     }
 }

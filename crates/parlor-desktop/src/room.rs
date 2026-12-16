@@ -67,6 +67,14 @@ pub struct Room {
     libs: HashMap<String, Vec<LibEntry>>,
     lib_dirty: bool,
     common_dirty: bool,
+    /// Host only: when a joiner's `lib` first went missing from the common set (the set is held back for up to [`LIB_WAIT`]).
+    common_wait: Option<Instant>,
+    /// The relay peer id of the host, from the relay's welcome. A guest takes `roster` and `common` only from it.
+    host_peer: Option<u32>,
+    /// When the local player last flipped their own ready switch (a roster older than the host's reading of it must not undo it).
+    ready_toggled: Option<Instant>,
+    #[cfg(test)]
+    sent: std::cell::RefCell<Vec<(Option<u32>, Value)>>,
     base: String,
     relay: Option<Relay>,
     pending_code: Option<Receiver<Result<String, String>>>,
@@ -91,6 +99,19 @@ fn token() -> String {
 /// Remote play is limited on desktop to cores the allow-list marks `verified` (proven identical on every kind of device, browser
 /// included): the Windows and Linux builds of the other cores have no golden-vector evidence yet (docs/NETPLAY.md). Err is the
 /// plain-language reason.
+/// How long the host holds the common list back for a newcomer's library before computing with what it has.
+const LIB_WAIT: Duration = Duration::from_secs(3);
+/// A roster that arrives this soon after the player's own ready toggle may predate the host reading it.
+const READY_GRACE: Duration = Duration::from_millis(1000);
+
+/// The library entry for a room's game: same core and, when either side has no crc, a match on core alone (the host's own entry may
+/// be a bare core id). An exact crc wins, then a title match, then the first entry of the core. What the host offered in `common`
+/// can therefore always be resolved here.
+pub fn find_game(games: &[GameInfo], core: &str, crc: &str, title: &str) -> Option<GameInfo> {
+    let same: Vec<&GameInfo> = games.iter().filter(|g| g.core_id == core && (crc.is_empty() || g.crc.is_empty() || g.crc.eq_ignore_ascii_case(crc))).collect();
+    same.iter().find(|g| !crc.is_empty() && g.crc.eq_ignore_ascii_case(crc)).or_else(|| same.iter().find(|g| g.title == title)).or_else(|| same.first()).map(|g| (*g).clone())
+}
+
 pub fn available(core_id: &str, system_id: &str) -> Result<(), String> {
     Allowlist::embedded().check_content(core_id, system_id, true).map(|_| ()).map_err(|e| e.to_string())
 }
@@ -118,6 +139,11 @@ impl Room {
             libs: HashMap::new(),
             lib_dirty: true,
             common_dirty: false,
+            common_wait: None,
+            host_peer: None,
+            ready_toggled: None,
+            #[cfg(test)]
+            sent: Default::default(),
             base: relay::base(),
             relay: None,
             pending_code: None,
@@ -159,7 +185,7 @@ impl Room {
         self.pending_code = Some(rx);
     }
 
-    /// The library as this room sees it, called every frame with the player's whole library. Only games a desktop can play in a room
+    /// The library as this room sees it, called when the player's library changes (the window caches it). Only games a desktop can play in a room
     /// (`available`) are kept, and only core id, crc, title and system id ever leave this device (to the host, when it is not us).
     pub fn set_library(&mut self, games: &[GameInfo]) {
         let mine: Vec<GameInfo> = games.iter().filter(|g| !g.core_id.is_empty() && available(&g.core_id, &g.system_id).is_ok()).take(roster::MAX_LIB).cloned().collect();
@@ -178,6 +204,7 @@ impl Room {
     /// Host: recompute the common set from the libraries and send it to everyone.
     fn publish_common(&mut self) {
         self.common_dirty = false;
+        self.common_wait = None;
         let mut kinds = self.roster.platforms();
         kinds.sort();
         kinds.dedup();
@@ -190,11 +217,28 @@ impl Room {
         self.common = common;
         self.send_control(roster::common_msg(&self.common), None);
         // A suggestion that fell out of the common set (someone joined without it) is withdrawn.
-        let keep: Vec<roster::Pick> = self.roster.picks.iter().filter(|p| self.common.iter().any(|e| e.core == p.core && (e.crc.is_empty() || p.crc.is_empty() || e.crc.eq_ignore_ascii_case(&p.crc)))).cloned().collect();
+        let keep: Vec<roster::Pick> = self.roster.picks.iter().filter(|p| self.common.iter().any(|e| e.same_game(&LibEntry { core: p.core.clone(), crc: p.crc.clone(), title: String::new(), sys: String::new() }))).cloned().collect();
         if keep.len() != self.roster.picks.len() {
             self.roster.picks = keep;
             self.publish();
         }
+    }
+
+    /// Host: whether a seated player's `lib` is still on its way (D2: no empty-list flash on every join). After [`LIB_WAIT`] the host
+    /// computes with what it has, and recomputes when a late library arrives.
+    fn libs_pending(&mut self) -> bool {
+        let missing = self.roster.members.iter().any(|m| !m.spectator && m.token != self.token && !self.libs.contains_key(&m.token));
+        if !missing {
+            self.common_wait = None;
+            return false;
+        }
+        self.common_wait.get_or_insert_with(Instant::now).elapsed() < LIB_WAIT
+    }
+
+    /// Host: forget the stored library of anyone no longer at the table.
+    fn prune_libs(&mut self) {
+        let toks: Vec<&str> = self.roster.members.iter().map(|m| m.token.as_str()).collect();
+        self.libs.retain(|t, _| toks.contains(&t.as_str()));
     }
 
     /// Host: pick `core`/`crc` from the common set. False when it is not there or this player cannot start it.
@@ -204,7 +248,7 @@ impl Room {
         }
         let want = LibEntry { core: core.into(), crc: crc.into(), title: String::new(), sys: String::new() };
         let Some(entry) = self.common.iter().find(|e| e.same_game(&want)).cloned() else { return false };
-        let Some(game) = self.my_games.iter().find(|g| g.core_id == entry.core && (entry.crc.is_empty() || g.crc.is_empty() || g.crc.eq_ignore_ascii_case(&entry.crc))).cloned() else { return false };
+        let Some(game) = find_game(&self.my_games, &entry.core, &entry.crc, &entry.title) else { return false };
         let max = Allowlist::embedded().get(&entry.core).map(|e| e.max_players as u8).unwrap_or(4);
         self.roster.choose(&entry, max);
         self.ready = false;
@@ -305,6 +349,7 @@ impl Room {
 
     pub fn set_ready(&mut self, on: bool) {
         self.ready = on;
+        self.ready_toggled = Some(Instant::now());
         if self.is_host {
             self.roster.set_ready(&self.token, on);
             self.publish();
@@ -320,6 +365,8 @@ impl Room {
     }
 
     fn send_control(&self, v: Value, to: Option<u32>) {
+        #[cfg(test)]
+        self.sent.borrow_mut().push((to, v.clone()));
         if let Some(r) = &self.relay {
             r.send(to, &v.to_string());
         }
@@ -383,8 +430,9 @@ impl Room {
 
     fn on_relay(&mut self, e: Event, find: &dyn Fn(&str, &str, &str) -> Option<GameInfo>) {
         match e {
-            Event::Welcome { me, peers, .. } => {
+            Event::Welcome { me, host, peers } => {
                 self.me = Some(me);
+                self.host_peer = Some(host);
                 self.lib_dirty = true; // a reconnect sends the library again
                 self.peers = peers;
                 self.notice = None;
@@ -419,6 +467,7 @@ impl Room {
                 if self.is_host {
                     self.roster.disconnected(id);
                     self.roster.prune_picks();
+                    self.prune_libs();
                     self.publish();
                     self.common_dirty = self.roster.pre;
                 } else if self.roster.members.first().map(|m| m.peer == id as i64).unwrap_or(false) && matches!(self.phase, Phase::Lobby | Phase::Playing) {
@@ -466,7 +515,8 @@ impl Room {
             Some("lib") if self.is_host => {
                 // Only a member's own connection may set its library; it is held in memory for the common set and never stored.
                 let Some(t) = tok else { return };
-                if self.roster.me(&t).map(|m| m.peer == from as i64 && !m.spectator).unwrap_or(false) {
+                // Only while the room is picking (D1), and never from a spectator.
+                if self.roster.pre && self.roster.me(&t).map(|m| m.peer == from as i64 && !m.spectator).unwrap_or(false) {
                     self.libs.insert(t, roster::decode_games(j));
                     self.common_dirty = true;
                 }
@@ -490,8 +540,8 @@ impl Room {
                 }
             }
             Some("common") if !self.is_host => {
-                // Only the host (the first member) sets the table.
-                if self.roster.members.first().map(|m| m.peer == from as i64).unwrap_or(false) {
+                // Only the host's own relay connection sets the table.
+                if self.host_peer == Some(from) {
                     self.common = roster::decode_games(j);
                 }
             }
@@ -514,6 +564,9 @@ impl Room {
             }
             Some("roster") if !self.is_host => {
                 // Only the host's own messages can set the table.
+                if self.host_peer != Some(from) {
+                    return;
+                }
                 let Some(r) = Roster::decode(j) else { return };
                 if self.roster.members.is_empty() && r.started {
                     self.joined_after_start = true;
@@ -521,9 +574,15 @@ impl Room {
                 if r.pre && !self.roster.pre {
                     self.lib_dirty = true; // back to picking: the host needs our library again
                 }
+                // The host clears everyone's ready when it picks or goes back, and that must reach us; but a roster that was sent before
+                // the host read our own toggle must not flip the button back.
+                let game_changed = (r.pre, r.started, &r.core, &r.crc) != (self.roster.pre, self.roster.started, &self.roster.core, &self.roster.crc);
+                let fresh_toggle = self.ready_toggled.map(|t| t.elapsed() < READY_GRACE).unwrap_or(false);
                 self.roster = r;
                 if let Some(on) = self.my_member().filter(|m| !m.spectator).map(|m| m.ready) {
-                    self.ready = on; // the host clears everyone's ready when it picks or goes back
+                    if game_changed || !fresh_toggle {
+                        self.ready = on;
+                    }
                 }
                 self.guest_resolve_game(find);
             }
@@ -541,6 +600,7 @@ impl Room {
         }
         if self.game.as_ref().map(|g| g.core_id != self.roster.core).unwrap_or(true) {
             self.game = find(&self.roster.core, &self.roster.crc, &self.roster.title);
+            self.ready_toggled = None;
             self.error = None;
             let mut kinds = self.roster.platforms();
             kinds.push(roster::platform());
@@ -563,17 +623,17 @@ impl Room {
     fn housekeeping(&mut self) {
         if self.phase == Phase::Lobby && self.roster.pre {
             if self.is_host {
-                let toks: Vec<String> = self.roster.members.iter().map(|m| m.token.clone()).collect();
-                self.libs.retain(|t, _| toks.contains(t));
-                if self.common_dirty && self.me.is_some() {
+                self.prune_libs();
+                if self.common_dirty && self.me.is_some() && !self.libs_pending() {
                     self.publish_common();
                 }
             } else if self.lib_dirty && self.me.is_some() {
-                // A seated player tells the host which games it has (core, crc, title, system id only). Watchers do not send it.
-                if let Some(m) = self.my_member() {
+                // A seated player tells the host which games it has (core, crc, title, system id only), to the host alone and only
+                // once the host has seated us. Watchers do not send it.
+                if let (Some(m), Some(host)) = (self.my_member(), self.host_peer) {
                     if !m.spectator && !self.spectate {
                         let entries = self.my_entries();
-                        self.send_control(roster::lib(&self.token, &entries), None);
+                        self.send_control(roster::lib(&self.token, &entries), Some(host));
                         self.lib_dirty = false;
                     }
                 }
@@ -600,6 +660,7 @@ impl Room {
                     self.roster.disconnected(g);
                 }
                 self.roster.prune_picks();
+                self.prune_libs();
                 self.common_dirty = self.roster.pre;
                 self.publish();
             }
@@ -830,5 +891,254 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert!(guest.game.is_none() && guest.error.is_none());
+    }
+
+    // ---- Lobby logic without a network: the host and a guest are driven by hand and what they send is read back. ----
+
+    fn nofind(_: &str, _: &str, _: &str) -> Option<GameInfo> {
+        None
+    }
+
+    fn gi(core: &str, crc: &str, title: &str) -> GameInfo {
+        GameInfo { id: String::new(), core_id: core.into(), system_id: String::new(), title: title.into(), crc: crc.into() }
+    }
+
+    fn msg(v: Value) -> Value {
+        v
+    }
+
+    fn host_room() -> Room {
+        let mut r = Room::blank("Hosty", true);
+        r.phase = Phase::Lobby;
+        r.me = Some(0);
+        r.pregame = true;
+        r.roster = Roster { pre: true, ..Roster::default() };
+        r.roster.hello("host", 0, 1, false, "windows-x64");
+        r.token = "host".into();
+        r
+    }
+
+    fn guest_room(host_peer: u32) -> Room {
+        let mut r = Room::blank("Guesty", false);
+        r.phase = Phase::Lobby;
+        r.me = Some(3);
+        r.host_peer = Some(host_peer);
+        r.token = "gtok".into();
+        r
+    }
+
+    fn hello_from(room: &mut Room, from: u32, tok: &str, spec: bool) {
+        room.peers.push(relay::Peer { id: from, name: tok.into() });
+        room.control(from, &msg(roster::hello(tok, 1, spec, "", "")), &nofind);
+    }
+
+    fn lib_json(tok: &str, games: &[(&str, &str, &str)]) -> Value {
+        roster::lib(tok, &games.iter().map(|(c, k, t)| LibEntry { core: (*c).into(), crc: (*k).into(), title: (*t).into(), sys: String::new() }).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn the_host_holds_common_back_until_the_joiners_lib_arrives_then_gives_up_after_three_seconds() {
+        let mut h = host_room();
+        h.set_library(&[gi("bumperbash", "", "Bumper Bash")]);
+        h.housekeeping();
+        assert_eq!(h.common.len(), 1, "alone, the host's own games are the common set");
+        h.sent.borrow_mut().clear();
+        hello_from(&mut h, 5, "g1", false);
+        h.housekeeping();
+        assert!(h.common_dirty, "waiting for g1's lib");
+        assert!(!h.sent.borrow().iter().any(|(_, v)| v["t"] == "common"), "no common while a lib is missing");
+        assert_eq!(h.common.len(), 1, "the previous list is kept, not flashed empty");
+        h.control(5, &lib_json("g1", &[("bumperbash", "", "Bumper Bash")]), &nofind);
+        h.housekeeping();
+        assert!(!h.common_dirty);
+        assert_eq!(h.sent.borrow().iter().filter(|(_, v)| v["t"] == "common").count(), 1);
+        // A second joiner that never sends its lib: after 3 s the host computes with what it has, then again when it arrives late.
+        hello_from(&mut h, 6, "g2", false);
+        h.housekeeping();
+        assert!(h.common_dirty && h.common_wait.is_some());
+        h.common_wait = Some(Instant::now() - Duration::from_secs(4));
+        h.housekeeping();
+        assert!(!h.common_dirty);
+        assert!(h.common.is_empty(), "no lib from g2 means nothing is known to be in common");
+        h.control(6, &lib_json("g2", &[("bumperbash", "", "Bumper Bash")]), &nofind);
+        h.housekeeping();
+        assert_eq!(h.common.len(), 1, "recomputed when the late lib arrives");
+    }
+
+    #[test]
+    fn a_spectator_never_holds_common_back_and_may_suggest() {
+        let mut h = host_room();
+        h.set_library(&[gi("bumperbash", "", "Bumper Bash")]);
+        hello_from(&mut h, 5, "w", true);
+        h.housekeeping();
+        assert_eq!(h.common.len(), 1, "a watcher's lib is not waited for and not counted");
+        h.control(5, &lib_json("w", &[]), &nofind);
+        assert!(!h.libs.contains_key("w"), "a spectator's lib is ignored");
+        h.control(5, &msg(roster::suggest("w", "bumperbash", "")), &nofind);
+        assert_eq!(h.roster.picks.len(), 1, "any member may suggest, watchers included");
+    }
+
+    #[test]
+    fn the_host_ignores_hostile_libs_suggestions_and_libs_after_a_choice() {
+        let mut h = host_room();
+        h.set_library(&[gi("bumperbash", "", "Bumper Bash")]);
+        hello_from(&mut h, 5, "g1", false);
+        hello_from(&mut h, 6, "g2", false);
+        // Peer 6 claims g1's token: not its own connection.
+        h.control(6, &lib_json("g1", &[("bumperbash", "", "x")]), &nofind);
+        assert!(!h.libs.contains_key("g1"));
+        // Unknown token.
+        h.control(7, &lib_json("nobody", &[("bumperbash", "", "x")]), &nofind);
+        assert!(h.libs.is_empty());
+        h.control(5, &lib_json("g1", &[("bumperbash", "", "Bumper Bash")]), &nofind);
+        h.control(6, &lib_json("g2", &[("bumperbash", "", "Bumper Bash")]), &nofind);
+        h.housekeeping();
+        // A suggestion and an unsuggest signed with someone else's token do nothing.
+        h.control(6, &msg(roster::suggest("g1", "bumperbash", "")), &nofind);
+        assert!(h.roster.picks.is_empty());
+        h.control(5, &msg(roster::suggest("g1", "bumperbash", "")), &nofind);
+        assert_eq!(h.roster.picks.len(), 1);
+        h.control(6, &msg(roster::unsuggest("g1")), &nofind);
+        assert_eq!(h.roster.picks.len(), 1, "g2 cannot withdraw g1's pick");
+        // After the choice a lib is not taken (no more libraries once a game is chosen).
+        assert!(h.choose("bumperbash", ""));
+        h.control(5, &lib_json("g1", &[("other", "", "Other")]), &nofind);
+        assert_eq!(h.libs["g1"][0].core, "bumperbash", "the stored library did not change after the choice");
+    }
+
+    #[test]
+    fn a_leaving_members_library_is_pruned() {
+        let mut h = host_room();
+        hello_from(&mut h, 5, "g1", false);
+        h.control(5, &lib_json("g1", &[("bumperbash", "", "x")]), &nofind);
+        assert!(h.libs.contains_key("g1"));
+        h.on_relay(Event::Leave { id: 5, host: None }, &nofind);
+        assert!(h.libs.is_empty());
+    }
+
+    #[test]
+    fn a_guest_takes_common_and_roster_only_from_the_host_peer() {
+        let mut g = guest_room(0);
+        let evil = roster::common_msg(&[LibEntry { core: "evil".into(), crc: String::new(), title: "Evil".into(), sys: String::new() }]);
+        g.control(4, &evil, &nofind);
+        assert!(g.common.is_empty(), "common from a non-host is dropped");
+        g.control(0, &evil, &nofind);
+        assert_eq!(g.common.len(), 1);
+        let mut forged = Roster { core: "evil".into(), title: "Evil".into(), ..Roster::default() };
+        forged.hello("gtok", 3, 1, false, "");
+        g.control(4, &forged.encode(), &nofind);
+        assert!(g.roster.members.is_empty() && g.roster.core.is_empty(), "a roster from a non-host is dropped");
+        g.control(0, &forged.encode(), &nofind);
+        assert_eq!(g.roster.core, "evil");
+    }
+
+    #[test]
+    fn a_guest_sends_its_library_to_the_host_only_once_seated_and_again_after_a_reconnect() {
+        let mut g = guest_room(0);
+        g.roster = Roster { pre: true, ..Roster::default() };
+        g.set_library(&[gi("bumperbash", "", "Bumper Bash")]);
+        g.housekeeping();
+        let libs = |g: &Room| g.sent.borrow().iter().filter(|(_, v)| v["t"] == "lib").map(|(to, _)| *to).collect::<Vec<_>>();
+        assert!(libs(&g).is_empty(), "not seated yet, no lib");
+        let mut r = Roster { pre: true, ..Roster::default() };
+        r.hello("host", 0, 1, false, "");
+        r.hello("gtok", 3, 1, false, "");
+        g.control(0, &r.encode(), &nofind);
+        g.housekeeping();
+        assert_eq!(libs(&g), vec![Some(0)], "addressed to the host's relay peer id, never broadcast");
+        for _ in 0..3 {
+            g.last_hello = Instant::now() - Duration::from_secs(5);
+            g.housekeeping();
+        }
+        assert_eq!(libs(&g).len(), 1, "a hello retry or a later frame does not resend it");
+        // A reconnect: the relay hands out a new id, the guest says hello again and sends the library again, still to the host.
+        g.on_relay(Event::Welcome { me: 8, host: 0, peers: vec![] }, &nofind);
+        g.housekeeping();
+        let kinds: Vec<String> = g.sent.borrow().iter().map(|(_, v)| v["t"].as_str().unwrap_or("").to_string()).collect();
+        let hello_at = kinds.iter().rposition(|k| k == "hello").unwrap();
+        let lib_at = kinds.iter().rposition(|k| k == "lib").unwrap();
+        assert!(hello_at < lib_at, "hello first so the host owns the new peer id before the lib");
+        assert_eq!(libs(&g), vec![Some(0), Some(0)]);
+        // The library changing while picking sends it again; once a game is chosen nothing is sent.
+        g.set_library(&[gi("bumperbash", "", "Bumper Bash"), gi("bumperbash", "AABB", "Other")]);
+        g.housekeeping();
+        assert_eq!(libs(&g).len(), 3);
+        let mut chosen = r.clone();
+        chosen.choose(&LibEntry { core: "bumperbash".into(), crc: String::new(), title: "Bumper Bash".into(), sys: String::new() }, 4);
+        g.control(0, &chosen.encode(), &nofind);
+        g.set_library(&[gi("bumperbash", "", "Bumper Bash")]);
+        g.housekeeping();
+        assert_eq!(libs(&g).len(), 3, "never after a game is chosen");
+    }
+
+    #[test]
+    fn a_guest_joining_after_the_choice_sends_no_lib_and_resolves_or_reports_the_game() {
+        let mut g = guest_room(0);
+        g.set_library(&[gi("bumperbash", "", "Bumper Bash")]);
+        let mut r = Roster::default();
+        r.choose(&LibEntry { core: "bumperbash".into(), crc: "AABBCCDD".into(), title: "Bumper Bash".into(), sys: String::new() }, 4);
+        r.hello("host", 0, 1, false, "");
+        r.hello("gtok", 3, 1, false, "");
+        let mine = vec![gi("bumperbash", "", "Bumper Bash")];
+        let find = |c: &str, k: &str, t: &str| find_game(&mine, c, k, t);
+        g.control(0, &r.encode(), &find);
+        g.housekeeping();
+        assert!(g.sent.borrow().iter().all(|(_, v)| v["t"] != "lib"));
+        assert!(g.game.is_some() && g.error.is_none(), "an entry with no crc of its own resolves what the host offered");
+        let mut g2 = guest_room(0);
+        g2.control(0, &r.encode(), &nofind);
+        assert!(g2.game.is_none() && g2.error.as_deref().unwrap_or("").contains("Bumper Bash"), "a player without it gets the plain message");
+    }
+
+    #[test]
+    fn find_game_treats_an_empty_crc_as_unknown() {
+        let games = vec![gi("c", "1111", "One"), gi("c", "", "Bare"), gi("d", "2222", "Other")];
+        assert_eq!(find_game(&games, "c", "1111", "x").unwrap().title, "One", "an exact crc wins");
+        assert_eq!(find_game(&games, "c", "", "One").unwrap().title, "One", "no crc offered: title among the core's games");
+        assert_eq!(find_game(&games, "c", "9999", "x").unwrap().title, "Bare", "a library entry with no crc matches any");
+        assert!(find_game(&games, "d", "3333", "x").is_none(), "a known, different crc is a different game");
+        assert_eq!(find_game(&games, "d", "", "x").unwrap().core_id, "d");
+        assert!(find_game(&games, "e", "", "x").is_none());
+    }
+
+    #[test]
+    fn the_hosts_choose_reseats_to_the_cores_table() {
+        let mut h = host_room();
+        h.set_library(&[gi("bumperbash", "", "Bumper Bash")]);
+        h.couch = 2;
+        h.roster.set_couch("host", 2);
+        hello_from(&mut h, 5, "g1", false);
+        h.control(5, &lib_json("g1", &[("bumperbash", "", "Bumper Bash")]), &nofind);
+        h.housekeeping();
+        assert_eq!(h.common.len(), 1);
+        assert_eq!(h.roster.members[1].slots, vec![2], "seated after the host's two");
+        let max = Allowlist::embedded().get("bumperbash").map(|e| e.max_players as u8).unwrap_or(4);
+        assert!(h.choose("bumperbash", ""));
+        assert!(h.roster.members.iter().all(|m| m.slots.iter().all(|s| *s < max)), "no slot at or above the core's max");
+        assert!(h.roster.members.iter().all(|m| m.spectator || !m.slots.is_empty()));
+    }
+
+    #[test]
+    fn a_roster_that_beats_the_hosts_reading_of_my_ready_does_not_flip_it_back() {
+        let mut g = guest_room(0);
+        let mut r = Roster::default();
+        r.choose(&LibEntry { core: "bumperbash".into(), crc: String::new(), title: "Bumper Bash".into(), sys: String::new() }, 4);
+        r.hello("host", 0, 1, false, "");
+        r.hello("gtok", 3, 1, false, "");
+        let mine = vec![gi("bumperbash", "", "Bumper Bash")];
+        let find = |c: &str, k: &str, t: &str| find_game(&mine, c, k, t);
+        g.control(0, &r.encode(), &find);
+        g.set_ready(true);
+        g.control(0, &r.encode(), &find); // an older roster: gtok not ready yet
+        assert!(g.ready, "the toggle survives a roster sent before the host saw it");
+        g.ready_toggled = Some(Instant::now() - Duration::from_secs(2));
+        g.control(0, &r.encode(), &find);
+        assert!(!g.ready, "after the grace the host's roster is the truth again");
+        // A pick or back-to-picking from the host clears ready at once, whatever the grace.
+        g.set_ready(true);
+        let mut pre = r.clone();
+        pre.back_to_picking();
+        g.control(0, &pre.encode(), &find);
+        assert!(!g.ready);
     }
 }

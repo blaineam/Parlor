@@ -242,7 +242,7 @@ pub const TABLE: &[(&str, [&str; 8])] = &[
     ("Room code or link", ["Raumcode oder Link", "Código de sala o enlace", "Code de salon ou lien", "Codice stanza o link", "ルームコードまたはリンク", "방 코드 또는 링크", "Código da sala ou link", "房间代码或链接"]),
     ("Start a lobby", ["Lobby eröffnen", "Abrir una sala", "Ouvrir un salon", "Apri una lobby", "ロビーを開く", "로비 열기", "Abrir um lobby", "开一个大厅"]),
     ("Or open a room first and pick the game together.", ["Oder öffne zuerst einen Raum und wählt das Spiel gemeinsam aus.", "O abre primero una sala y elegid juntos el juego.", "Ou ouvrez d'abord un salon et choisissez le jeu ensemble.", "Oppure apri prima una stanza e scegliete il gioco insieme.", "または先にルームを開いて、みんなで遊ぶゲームを選びましょう。", "또는 먼저 방을 열고 함께 게임을 고르세요.", "Ou abra primeiro uma sala e escolham o jogo juntos.", "或者先开一个房间，一起选游戏。"]),
-    ("Pick a game together", ["Gemeinsam ein Spiel wählen", "Elegid un juego juntos", "Choisissez un jeu ensemble", "Scegliete un gioco insieme", "みんなでゲームを選ぼう", "함께 게임 고르기", "Escolham um jogo juntos", "一起选游戏"]),
+    ("Pick a game", ["Spiel auswählen", "Elige un juego", "Choisir un jeu", "Scegli un gioco", "ゲームを選ぼう", "게임 고르기", "Escolha um jogo", "选择游戏"]),
     ("Suggested", ["Vorgeschlagen", "Sugeridos", "Suggestions", "Suggeriti", "おすすめ", "제안됨", "Sugeridos", "建议"]),
     ("Nothing suggested yet.", ["Noch nichts vorgeschlagen.", "Aún no hay sugerencias.", "Aucune suggestion pour l'instant.", "Nessun suggerimento per ora.", "まだ提案はありません。", "아직 제안이 없습니다.", "Nada sugerido ainda.", "还没有建议。"]),
     ("Games you all have", ["Spiele, die ihr alle habt", "Juegos que tenéis todos", "Jeux que vous avez tous", "Giochi che avete tutti", "全員が持っているゲーム", "모두가 가진 게임", "Jogos que todos têm", "大家都有的游戏"]),

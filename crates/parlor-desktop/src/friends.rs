@@ -50,16 +50,19 @@ impl App {
         }
         let name = self.friends.name.clone();
         self.room = Some(Room::host(GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone() }, &name));
+        self.room_games_ready = false;
         self.sheet = Sheet::Room;
     }
 
     /// Opens a room with no game chosen yet, so everyone picks together.
     pub fn start_lobby(&mut self) {
         if self.room.is_some() {
+            self.sheet = Sheet::Room; // already in a room: show it
             return;
         }
         let name = self.friends.name.clone();
         self.room = Some(Room::lobby(&name));
+        self.room_games_ready = false;
         self.sheet = Sheet::Room;
     }
 
@@ -75,18 +78,40 @@ impl App {
         }
         let name = self.friends.name.clone();
         self.room = Some(Room::join(invite, &name));
+        self.room_games_ready = false;
         self.sheet = Sheet::Room;
+    }
+
+    /// The games this player can offer a room, rebuilt only when the library changed (a cheap signature per frame, no allocation) so
+    /// the allow-list checks and file checks never run every frame. A game whose file is not on this device is left out.
+    fn refresh_room_games(&mut self, room: &mut Room) {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for g in &self.lib.games {
+            (&g.id, &g.crc32, &g.title, &g.system_id, &g.core_override, &g.file_name).hash(&mut h);
+        }
+        let sig = h.finish();
+        if sig == self.room_games_sig && self.room_games_ready {
+            return;
+        }
+        self.room_games_sig = sig;
+        self.room_games_ready = true;
+        self.room_games = self
+            .lib
+            .games
+            .iter()
+            .filter(|g| g.storage_path(&self.paths).map(|p| p.exists()).unwrap_or(true))
+            .map(|g| GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone() })
+            .collect();
+        room.set_library(&self.room_games);
     }
 
     /// Once a frame: relay events, roster, and the hand-off to a match.
     pub fn room_poll(&mut self, ctx: &egui::Context) {
         let Some(mut room) = self.room.take() else { return };
-        let found: Vec<GameInfo> = self.lib.games.iter().map(|g| GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone() }).collect();
-        let find = |core: &str, crc: &str, title: &str| -> Option<GameInfo> {
-            let same: Vec<&GameInfo> = found.iter().filter(|g| g.core_id == core).collect();
-            same.iter().find(|g| !crc.is_empty() && g.crc.eq_ignore_ascii_case(crc)).or_else(|| same.iter().find(|g| crc.is_empty() && g.title == title)).map(|g| (*g).clone())
-        };
-        room.set_library(&found);
+        self.refresh_room_games(&mut room);
+        let found = &self.room_games;
+        let find = |core: &str, crc: &str, title: &str| -> Option<GameInfo> { crate::room::find_game(found, core, crc, title) };
         let action = room.poll(&find);
         ctx.request_repaint_after(Duration::from_millis(60));
         if let Some(Action::Start(game, shared)) = action {
@@ -177,7 +202,7 @@ impl App {
                     }
                     Phase::Ended(_) => {}
                     _ => {
-                        let heading = if room.roster.pre { tr("Pick a game together").to_string() } else { room.roster.title.clone() };
+                        let heading = if room.roster.pre { tr("Pick a game").to_string() } else { room.roster.title.clone() };
                         ui.label(RichText::new(heading).heading().color(CREAM));
                         if room.is_host {
                             ui.horizontal(|ui| {
