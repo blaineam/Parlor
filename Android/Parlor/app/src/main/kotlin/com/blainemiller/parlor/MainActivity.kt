@@ -78,6 +78,11 @@ class MainActivity : ComponentActivity() {
         val covers = Covers(this).also { c -> c.siblings = { g -> Systems.byId(g.systemId)?.let { gameDb.siblings(g.databaseTitle, it) } ?: emptyList() } }
         LibraryOps(store, covers, { prefs.edit().putString("layout", it.name).apply() }, { prefs.edit().putString("sort", it.name).apply() }, { libState.games = store.all() }, identifier, gameDb)
     }
+    /** The owner's own RomM server (docs/ROMM.md): browsed and downloaded from directly, never through any Parlor server. */
+    private val romm by lazy {
+        val map = com.blainemiller.parlor.romm.RommPlatformMap.parse(assets.open("romm-platforms.json").bufferedReader().readText())
+        com.blainemiller.parlor.romm.RommModel(this, store, libraryOps.covers, { Importer(this, store, identifier) }, map)
+    }
     private var settingsPads: Controllers? = null    // outside a game: lists and configures pads
     private var gl: GLSurfaceView? = null
     private var error by mutableStateOf<String?>(null)
@@ -93,7 +98,7 @@ class MainActivity : ComponentActivity() {
     private var rewoundSec by mutableStateOf(0.0)
     private var slotTick by mutableStateOf(0)   // bumped on every save so the pause menu re-reads the slot times
     private val onQuest by lazy { Quest.isQuest(this) }
-    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements, Settings, Seat, Options }
+    private enum class Screen { Library, Play, About, Credits, Controllers, Join, Cheats, Achievements, Settings, Seat, Options, Romm }
     private var invite by mutableStateOf<com.blainemiller.parlor.netplay.Invite?>(null)
     private var screen by mutableStateOf(Screen.Library)
     private val libState = LibraryState()
@@ -259,6 +264,7 @@ class MainActivity : ComponentActivity() {
                 Screen.Play -> if (menuOpen) { menuOpen = false; emu?.paused = disconnected != null } else { menuOpen = true; emu?.paused = true }
                 Screen.Credits -> screen = Screen.About
                 Screen.Settings -> screen = Screen.About
+                Screen.Romm -> { romm.cancelDownloads(); libState.games = store.all(); screen = Screen.Library }
                 Screen.Join -> { netplay.leave(); invite = null; screen = Screen.Library }
                 Screen.Seat -> screen = Screen.Join
                 Screen.Options -> { screen = Screen.Play; emu?.paused = disconnected != null }
@@ -272,12 +278,14 @@ class MainActivity : ComponentActivity() {
             Screen.Library -> LibraryScreen(libState, ::startGame, { pickFiles.launch(arrayOf("*/*")) }, { pickFolder.launch(null) },
                 { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true },
                 libraryOps, { netplay.leave(); invite = null; screen = Screen.Join },
-                { g -> netplay.leave(); invite = null; netplay.host(g); screen = Screen.Join })
+                { g -> netplay.leave(); invite = null; netplay.host(g); screen = Screen.Join },
+                onRomm = if (romm.configured) ({ screen = Screen.Romm }) else null)
+            Screen.Romm -> com.blainemiller.parlor.romm.RommScreen(romm, libState.games, { g -> libState.games = store.all(); startGame(g) }, { romm.cancelDownloads(); libState.games = store.all(); screen = Screen.Library })
             Screen.Cheats -> current?.let { g -> val st = remember(g.id) { CheatStore(File(filesDir, "cheats"), g.id) }
                 CheatsScreen(g.title, g.systemId, st, { l -> emu?.applyCheats(g.systemId, l) ?: emptyMap() }, { screen = Screen.Play; emu?.paused = disconnected != null }) }
             Screen.Achievements -> RaScreen(if (emu != null) current?.title else null) { if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else screen = Screen.About }
             Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Achievements }, { screen = Screen.Settings }, { screen = Screen.Library })
-            Screen.Settings -> SettingsScreen(this@MainActivity) { screen = Screen.About }
+            Screen.Settings -> SettingsScreen(this@MainActivity, romm) { screen = Screen.About }
             Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
             Screen.Controllers -> ControllersScreen(
                 controllers ?: settingsPads!!, haptics, { haptics = it; prefs.edit().putBoolean("haptics", it).apply() },

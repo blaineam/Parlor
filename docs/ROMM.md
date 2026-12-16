@@ -161,15 +161,32 @@ RomM counterpart. `ngc` is the GameCube (not Neo Geo Pocket Color); Saturn, Drea
     `ts.net` (a per-host path, **owner decision, not added**). The app refuses `http://` to such names with an explanation
     instead of letting iOS fail the request. Not verified on a device whether iOS treats a Tailscale `100.x` address as local
     (Apple documents IP-address hosts as exempt from ATS; the app-level check accepts `100.64.0.0/10`).
-  - **Android**: see the Android section below.
+  - **Android** (`app/src/main/res/xml/network_security_config.xml`, set on `<application>`): `base-config` stays
+    `cleartextTrafficPermitted="false"`, and one `domain-config` opens cleartext (with subdomains) for `localhost`, `.local`,
+    `.lan`, `.home.arpa`, `.internal`, `.localdomain` and `.ts.net` only. A static config cannot name an IP range, so a server
+    reached by its IP address (`192.168.x.x`) or by a bare name (`nas`) **needs `https://` on Android**; the app refuses it with
+    a translated explanation instead of letting the request fail. Debug builds keep their existing extra `127.0.0.1` entry (CI
+    test servers). A unit test keeps the config, the app-level rule (`HttpPolicy.ANDROID`) and the debug config in step.
+    **Owner decision, not taken:** to allow plain http to a bare IP, Android would need `usesCleartextTraffic="true"` for the
+    whole app with the app-level rule as the only gate. That is a broader exception than this feature needs, so it was not done.
   - **Desktop**: no platform gate; the app-level rule below applies.
-- The app-level rule is shared by all three platforms and unit-tested: `http://` is accepted only for loopback, private
+- The app-level rule is shared by all three platforms and unit-tested (Android applies the narrower list above, because that
+  is all its platform config can open): `http://` is accepted only for loopback, private
   IPv4 (`10/8`, `172.16/12`, `192.168/16`), link-local, tailnet CGNAT (`100.64/10`), IPv6 loopback/ULA/link-local,
   single-label names and `.local`/`.lan`/`.home.arpa`/`.internal`/`.localdomain` names (plus `.ts.net` on Android and
   desktop; Apple turns that off because ATS would block it anyway). Everything else must be `https://`.
 - The sign-in sends the password to the server as a form field of one request to `/api/token`; with `https://` it is
   encrypted, with `http://` on a private network it is not. Parlor says so next to the address field only through the
   rule above (the address is refused unless it is on a private network).
+
+## Where the code is
+
+- Apple: `Apple/Parlor/Sources/RomM/` (`Core` is pure Foundation and runs under `swift test`; `App` is the SwiftUI layer).
+- Android: `Android/Parlor/app/src/main/kotlin/com/blainemiller/parlor/romm/` (address and decoding are pure JVM and
+  unit-tested with a scripted `MockWebServer`; `RommVault` seals the password with an Android Keystore AES-GCM key kept in
+  app-private preferences; `RommUi` is the Compose screen and the Settings panel). The downloaded game keeps its server link
+  in the new `Game.source` field (`romm:<server tag>:<rom id>`).
+- Desktop: see the desktop notes at the end of this file.
 
 ## What is and is not supported (v1)
 

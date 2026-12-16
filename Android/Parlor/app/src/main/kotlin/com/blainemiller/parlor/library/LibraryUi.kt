@@ -126,7 +126,7 @@ fun visibleGames(all: List<Game>, query: String, filter: String?, recentOnly: Bo
 @Composable
 fun LibraryScreen(
     st: LibraryState, onPlay: (Game) -> Unit, onAddFiles: () -> Unit, onAddFolder: () -> Unit,
-    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, ops: LibraryOps, onJoin: () -> Unit = {}, onHost: (Game) -> Unit = {},
+    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, ops: LibraryOps, onJoin: () -> Unit = {}, onHost: (Game) -> Unit = {}, onRomm: (() -> Unit)? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Game?>(null) }
@@ -166,6 +166,7 @@ fun LibraryScreen(
                 DropdownMenu(menu, { menu = false }, containerColor = Palette.panel) {
                     DropdownMenuItem({ Text(stringResource(R.string.add_files), color = Palette.cream) }, { menu = false; onAddFiles() }, Modifier.testTag("add-files"))
                     DropdownMenuItem({ Text(stringResource(R.string.add_folder), color = Palette.cream) }, { menu = false; onAddFolder() }, Modifier.testTag("add-folder"))
+                    if (onRomm != null) DropdownMenuItem({ Text(stringResource(R.string.romm_menu), color = Palette.cream) }, { menu = false; onRomm() }, Modifier.testTag("add-romm"))
                 }
             }
             Spacer(Modifier.width(8.dp))

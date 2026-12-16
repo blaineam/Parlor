@@ -95,6 +95,7 @@ dependencies {
     if (sideload) implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
     testImplementation("org.json:json:20240303")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }
 
 // ---- Shared data -> APK assets (systems list, starter pack of freely licensed homebrew, credits) ----
@@ -104,7 +105,7 @@ val starterBudget = 10L * 1024 * 1024
 val genAssets = tasks.register("generateParlorAssets") {
     val repo = rootProject.projectDir.resolve("../..").canonicalFile
     val out = layout.buildDirectory.dir("generated/parlorAssets")
-    inputs.files(repo.resolve("data/systems.json"), repo.resolve("data/system-looks.json"), repo.resolve("Showcase/starter-pack.json"), projectDir.resolve("starter-extra.json"))
+    inputs.files(repo.resolve("data/systems.json"), repo.resolve("data/system-looks.json"), repo.resolve("data/romm-platforms.json"), repo.resolve("Showcase/starter-pack.json"), projectDir.resolve("starter-extra.json"))
     inputs.dir(repo.resolve("Showcase/roms"))
     outputs.dir(out)
     doLast {
@@ -112,6 +113,7 @@ val genAssets = tasks.register("generateParlorAssets") {
         val slurp = groovy.json.JsonSlurper()
         repo.resolve("data/systems.json").copyTo(o.resolve("systems.json"))
         repo.resolve("data/system-looks.json").copyTo(o.resolve("system-looks.json"))
+        repo.resolve("data/romm-platforms.json").copyTo(o.resolve("romm-platforms.json"))
         val sys = slurp.parse(repo.resolve("data/systems.json")) as Map<*, *>
         // Android adds original Parlor homebrew for the newer systems (starter-extra.json, same entry format) to the shared pack.
         val entries = ((slurp.parse(repo.resolve("Showcase/starter-pack.json")) as Map<*, *>)["entries"] as List<*>) +

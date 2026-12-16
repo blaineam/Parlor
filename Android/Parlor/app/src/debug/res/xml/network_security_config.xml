@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds also allow 127.0.0.1 (the CI lanes point RetroAchievements at a local test server). Plain http is opened only for the names a RomM server on the owner's own network usually has (docs/ROMM.md, "Transport security").
+     Everything else needs https. RommHostPolicy (HttpPolicy.ANDROID) mirrors this list; a test keeps the two equal. -->
 <network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">local</domain>
+        <domain includeSubdomains="true">lan</domain>
+        <domain includeSubdomains="true">home.arpa</domain>
+        <domain includeSubdomains="true">internal</domain>
+        <domain includeSubdomains="true">localdomain</domain>
+        <domain includeSubdomains="true">ts.net</domain>
         <domain includeSubdomains="false">127.0.0.1</domain>
     </domain-config>
 </network-security-config>
