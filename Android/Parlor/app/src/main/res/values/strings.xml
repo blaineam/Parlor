@@ -104,6 +104,10 @@
     <string name="np_err_full">That room is full.</string>
     <string name="np_err_code">Enter the room code (4 to 8 letters and numbers).</string>
     <string name="np_need_game">You need %1$s in your library to join. Add the same game file and rejoin.</string>
+    <string name="np_pick_title">Pick a game</string>
+    <string name="np_a11y_open_pre">Room open. Pick a game.</string>
+    <string name="np_a11y_brb_pre">Reconnecting. Pick a game.</string>
+    <string name="np_host_missing">%1$s isn\'t in your library any more. Pick another game.</string>
     <string name="np_host_left">The host left the game.</string>
     <string name="np_refused">The host couldn\'t seat you.</string>
     <string name="np_cant_start">Couldn\'t start remote play.</string>

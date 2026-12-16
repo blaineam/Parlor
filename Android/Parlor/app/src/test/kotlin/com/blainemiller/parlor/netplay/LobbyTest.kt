@@ -153,4 +153,91 @@ class LobbyTest {
         val r = table().choose(g("fceumm", "1"), 4).started()
         assertFalse(r.pre); assertTrue(r.started)
     }
+
+    // ---- D1: addressing ----
+
+    @Test fun libIsAddressedToTheHostPeerOnly() {
+        val (to, msg) = assertNotNull(Lobby.libEnvelope("tok", 7, listOf(g("fceumm", "aaaa"))))
+        assertEquals(7, to); assertEquals("lib", msg.getString("t"))
+        assertNull(Lobby.libEnvelope("tok", -1, emptyList()))
+    }
+
+    @Test fun libIsSentOnlyWhenPreSeatedNotSpectatorAndNotAlreadySent() {
+        assertTrue(Lobby.shouldSendLib(false, true, true, false, false))
+        assertFalse(Lobby.shouldSendLib(true, true, true, false, false))     // host
+        assertFalse(Lobby.shouldSendLib(false, false, true, false, false))   // classic room or a game chosen
+        assertFalse(Lobby.shouldSendLib(false, true, false, false, false))   // not seated yet
+        assertFalse(Lobby.shouldSendLib(false, true, true, true, false))     // spectator
+        assertFalse(Lobby.shouldSendLib(false, true, true, false, true))     // already sent on this connection
+    }
+
+    // ---- D2: no empty-list flicker ----
+
+    @Test fun commonWaitsForALateLibThenGivesUp() {
+        val own = listOf(g("fceumm", "aaaa", "A"), g("mgba", "cccc", "B"))
+        val libs = mapOf("a" to listOf(g("fceumm", "aaaa")))
+        assertEquals(listOf("b"), Lobby.missingLibs(listOf("a", "b"), libs))
+        assertNull(Lobby.commonIfReady(own, listOf("a", "b"), libs, 0) { true })
+        assertNull(Lobby.commonIfReady(own, listOf("a", "b"), libs, Lobby.COMMON_WAIT_MS - 1) { true })
+        // gave up: computed with what it has (the missing player is left out), not an empty list
+        assertEquals(listOf("A"), Lobby.commonIfReady(own, listOf("a", "b"), libs, Lobby.COMMON_WAIT_MS) { true }?.map { it.title })
+        // late lib arrives: computed at once
+        val all = libs + ("b" to listOf(g("fceumm", "aaaa"), g("mgba", "cccc")))
+        assertEquals(listOf("A", "B"), Lobby.commonIfReady(own, listOf("a", "b"), all, 0) { true }?.map { it.title })
+        assertEquals(2, Lobby.commonIfReady(own, emptyList(), emptyMap(), 0) { true }?.size)
+    }
+
+    // ---- D3: who may speak ----
+
+    @Test fun aTokenIsOnlyTrustedFromItsOwnPeer() {
+        val r = table()
+        assertTrue(r.owns("a", 1)); assertFalse(r.owns("a", 2)); assertFalse(r.owns("zzz", 1)); assertFalse(r.owns("", 1))
+        assertFalse(r.disconnected(1).owns("a", 1))
+    }
+
+    @Test fun spectatorsKeepTheirSuggestion() {
+        val r = pre().hello("a", 1, 1, false).hello("w", 2, 1, true).suggest("w", g("fceumm", "1"))
+        assertEquals(listOf("w"), r.picks.map { it.token })
+    }
+
+    // ---- D5: unknown crc ----
+
+    @Test fun emptyCrcMatchesOnEitherSideAndExactWins() {
+        data class G(val core: String, val crc: String)
+        val items = listOf(G("fceumm", ""), G("fceumm", "AAAA"), G("mgba", "1"))
+        assertEquals(G("fceumm", "AAAA"), Lobby.findMatch(items, "fceumm", "aaaa", { it.core }, { it.crc }))
+        assertEquals(G("fceumm", ""), Lobby.findMatch(items, "fceumm", "ffff", { it.core }, { it.crc }))   // library entry has no crc: unknown
+        assertEquals(G("fceumm", ""), Lobby.findMatch(items, "fceumm", "", { it.core }, { it.crc }))
+        assertNull(Lobby.findMatch(items, "snes9x", "", { it.core }, { it.crc }))
+        assertNull(Lobby.findMatch(listOf(G("mgba", "1")), "mgba", "2", { it.core }, { it.crc }))
+        assertTrue(Lobby.crcMatches("", "x") && Lobby.crcMatches("AB", "ab") && !Lobby.crcMatches("a", "b"))
+        // what the host offered (an entry with an empty crc) resolves for a guest whose copy has one
+        val offered = g("fceumm", "", "A")
+        assertEquals(1, Lobby.common(listOf(offered), listOf(listOf(g("fceumm", "dead")))) { true }.size)
+    }
+
+    // ---- D6: seat limits ----
+
+    @Test fun demotedPlayersAreReseatedInJoinOrderWhenTheNextGameHasRoom() {
+        var r = pre().hello("a", 1, 1, false).hello("b", 2, 2, false).hello("c", 3, 1, false).hello("w", 4, 1, true)   // a:0 b:1,2 c:3 w watches
+        r = r.choose(g("two", "1"), 2)
+        assertEquals(listOf(listOf(0), listOf(1), emptyList<Int>(), emptyList()), r.members.map { it.slots })
+        assertEquals(mapOf("c" to 1), r.demoted)   // b keeps the seat it still has; c has none and is remembered
+        assertTrue(r.members[2].spectator)
+        val back = r.backToPicking()
+        assertTrue(back.members[2].spectator); assertEquals(r.demoted, back.demoted)   // stays a watcher while picking
+        val four = back.choose(g("four", "2"), 4)
+        assertFalse(four.members[2].spectator); assertEquals(listOf(2), four.members[2].slots)   // c is back, in join order
+        assertTrue(four.members[3].spectator); assertTrue(four.members[3].slots.isEmpty())      // the real watcher never gets a seat
+        assertTrue(four.demoted.isEmpty())
+    }
+
+    @Test fun demotedKeepTheirCouchCountAndLeaversAreForgotten() {
+        var r = pre().hello("a", 1, 1, false).hello("b", 2, 2, false)   // a:0 b:1,2
+        r = r.choose(g("one", "1"), 1)
+        assertEquals(mapOf("b" to 2), r.demoted)
+        val again = r.backToPicking().choose(g("four", "2"), 4)
+        assertEquals(listOf(1, 2), again.members[1].slots)
+        assertTrue(r.disconnected(2).demoted.isEmpty())
+    }
 }

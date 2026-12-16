@@ -104,6 +104,10 @@
     <string name="np_err_full">방이 가득 찼어요.</string>
     <string name="np_err_code">방 코드(영문과 숫자 4~8자)를 입력하세요.</string>
     <string name="np_need_game">참여하려면 라이브러리에 %1$s이(가) 필요해요. 같은 게임 파일을 추가하고 다시 참여하세요.</string>
+    <string name="np_pick_title">게임 고르기</string>
+    <string name="np_a11y_open_pre">방이 열려 있어요. 게임을 골라 주세요.</string>
+    <string name="np_a11y_brb_pre">다시 연결하는 중이에요. 게임을 골라 주세요.</string>
+    <string name="np_host_missing">%1$s이(가) 라이브러리에 없어요. 다른 게임을 골라 주세요.</string>
     <string name="np_host_left">호스트가 게임을 나갔어요.</string>
     <string name="np_refused">호스트가 자리를 마련하지 못했어요.</string>
     <string name="np_cant_start">원격 플레이를 시작할 수 없어요.</string>

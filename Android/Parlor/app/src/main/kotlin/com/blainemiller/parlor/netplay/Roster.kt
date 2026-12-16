@@ -30,10 +30,14 @@ data class Roster(
     val pre: Boolean = false,
     /** Suggestions (at most [Lobby.MAX_PICKS], newest last), one per member. */
     val picks: List<Pick> = emptyList(),
+    /** Host side only (never on the wire): players moved to watching because the chosen core had too few seats, with the couch count they had. */
+    val demoted: Map<String, Int> = emptyMap(),
 ) {
     val freeSlots: List<Int> get() = (0 until maxPlayers).filter { s -> members.none { s in it.slots } }
     val players: List<Member> get() = members.filter { !it.spectator }
     val platforms: List<String> get() = members.map { it.platform }.filter { it.isNotEmpty() }
+    /** True when [from] is the relay peer that holds [token]'s seat: a message that names a token is trusted only from that peer. */
+    fun owns(token: String, from: Int): Boolean = token.isNotEmpty() && members.any { it.token == token && it.peerId == from }
     val allReady: Boolean get() = players.isNotEmpty() && players.all { it.ready }
 
     fun hello(token: String, peerId: Int, couch: Int, spectate: Boolean, platform: String = ""): Roster {
@@ -73,7 +77,7 @@ data class Roster(
         return if (started) copy(members = members.toMutableList().also { it[i] = it[i].copy(peerId = -1) })
         else {
             val left = members.toMutableList().also { it.removeAt(i) }
-            copy(members = left, picks = picks.filter { p -> left.any { it.token == p.token } })
+            copy(members = left, picks = picks.filter { p -> left.any { it.token == p.token } }, demoted = demoted.filterKeys { t -> left.any { it.token == t } })
         }
     }
 
@@ -85,23 +89,28 @@ data class Roster(
 
     fun unsuggest(token: String): Roster = if (picks.any { it.token == token }) copy(picks = picks.filter { it.token != token }) else this
 
-    /** The host chose a game: sets it, leaves the pre-game state, clears suggestions and every player's ready, and re-seats players for the game's seat count. */
+    /**
+     * The host chose a game: sets it, leaves the pre-game state, clears suggestions and every player's ready, and re-seats players for the game's seat count in join order.
+     * Players left without a seat watch and are remembered in [demoted], so the next choose seats them again if there is room; a watcher who joined as one never gets a seat.
+     */
     fun choose(g: LibEntry, max: Int): Roster {
         if (started) return this
         val m = max.coerceIn(1, 4)
-        // Players keep the slots that still exist, then take free ones up to the count they had; a player left with none watches.
-        val want = members.map { if (it.spectator) 0 else maxOf(1, it.slots.size) }
-        val kept = members.map { if (it.spectator) emptyList() else it.slots.filter { s -> s < m } }
+        val seatable = members.map { !it.spectator || it.token in demoted }
+        val want = members.mapIndexed { i, mem -> if (!seatable[i]) 0 else if (mem.spectator) maxOf(1, demoted[mem.token] ?: 1) else maxOf(1, mem.slots.size) }
+        val kept = members.mapIndexed { i, mem -> if (!seatable[i] || mem.spectator) emptyList() else mem.slots.filter { s -> s < m } }
         val taken = kept.flatten().toMutableSet()
+        val nowDemoted = LinkedHashMap<String, Int>()
         val out = members.mapIndexed { i, mem ->
-            if (mem.spectator) mem else {
+            if (!seatable[i]) mem else {
                 val more = (0 until m).filter { it !in taken }.take(maxOf(0, want[i] - kept[i].size))
                 taken += more
                 val slots = kept[i] + more
-                if (slots.isEmpty()) mem.copy(slots = emptyList(), spectator = true, ready = true) else mem.copy(slots = slots, ready = false)
+                if (slots.isEmpty()) { nowDemoted[mem.token] = want[i]; mem.copy(slots = emptyList(), spectator = true, ready = true) }
+                else mem.copy(slots = slots, spectator = false, ready = false)
             }
         }
-        return copy(core = g.core, title = g.title, crc = g.crc, maxPlayers = m, members = out, pre = false, picks = emptyList())
+        return copy(core = g.core, title = g.title, crc = g.crc, maxPlayers = m, members = out, pre = false, picks = emptyList(), demoted = nowDemoted)
     }
 
     /** The host changed their mind before the match started: no game again, ready cleared. */

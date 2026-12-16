@@ -104,6 +104,10 @@
     <string name="np_err_full">该房间已满。</string>
     <string name="np_err_code">请输入房间代码（4 到 8 个字母或数字）。</string>
     <string name="np_need_game">加入需要在你的游戏库中有 %1$s。请添加相同的游戏文件后重新加入。</string>
+    <string name="np_pick_title">选择游戏</string>
+    <string name="np_a11y_open_pre">房间已开放。请选择游戏。</string>
+    <string name="np_a11y_brb_pre">正在重新连接。请选择游戏。</string>
+    <string name="np_host_missing">%1$s 已不在你的游戏库中。请选择其他游戏。</string>
     <string name="np_host_left">主持人已离开游戏。</string>
     <string name="np_refused">主持人无法为你安排座位。</string>
     <string name="np_cant_start">无法开始远程游戏。</string>

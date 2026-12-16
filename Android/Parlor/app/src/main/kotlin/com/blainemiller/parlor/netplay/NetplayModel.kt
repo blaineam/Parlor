@@ -86,6 +86,16 @@ class NetplayModel(
     /** Host only: each seated member's last `lib`, by token. */
     private val libs = HashMap<String, List<LibEntry>>()
     private var lastLibSig = 0
+    /** This device's own list, computed off the main thread (the allow-list check is a JNI call per game); null until the first pass is done. */
+    private var ownLibCache: List<LibEntry>? = null
+    private var libGen = 0
+    /** Guest: `lib` already sent to the host on this connection / pre-game spell. */
+    private var libSent = false
+    /** Host: when it started waiting for a seated player's `lib` (0 = not waiting), and whether it has given up and published without it. */
+    private var commonWaitSince = 0L
+    private var commonGaveUp = false
+    /** Allow-list answers per (core, system, device kinds): the table rarely changes, so the JNI call is not repeated for every game on every publish. */
+    private val peerMemo = HashMap<String, Boolean>()
     private val relay = RelayClient(relayBase) { onRelay(it) }
 
     val myMember: Member? get() = roster.members.firstOrNull { it.token == token }
@@ -121,7 +131,8 @@ class NetplayModel(
 
     /** Opens a room with no game chosen yet: everyone picks one together (docs/NETPLAY.md, "Pre-game lobby"). */
     fun hostLobby() {
-        phase = Phase.Connecting; game = null; isHost = true; lobbyRoom = true; error = null; common = emptyList(); libs.clear()
+        phase = Phase.Connecting; game = null; isHost = true; lobbyRoom = true; error = null; common = emptyList(); libs.clear(); resetLibState()
+        refreshOwnLib()
         thread {
             val c = relay.newCode()
             main.post {
@@ -139,6 +150,7 @@ class NetplayModel(
         val c = InviteLink.normalize(raw)
         if (c.length !in 4..8) { error = UiMsg(R.string.np_err_code); return }
         phase = Phase.Connecting; isHost = false; error = null; code = c
+        resetLibState(); refreshOwnLib()
         relay.connect(c, playerName)
     }
 
@@ -149,7 +161,7 @@ class NetplayModel(
         // A driver handed to the emulator is closed with it; one that never launched is closed here.
         if (phase != Phase.Playing) d?.close()
         phase = Phase.Menu; roster = Roster(); code = null; peers = emptyList(); game = null; ready = false; error = null; endedWhy = null
-        common = emptyList(); libs.clear(); lobbyRoom = false; lastLibSig = 0
+        common = emptyList(); libs.clear(); lobbyRoom = false; resetLibState(); libGen++
         conn = Conn.Idle; myId = -1; hostId = -1; lastMyId = -2; joinedAfterStart = false; notice = null; waiting = false; rttMs = 0
     }
 
@@ -169,13 +181,13 @@ class NetplayModel(
                     else roster.copy(members = roster.members.map { if (it.token == token) it.copy(peerId = myId) else it })
                     if (roster.pre) publishCommon()
                     publish()
-                } else { sendHello(); sendLib() }
+                } else { libSent = false; sendHello(); maybeSendLib() }   // lib again after a reconnect, once the host has seated us
             }
             is RelayEvent.Joined -> peers = (peers.filter { it.id != e.peer.id } + e.peer).sortedBy { it.id }
             is RelayEvent.Renamed -> peers = peers.map { if (it.id == e.id) it.copy(name = e.name) else it }
             is RelayEvent.Left -> {
                 peers = peers.filter { it.id != e.id }; hostId = e.host
-                if (isHost) { roster = roster.disconnected(e.id); if (roster.pre) publishCommon(); publish() }
+                if (isHost) { roster = roster.disconnected(e.id); pruneLibs(); if (roster.pre) publishCommon(); publish() }
                 else if (roster.members.firstOrNull()?.peerId == e.id && (phase == Phase.Lobby || phase == Phase.Playing)) end(UiMsg(R.string.np_host_left))
             }
             is RelayEvent.Message -> receive(e.from, e.data)
@@ -216,20 +228,22 @@ class NetplayModel(
                 roster = roster.hello(tok, from, j.optInt("couch", 1), j.optBoolean("spec"), plat); publish()
                 if (roster.pre) publishCommon()
             }
-            "lib" -> if (isHost && roster.members.any { it.token == tok && it.peerId == from && !it.spectator }) {
+            // Only the relay peer that holds the seat may speak for its token; a host's list and roster are trusted only from the host's relay peer.
+            "lib" -> if (isHost && roster.pre && roster.owns(tok, from) && roster.members.any { it.token == tok && !it.spectator }) {
                 libs[tok] = Lobby.decodeGames(j.optJSONArray("games"))
-                if (roster.pre) publishCommon()
+                publishCommon()
             }
-            "common" -> if (!isHost) common = Lobby.decodeGames(j.optJSONArray("games"))
-            "suggest" -> if (isHost && roster.pre && roster.members.any { it.token == tok && it.peerId == from && !it.spectator }) {
+            "common" -> if (!isHost && from == hostId) common = Lobby.decodeGames(j.optJSONArray("games"))
+            "suggest" -> if (isHost && roster.pre && roster.owns(tok, from)) {   // any member, spectators included
                 Lobby.validateSuggest(common, j.optString("core", ""), j.optString("crc", ""))?.let { roster = roster.suggest(tok, it); publish() }
             }
-            "unsuggest" -> if (isHost && roster.members.any { it.token == tok && it.peerId == from }) { roster = roster.unsuggest(tok); publish() }
+            "unsuggest" -> if (isHost && roster.owns(tok, from)) { roster = roster.unsuggest(tok); publish() }
             "refuse" -> if (!isHost && tok == token) end(UiMsg(raw = j.optString("why", "").take(300).ifEmpty { null }, res = R.string.np_refused))
             "ready" -> if (isHost && tok.isNotEmpty()) { roster = roster.setReady(tok, j.optBoolean("on")); publish() }
             "couch" -> if (isHost && tok.isNotEmpty()) { roster = roster.setCouch(tok, j.optInt("n", 1)); if (roster.pre) publishCommon(); publish() }
-            "roster" -> if (!isHost) {
+            "roster" -> if (!isHost && from == hostId) {
                 val r = Roster.decode(j) ?: return
+                if (r.pre && !roster.pre) libSent = false   // a new pre-game spell (the host went back to picking)
                 if (roster.members.isEmpty() && r.started) joinedAfterStart = true
                 val changed = r.core != roster.core || r.crc != roster.crc || r.pre != roster.pre
                 roster = r
@@ -239,6 +253,7 @@ class NetplayModel(
                     ready = myMember?.ready ?: false
                 }
                 resolveGame()
+                maybeSendLib()
                 if (r.started && phase == Phase.Lobby && driver == null && myMember != null && game != null) launch()
             }
         }
@@ -255,37 +270,69 @@ class NetplayModel(
 
     // ---- pre-game lobby -----------------------------------------------------------------------------------------------------
 
-    /** This player's netplay-capable games: only core id, crc, title and system id; never a path or a file. */
-    private fun ownLib(): List<LibEntry> = Lobby.outgoing(library().mapNotNull { g ->
+    /** This player's netplay-capable games: only core id, crc, title and system id; never a path or a file. Runs off the main thread (JNI allow-list check per game). */
+    private fun computeOwnLib(games: List<Game>): List<LibEntry> = Lobby.outgoing(games.mapNotNull { g ->
         val core = coreOf(g)
         if (core.isEmpty() || NetplayDriver.unavailableReason(core, g.systemId) != null) null else LibEntry(core, g.crc32, g.title, g.systemId)
     })
 
     private fun libSignature(): Int = library().fold(0) { h, g -> 31 * h + g.id.hashCode() + 7 * g.crc32.hashCode() }
 
-    private fun sendLib() {
-        if (myId < 0 || isHost || spectate) return
+    private fun resetLibState() { lastLibSig = 0; ownLibCache = null; libSent = false; commonWaitSince = 0; commonGaveUp = false; peerMemo.clear() }
+
+    /** Recompute [ownLibCache] on a worker thread, then tell the host (guest) or recompute the shared list (host). */
+    private fun refreshOwnLib() {
+        val gen = ++libGen
+        val snapshot = library().toList()
         lastLibSig = libSignature()
-        send(Control.lib(token, ownLib()))
+        thread {
+            val own = computeOwnLib(snapshot)
+            main.post { if (gen == libGen) { ownLibCache = own; ownLibChanged() } }
+        }
     }
 
-    /** Host: recompute the games every seated player has and tell everyone. Nothing is stored beyond this session's memory. */
+    private fun ownLibChanged() {
+        if (isHost) { if (roster.pre) publishCommon() }
+        else { libSent = false; maybeSendLib() }
+    }
+
+    /** Guest: send `lib` to the host once we are seated and the room is pre-game (D1). */
+    private fun maybeSendLib() {
+        val own = ownLibCache ?: return
+        if (myId < 0 || !Lobby.shouldSendLib(isHost, roster.pre, myMember != null, spectate || myMember?.spectator == true, libSent)) return
+        val (to, msg) = Lobby.libEnvelope(token, hostId, own) ?: return
+        libSent = true
+        send(msg, to)
+    }
+
+    private fun pruneLibs() { val toks = roster.members.map { it.token }.toSet(); libs.keys.retainAll(toks) }
+
+    private fun peerAllowed(e: LibEntry, platforms: List<String>): Boolean =
+        peerMemo.getOrPut(e.core + "|" + e.sys + "|" + platforms.joinToString(",")) { NetplayDriver.peerProblem(e.core, e.sys, platforms) == null }
+
+    /**
+     * Host: recompute the games every seated player has and tell everyone. While a seated player's `lib` has not arrived the previous list stays
+     * (no empty-list flicker); after [Lobby.COMMON_WAIT_MS] it is computed without them and again when their lib arrives.
+     */
     private fun publishCommon() {
-        if (!isHost) return
-        lastLibSig = libSignature()
-        val mine = ownLib()
-        val others = roster.players.filter { it.token != token }.map { libs[it.token] ?: emptyList() }
-        val platforms = roster.platforms
-        common = Lobby.common(mine, others) { e ->
-            NetplayDriver.peerProblem(e.core, e.sys, platforms + PLATFORM) == null
-        }
+        if (!isHost || !roster.pre) return
+        val mine = ownLibCache ?: return
+        val seated = roster.players.filter { it.token != token }.map { it.token }
+        val missing = Lobby.missingLibs(seated, libs).isNotEmpty()
+        val now = System.currentTimeMillis()
+        if (!missing) { commonWaitSince = 0; commonGaveUp = false } else if (commonWaitSince == 0L) commonWaitSince = now
+        val platforms = roster.platforms + PLATFORM
+        val list = Lobby.commonIfReady(mine, seated, libs, if (commonWaitSince == 0L) 0L else now - commonWaitSince) { e -> peerAllowed(e, platforms) } ?: return
+        if (missing) commonGaveUp = true
+        common = list
         send(Control.common(common))
     }
 
     /** "Let's play this": a member's suggestion (the host applies it to its own roster; a guest asks the host). */
     fun suggest(e: LibEntry) {
         if (!roster.pre) return
-        if (isHost) { roster = roster.suggest(token, e); publish() } else send(Control.suggest(token, e.core, e.crc))
+        if (isHost) { val canon = Lobby.validateSuggest(common, e.core, e.crc) ?: return; roster = roster.suggest(token, canon); publish() }
+        else send(Control.suggest(token, e.core, e.crc))
     }
 
     fun withdraw() {
@@ -296,7 +343,8 @@ class NetplayModel(
     fun choose(e: LibEntry) {
         if (!isHost || !roster.pre) return
         val canon = Lobby.validateSuggest(common, e.core, e.crc) ?: return
-        val g = findGame(canon.core, canon.crc, canon.title) ?: return
+        val g = findGame(canon.core, canon.crc, canon.title)
+        if (g == null) { error = UiMsg(R.string.np_host_missing, listOf(canon.title.ifEmpty { canon.core })); return }
         NetplayDriver.unavailableReason(canon.core, g.systemId)?.let { error = UiMsg.fromAllow(it); return }
         error = null; game = g; ready = false
         roster = roster.choose(canon, NetplayDriver.maxPlayers(canon.core)); publish()
@@ -346,17 +394,12 @@ class NetplayModel(
             lastMyId = myId
         }
         if (!isHost && myMember == null && connected && System.currentTimeMillis() - lastHello > 1500) sendHello()
-        val sig = libSignature()
-        if (sig != lastLibSig && connected && myId >= 0) {
-            // The library changed: tell the host again (guest) or recompute the shared list (host).
-            if (isHost && roster.pre) publishCommon()
-            else if (!isHost && myMember != null && !spectate && myMember?.spectator != true) sendLib()
-            else lastLibSig = sig
-        }
+        if (roster.pre && connected && myId >= 0 && libSignature() != lastLibSig) refreshOwnLib()   // the library changed while the room is picking
+        if (isHost && roster.pre && commonWaitSince != 0L && !commonGaveUp) publishCommon()   // the 3 s wait for a late `lib` ran out
         if (isHost) {
             val alive = peers.map { it.id }.toSet()
             val gone = roster.members.filter { it.peerId >= 0 && it.peerId !in alive && it.token != token }
-            if (gone.isNotEmpty()) { gone.forEach { roster = roster.disconnected(it.peerId) }; if (roster.pre) publishCommon(); publish() }
+            if (gone.isNotEmpty()) { gone.forEach { roster = roster.disconnected(it.peerId) }; pruneLibs(); if (roster.pre) publishCommon(); publish() }
         }
         val d = driver
         if (d != null) {

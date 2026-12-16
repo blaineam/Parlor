@@ -157,8 +157,9 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
     val spectating = me?.spectator == true
     val signRes = if (!model.connected) R.string.np_sign_brb else if (r.started) R.string.np_sign_live else R.string.np_sign_open
     val signColor = if (!model.connected) Palette.violet else if (r.started) Palette.mint else Palette.red
-    val title = r.title.ifEmpty { stringResource(R.string.np_room) }
-    val signA11y = stringResource(if (!model.connected) R.string.np_a11y_brb else if (r.started) R.string.np_a11y_live else R.string.np_a11y_open, title)
+    val title = if (r.pre) stringResource(R.string.np_pick_title) else r.title.ifEmpty { stringResource(R.string.np_room) }
+    val signA11y = if (r.pre) stringResource(if (model.connected) R.string.np_a11y_open_pre else R.string.np_a11y_brb_pre)
+    else stringResource(if (!model.connected) R.string.np_a11y_brb else if (r.started) R.string.np_a11y_live else R.string.np_a11y_open, title)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 760.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -171,7 +172,7 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
                     .clearAndSetSemantics { contentDescription = signA11y; heading() }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Neon(stringResource(signRes), signColor, 64)
                     Spacer(Modifier.height(10.dp))
-                    Text(stringResource(R.string.np_now_playing), color = Palette.dim, fontSize = 12.sp)
+                    if (!r.pre) Text(stringResource(R.string.np_now_playing), color = Palette.dim, fontSize = 12.sp)
                     Text(title, color = Palette.cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
                 }
                 @Composable fun ticket() { model.code?.let { code ->

@@ -104,6 +104,10 @@
     <string name="np_err_full">Quella stanza è piena.</string>
     <string name="np_err_code">Inserisci il codice della stanza (da 4 a 8 lettere e numeri).</string>
     <string name="np_need_game">Per partecipare ti serve %1$s nella libreria. Aggiungi lo stesso file di gioco e riprova.</string>
+    <string name="np_pick_title">Scegli un gioco</string>
+    <string name="np_a11y_open_pre">Stanza aperta. Scegliete un gioco.</string>
+    <string name="np_a11y_brb_pre">Riconnessione in corso. Scegliete un gioco.</string>
+    <string name="np_host_missing">%1$s non è più nella tua libreria. Scegli un altro gioco.</string>
     <string name="np_host_left">L\'host ha lasciato la partita.</string>
     <string name="np_refused">L\'host non ha potuto assegnarti un posto.</string>
     <string name="np_cant_start">Impossibile avviare il gioco a distanza.</string>

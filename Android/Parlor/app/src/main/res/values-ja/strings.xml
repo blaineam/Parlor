@@ -104,6 +104,10 @@
     <string name="np_err_full">そのルームは満員です。</string>
     <string name="np_err_code">ルームコード（英数字4〜8文字）を入力してください。</string>
     <string name="np_need_game">参加するにはライブラリに%1$sが必要です。同じゲームファイルを追加して、もう一度参加してください。</string>
+    <string name="np_pick_title">ゲームを選ぶ</string>
+    <string name="np_a11y_open_pre">ルームは開いています。ゲームを選んでください。</string>
+    <string name="np_a11y_brb_pre">再接続しています。ゲームを選んでください。</string>
+    <string name="np_host_missing">%1$sはライブラリにありません。別のゲームを選んでください。</string>
     <string name="np_host_left">ホストがゲームから退出しました。</string>
     <string name="np_refused">ホストはあなたの席を用意できませんでした。</string>
     <string name="np_cant_start">リモートプレイを開始できませんでした。</string>

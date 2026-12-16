@@ -104,6 +104,10 @@
     <string name="np_err_full">Essa sala está cheia.</string>
     <string name="np_err_code">Digite o código da sala (4 a 8 letras e números).</string>
     <string name="np_need_game">Você precisa de %1$s na sua biblioteca para entrar. Adicione o mesmo arquivo de jogo e entre de novo.</string>
+    <string name="np_pick_title">Escolha um jogo</string>
+    <string name="np_a11y_open_pre">Sala aberta. Escolham um jogo.</string>
+    <string name="np_a11y_brb_pre">Reconectando. Escolham um jogo.</string>
+    <string name="np_host_missing">%1$s não está mais na sua biblioteca. Escolha outro jogo.</string>
     <string name="np_host_left">O anfitrião saiu do jogo.</string>
     <string name="np_refused">O anfitrião não conseguiu te dar um lugar.</string>
     <string name="np_cant_start">Não foi possível iniciar o jogo remoto.</string>
