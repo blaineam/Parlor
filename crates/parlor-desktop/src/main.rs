@@ -15,6 +15,8 @@ mod i18n;
 mod identify;
 mod audio;
 mod cabinet;
+mod console;
+mod grid;
 mod handheld;
 mod capture;
 mod emu;
