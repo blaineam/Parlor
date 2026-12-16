@@ -11,10 +11,10 @@ shot() { # slug n core rom frame [capture args...]
   "$CAP" --core "$CORES/$core" --rom "$ROOT/$rom" --out "$TMP/s" --frames $((frame + 1)) --shots "$frame" "$@" >/dev/null
   mv "$TMP/s-$frame.png" "$OUT/$slug-$n.png"; echo "$slug-$n"
 }
-# Ripple Duel (2600): fire is the B pad button
-R1="200:b:4,300:right:70,400:up:25,520:b:4"; R2="300:left:60,420:down:30,500:b:4"
+# Ripple Duel (2600): fire is the B pad button; left fire at the title = 1 player vs the CPU
+R1="150:b:3,200:b:300,210:up:20,260:down:12"
 shot ripple-duel 1 stella_libretro.dylib Homebrew/atari2600/ripple.bin 100 --scale 4
-shot ripple-duel 2 stella_libretro.dylib Homebrew/atari2600/ripple.bin 700 --scale 4 --p1 "$R1" --p2 "$R2"
+shot ripple-duel 2 stella_libretro.dylib Homebrew/atari2600/ripple.bin 480 --scale 4 --p1 "$R1"
 # Prism Chase (7800)
 P1="200:b:4,260:right:60,340:up:30"; P2="260:left:50,330:down:40,420:b:4"
 shot prism-chase 1 prosystem_libretro.dylib Homebrew/atari7800/prism.a78 150 --scale 3
