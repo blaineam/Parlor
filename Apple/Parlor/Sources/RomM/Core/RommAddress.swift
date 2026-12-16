@@ -99,7 +99,8 @@ struct RommAddress: Equatable, Hashable {
     /// A server-relative path such as `/assets/romm/resources/...?ts=` to an absolute URL on **this server only**.
     /// Absolute URLs (a provider's own image host) and other hosts are refused: Parlor never fetches third-party images.
     func resolve(serverPath p: String) -> URL? {
-        let s = p.trimmingCharacters(in: .whitespaces)
+        // RomM writes `?ts=2026-01-01 10:00:00` (a space) into cover paths, so spaces are encoded first.
+        let s = p.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: " ", with: "%20")
         guard !s.isEmpty, s.hasPrefix("/"), !s.hasPrefix("//") else { return nil }
         guard let rel = URLComponents(string: s) else { return nil }
         var c = URLComponents(url: base, resolvingAgainstBaseURL: false)!
@@ -110,8 +111,8 @@ struct RommAddress: Equatable, Hashable {
 
     /// One path segment, with `/` and everything else unsafe percent-encoded.
     static func encodeSegment(_ s: String) -> String {
-        var allowed = CharacterSet.urlPathAllowed
-        allowed.remove(charactersIn: "/?#[]@!$&'()*+,;=%")
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
         return s.addingPercentEncoding(withAllowedCharacters: allowed) ?? s
     }
 }

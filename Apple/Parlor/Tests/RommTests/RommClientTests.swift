@@ -122,7 +122,7 @@ final class RommClientTests: XCTestCase {
         let url = try await client().download(rom, into: tmp) { _ in }
         XCTAssertEqual(url.lastPathComponent, "Super Mario World (USA).sfc")
         XCTAssertEqual(try Data(contentsOf: url).count, 2048)
-        XCTAssertEqual(StubRomm.log.last?.path, "/r/api/roms/101/content/Super%20Mario%20World%20(USA).sfc")
+        XCTAssertEqual(StubRomm.log.last?.path, "/r/api/roms/101/content/Super Mario World (USA).sfc"   /* URL.path is decoded */)
         XCTAssertEqual(StubRomm.log.last?.auth, "Bearer AT-1")
     }
 
@@ -131,7 +131,7 @@ final class RommClientTests: XCTestCase {
         StubRomm.reset { r, b in Self.tokenReply(r, b) ?? (200, ["Content-Type": "application/zip"], Data("PK".utf8)) }
         let url = try await client().download(rom, into: tmp) { _ in }
         XCTAssertEqual(url.lastPathComponent, "Final Fantasy VII (USA).zip")
-        XCTAssertEqual(StubRomm.log.last?.path, "/r/api/roms/102/content/Final%20Fantasy%20VII%20(USA)")
+        XCTAssertEqual(StubRomm.log.last?.path, "/r/api/roms/102/content/Final Fantasy VII (USA)")
     }
 
     func testDownloadErrors() async {
