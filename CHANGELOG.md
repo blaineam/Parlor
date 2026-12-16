@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Playing with a friend in a web browser is no longer labelled Experimental: the badge is gone from the invite sheet.
 - Fix: tapping a Parlor Arcade title could do nothing. A bundled game whose file was missing on this device (a library row synced from another device) tried to download it from iCloud, where starter files are never uploaded; it now restores the file from the app itself. Games that fetch cloud saves before starting now say "Opening…" at once and ignore a second tap while they prepare, instead of looking dead for several seconds.
 - Parlor Arcade now holds only real games. The six one-chip console demos (Aurora Veil, Gem Grotto, Meteor Parade, Ripple Duel, Prism Chase, Lantern Drift) are tagged "Tech demo" and sit under their own console, where they still give App Review a bundled title on SNES, Master System, PC Engine, Atari 2600, 7800 and Lynx. Existing libraries move them off the shelf at launch; nothing is deleted.
 - Windows and Linux 0.3.0-rc.3 published (prerelease): includes the signing vote and the hidden Neon Club licence hook; Android 0.3.0-rc.4 goes to the Play alpha track with the sideload-only licence kept out of the Play build. The site's Windows and Linux cards link to the new release again.
