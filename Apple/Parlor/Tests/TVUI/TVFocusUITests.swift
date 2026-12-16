@@ -47,8 +47,8 @@ final class TVFocusUITests: TVUITestCase {
         shot("11-on-header")
         // Every header button can be focused, one after another.
         var seen = Set<String>([focused().id])
-        for _ in 0..<5 { press(.right); seen.insert(focused().id) }
-        XCTAssertTrue(seen.isSuperset(of: ["header.layout", "header.starter", "header.join", "header.settings"]), "reached only \(seen)")
+        for _ in 0..<6 { press(.right); seen.insert(focused().id) }
+        XCTAssertTrue(seen.isSuperset(of: ["header.layout", "header.starter", "header.lobby", "header.join", "header.settings"]), "reached only \(seen)")
         shot("12-header-end")
         let back = move(.down, until: { $0.isTile })
         shot("13-back-on-tile")
