@@ -27,7 +27,7 @@ unique titles). Built ROMs are copied into `Showcase/roms/<system>/` (3D systems
 | `jaguar` | **snake128** (42Bastian, public domain with credit) | 128-byte GPU boot intro game; ROM from the project's repository | the project's |
 | `chip8` | **Drop Catch** | Slide the tray under a falling bead; keys 4 and 6 | `asm.py` (own assembler, Python 3 only) |
 | `flash` | **Burrow Pop** | Whack the mole in nine burrows for 30 seconds; best score kept in a Flash SharedObject (tests Parlor's Flash saves) | `makeswf.py` + `burrowpop.py` (own SWF writer and AVM1 compiler, Python 3 only) |
-| `lynx` | **Lantern Drift** | Steer a lantern through drifting motes | cc65 |
+| `lynx` | **Lantern Drift** | Full endless cave game: carry a lantern down a scrolling cavern, gather motes to keep the fuel up, dodge hunting wisps, A = light burst; chain scoring, 9 levels, game over + restart, music and effects | cc65 |
 | `games` | | The portable C games above (`moonlap.c`, `tidebeat.c`, `dimmer.c`, `fizzpop.c`) and their shared kit: `pg.h` (interface), `kit.h` (drawing), `synth.c` (music and effects, per-game `PgScore`), `host_test.c` (host preview) | none |
 | `art` | | `orbart.py`: font, sprite shapes, palettes and themes for the SNES, SMS and PCE cartridges | Python |
 

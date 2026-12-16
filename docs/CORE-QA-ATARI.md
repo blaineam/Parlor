@@ -12,7 +12,7 @@ All source is AGPL-3.0-or-later with SPDX headers; all art, lettering and sound 
 |---|---|---|---|---|---|
 | `Homebrew/atari2600/ripple.bin` (Ripple Duel) | 2600, NTSC 262 lines, 4K | 2 | dasm | 4096 B | Rainbow-bar title with RIPPLE / DUEL lettering drawn with a timed asymmetric playfield; fire starts. Joystick 1 moves a diamond, joystick 2 a ring; each fire button plays its own tone; touching flashes the walls; RESET returns to title. |
 | `Homebrew/atari7800/prism.a78` (Prism Chase) | 7800, NTSC, 32K, 128-byte A78 header | 2 | dasm + python generator | 32,896 B | MARIA 160A title (PRISM / CHASE, shimmering palette, blinking PRESS FIRE) and a play field with two 12x24 MARIA sprites moved by pads 1 and 2; fire = tone + palette flash; RESET returns to title. |
-| `Homebrew/lynx/lantern.lnx` (Lantern Drift) | Lynx, 160x102 at 75 Hz | 1 (hardware has one pad) | cc65 (`cl65 -t lynx`) | 8,358 B | Scrolling-band title, D-pad lantern gathers drifting motes (score + chime), A = light pulse + tone, B returns to title. |
+| `Homebrew/lynx/lantern.lnx` (Lantern Drift) | Lynx, 160x102 at 75 Hz | 1 (hardware has one pad) | cc65 (`cl65 -t lynx`) | 14,600 B | Full game: title, scrolling cavern, D-pad lantern gathers motes to keep the fuel up, dodges wisps, A = light burst, B = pause, game over then A restarts, music loop plus effects. |
 
 Rebuild: `Homebrew/<system>/build.sh` (needs `brew install cc65 dasm`). Screenshots: `tools/capture/shots-atari.sh` into `docs/assets/shots/{ripple-duel,prism-chase,lantern-drift}-{1,2}.png`.
 
