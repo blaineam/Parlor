@@ -16,7 +16,8 @@ shot() { # slug n core rom frame args...
 SNES="$H/snes/aurora-veil.sfc"; SMS="$H/sms/gem-grotto.sms"; PCE="$H/pce/meteor-parade.pce"
 P1="30:down:25,60:b:3,70:right:25,110:b:3,125:b:3,150:right:10"; P2="30:up:20,50:left:20,90:b:3,120:b:3,130:b:3"
 shot aurora-veil 1 bsnes_libretro.dylib "$SNES" 90
-shot aurora-veil 2 bsnes_libretro.dylib "$SNES" 220 --p1 "$P1" --p2 "$P2"
+# Aurora Veil is a game now: pick 2 players on the title, start, then sweep and pulse
+shot aurora-veil 2 bsnes_libretro.dylib "$SNES" 220 --p1 "20:down:3,30:start:3,60:right:25,110:left:20,150:b:3" --p2 "60:left:25,110:right:20"
 shot gem-grotto 1 gearsystem_libretro.dylib "$SMS" 90
 shot gem-grotto 2 gearsystem_libretro.dylib "$SMS" 220 --p1 "$P1" --p2 "$P2"
 PA1="${P1//:b:/:a:}"; PA2="${P2//:b:/:a:}"

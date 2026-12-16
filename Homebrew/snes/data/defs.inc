@@ -1,0 +1,5 @@
+.define FONTBASE 157
+.define BARFULL 221
+.define BAREMPTY 222
+.define VEIL 223
+.define TITLEBYTES 448
