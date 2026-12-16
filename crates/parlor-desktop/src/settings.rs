@@ -330,6 +330,12 @@ impl App {
             ui.label(RichText::new(self.paths.root.display().to_string()).monospace().size(12.0).color(TEXT_FAINT));
             ui.add_space(6.0);
         });
+        let romm_state = if self.prefs.romm_address.is_empty() { t("Not connected").to_string() } else { self.prefs.romm_user.clone() };
+        section(ui, t("RomM server"), SKY, None, |ui| {
+            if row(ui, t("RomM server"), Some(t("Browse and download games from a server you run.")), &romm_state, true).clicked() {
+                self.open_romm();
+            }
+        });
         let ra = match &self.ra.login {
             crate::achievements::Login::SignedIn(n) => n.clone(),
             _ => t("Signed out").to_string(),

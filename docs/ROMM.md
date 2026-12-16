@@ -186,7 +186,8 @@ RomM counterpart. `ngc` is the GameCube (not Neo Geo Pocket Color); Saturn, Drea
   unit-tested with a scripted `MockWebServer`; `RommVault` seals the password with an Android Keystore AES-GCM key kept in
   app-private preferences; `RommUi` is the Compose screen and the Settings panel). The downloaded game keeps its server link
   in the new `Game.source` field (`romm:<server tag>:<rom id>`).
-- Desktop: see the desktop notes at the end of this file.
+- Desktop (Windows and Linux): `crates/parlor-desktop/src/romm.rs` (address rule, decoding, platform table, blocking `ureq`
+  client; unit-tested against a scripted loopback server) and `romm_ui.rs` (the sheet). See "Desktop notes" below.
 
 ## What is and is not supported (v1)
 
@@ -200,3 +201,27 @@ manuals/videos, uploading anything to RomM, RomM firmware (BIOS) import.
 
 See the pull request: no real RomM server ran while this was built, no simulator/emulator/UI test was run on the owner's
 Mac, only CI and pure-logic tests.
+
+## Desktop notes
+
+- Entry points: Settings > RomM server, and the library's + menu > From RomM server. Both open one sheet that holds the connect
+  form (address, user name, password) until a server is saved, then the browser (search, platform chips, cover grid).
+- The address and account name are saved in `settings.json` (`romm_address`, `romm_user`); that file is not part of the
+  cross-platform mirror. The **password is in the OS credential store** (Windows Credential Manager, Secret Service on Linux,
+  Keychain on macOS dev builds), service `parlor.romm`, one entry per server address. It is never written to a file.
+- `http://` follows the shared app-level rule above (private addresses, bare names, `.local`/`.lan`/`.home.arpa`/`.internal`/
+  `.localdomain`/`.ts.net`); the desktop has no platform gate. Redirects are **not** followed (a redirect could carry the Bearer
+  token to another host), so an http→https redirecting server needs its https address typed.
+- RomM serves covers as WebP, so the desktop `image` dependency gained the pure-Rust `webp` decoder.
+- A download goes to `<library>/RommDownloads/<rom id>/`, through the same importer as dropped files (zips, cue/bin, multi-disc),
+  then the staging copy is removed. The game keeps `romm:<server tag>:<rom id>` in `sourceURL` (the same field and format as
+  Apple) and RomM's cover, marked custom.
+- Strings: nine languages in `i18n.rs`, from the same master list as Apple and Android.
+
+## Follow-ups (not in v1)
+
+- Push and pull saves and states through `/api/saves` and `/api/states` (needs the `assets.read` / `assets.write` scopes; the
+  API has `rom_id`, `device_id` and `slot` filters, multipart upload with `overwrite`, and 409 on conflict). Also `/api/devices`
+  and `/api/sync` for the device model.
+- RomM client API tokens (`rmm_...`) instead of a password, so SSO-only servers work without a local user.
+- Resumable downloads (v1 restarts from zero), several servers at once, collections and favourites, manuals.
