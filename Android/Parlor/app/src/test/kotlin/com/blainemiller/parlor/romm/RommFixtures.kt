@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package com.blainemiller.parlor.romm
 
-/** JSON written by hand from RomM's own response schemas (backend/endpoints/responses/*.py); see docs/ROMM.md. Same shapes as the Apple tests. */
+/** JSON written by hand from RomM's own response schemas (backend/endpoints/responses, the .py files); see docs/ROMM.md. Same shapes as the Apple tests. */
 object RommFixtures {
     const val HEARTBEAT = """{"SYSTEM":{"VERSION":"2.3.1","SHOW_SETUP_WIZARD":false},"METADATA_SOURCES":{"ANY_SOURCE_ENABLED":true}}"""
     const val TOKEN = """{"access_token":"AT-1","refresh_token":"RT-1","token_type":"bearer","expires":900,"refresh_expires":604800}"""
