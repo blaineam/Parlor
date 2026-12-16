@@ -1,72 +1,79 @@
 # More systems: 3DS, GameCube, Wii, Wii U, PS2, Vita, Xbox 360, PS3, PS4
 
-First researched 2026-12-15, rewritten 2026-12-16 under two owner rules. Research only, no code. **None of this is legal advice**, and the point of rule 1 is that nothing Parlor adds should ever need any. Sources are listed per row; anything not read at source is tagged UNVERIFIED. Nobody has benchmarked any of these cores on our target devices, so every speed statement is an inference from upstream docs, not a measurement.
+First researched 2026-12-15, rewritten 2026-12-16 under two owner rules, then corrected the same day by an evidence pass that re-checked the headline claims. Research only, no code. **None of this is legal advice**, and the point of the first rule is that nothing Parlor adds should ever need any. Every claim carries a tag:
 
-## Verdict
+- **VERIFIED**: seen at source in the evidence pass.
+- **CARRIED**: taken from the first-pass findings, not re-checked.
+- **INFERRED**: reasoning from other facts, no source says it.
+- **UNVERIFIED**: could not be confirmed; treat as unknown.
 
-**None of the nine systems qualifies today.** Each one fails at least one of the two owner rules below, and most fail several. Do not build any of them. What would change the answer is in "What would change the answer"; the systems that do fit are in "Cheaper additions that do fit".
+Nobody has benchmarked any of these cores on our target devices. Every speed statement below is CARRIED, INFERRED or UNVERIFIED, never a Parlor measurement.
 
-## The rules every system is judged by
+## The owner's two rules (these come first)
 
-**Owner rule 1: nothing that needs legal review.** A system or core is OUT if its licence, embedded keys, firmware, decryption keys or copyright posture is questionable or would need counsel. No "ship it and have a lawyer check first". This retires the earlier plan for 3DS via Azahar/Citra forks (embedded AES keys).
-
-**Owner rule 2: every supported system runs natively on the device, on every platform Parlor ships on** (iOS, iPadOS, tvOS, macOS, Android, Windows, Linux). Streaming (Remote Seat, docs/REMOTE-SEAT.md) exists only for the play-together feature, never as the way a platform gets to play a system. A system only some platforms can run locally is not supported at all: no per-platform exceptions. This also retires the earlier suggestion of "Dolphin and Play! on some platforms only, other platforms join as Remote Seat guests".
+1. **No legal review.** Nothing Parlor adds may need counsel: no questionable licence, embedded keys, firmware, decryption keys or copyright posture. "Ship it and have a lawyer check first" is not an option. (The evidence pass calls this "R2"; in this document it is owner rule 1.)
+2. **Native on every platform; streaming only for play-together.** Every supported system runs locally on iOS, iPadOS, tvOS, macOS, Android, Windows and Linux. Remote Seat (docs/REMOTE-SEAT.md) exists only for the play-together feature, never as the way a platform gets to play a system. A system only some platforms can run is not supported: no per-platform exceptions.
 
 Standing rules that still apply:
 
-1. No BIOS, firmware or key file is ever required from the user.
-2. Same cores on every platform (docs/CORES-LICENSING.md). iOS/tvOS apps cannot JIT (section 3 there), which already excluded Dolphin, Flycast and PCSX2-class cores.
-3. Licence must be GPLv3-compatible (GPL-2.0-or-later, GPL-3, LGPL, MPL-2.0, MIT, BSD, ISC are fine; GPL-2.0-only is not).
-4. Nothing about the owner's games goes to a server; Parlor never hosts, stores, serves, mirrors or indexes games.
-5. Play together uses the lobby/rollback or lockstep path (docs/NETPLAY.md), with Remote Seat streaming as the fallback for cores that cannot roll back. That is the only place streaming appears.
+- No BIOS, firmware or key file is ever required from the user.
+- Same cores on every platform (docs/CORES-LICENSING.md). Licence must be GPLv3-compatible (GPL-2.0-or-later, GPL-3, LGPL, MPL-2.0, MIT, BSD, ISC; GPL-2.0-only is not).
+- Nothing about the owner's games goes to a server; Parlor never hosts, stores, serves, mirrors or indexes games.
+- Play together uses the lobby with rollback or lockstep (docs/NETPLAY.md), with Remote Seat as the fallback for cores that cannot roll back.
 
-## Verdict table
+## Verdict
 
-| System | Best core | Verdict | Rule 1 (no legal review, no BIOS/keys) | Rule 2 (native on all platforms, no JIT on iOS/tvOS) |
-|---|---|---|---|---|
-| Nintendo 3DS | Azahar | **Excluded** | Fails: embeds Nintendo AES key material; the same class of material Nintendo's actions against Yuzu and Citra were about; needs counsel | Would pass the CPU part (FastInterp interpreter claims speed on iOS/tvOS); moot |
-| GameCube | Dolphin | **Excluded** | Passes (IPL optional, discs are plain images) | Fails: JIT-only for playable speed; interpreter on iPhone 15 Pro Max reported unplayable |
-| Wii | Dolphin | **Excluded** | Not confirmed from a primary source (NAND/IOS needs UNVERIFIED) | Fails: same JIT problem, plus pointer/motion input unsolved on tvOS remote and phones |
-| Wii U | Cemu | **Excluded** | Fails: encrypted discs need `keys.txt`; dumps need the owner's console | Fails: JIT, Vulkan, desktop-class demand, no savestates |
-| PlayStation 2 | Play! | **Excluded** | Passes (HLE BIOS built in; PCSX2 would fail: needs a real BIOS) | Fails: README says it crashes on launch without JIT on iOS; no interpreter |
-| PS Vita | Vita3K | **Excluded** | Fails: needs Sony system software (PSP2UPDAT.PUP) | Fails: no iOS port, JIT |
-| Xbox 360 | Xenia Edge | **Excluded** | Passes per libretro docs (no BIOS) but copyright posture of the project is not something we can clear; experimental | Fails: x64 JIT backend, Vulkan 1.1/D3D12, no iOS path |
-| PS3 | RPCS3 | **Excluded** | Fails: needs PS3UPDAT.PUP from Sony | Fails: LLVM/ASMJIT recompilers, far too heavy |
-| PS4 | shadPS4 | **Excluded** | Fails: needs about 40 `sys_modules` dumped from a console | Fails: x86-64 desktop only |
+**No system gets a clean YES today.** Eight of the nine are NO. **GameCube is LATER**: it is blocked by the no-legal-review rule (Nintendo's hostility to Dolphin) and by unmeasured no-JIT speed on Apple chips. Do not build anything on this list yet.
 
-## Excluded, reason (one line per system)
+**The best use of time is measuring the already-shipping PSP, N64, PS1 and DS cores on A17/A18-class iPhones and on Apple TV.** That directly tests the owner's point that current Apple chips can do more, with data, and it costs no new core. docs/CORES-LICENSING.md still lists the PSP and N64 device numbers as unmeasured.
 
-- **Nintendo 3DS: excluded.** Azahar (and Lime3DS/Citra forks) ship embedded decryption keys, so the build needs counsel; also users must still supply decrypted dumps. Rule 1.
-- **GameCube: excluded.** Dolphin has no clean fast path without JIT on iOS/tvOS; a Mac/Android/desktop-only release would break rule 2. Rule 2.
-- **Wii: excluded.** Same core and JIT wall as GameCube; also motion/pointer controls. Rule 2 (and unconfirmed rule 1).
-- **Wii U: excluded.** Cemu needs keys for common dump formats, a JIT and Vulkan, and has no savestates. Rules 1 and 2.
-- **PS2: excluded.** Play! is licence-clean (permissive, no BIOS) but cannot run on iOS/tvOS without JIT; PCSX2/LRPS2 needs a real BIOS and is x86_64 only. Rule 2 (PCSX2: rule 1).
-- **PS Vita: excluded.** Vita3K needs Sony firmware PUP files and has no iOS port. Rules 1 and 2.
-- **Xbox 360: excluded.** Xenia has no BIOS need but is experimental, x64 JIT, Vulkan/D3D12 only. Rule 2.
-- **PS3: excluded.** RPCS3 needs PS3UPDAT.PUP and recompilers. Rules 1 and 2.
-- **PS4: excluded.** shadPS4 needs console-dumped modules and is desktop x86-64 only. Rules 1 and 2.
+## Corrected verdict table
 
-## Evidence per system (condensed from the first pass, sources below)
+Confidence (H/M/L) is on the verdict.
 
-- **3DS (Azahar).** libretro docs list GPLv2+, the repository LICENSE is GPL-3.0 (they disagree; either is compatible). Needs decrypted ROMs; Azahar ships the AES key slots it needs (Android Authority; Citra wiki key-slot list), so no key file from the user, but embedded keys are exactly the posture counsel would have to clear. The 2127.0 release notes say the new "FastInterp" interpreter greatly improves iOS/tvOS performance (project claim, unmeasured on our devices, UNVERIFIED). That is the best news in the whole list and still does not rescue it, because rule 1 is not a speed problem.
-- **GameCube/Wii (Dolphin).** GPL-2.0-or-later upstream; libretro page says "GPLv2". IPL.bin is optional (HLE fallback). Dolphin's CPU cores are JIT64/JITARM64 plus interpreters; the DolphiniOS developer's write-up (oatmealdome.me) calls the iPhone 15 Pro Max interpreter basically unplayable. libretro core: no netplay; savestates yes.
-- **PS2.** Play! (jpd002/Play-): HLE BIOS, "an external BIOS file is neither required nor supported"; libretro page says MIT, others say BSD (License.txt not read, UNVERIFIED); README: without JIT it crashes on game launch on iOS. LRPS2: BIOS required, x86_64 only.
-- **Wii U.** Cemu MPL-2.0; libretro port lists no savestates ("cannot be") and no netplay; `.wud/.wux` need `keys.txt`.
-- **Vita.** Vita3K GPLv2; libretro docs require PSP2UPDAT.PUP and PSP2UPDAT_PREINST.PUP.
-- **PS3.** RPCS3 GPLv2; libretro core requires PS3UPDAT.PUP from Sony.
-- **PS4.** shadPS4 GPL-2.0; README requires `sys_modules` .sprx files dumped from a console.
-- **Xbox 360.** Xenia Edge/Canary BSD-3-Clause (Canary LICENSE read); libretro docs: no BIOS, experimental, Vulkan 1.1 or D3D12, x64 backend, no savestates, no netplay.
+| System | Core | Verdict | Why |
+|---|---|---|---|
+| GameCube | Dolphin (iCube/DolphiniOS no-JIT fork on iOS/tvOS) | **LATER** (M) | No-legal-review rule is the open risk (Nintendo acted against Dolphin's 2023 Steam launch, CARRIED from memory, treat as probable). Native rule depends on measuring a no-JIT mode. Licence GPL-2.0-or-later (CARRIED), IPL optional (HLE fallback, CARRIED), libretro wrapper licence UNVERIFIED |
+| Wii | Dolphin | **NO** (M) | No user files, but Nintendo alleges Dolphin decrypts discs with Nintendo keys built in. That is an allegation from Nintendo's letter as reported, not confirmed at source (UNVERIFIED); it fails the no-legal-review rule on the allegation alone. No Wii benchmark exists on any Apple device (INFERRED slower than GameCube). Stays NO even if GameCube clears |
+| PS2 | Play! (PCSX2 for comparison) | **NO** (H) | Play! has an HLE BIOS but its own README says it crashes on game launch without JIT on iOS (CARRIED); no no-JIT benchmark exists (INFERRED far below full speed); licence BSD-2 from memory (UNVERIFIED). PCSX2 is GPL-3.0-or-later but needs a user-dumped BIOS. Fails the native rule and play-together |
+| Nintendo 3DS | Azahar | **NO** (M-H) | Nintendo AES/RSA key material is embedded in a blob (ENABLE_BUILTIN_KEYBLOB, default_keys.h, CARRIED, not re-checked this pass); users also need decrypted dumps. Fails the no-legal-review rule; stripping the blob pushes keys back onto the user and fails the no-keys rule. Best-performing no-JIT Nintendo target (see FastInterp below) but speed is not the blocker. This reverses the first pass's "3DS yes" |
+| PS Vita | Vita3K | **NO** (H) | Needs Sony PSP2UPDAT.PUP firmware (CARRIED). GPLv2, "or later" UNVERIFIED (if only-2, out under CORES-LICENSING). No iOS port, no interpreter benchmark; the CPU backend is Dynarmic, a JIT. libretro core has no netplay or savestates. NoNpDrm/zRIF keys INFERRED |
+| Wii U | Cemu | **NO** (M-H) | Encrypted discs need a user `keys.txt` (CARRIED); decrypted-only still fails the no-legal-review rule. MPL-2.0 is clean. Nothing at full speed no-JIT; MeloCafe's developer called JIT-less demos "extremely slow" (CARRIED). No savestates in libretro, so Remote Seat only. The Fin store listing (below) claims Wii U support; how is UNVERIFIED. The first pass's "no iOS port" line was too strong |
+| Xbox 360 | Xenia Edge / XeniOS | **NO** (H) | BSD-3 (one outlier mirror says MIT; compatible). No firmware needed, but embedded XEX keys are INFERRED only. No no-JIT mode exists: XeniOS "will not start games" without JIT (CARRIED). With JIT, 37% of 340 tracked games playable and 17% great, from a secondary article. No netplay or savestates. Fails the native rule and play-together |
+| PS3 | RPCS3 | **NO** (H) | Needs Sony firmware (PS3UPDAT.PUP, CARRIED). GPL-2.0-only per one third-party page, not re-read (CARRIED), so incompatible if true. RPCS3's own interpreters are for accuracy, not play; community iOS ports need JIT; the RPCS3 team has said no iOS or Android plans |
+| PS4 | shadPS4 | **NO** (H) | GPL-2.0. Needs about 40 console-dumped `sys_modules`. CPU is x86-64, so a phone would need an x86-to-arm64 translator; none exists, no iOS port. "x86_64 under Rosetta 2 on macOS" is INFERRED from a build doc and the verdict does not depend on it |
 
-## What would change the answer
+## Spot-check corrections (evidence pass, 2026-12-16)
 
-A system comes back onto the table when one core meets all of these at once, on all seven platform families:
+**JIT for store apps (VERIFIED, unchanged).** Apple DTS (https://developer.apple.com/forums/thread/858626) says `com.apple.security.cs.allow-jit` "is unrestricted on macOS, but not on iOS", and "unless you're building an alternative browser engine there's no way to create a profile that authorises its use"; it applies to iOS child platforms such as iPadOS. The thread is undated in what was readable. A search for an iOS 27 JIT change found no Apple note; that is UNVERIFIED for tvOS and for iOS 27 final ("found nothing" is not proof). No alternate mechanism (AOT-translation entitlement, mapping trick) was found. Sideload JIT is getting worse on iOS 26 (TXM), irrelevant to store builds. Conclusion stands: no JIT for Parlor on iOS/tvOS; Mac and Android are fine.
 
-1. A **fast enough interpreter or portable (non-JIT) core** on an iPhone/Apple TV class chip. Today the nearest is Azahar's FastInterp for 3DS; nothing exists for GameCube/Wii/PS2 that is fast enough.
-2. A **clean licence** (GPL-2.0-or-later, GPL-3, LGPL, MPL, permissive) read at source, with no embedded keys, firmware or console-derived data in the build.
-3. **No BIOS, firmware or key file** from the user, ever.
-4. Runs on Windows and Linux (including handhelds) as well as Apple and Android, with the same core.
+**A store app that claims Nintendo systems exists (VERIFIED listing, UNVERIFIED how it works).** "Fin - WiiU Wii GC 3DS TriForce" (https://apps.apple.com/us/app/-/id6758910777), developer Dylan Mathurin, free with in-app purchase, rated 4.0 from 547 ratings, iOS 17+, iPadOS and macOS (M1+), Premium required for Wii U and 3DS. The listing says no games, firmware or keys are included and does not mention JIT. Reviews are mixed: some report choppy Wii performance, others Wii U games running well on newer devices (as summarised by the fetch tool). What it shows: App Review has let a Nintendo-console emulator onto the store, so "Apple will never accept it" is unproven. What it does not show: its engine, whether it runs commercial games at full speed, or whether it keeps approval. A store listing is not a legal clearance, so it does not change the no-legal-review rule. Cheapest real evidence available: install it on a current iPhone and an iPad and record speeds.
 
-Practically: a Dolphin or Play! interpreter that holds playable speed on A-series chips, or a 3DS core that does not embed keys (for example a clean-room key-free build, if one ever exists and counsel is not needed). Neither is on any roadmap we can read.
+**iCube / Dolphin no-JIT speed (VERIFIED figures, no independent measurement).** The only measured numbers are Held Games quoting Provenance's own performance doc: Wind Waker intro 0.591x to 0.608x of real time, no device named (https://heldgames.com/guides/icube-gamecube-wii-iphone-jitless). An older note in the first pass gave 0.47x to 0.61x (CARRIED). The "60 fps for most games" claim traces to a Nintendo Wire piece citing the developer's own video and names no iPhone model (https://nintendowire.com/news/2026/09/21/wii-and-gamecube-games-now-playable-at-60-fps-on-ios-devices-without-jit/). Provenance recommends iPhone 16+ or iPad 7th gen. The two figures need not conflict: read them as old-engine data versus new-engine marketing, with no independent measurement; the 17 versus 19 September timing is CARRIED. Do not claim "unplayable" or "60 fps" as fact. The earlier "interpreter on iPhone 15 Pro Max reported unplayable" line (oatmealdome.me) is about the stock Dolphin interpreter, not iCube's engine. Apple TV: no figures. The first pass's tvOS note "no sideload path (UNVERIFIED)" conflicts with a finding that iCube has a tvOS build installed through Sideloadly; the latter is better supported.
+
+**Azahar FastInterp (partly verified).** Release notes 2127.0 and 2127.1 exist (2127.0 resets the shader cache). No FastInterp benchmark surfaced. The "over 200% playback speed" and "iPhone XS" claims are CARRIED from the 2127.0 notes, name no game or device, and are best-case project claims, not evidence for demanding titles. Folium (a store build) was reported acceptable only on iPhone 15 Pro-class in 2024, before FastInterp (CARRIED). The embedded-key claim is CARRIED and the 3DS verdict hangs on it; the logic "strip the blob and the user needs keys, which breaks the no-keys rule" is sound, so 3DS is unwinnable under the owner's rules unless the owner accepts a counsel-cleared posture. libretro docs say GPLv2+, the repository says GPL-3.0; both are compatible.
+
+**Embedded-key claims on Dolphin and Xenia.** Dolphin "embeds Nintendo keys" comes from Nintendo's allegation as reported (GameSpot, TechRadar cited by the Wii finding), UNVERIFIED at source. Xenia embedding retail XEX keys is INFERRED only.
+
+**Hardware framing.** The owner is right that A17 Pro, A18, A19 and M-series chips are fast, and that a purpose-built no-JIT engine changes the picture for GameCube-class systems. For the heavy systems (Vita, Wii U, PS3, PS4, Xbox 360) the problem is not speed: it is firmware, keys, licence and the lack of any port.
+
+## Ranked next steps
+
+1. **Measure what already ships (best use of time).** PSP, N64, PS1 and DS on A17/A18-class iPhones and Apple TV, recorded properly. No new core, answers the "Apple chips can do more" question with data, and sets the baseline any later GameCube speed claim must beat.
+2. **GameCube measurement spike, about 3 to 5 days, only before any build commitment.** Install Fin on a recent iPhone and iPad and record speeds. Build iCube's GPL-2.0+ cached-interpreter engine and time Wind Waker, Melee and one heavy title on an iPhone 15 Pro Max or newer plus Apple TV 4K (A15 and A17 Pro). Parlor's own docs estimate Dolphin at 4 to 5 weeks plus 1 to 2 weeks for the no-JIT engine (INFERRED).
+3. **GameCube build, 5 to 7 weeks (INFERRED), only if** the spike shows most titles hold full speed on iPhone and Apple TV **and** the owner accepts counsel review of Dolphin. Do not ship Wii.
+4. **Counsel review request, parallel and cheap, only if the owner wants it:** the Dolphin/Nintendo posture (GameCube), and the Azahar key-blob posture (3DS, only if the owner wants it reopened). This conflicts with owner rule 1 as written, so it is the owner's call, not a default.
+5. **Cheaper additions that do fit** (WASM-4, ZX Spectrum), below.
+6. **Hold, no work:** Wii, 3DS, PS2, Vita, Wii U, Xbox 360, PS3, PS4.
+
+## Open questions for the owner
+
+1. Is a counsel review on Dolphin acceptable (Nintendo took action against Dolphin's 2023 Steam launch)? If not, GameCube is out.
+2. Owner rule 1 as stated excludes Azahar (embedded keys) and probably Dolphin on Wii. Is that the intent, or is a counsel-cleared embedded-keys posture acceptable?
+3. Does Windows on ARM and Linux arm64 count as "every platform"? Several cores have no arm64 builds.
+4. Is the Fin store listing acceptable evidence that App Review will approve a Nintendo emulator, and is the owner comfortable relying on that?
+5. Which devices should be measured: a specific iPhone, iPad, Apple TV model and OS version?
+6. Is Remote Seat from a Mac/PC host enough for play-together on systems where the netplay lobby cannot work (no savestates, no determinism)?
 
 ## Cheaper additions that do fit the rules
 
@@ -101,7 +108,15 @@ Nothing here changes it: the supported systems (docs/CORES-LICENSING.md) play to
 - WASM-4: https://github.com/aduros/wasm4 (LICENSE ISC via GitHub API; `runtimes/native/src/backend/main_libretro.c`, `runtimes/native/vendor/{wasm3,toywasm}`)
 - TIC-80: https://github.com/nesbox/TIC-80 (`src/system/libretro/tic80_libretro.c`, `retro_serialize_size`)
 - Fuse libretro: https://docs.libretro.com/library/fuse/
+- Evidence pass 2026-12-16: https://developer.apple.com/forums/thread/858626 ; https://apps.apple.com/us/app/-/id6758910777 ; https://heldgames.com/guides/icube-gamecube-wii-iphone-jitless ; https://nintendowire.com/news/2026/09/21/wii-and-gamecube-games-now-playable-at-60-fps-on-ios-devices-without-jit/ ; https://newreleases.io/project/github/azahar-emu/azahar/release/2127.1
 
-## Not verified in this pass
+## Not verified
 
-No device benchmarks of any core. Per-file licence headers (Azahar, Dolphin wrapper, Play!, WASM-4's vendored wasm3/toywasm). Whether Dolphin runs Wii discs with no NAND files. Whether WASM-4's libretro core replays deterministically in our harness (needs the `more_systems` style test). Fuse build with Amstrad ROMs stripped has not been attempted. The libretro docs pages for WASM-4 and TIC-80 returned 404, so those rows rest on the GitHub repositories directly.
+- Any independent measured fps of a no-JIT Dolphin, Azahar or Cemu build on A17 Pro, A18, A19 or Apple TV.
+- Any iOS 27 or tvOS 27 JIT change for store apps (none found; not proof of none).
+- The libretro Dolphin, Play! and Vita3K wrapper licences, and per-file headers for all cores.
+- Dolphin's and Xenia's embedded-key claims at source.
+- How Fin runs, which engine it uses, and whether it keeps App Review approval.
+- Whether Dolphin runs Wii discs with no NAND files.
+- WASM-4's libretro replay determinism in our harness; Fuse with Amstrad ROMs stripped has not been attempted. The libretro docs pages for WASM-4 and TIC-80 returned 404, so those rows rest on the GitHub repositories.
+- No device benchmarks of any core by Parlor.
