@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity() {
         RaService.resumeSession()
         store = LibraryStore(this)
         haptics = prefs.getBoolean("haptics", true); hideTouchWithPad = prefs.getBoolean("hideTouchWithPad", true)
-        libState.coreIds = (Systems.list.filter { it.corePath(this) != null }.map { it.id } + (if (arcadeReady()) listOf("parlor") else emptyList())).toSet()
+        libState.coreIds = (Systems.list.filter { it.corePath(this) != null || (it.isWeb && com.blainemiller.parlor.flash.FlashRuntime.installed(this)) }.map { it.id } + (if (arcadeReady()) listOf("parlor") else emptyList())).toSet()
         libState.games = store.all()
         libState.layout = runCatching { LibLayout.valueOf(prefs.getString("layout", null) ?: "") }.getOrNull() ?: if (prefs.getBoolean("shelf", true)) LibLayout.Shelf else LibLayout.Grid
         libState.sort = runCatching { LibSort.valueOf(prefs.getString("sort", null) ?: "") }.getOrNull() ?: LibSort.Title
@@ -192,6 +192,13 @@ class MainActivity : ComponentActivity() {
 
     private fun startGame(g: Game, np: NetplayDriver? = null) {
         val sys = Systems.byId(g.systemId)
+        if (sys?.isWeb == true) {   // Flash: Ruffle in a sealed web view, in its own process (docs/FLASH-ANDROID.md)
+            if (!com.blainemiller.parlor.flash.FlashRuntime.installed(this)) { libState.message = getString(R.string.lib_not_playable, sys.name); return }
+            libState.message = null
+            store.touch(g.id); libState.games = store.all()
+            startActivity(com.blainemiller.parlor.flash.FlashActivity.intent(this, g.id, store.path(g), g.title))
+            return
+        }
         val core = if (g.systemId == "parlor") File(applicationInfo.nativeLibraryDir, "lib${g.file}_libretro.so").takeIf { it.exists() }?.absolutePath else sys?.corePath(this)
         if (core == null) { libState.message = getString(R.string.lib_not_playable, sys?.name ?: getString(R.string.lib_this_system)); return }
         libState.message = null

@@ -40,7 +40,7 @@ class LibraryStore(private val ctx: Context) {
     @Synchronized fun touch(id: String) { items = items.map { if (it.id == id) it.copy(lastPlayed = System.currentTimeMillis()) else it }.toMutableList(); save() }
     @Synchronized fun remove(id: String) {
         items.firstOrNull { it.id == id }?.takeIf { it.cover.isNotEmpty() }?.let { File(File(ctx.filesDir, "covers"), it.cover).delete() }
-        items.removeAll { it.id == id }; File(gamesDir, id).deleteRecursively(); save()
+        items.removeAll { it.id == id }; File(gamesDir, id).deleteRecursively(); com.blainemiller.parlor.flash.FlashSaves.delete(ctx.filesDir, id); save()
     }
     /** Changes one game (favorite, title, cover) and saves. */
     @Synchronized fun update(id: String, f: (Game) -> Game) { items = items.map { if (it.id == id) f(it) else it }.toMutableList(); save() }

@@ -465,4 +465,18 @@
     <string name="np_lobby_pick_first">Wähle ein Spiel zum Starten</string>
     <string name="np_lobby_host_picks">Der Gastgeber wählt das Spiel. Schlage eines vor, das dir gefällt.</string>
     <string name="np_share_msg_lobby">Komm in meine Lobby auf Parlor und wählt gemeinsam ein Spiel: %1$s</string>
+    <string name="flash_restart">Neu starten</string>
+    <string name="flash_touch_controls">Touch-Steuerung</string>
+    <string name="flash_sound">Ton</string>
+    <string name="flash_scale">Bild</string>
+    <string name="flash_scale_fit">Einpassen</string>
+    <string name="flash_scale_fill">Füllen</string>
+    <string name="flash_scale_stretch">Strecken</string>
+    <string name="flash_erase_saves">Gespeicherte Daten löschen</string>
+    <string name="flash_quit">Beenden</string>
+    <string name="flash_on">An</string>
+    <string name="flash_off">Aus</string>
+    <string name="flash_option_fmt">%1$s: %2$s</string>
+    <string name="flash_error">Dieser Film konnte nicht abgespielt werden. %1$s</string>
+    <string name="flash_stopped">Der Flash-Player wurde unerwartet beendet.</string>
 </resources>

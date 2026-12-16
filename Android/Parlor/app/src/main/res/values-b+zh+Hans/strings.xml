@@ -465,4 +465,18 @@
     <string name="np_lobby_pick_first">选一个游戏开始</string>
     <string name="np_lobby_host_picks">由主持人决定游戏。推荐你喜欢的吧。</string>
     <string name="np_share_msg_lobby">加入我在 Parlor 的大厅，一起选游戏：%1$s</string>
+    <string name="flash_restart">重新开始</string>
+    <string name="flash_touch_controls">触控按键</string>
+    <string name="flash_sound">声音</string>
+    <string name="flash_scale">画面</string>
+    <string name="flash_scale_fit">适应</string>
+    <string name="flash_scale_fill">填充</string>
+    <string name="flash_scale_stretch">拉伸</string>
+    <string name="flash_erase_saves">清除已保存的数据</string>
+    <string name="flash_quit">退出</string>
+    <string name="flash_on">开</string>
+    <string name="flash_off">关</string>
+    <string name="flash_option_fmt">%1$s：%2$s</string>
+    <string name="flash_error">无法播放此动画。%1$s</string>
+    <string name="flash_stopped">Flash 播放器意外停止。</string>
 </resources>

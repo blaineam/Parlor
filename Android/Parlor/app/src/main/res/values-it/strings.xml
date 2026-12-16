@@ -465,4 +465,18 @@
     <string name="np_lobby_pick_first">Scegli un gioco per iniziare</string>
     <string name="np_lobby_host_picks">L\'host sceglie il gioco. Suggerisci quello che ti piace.</string>
     <string name="np_share_msg_lobby">Entra nella mia lobby su Parlor e scegliamo un gioco insieme: %1$s</string>
+    <string name="flash_restart">Riavvia</string>
+    <string name="flash_touch_controls">Comandi touch</string>
+    <string name="flash_sound">Audio</string>
+    <string name="flash_scale">Immagine</string>
+    <string name="flash_scale_fit">Adatta</string>
+    <string name="flash_scale_fill">Riempi</string>
+    <string name="flash_scale_stretch">Allunga</string>
+    <string name="flash_erase_saves">Cancella dati salvati</string>
+    <string name="flash_quit">Esci</string>
+    <string name="flash_on">Sì</string>
+    <string name="flash_off">No</string>
+    <string name="flash_option_fmt">%1$s: %2$s</string>
+    <string name="flash_error">Impossibile riprodurre questo filmato. %1$s</string>
+    <string name="flash_stopped">Il lettore Flash si è interrotto in modo imprevisto.</string>
 </resources>

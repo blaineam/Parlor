@@ -23,8 +23,12 @@
 // this page, the runtime and the one movie, a content rule list refuses http(s)/ws(s), and Ruffle itself is told not
 // to network. See docs/FLASH.md.
 
+// Two hosts, one page: the Apple apps' web view (a script message handler) and Android's (one @JavascriptInterface object, ParlorFlash, that takes a JSON string).
 function post(message) {
-  try { window.webkit.messageHandlers.parlor.postMessage(message); } catch (error) { /* not hosted */ }
+  try {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.parlor) window.webkit.messageHandlers.parlor.postMessage(message);
+    else if (window.ParlorFlash) window.ParlorFlash.post(JSON.stringify(message));
+  } catch (error) { /* not hosted */ }
 }
 function fail(message) {
   post({ type: "error", message: String(message && message.message ? message.message : message) });

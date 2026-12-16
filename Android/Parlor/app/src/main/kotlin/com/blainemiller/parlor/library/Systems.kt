@@ -14,6 +14,8 @@ data class SystemInfo(
     val summary: String = "",
     /** libretro-thumbnails / libretro-database system name (`hashDatabase`), used for the cover lookup. */
     val hashDatabase: String = "",
+    /** True for a web runtime (Ruffle for Flash): played in a web view from files bundled in the app, not by a libretro core. */
+    val isWeb: Boolean = false,
 ) {
     val experimental get() = status == "experimental"
     /** libretro core library for this system in this build, or null when the core is not packaged yet. */
@@ -30,13 +32,13 @@ object Systems {
         if (all.isNotEmpty()) return
         val root = JSONObject(ctx.assets.open("systems.json").bufferedReader().readText())
         val arr = root.getJSONArray("systems")
-        // Cores that are a web runtime (Ruffle for Flash) have no Android player yet: their systems are not offered.
+        // Cores that are a web runtime (Ruffle for Flash) are played in a sealed web view (flash/FlashActivity), not by a libretro core.
         val cores = root.optJSONArray("cores")
         val webCores = (0 until (cores?.length() ?: 0)).map { cores!!.getJSONObject(it) }
             .filter { it.optString("runtime") == "web" }.map { it.getString("id") }.toSet()
         val arcade = SystemInfo("parlor", "Parlor Arcade", "Arcade", 0xFF8E7CF0, emptyList(), "", "shipping",
             summary = "Parlor's own games, built in. No files to add.")
-        all = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.getString("defaultCore") !in webCores }.map { o ->
+        all = (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
             val ex = o.getJSONArray("extensions")
             val bios = o.optJSONObject("bios"); val bf = bios?.optJSONArray("files")
             SystemInfo(
@@ -45,7 +47,7 @@ object Systems {
                 (0 until ex.length()).map { ex.getString(it).lowercase() },
                 o.getString("defaultCore"), o.optString("status", "shipping"),
                 if (bf == null) emptyList() else (0 until bf.length()).map { bf.getString(it) }, bios?.optString("kind", "none") ?: "none", bios?.optString("note", "") ?: "",
-                o.optString("summary", ""), o.optString("hashDatabase", ""),
+                o.optString("summary", ""), o.optString("hashDatabase", ""), o.getString("defaultCore") in webCores,
             )
         } + arcade
     }
@@ -65,6 +67,8 @@ object Systems {
      */
     fun detect(fileName: String, head: ByteArray): SystemInfo? {
         val ext = fileName.substringAfterLast('.', "").lowercase()
+        // A .swf is a Flash movie only when its first bytes say so; the extension alone never decides.
+        if (ext == "swf") return if (com.blainemiller.parlor.flash.FlashSwf.isMovie(head)) byId("flash") else null
         sniff(ext, head)?.let { id -> byId(id)?.let { return it } }
         return byExt[ext]?.firstOrNull()
     }

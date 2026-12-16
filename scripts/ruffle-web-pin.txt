@@ -1,0 +1,16 @@
+# The Ruffle WEB build (self-hosted) that Parlor plays .swf files with inside a web view on iPhone, iPad, Mac and Android.
+# One copy lives in the repo, Apple/Parlor/Resources/Flash/ruffle/ (upstream release v0.6.0, web-selfhosted package, unmodified);
+# the Android build copies those exact bytes into the APK assets (no second copy, no download at build or run time).
+# Pinned by SHA-256: Android/Parlor/app/build.gradle.kts fails the build if a file differs, scripts/check-ruffle-web-pin.sh runs the same
+# check in CI, and a JVM test (FlashPinTest) does too. To bump Ruffle: replace the files in Apple/Parlor/Resources/Flash/ruffle/, update every
+# line below and FlashRuntime.requiredFiles (Swift) and FlashAssets.runtimeFiles (Kotlin). Ruffle is MIT OR Apache-2.0.
+# Release: https://github.com/ruffle-rs/ruffle/releases/tag/v0.6.0
+#
+# version  <ruffle release>
+# file     <name inside ruffle/>  <sha256>
+version 0.6.0
+file 826bb0938097485a2c9d.wasm e4ba64aa1dc9f7f2368602dd0fc2c51046f3e35baba8116d6cf3ae930a63aa02
+file core.ruffle.c80159b526e567babaf5.js 624b0b23bc4460d73e789e608fd1274546a5a411f71f7e873414aca94bc5bc4f
+file ruffle.js a686a305345b06542dddedada71869104916a61e393f174687571528ac4225f5
+file LICENSE_MIT 4de9338a7879c68e911742a7d691f0797ff1ef8d8a6fb978b0c711e258fe959c
+file LICENSE_APACHE 62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a

@@ -188,7 +188,7 @@ class Importer(private val ctx: Context, private val store: LibraryStore, privat
         val game = Game(id, cleanTitle(entry.name), system.id, entry.name, crc, System.currentTimeMillis(), discs = files.map { it.name })
         store.add(game)
         // Identify against the libretro-database list for the system (downloaded once, then cached; a failure just leaves the file's own title).
-        if (identifier != null && !cancelled) { onProgress(ctx.getString(R.string.imp_identifying, label)); runCatching { identifier?.identify(game, download = true) } }
+        if (identifier != null && !cancelled && !system.isWeb) { onProgress(ctx.getString(R.string.imp_identifying, label)); runCatching { identifier?.identify(game, download = true) } }
         added += label
     }
 

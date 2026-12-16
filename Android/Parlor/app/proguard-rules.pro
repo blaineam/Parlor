@@ -7,3 +7,5 @@
 # Keep stack traces readable in Play's crash reports (upload mapping.txt with the AAB).
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+# Flash: the one object the sealed page can call (flash/FlashActivity.Bridge).
+-keepclassmembers class com.blainemiller.parlor.flash.FlashActivity$Bridge { @android.webkit.JavascriptInterface <methods>; }

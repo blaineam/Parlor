@@ -236,7 +236,7 @@
       "jitNote" : "WebAssembly in the system web view.",
       "license" : "MIT",
       "name" : "Ruffle",
-      "note" : "Not a libretro core: Ruffle (dual-licensed MIT OR Apache-2.0, taken under MIT) is bundled. Its web build runs in a web view with no network on iPhone, iPad and Mac; its desktop player runs offline in its own window on Windows and Linux. See docs/FLASH.md.",
+      "note" : "Not a libretro core: Ruffle (dual-licensed MIT OR Apache-2.0, taken under MIT) is bundled. Its web build runs in a web view with no network on iPhone, iPad, Mac and Android; its desktop player runs offline in its own window on Windows and Linux. See docs/FLASH.md.",
       "runtime" : "web",
       "systems" : [
         "flash"
@@ -1398,7 +1398,7 @@
       },
       "shortName" : "SWF",
       "status" : "shipping",
-      "statusNote" : "Plays .swf files on iPhone, iPad, Mac, Windows and Linux with the Ruffle player. Games cannot reach the internet (on Apple devices you can allow it for one game). Not on Apple TV yet: it has no web view. Rewind and save states do not apply; the game's own saves are kept for you.",
+      "statusNote" : "Plays .swf files on iPhone, iPad, Mac, Android, Windows and Linux with the Ruffle player. Games cannot reach the internet (on Apple devices you can allow it for one game). Not on Apple TV yet: it has no web view. Rewind and save states do not apply; the game's own saves are kept for you.",
       "summary" : "Browser games from the 2000s, played offline from .swf files with the open source Ruffle player."
     }
   ]
