@@ -72,6 +72,10 @@ object FlashInputMap {
         return Output(keys, max(-POINTER_SPEED, min(POINTER_SPEED, vx)), max(-POINTER_SPEED, min(POINTER_SPEED, vy)), click)
     }
 
+    /** True while a pad state needs the pointer tick loop: a button is held or a stick is outside the dead zone (resting-stick noise must not keep it running). */
+    fun active(mask: Int, lx: Double, ly: Double, rx: Double, ry: Double): Boolean =
+        mask != 0 || hypot(lx, ly) > DEADZONE || hypot(rx, ry) > DEADZONE
+
     private fun codes(dir: String, d: Directions): Set<String> {
         val (arrow, letter) = when (dir) { "left" -> "ArrowLeft" to "KeyA"; "right" -> "ArrowRight" to "KeyD"; "up" -> "ArrowUp" to "KeyW"; else -> "ArrowDown" to "KeyS" }
         return when (d) { Directions.Arrows -> setOf(arrow); Directions.Wasd -> setOf(letter); Directions.Both -> setOf(arrow, letter) }

@@ -15,6 +15,16 @@ object FlashSaves {
     /** A save bigger than this is refused (a movie that fills storage must not fill the phone). */
     const val MAX_BYTES = 8 * 1024 * 1024
 
+    /**
+     * The longest bridge message accepted. The page sends `JSON.stringify({type, entries})` where `entries` is itself a JSON text, so
+     * every quote and backslash of the saves is escaped a second time: the message can be nearly twice the saves' size. The real limit
+     * on the saves is [MAX_BYTES], enforced on the inner text by [validate]; this only bounds how much a message may make the app parse.
+     */
+    const val MAX_MESSAGE_CHARS = 2 * MAX_BYTES + 4096
+
+    /** True when a bridge message is small enough to parse; the saves inside are still checked against [MAX_BYTES] by [validate]. */
+    fun messageFits(message: String?): Boolean = message != null && message.length <= MAX_MESSAGE_CHARS
+
     /** The file name for a game id. Plain ids are kept; anything else is reduced to safe characters plus a checksum so two odd ids never share a file. */
     fun fileName(gameId: String): String {
         val plain = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -54,4 +64,18 @@ object FlashSaves {
     }
 
     fun delete(filesDir: File, gameId: String) { fileFor(filesDir, gameId).delete() }
+}
+
+/**
+ * Decides whether the page's save reports are written. While the saves are being erased the old page is torn down and its
+ * `pagehide` / `visibilitychange` flush would write the data straight back after the delete, so reports are ignored from the moment
+ * the erase starts until the next page speaks for the first time.
+ */
+class SaveGate {
+    @Volatile private var ignoring = false
+    val accepting get() = !ignoring
+    /** The erase starts: reports stop being written. */
+    fun beginErase() { ignoring = true }
+    /** The new page's first message: reports count again. */
+    fun pageSpoke() { ignoring = false }
 }

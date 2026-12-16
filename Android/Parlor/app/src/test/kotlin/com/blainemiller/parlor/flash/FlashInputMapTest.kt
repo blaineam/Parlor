@@ -54,4 +54,11 @@ class FlashInputMapTest {
         assertEquals(1.0 to 0.0, FlashInputMap.advance(0.95, 0.05, 0.9, -0.9, 1.0))
         assertEquals(0.5 + 0.09 to 0.5, FlashInputMap.advance(0.5, 0.5, 0.9, 0.0, 0.1).let { (x, y) -> Math.round(x * 1e6) / 1e6 to y })
     }
+
+    @Test fun theTickLoopStopsForARestingStick() {
+        assertFalse(FlashInputMap.active(0, 0.05, -0.1, 0.02, 0.0))   // noise inside the dead zone
+        assertTrue(FlashInputMap.active(0, 0.0, 0.0, 0.5, 0.0))
+        assertTrue(FlashInputMap.active(0, 0.9, 0.0, 0.0, 0.0))
+        assertTrue(FlashInputMap.active(Pad.A, 0.0, 0.0, 0.0, 0.0))
+    }
 }

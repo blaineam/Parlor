@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import com.blainemiller.parlor.identify.GameDatabase
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -61,7 +62,7 @@ class Covers(private val ctx: Context) {
     /** Looks the cover up (blocking: call off the main thread). Box art, then title screen, then in-game snap. */
     fun fetch(g: Game): Outcome {
         if (g.coverCustom) return Outcome.KeptCustom
-        val db = Systems.byId(g.systemId)?.hashDatabase.orEmpty()
+        val db = lookupSystem(Systems.byId(g.systemId))
         if (db.isEmpty()) return Outcome.NotAvailable
         var errors = 0; var lastError = ""
         for (kind in KINDS) for (n in names(g)) for (u in urls(db, n, kind)) {
@@ -80,6 +81,8 @@ class Covers(private val ctx: Context) {
 
     companion object {
         const val MAX_EDGE = 720
+        /** The thumbnails repository name to look a system's covers up under, or empty when none applies: a Flash movie (a web system) or a system with no database never goes to the network. */
+        fun lookupSystem(s: SystemInfo?): String = if (s == null || s.isWeb) "" else if (GameDatabase.nameOf(s).isEmpty()) "" else s.hashDatabase
         private const val DECODE_EDGE = 2048
         val KINDS = listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")
         /** libretro-thumbnails file and repository names replace these characters with "_". */

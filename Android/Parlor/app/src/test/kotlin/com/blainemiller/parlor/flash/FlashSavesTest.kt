@@ -48,4 +48,29 @@ class FlashSavesTest {
             assertEquals("7", FlashSaves.read(dir, "g2").getString("/Burrow/best"))
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun aMessageMayBeNearlyTwiceTheSavesSize() {
+        // Saves full of quotes escape to twice their size inside the message; they must still fit while the saves themselves are within MAX_BYTES.
+        val inner = "\"".repeat(FlashSaves.MAX_BYTES / 2)
+        val message = org.json.JSONObject().put("type", "saves").put("entries", inner).toString()
+        assertTrue(message.length > FlashSaves.MAX_BYTES / 2 * 2)
+        assertTrue(FlashSaves.messageFits(message))
+        assertFalse(FlashSaves.messageFits("x".repeat(FlashSaves.MAX_MESSAGE_CHARS + 1)))
+        assertFalse(FlashSaves.messageFits(null))
+        assertTrue(FlashSaves.MAX_MESSAGE_CHARS >= 2 * FlashSaves.MAX_BYTES)
+    }
+
+    @Test fun theInnerSavesStillHaveTheRealLimit() {
+        val big = org.json.JSONObject().put("k", "v".repeat(FlashSaves.MAX_BYTES)).toString()
+        assertNull(FlashSaves.validate(big))
+    }
+
+    @Test fun reportsAreIgnoredFromTheEraseUntilTheNewPageSpeaks() {
+        val gate = SaveGate()
+        assertTrue(gate.accepting)
+        gate.beginErase()
+        assertFalse(gate.accepting)     // the old page's pagehide flush arrives here and is dropped
+        gate.pageSpoke()
+        assertTrue(gate.accepting)
+    }
 }

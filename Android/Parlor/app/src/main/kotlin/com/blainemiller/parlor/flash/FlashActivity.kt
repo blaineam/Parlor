@@ -45,6 +45,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.util.concurrent.Executors
+import kotlin.math.hypot
 
 /**
  * Plays one `.swf` with Ruffle (the pinned web build, MIT OR Apache-2.0) inside a sealed web view (docs/FLASH-ANDROID.md).
@@ -84,15 +85,21 @@ class FlashActivity : Activity() {
     private val heldKeys = HashSet<String>()
     private var padClick = false
     private var tickAt = 0L
+    private var tickRunning = false
+    private var pointerShown: Boolean? = null    // what the page was last told, so it is told only when it changes
+    private val gate = SaveGate()                // reports are ignored while the saves are being erased
+    private var resetNext = false                // the next movie starts from empty storage (after Erase saves)
+    private var relaunch: Intent? = null         // a different movie asked for while this one was open
     private val tick = object : Runnable {
         override fun run() {
             val out = FlashInputMap.map(padMask, lx, ly, rx, ry, pointerMode)
+            // The time since the last tick, however many axis events arrived in between, so the pointer's speed does not depend on the event rate.
             val now = SystemClock.uptimeMillis(); val dt = ((now - tickAt).coerceIn(1, 100)) / 1000.0; tickAt = now
             if (out.pointerX != 0.0 || out.pointerY != 0.0) {
                 val p = FlashInputMap.advance(px, py, out.pointerX, out.pointerY, dt); px = p.first; py = p.second
                 js("parlorPlayer.pointerMove(%.4f,%.4f,true)".format(java.util.Locale.ROOT, px, py))
             }
-            if (padMask != 0 || lx != 0.0 || ly != 0.0 || rx != 0.0 || ry != 0.0) ui.postDelayed(this, 16)
+            if (FlashInputMap.active(padMask, lx, ly, rx, ry)) ui.postDelayed(this, 16) else tickRunning = false
         }
     }
 
@@ -163,6 +170,7 @@ class FlashActivity : Activity() {
         w.isHapticFeedbackEnabled = false
         w.addJavascriptInterface(Bridge(), "ParlorFlash")
         w.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) { if (url == "about:blank") blankLoaded?.invoke() }
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse = answer(request)
             // The page never navigates: a movie that tries (getURL, a link, a redirect) goes nowhere.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
@@ -200,13 +208,13 @@ class FlashActivity : Activity() {
     /** Plain strings in, four message types out of the page; nothing it says can reach anything but this activity and the game's save file. */
     private inner class Bridge {
         @JavascriptInterface fun post(json: String?) {
-            if (json == null || json.length > FlashSaves.MAX_BYTES + 4096) return
+            if (!FlashSaves.messageFits(json)) return   // the saves inside are held to FlashSaves.MAX_BYTES by FlashSaves.validate
             val o = try { JSONObject(json) } catch (_: Exception) { return }
             when (o.optString("type")) {
-                "page" -> ui.post { startMovie() }
+                "page" -> { gate.pageSpoke(); ui.post { startMovie() } }
                 "ready" -> ui.post { ready = true }
                 "error" -> { val m = o.optString("message").take(300); ui.post { fail(m) } }
-                "saves" -> { val e = o.optString("entries"); disk.execute { FlashSaves.write(filesDir, gameId, e) } }
+                "saves" -> if (gate.accepting) { val e = o.optString("entries"); io { FlashSaves.write(filesDir, gameId, e) } }
                 // Screenshots and recordings are not offered on Android; the page's other messages are ignored.
             }
         }
@@ -215,12 +223,20 @@ class FlashActivity : Activity() {
     private fun startMovie() {
         if (started) return
         started = true
-        val config = JSONObject()
-            .put("saves", FlashSaves.read(filesDir, gameId))
-            .put("muted", muted).put("forceCanvas", false)
-            .put("settings", JSONObject().put("scale", SCALES[scale]).put("network", false).put("quality", "high"))
-        js("parlorPlayer.load($config)")
+        val reset = resetNext; resetNext = false
+        // Read on the save executor, so it runs after any delete or write queued before it.
+        io {
+            val config = JSONObject()
+                .put("saves", FlashSaves.read(filesDir, gameId))
+                .put("reset", reset)   // the page empties its storage first, whatever an earlier page left behind
+                .put("muted", muted).put("forceCanvas", false)
+                .put("settings", JSONObject().put("scale", SCALES[scale]).put("network", false).put("quality", "high"))
+            ui.post { js("parlorPlayer.load($config)") }
+        }
     }
+
+    /** Queues work on the save executor; after the activity is gone it is dropped, not thrown. */
+    private fun io(r: () -> Unit) { try { disk.execute { r() } } catch (_: java.util.concurrent.RejectedExecutionException) { /* closing */ } }
 
     private fun js(script: String) { if (::web.isInitialized) web.evaluateJavascript(script, null) }
 
@@ -267,11 +283,25 @@ class FlashActivity : Activity() {
 
     /** Deletes this game's saved data and starts the movie again with none. */
     private fun eraseSaves() {
-        disk.execute { FlashSaves.delete(filesDir, gameId) }
-        WebStorage.getInstance().deleteAllData()
+        // The old page's pagehide / visibilitychange flush would write its data back after the delete, so reports are ignored until the
+        // new page speaks. The page is left for about:blank first (its storage is then idle and cleared), the delete is queued on the
+        // save executor ahead of the new movie's read, and the new page empties its storage again before loading anything.
+        gate.beginErase(); resetNext = true
         started = false; ready = false; menuOpen = false; menu.visibility = View.GONE
-        web.loadUrl(FlashAssets.PAGE_URL)
+        releaseAll()
+        var done = false
+        val next = Runnable {
+            if (done) return@Runnable
+            done = true; blankLoaded = null
+            WebStorage.getInstance().deleteAllData()
+            io { FlashSaves.delete(filesDir, gameId) }
+            web.loadUrl(FlashAssets.PAGE_URL)
+        }
+        blankLoaded = { ui.post(next) }
+        ui.postDelayed(next, 3000)   // if the blank page never reports, go on anyway
+        web.loadUrl("about:blank")
     }
+    private var blankLoaded: (() -> Unit)? = null
 
     // ---- views ----
 
@@ -340,7 +370,7 @@ class FlashActivity : Activity() {
 
     private fun releaseAll() {
         keyMask = 0; axisMask = 0; lx = 0.0; ly = 0.0; rx = 0.0; ry = 0.0; padClick = false
-        js("parlorPlayer.releaseKeys()"); js("parlorPlayer.pointerButton(false)"); heldKeys.clear(); padKeys.clear()
+        js("parlorPlayer.releaseKeys()"); js("parlorPlayer.pointerButton(false)"); heldKeys.clear(); padKeys.clear(); pointerShown = null
     }
 
     /** Applies the pad state: key presses that changed, the pointer and the click. */
@@ -350,8 +380,10 @@ class FlashActivity : Activity() {
         for (k in padKeys - out.keys) { padKeys.remove(k); js("parlorPlayer.key('$k',false)") }
         for (k in out.keys - padKeys) { padKeys.add(k); js("parlorPlayer.key('$k',true)") }
         if (out.click != padClick) { padClick = out.click; js("parlorPlayer.pointerMove(%.4f,%.4f,true)".format(java.util.Locale.ROOT, px, py)); js("parlorPlayer.pointerButton(${out.click})") }
-        js("parlorPlayer.showPointer(${pointerMode || rx != 0.0 || ry != 0.0 || padClick})")
-        tickAt = SystemClock.uptimeMillis(); ui.removeCallbacks(tick); ui.post(tick)
+        val show = pointerMode || hypot(rx, ry) > FlashInputMap.DEADZONE || padClick
+        if (pointerShown != show) { pointerShown = show; js("parlorPlayer.showPointer($show)") }
+        // The loop is started once and keeps its own clock; an axis event must not restart it (that would reset the elapsed time).
+        if (!tickRunning && FlashInputMap.active(padMask, lx, ly, rx, ry)) { tickRunning = true; tickAt = SystemClock.uptimeMillis(); ui.post(tick) }
     }
     private val padKeys = HashSet<String>()
 
@@ -396,6 +428,22 @@ class FlashActivity : Activity() {
 
     // ---- lifecycle ----
 
+    /** Started again while open (singleTask): the same movie stays; a different one is opened cleanly after this one's saves are flushed. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val id = intent.getStringExtra(EXTRA_GAME_ID); val path = intent.getStringExtra(EXTRA_PATH)
+        when (FlashLaunch.onNewIntent(gameId, movie.path, id, path)) {
+            FlashLaunch.Action.Keep, FlashLaunch.Action.Ignore -> return
+            FlashLaunch.Action.Replace -> {
+                if (relaunch != null) return
+                relaunch = intent
+                // Flush, then wait for the save executor to drain, then close; onDestroy starts the new movie.
+                val close = Runnable { ui.postDelayed({ io { ui.post { finish() } } }, 150) }   // a beat for the bridge to deliver the flush
+                if (::web.isInitialized && ready) web.evaluateJavascript("parlorPlayer.flush()") { close.run() } else close.run()
+            }
+        }
+    }
+
     private fun hideBars() {
         val c = WindowInsetsControllerCompat(window, window.decorView)
         c.hide(WindowInsetsCompat.Type.systemBars()); c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -417,6 +465,7 @@ class FlashActivity : Activity() {
         }
         disk.shutdown()
         super.onDestroy()
+        relaunch?.let { relaunch = null; startActivity(Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     companion object {
