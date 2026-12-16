@@ -104,6 +104,10 @@
     <string name="np_err_full">そのルームは満員です。</string>
     <string name="np_err_code">ルームコード（英数字4〜8文字）を入力してください。</string>
     <string name="np_need_game">参加するにはライブラリに%1$sが必要です。同じゲームファイルを追加して、もう一度参加してください。</string>
+    <string name="np_pick_title">ゲームを選ぶ</string>
+    <string name="np_a11y_open_pre">ルームは開いています。ゲームを選んでください。</string>
+    <string name="np_a11y_brb_pre">再接続しています。ゲームを選んでください。</string>
+    <string name="np_host_missing">%1$sはライブラリにありません。別のゲームを選んでください。</string>
     <string name="np_host_left">ホストがゲームから退出しました。</string>
     <string name="np_refused">ホストはあなたの席を用意できませんでした。</string>
     <string name="np_cant_start">リモートプレイを開始できませんでした。</string>
@@ -441,4 +445,18 @@
     <string name="romm_menu">RomMサーバーから</string>
     <string name="romm_server_sub">ご自身で運用するサーバーのゲームを閲覧・ダウンロードします。</string>
     <string name="romm_e_http">平文の http:// は、Android では .local、.lan、.home.arpa、.internal、.localdomain、.ts.net で終わる名前にのみ使えます。それ以外は https:// のアドレスを使ってください。</string>
+    <string name="np_lobby_start">ロビーを作る</string>
+    <string name="np_lobby_start_sub">先にルームを開いて、みんなでゲームを選びます。</string>
+    <string name="np_lobby_title">みんなでゲームを選ぶ</string>
+    <string name="np_lobby_common">全員が持っているゲーム</string>
+    <string name="np_lobby_none">全員が持っているゲームはまだありません。</string>
+    <string name="np_lobby_suggestions">おすすめ</string>
+    <string name="np_lobby_by">%1$sさんのおすすめ</string>
+    <string name="np_lobby_suggest">おすすめする</string>
+    <string name="np_lobby_withdraw">取り消す</string>
+    <string name="np_lobby_play">これで遊ぶ</string>
+    <string name="np_lobby_back">選び直す</string>
+    <string name="np_lobby_pick_first">ゲームを選んで始めましょう</string>
+    <string name="np_lobby_host_picks">ゲームはホストが決めます。好きなゲームをおすすめしてください。</string>
+    <string name="np_share_msg_lobby">Parlorのロビーに参加して、いっしょにゲームを選ぼう: %1$s</string>
 </resources>

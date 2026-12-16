@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
     private val touchTick = mutableStateOf(0)
     /** "Play with friends": the relay lobby, roster and netcode session (docs/NETPLAY.md). */
     private val netplay by lazy {
-        NetplayModel(prefs, { core, crc, _ -> libState.games.firstOrNull { coreIdOf(it) == core && (crc.isEmpty() || it.crc32.equals(crc, true)) } }, ::coreIdOf)
+        NetplayModel(prefs, { core, crc, _ -> com.blainemiller.parlor.netplay.Lobby.findMatch(libState.games, core, crc, { coreIdOf(it) }, { it.crc32 }) }, ::coreIdOf, library = { libState.games })
             .also { it.onLaunch = { g, d -> startGame(g, d) } }
     }
 

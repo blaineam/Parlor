@@ -6,7 +6,7 @@ import TetherKit
 /// "Play with friends": host a room from a game, or join one by code/link. Shown as a full-screen flow
 /// that turns into the Player once everyone is ready.
 struct NetplayFlow: View {
-    enum Entry { case host(Game), join }
+    enum Entry { case host(Game), join, lobby }
     let entry: Entry
     @Query private var games: [Game]
     @State private var model = NetplayModel(findGame: { _, _, _ in nil })
@@ -35,10 +35,11 @@ struct NetplayFlow: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .parlorScreen(tint: Palette.pink)
         .onAppear {
-            let g = games
-            model.findGame = { core, crc, _ in g.first { $0.coreID == core && (crc.isEmpty || $0.crc32.lowercased() == crc.lowercased()) } }
+            model.findGame = findGame()
             model.rename(name)
+            model.setLibrary(libraryEntries)
             if case .host(let game) = entry { Task { await model.host(game: game) } }
+            if case .lobby = entry { Task { await model.hostLobby() } }
             if let c = NetplayLaunch.pendingCode { NetplayLaunch.pendingCode = nil; code = c }
             #if DEBUG
             if case .join = entry, let i = ProcessInfo.processInfo.arguments.firstIndex(of: "--netplay-code"), i + 1 < ProcessInfo.processInfo.arguments.count {
@@ -48,6 +49,28 @@ struct NetplayFlow: View {
             #endif
         }
         .onDisappear { model.leave() }
+        .onChange(of: librarySignature) { _, _ in model.findGame = findGame(); model.setLibrary(libraryEntries) }
+    }
+
+    private func findGame() -> (String, String, String) -> Game? {
+        let g = games
+        return { core, crc, _ in g.first { $0.coreID == core && NetGame.crcMatches($0.crc32, crc) } }
+    }
+
+    /// Changes whenever a game is added, removed, identified or its file arrives, so the offered list stays current.
+    private var librarySignature: Int {
+        var h = Hasher()
+        for g in games { h.combine(g.id); h.combine(g.crc32); h.combine(g.fileName); h.combine(g.coreOverride) }
+        return h.finalize()
+    }
+
+    /// A plain copy of what the lobby needs from each game; the heavy checks run off the main thread.
+    private var libraryEntries: [NetplayModel.LibraryEntry] {
+        games.map { g in
+            // A synced row can name a file another device wrote: only a game whose file is here is offered. Native games have no file.
+            let path = g.fileName.isEmpty ? nil : (g.romFolder.isEmpty ? g.romURL : g.romStorageURL)?.path
+            return NetplayModel.LibraryEntry(core: g.coreID, sys: g.systemID, crc: g.crc32, title: g.title, path: path)
+        }
     }
 
     private func close() { model.leave(); dismiss() }
@@ -96,7 +119,12 @@ private struct LobbyScreen: View {
 
     var body: some View {
         RoomView(state: state, name: $name, couch: $model.couch,
-                 onRename: { model.rename(name) }, onReady: { model.setReady($0) }, onStart: { model.start() }, onLeave: onClose)
+                 onRename: { model.rename(name) }, onReady: { model.setReady($0) }, onStart: { model.start() }, onLeave: onClose,
+                 onSuggest: { model.suggest($0) }, onUnsuggest: { model.unsuggest() }, onChoose: { model.choose($0) }, onBack: { model.backToPicking() })
+    }
+
+    private func row(_ g: NetGame, by: String? = nil, mine: Bool = false, id: String) -> PickRow {
+        PickRow(id: id, game: g, system: SystemRegistry.system(g.sys)?.name ?? g.sys, by: by, mine: mine)
     }
 
     private var state: RoomState {
@@ -109,9 +137,13 @@ private struct LobbyScreen: View {
             seats.append(RoomSeat(slot: slot, name: isFirst ? base : "\(base) · guest", you: m.token == me?.token, ready: m.ready, away: m.peerID < 0, guest: !isFirst))
         }
         let watchers = model.roster.members.filter(\.spectator).map { model.name(of: $0) + ($0.token == me?.token ? " (you)" : "") }
-        return RoomState(title: model.roster.title.isEmpty ? "Room" : model.roster.title, code: model.lobby.code, qr: model.lobby.inviteQR(scale: 6), inviteURL: model.lobby.inviteURL,
+        let mine = model.myPick
+        let picks = model.roster.picks.map { p in row(p.game, by: p.token == me?.token ? "you" : model.name(ofToken: p.token), mine: p.token == me?.token, id: "pick-" + p.token) }
+        let common = model.common.map { g in row(g, mine: mine.map { $0.game.matches(g) } ?? false, id: "common-" + g.key) }
+        return RoomState(title: model.roster.pre ? "Pick a game" : model.roster.title.isEmpty ? "Room" : model.roster.title, code: model.lobby.code, qr: model.lobby.inviteQR(scale: 6), inviteURL: model.lobby.inviteURL,
                          seats: seats, watchers: watchers, isHost: model.isHost, connected: model.lobby.isConnected, canStart: model.canStart,
-                         started: model.roster.started, spectating: me?.spectator ?? false, myReady: model.ready, error: model.errorText)
+                         started: model.roster.started, spectating: me?.spectator ?? false, myReady: model.ready, error: model.errorText,
+                         pre: model.roster.pre, canGoBack: model.isHost && model.lobbyMode && !model.roster.pre && !model.roster.started, picks: picks, common: common)
     }
 }
 

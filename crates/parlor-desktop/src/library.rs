@@ -302,6 +302,9 @@ impl App {
             if ui_kit::icon_button(ui, Glyph::PersonPlus, t("Join a friend's game"), false).clicked() {
                 self.sheet = Sheet::Room;
             }
+            if ui_kit::icon_button(ui, Glyph::Play, t("Start a lobby"), false).clicked() {
+                self.start_lobby();
+            }
         }
         if self.catalog.is_some() && ui_kit::icon_button(ui, Glyph::Gift, t("Starter games"), false).clicked() {
             self.open_starter();
@@ -451,10 +454,14 @@ impl App {
         let counts: Vec<usize> = systems.iter().map(|id| games.iter().filter(|g| &g.system_id == id).count()).collect();
         let mut pick: Option<Scope> = None;
         let mut sheet: Option<Sheet> = None;
+        let mut start_lobby = false;
         ui.with_layout(egui::Layout::bottom_up(Align::Min), |ui| {
             ui.label(RichText::new(t("Free and open source")).small().color(TEXT_FAINT));
             if ui_kit::side_row(ui, SideIcon::Glyph(Glyph::Gear, VIOLET), t("Settings"), None, false).clicked() {
                 sheet = Some(Sheet::Settings(Default::default()));
+            }
+            if ui_kit::side_row(ui, SideIcon::Glyph(Glyph::Play, CYAN), t("Start a lobby"), None, false).clicked() {
+                start_lobby = true;
             }
             if ui_kit::side_row(ui, SideIcon::Glyph(Glyph::PersonPlus, CYAN), t("Join a friend"), None, false).clicked() {
                 sheet = Some(Sheet::Room);
@@ -502,6 +509,9 @@ impl App {
         }
         if let Some(s) = sheet {
             self.sheet = s;
+        }
+        if start_lobby {
+            self.start_lobby();
         }
     }
 
