@@ -27,7 +27,7 @@ pub const UI_SCALES: [(f32, &str); 4] = [(1.0, "100 %"), (1.15, "115 %"), (1.3, 
 /// How far the pause menu's and the B hotkey's "go back" jump reaches, as on Apple (10, 30 or 60 seconds).
 pub const JUMP_STEPS: [u32; 3] = [10, 30, 60];
 
-fn section(ui: &mut egui::Ui, title: &str, tint: Color32, footer: Option<&str>, add: impl FnOnce(&mut egui::Ui)) {
+pub(crate) fn section(ui: &mut egui::Ui, title: &str, tint: Color32, footer: Option<&str>, add: impl FnOnce(&mut egui::Ui)) {
     ui.add_space(12.0);
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
@@ -45,7 +45,7 @@ fn section(ui: &mut egui::Ui, title: &str, tint: Color32, footer: Option<&str>, 
 }
 
 /// One row: title (and a line under it), a value and a chevron on the right.
-fn row(ui: &mut egui::Ui, title: &str, sub: Option<&str>, value: &str, chevron: bool) -> Response {
+pub(crate) fn row(ui: &mut egui::Ui, title: &str, sub: Option<&str>, value: &str, chevron: bool) -> Response {
     let h = if sub.is_some() { 54.0 } else { 42.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, title));
@@ -415,6 +415,7 @@ impl App {
                 self.say(t("Last frames cleared."));
             }
         });
+        self.settings_club(ui);
         section(ui, t("About"), VIOLET, None, |ui| {
             if row(ui, t("About Parlor"), Some(t("Free and open source. No games, no accounts, no ads.")), "", true).clicked() {
                 *go = Some(Page::About);

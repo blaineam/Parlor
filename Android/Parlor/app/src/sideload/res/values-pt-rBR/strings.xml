@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="club_title">Neon Club</string>
+    <string name="club_row_sub">Assinatura opcional. Tudo o que é grátis continua grátis.</string>
+    <string name="club_status_none">Você não é membro</string>
+    <string name="club_status_open">Membro</string>
+    <string name="club_status_until">Membro até %1$s</string>
+    <string name="club_status_grace">A assinatura terminou. Ainda ativa até %1$s; atualize sua licença.</string>
+    <string name="club_status_ended">A assinatura terminou</string>
+    <string name="club_status_revoked">Esta licença foi cancelada ou reembolsada</string>
+    <string name="club_status_rejected">Esta chave não é uma licença válida do Neon Club para o Parlor</string>
+    <string name="club_free_line">Tudo o que era grátis no Parlor continua grátis.</string>
+    <string name="club_privacy">O Parlor não envia nada, exceto quando você toca em Atualizar: aí ele envia sua chave de licença ao servidor de licenças, e nada mais. Sem conta, sem análise.</string>
+    <string name="club_get">Obter uma licença</string>
+    <string name="club_enter">Inserir chave de licença</string>
+    <string name="club_key_label">Cole sua chave de licença</string>
+    <string name="club_save">Salvar</string>
+    <string name="club_cancel">Cancelar</string>
+    <string name="club_saved">Licença salva</string>
+    <string name="club_key_bad">Essa chave não funcionou. Confira se é a chave completa e se não expirou.</string>
+    <string name="club_refresh">Atualizar licença</string>
+    <string name="club_refreshing">Atualizando...</string>
+    <string name="club_refresh_ok">Licença atualizada</string>
+    <string name="club_refresh_offline">Não foi possível acessar o servidor de licenças. Sua licença continua funcionando offline.</string>
+    <string name="club_refresh_none">Nenhuma assinatura ativa foi encontrada para esta licença.</string>
+    <string name="club_refresh_nokey">Não há licença para atualizar.</string>
+    <string name="club_remove">Remover licença</string>
+    <string name="club_removed">Licença removida deste dispositivo</string>
+    <string name="club_support_note">Os recursos pagos são totalmente opcionais. Seu apoio financia novos recursos e as correções que cada novo dispositivo ou atualização do sistema exige. Parlor é feito e mantido por uma única pessoa, no tempo livre, junto com mais de vinte e quatro outros apps, e não rende o suficiente para viver. Se você o acha útil, seu apoio é muito bem-vindo. O app gratuito continua gratuito de qualquer forma. Scripture Alone continua grátis.</string>
+</resources>

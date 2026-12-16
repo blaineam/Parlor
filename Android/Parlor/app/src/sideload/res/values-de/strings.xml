@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="club_title">Neon Club</string>
+    <string name="club_row_sub">Optionale Mitgliedschaft. Alles Kostenlose bleibt kostenlos.</string>
+    <string name="club_status_none">Kein Mitglied</string>
+    <string name="club_status_open">Mitglied</string>
+    <string name="club_status_until">Mitglied bis %1$s</string>
+    <string name="club_status_grace">Mitgliedschaft beendet. Noch aktiv bis %1$s; aktualisiere deine Lizenz.</string>
+    <string name="club_status_ended">Mitgliedschaft beendet</string>
+    <string name="club_status_revoked">Diese Lizenz wurde storniert oder erstattet</string>
+    <string name="club_status_rejected">Dieser Schlüssel ist keine gültige Neon-Club-Lizenz für Parlor</string>
+    <string name="club_free_line">Alles in Parlor, was kostenlos war, bleibt kostenlos.</string>
+    <string name="club_privacy">Parlor sendet nichts, außer wenn du auf Aktualisieren tippst: Dann geht dein Lizenzschlüssel an den Lizenzserver, sonst nichts. Kein Konto, keine Analyse.</string>
+    <string name="club_get">Lizenz erwerben</string>
+    <string name="club_enter">Lizenzschlüssel eingeben</string>
+    <string name="club_key_label">Lizenzschlüssel einfügen</string>
+    <string name="club_save">Speichern</string>
+    <string name="club_cancel">Abbrechen</string>
+    <string name="club_saved">Lizenz gespeichert</string>
+    <string name="club_key_bad">Dieser Schlüssel funktioniert nicht. Prüfe, ob es der vollständige Schlüssel ist und ob er noch gilt.</string>
+    <string name="club_refresh">Lizenz aktualisieren</string>
+    <string name="club_refreshing">Wird aktualisiert...</string>
+    <string name="club_refresh_ok">Lizenz aktualisiert</string>
+    <string name="club_refresh_offline">Der Lizenzserver ist nicht erreichbar. Deine Lizenz funktioniert weiterhin offline.</string>
+    <string name="club_refresh_none">Für diese Lizenz wurde keine aktive Mitgliedschaft gefunden.</string>
+    <string name="club_refresh_nokey">Es gibt keine Lizenz zum Aktualisieren.</string>
+    <string name="club_remove">Lizenz entfernen</string>
+    <string name="club_removed">Lizenz von diesem Gerät entfernt</string>
+    <string name="club_support_note">Bezahlfunktionen sind völlig optional. Deine Unterstützung finanziert neue Funktionen und die Korrekturen, die jedes neue Gerät und jedes Betriebssystem-Update erfordert. Parlor wird von einer einzelnen Person in der Freizeit entwickelt und gepflegt, neben mehr als vierundzwanzig weiteren Apps, und trägt sich nicht von selbst. Wenn du es nützlich findest, freue ich mich über deine Unterstützung. Die kostenlose App bleibt in jedem Fall kostenlos. Scripture Alone bleibt kostenlos.</string>
+</resources>

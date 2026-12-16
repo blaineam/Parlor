@@ -22,9 +22,13 @@ MAC_DMG_LIVE = True   # the Mac DMG release is published (macos-v1.1.2); the dow
 WIN_URL = REPO + "/releases"
 # Each download card links to its own release tag, never /releases/latest: GitHub marks only one release "Latest", and the Mac and
 # desktop releases are separate. Bump these two tags when a new release is published.
-DESKTOP_TAG_URL = REPO + "/releases/tag/desktop-v0.3.0-rc.2"
+DESKTOP_TAG_URL = REPO + "/releases/tag/desktop-v0.3.0-rc.3"
 MAC_TAG_URL = REPO + "/releases/tag/macos-v1.1.2"
-DESKTOP_LIVE = False   # flip to True when a Windows and Linux release is published, and point DESKTOP_TAG_URL at it; until then those cards say coming soon
+DESKTOP_LIVE = True   # a Windows and Linux release is published (desktop-v0.3.0-rc.3); set False for coming-soon cards when none is
+DESK_STATUS = "and as a direct download for Windows, Linux and Mac." if DESKTOP_LIVE else "and as a direct download for Mac. Windows and Linux are coming soon."
+DESK_FAQ = ("Windows and Linux as a <a href=\"" + WIN_URL + "\">direct download</a> from GitHub Releases." if DESKTOP_LIVE
+            else "Windows and Linux are coming soon as a direct download from <a href=\"" + WIN_URL + "\">GitHub Releases</a>.")
+DESK_FEAT = "A direct download from GitHub Releases." if DESKTOP_LIVE else "Coming soon as a direct download from GitHub Releases."
 # Windows: direct download (the Microsoft Store bans game-system emulators, so it is not a channel); docs/WINDOWS-DISTRIBUTION.md
 
 # The signing vote (docs/SIGNING-VOTE.md): one public GitHub issue, a thumbs-up is the vote. The URL and N live in data/signing-vote.json
@@ -44,7 +48,7 @@ def store_button(up, big=True):
 
 def store_status():
     if STORE_URL:
-        return '<p class="status"><b class="blink">●</b>Free on the App Store for iPhone, iPad, Mac and Apple TV, and as a direct download for Mac. Windows and Linux are coming soon. On Android? <a href="android/">Join the closed beta on Google Play</a>.</p>'
+        return '<p class="status"><b class="blink">●</b>Free on the App Store for iPhone, iPad, Mac and Apple TV, ' + DESK_STATUS + ' On Android? <a href="android/">Join the closed beta on Google Play</a>.</p>'
     return f'<p class="status"><b class="blink">●</b>{STORE_NAME} 1.0 is in App Store review for iPhone, iPad, Mac and Apple TV. Free, no ads.</p>'
 
 def page(path, title, desc, body, current, depth, og="assets/social-card.png"):
@@ -123,7 +127,7 @@ FAQ_TEASER = [
  ("Does it come with games?", "<p>No commercial games, BIOS or firmware, ever. You bring games you own. A starter pack of free, freely licensed homebrew and our own originals is one tap away, so there is something to play on first launch.</p>"),
  ("Is it really free?", "<p>Yes. No ads, no subscription, no accounts, no tracking. The code is open source, so you can read what it does.</p>"),
  ("What can it play?", "<p>" + str(N_SYSTEMS) + " systems: " + SYSLINE + ". The Android beta has " + str(N_ANDROID) + " of them (no Nintendo 64, Nintendo DS or PSP yet). <a href=\"{UP}systems/\">See the list, with the core behind each</a>.</p>"),
- ("Which devices?", f"<p>iPhone, iPad, Mac (Apple silicon) and Apple TV, live on the App Store, and the Mac also as a direct download. Windows and Linux are coming soon as a direct download from <a href=\"{WIN_URL}\">GitHub Releases</a>. An Android beta shares the same engine: <a href=\"android/\">join the closed beta</a>.</p>"),
+ ("Which devices?", f"<p>iPhone, iPad, Mac (Apple silicon) and Apple TV, live on the App Store, and the Mac also as a direct download. {DESK_FAQ} An Android beta shares the same engine: <a href=\"android/\">join the closed beta</a>.</p>"),
  ("Do my friends need the app?", "<p>No. Friends can join from a link in the app or just a browser, with no account. In a browser their phone shows a pad drawn like the system's own controller.</p>"),
  ("Is my library private?", "<p>Yes. Saves and games sync through your own iCloud, and the relay for play with friends forwards small game messages and logs nothing.</p>"),
 ]
@@ -192,7 +196,7 @@ FEAT = [
    ("iPHONE, iPAD, MAC, APPLE TV", "Built natively for each, with a couch-first library on Apple TV, where the Top Shelf shows your recent games and favorites on the Home Screen. Each Apple TV profile gets its own library."),
    ("ICLOUD SYNC (OPTIONAL)", "Library, covers, saves, save states, settings and game files follow you between devices through your own iCloud."),
    ("WORKS OFFLINE", "On a plane, in the car, in a cabin. Everything works once your games are on the device."),
-   ("WINDOWS AND LINUX", "The same app, not a cut-down one: the era shelves, the wall, settings, cheats, RetroAchievements, play with friends and remote seats. Coming soon as a direct download from GitHub Releases."),
+   ("WINDOWS AND LINUX", "The same app, not a cut-down one: the era shelves, the wall, settings, cheats, RetroAchievements, play with friends and remote seats. " + DESK_FEAT),
    ("MAC, DIRECT DOWNLOAD", "A notarized build for Apple silicon from GitHub Releases, if you would rather not use the App Store. It does not sync through iCloud."),
    ("ANDROID BETA", "A closed beta on Google Play shares the same engine and looks like the iPhone app: library, Classic touch skins, controllers, play with friends, cheats, save slots and rewind. Not yet: Nintendo 64, Nintendo DS, PSP, Flash, RetroAchievements and the skin maker. <a href=\"{UP}android/\">Join it</a>."),
    ("AIRPLAY", "Send the game to the TV from iPhone, iPad or Mac while your device stays free.")]),
