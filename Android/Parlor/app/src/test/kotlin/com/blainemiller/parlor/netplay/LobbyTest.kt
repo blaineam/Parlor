@@ -183,7 +183,8 @@ class LobbyTest {
         assertEquals(listOf("A"), Lobby.commonIfReady(own, listOf("a", "b"), libs, Lobby.COMMON_WAIT_MS) { true }?.map { it.title })
         // late lib arrives: computed at once
         val all = libs + ("b" to listOf(g("fceumm", "aaaa"), g("mgba", "cccc")))
-        assertEquals(listOf("A", "B"), Lobby.commonIfReady(own, listOf("a", "b"), all, 0) { true }?.map { it.title })
+        // player a lacks "B", so only "A" is common even once b's library is in
+        assertEquals(listOf("A"), Lobby.commonIfReady(own, listOf("a", "b"), all, 0) { true }?.map { it.title })
         assertEquals(2, Lobby.commonIfReady(own, emptyList(), emptyMap(), 0) { true }?.size)
     }
 
