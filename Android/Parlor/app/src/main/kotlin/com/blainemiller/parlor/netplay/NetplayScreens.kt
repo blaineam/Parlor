@@ -139,6 +139,9 @@ private fun JoinMenu(model: NetplayModel, initial: Invite?, onClose: () -> Unit)
                 }
             }
             Spacer(Modifier.height(10.dp))
+            Pill(stringResource(R.string.np_lobby_start), Palette.violet, Modifier.testTag("np-lobby-start")) { model.rename(name); model.hostLobby() }
+            Text(stringResource(R.string.np_lobby_start_sub), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.join_open_guest), color = Palette.violetText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { if (code.length >= 4) openGuestPage(ctx, Invite(code)) }.padding(vertical = 8.dp).testTag("join-guest"))
         }
@@ -154,8 +157,9 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
     val spectating = me?.spectator == true
     val signRes = if (!model.connected) R.string.np_sign_brb else if (r.started) R.string.np_sign_live else R.string.np_sign_open
     val signColor = if (!model.connected) Palette.violet else if (r.started) Palette.mint else Palette.red
-    val title = r.title.ifEmpty { stringResource(R.string.np_room) }
-    val signA11y = stringResource(if (!model.connected) R.string.np_a11y_brb else if (r.started) R.string.np_a11y_live else R.string.np_a11y_open, title)
+    val title = if (r.pre) stringResource(R.string.np_pick_title) else r.title.ifEmpty { stringResource(R.string.np_room) }
+    val signA11y = if (r.pre) stringResource(if (model.connected) R.string.np_a11y_open_pre else R.string.np_a11y_brb_pre)
+    else stringResource(if (!model.connected) R.string.np_a11y_brb else if (r.started) R.string.np_a11y_live else R.string.np_a11y_open, title)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 760.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -168,7 +172,7 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
                     .clearAndSetSemantics { contentDescription = signA11y; heading() }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Neon(stringResource(signRes), signColor, 64)
                     Spacer(Modifier.height(10.dp))
-                    Text(stringResource(R.string.np_now_playing), color = Palette.dim, fontSize = 12.sp)
+                    if (!r.pre) Text(stringResource(R.string.np_now_playing), color = Palette.dim, fontSize = 12.sp)
                     Text(title, color = Palette.cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
                 }
                 @Composable fun ticket() { model.code?.let { code ->
@@ -184,7 +188,7 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
                                 Text(code, color = Palette.cream, fontSize = 34.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, letterSpacing = 4.sp, maxLines = 1,
                                     modifier = Modifier.semantics { contentDescription = spoken }.testTag("np-code"))
                                 model.inviteUrl?.let { url ->
-                                    val msg = stringResource(R.string.np_share_msg, r.title, url)
+                                    val msg = if (r.pre) stringResource(R.string.np_share_msg_lobby, url) else stringResource(R.string.np_share_msg, r.title, url)
                                     Pill(stringResource(R.string.np_share), Palette.boothHi, Modifier.testTag("np-share")) { share(ctx, msg) }
                                 }
                             }
@@ -232,18 +236,62 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
                 }
                 @Composable fun actions() = Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     model.error?.let { Text(it.text(), color = Palette.pink, fontSize = 13.sp, modifier = Modifier.testTag("np-error")) }
+                    if (model.isHost && model.lobbyRoom && !r.pre && !r.started)
+                        Pill(stringResource(R.string.np_lobby_back), Palette.panel, Modifier.fillMaxWidth().testTag("np-lobby-back")) { model.backToPicking() }
+                    if (r.pre) {
+                        if (model.isHost) Pill(stringResource(R.string.np_lobby_pick_first), Palette.boothHi, Modifier.fillMaxWidth().testTag("np-start")) {}
+                        else Text(stringResource(R.string.np_lobby_host_picks), color = Palette.dim, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    } else {
                     if (!spectating) Pill(stringResource(if (model.ready) R.string.np_not_ready else R.string.np_ready), if (model.ready) Palette.boothHi else Palette.pink,
                         Modifier.fillMaxWidth().testTag("np-ready")) { if (model.error == null || model.isHost) model.setMyReady(!model.ready) }
                     if (model.isHost) Pill(stringResource(if (model.canStart) R.string.np_start else R.string.np_wait_all), if (model.canStart) Palette.violet else Palette.boothHi,
                         Modifier.fillMaxWidth().testTag("np-start")) { model.start() }
                     else Text(stringResource(if (r.started) R.string.np_joining else R.string.np_host_starts), color = Palette.dim, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
                 }
+                @Composable fun picker() { if (r.pre) LobbyPicker(model) }
                 if (wide) Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { sign(); ticket() }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { booth(); yourSeat(); actions() }
-                } else { sign(); ticket(); booth(); yourSeat(); actions() }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { picker(); booth(); yourSeat(); actions() }
+                } else { sign(); ticket(); picker(); booth(); yourSeat(); actions() }
             }
         }
+    }
+}
+
+/** Pre-game lobby: suggestions, then the games every seated player has. Everyone can Suggest or Withdraw; the host also chooses (Play this). */
+@Composable
+private fun LobbyPicker(model: NetplayModel) {
+    val r = model.roster
+    val myTok = model.myMember?.token
+    val mine = r.picks.firstOrNull { it.token == myTok }
+    @Composable fun row(e: LibEntry, by: String?, tag: String) {
+        val suggested = mine != null && Lobby.same(mine.entry, e)
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(e.title.ifEmpty { e.core }, color = Palette.cream, fontSize = 15.sp, maxLines = 2)
+                if (by != null) Text(stringResource(R.string.np_lobby_by, by), color = Palette.dim, fontSize = 11.sp)
+            }
+            if (model.isHost) Pill(stringResource(R.string.np_lobby_play), Palette.violet, Modifier.testTag("np-play-$tag")) { model.choose(e) }
+            if (suggested) Pill(stringResource(R.string.np_lobby_withdraw), Palette.boothHi, Modifier.testTag("np-withdraw-$tag")) { model.withdraw() }
+            else Pill(stringResource(R.string.np_lobby_suggest), Palette.boothHi, Modifier.testTag("np-suggest-$tag")) { model.suggest(e) }
+        }
+    }
+    Card(Modifier.testTag("np-picker")) {
+        Text(stringResource(R.string.np_lobby_title), color = Palette.cream, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        model.error?.let { Text(it.text(), color = Palette.pink, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp).testTag("np-error")) }
+        if (r.picks.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.np_lobby_suggestions), color = Palette.dim, fontSize = 12.sp)
+            for ((i, p) in r.picks.reversed().withIndex()) {
+                val who = r.members.firstOrNull { it.token == p.token }?.let { m -> if (m.token == myTok) model.playerName else (model.nameOf(m) ?: stringResource(R.string.np_player)) } ?: stringResource(R.string.np_player)
+                row(p.entry, who, "pick-$i")
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.np_lobby_common), color = Palette.dim, fontSize = 12.sp)
+        if (model.common.isEmpty()) Text(stringResource(R.string.np_lobby_none), color = Palette.faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp).testTag("np-common-none"))
+        else for ((i, e) in model.common.withIndex()) row(e, null, "common-$i")
     }
 }
 

@@ -104,6 +104,10 @@
     <string name="np_err_full">Essa sala está cheia.</string>
     <string name="np_err_code">Digite o código da sala (4 a 8 letras e números).</string>
     <string name="np_need_game">Você precisa de %1$s na sua biblioteca para entrar. Adicione o mesmo arquivo de jogo e entre de novo.</string>
+    <string name="np_pick_title">Escolha um jogo</string>
+    <string name="np_a11y_open_pre">Sala aberta. Escolham um jogo.</string>
+    <string name="np_a11y_brb_pre">Reconectando. Escolham um jogo.</string>
+    <string name="np_host_missing">%1$s não está mais na sua biblioteca. Escolha outro jogo.</string>
     <string name="np_host_left">O anfitrião saiu do jogo.</string>
     <string name="np_refused">O anfitrião não conseguiu te dar um lugar.</string>
     <string name="np_cant_start">Não foi possível iniciar o jogo remoto.</string>
@@ -394,4 +398,18 @@
     <string name="co_reset_all_msg">Todas as opções alteradas para %1$s voltam ao padrão do Parlor, em todos os jogos. As de um só jogo permanecem.</string>
     <string name="co_reset_do">Redefinir</string>
     <string name="layout_wall">Parede</string>
+    <string name="np_lobby_start">Criar um lobby</string>
+    <string name="np_lobby_start_sub">Abra uma sala primeiro e escolham um jogo juntos.</string>
+    <string name="np_lobby_title">Escolham um jogo juntos</string>
+    <string name="np_lobby_common">Jogos que todos têm</string>
+    <string name="np_lobby_none">Ainda não há jogo que todos tenham.</string>
+    <string name="np_lobby_suggestions">Sugestões</string>
+    <string name="np_lobby_by">Sugerido por %1$s</string>
+    <string name="np_lobby_suggest">Sugerir</string>
+    <string name="np_lobby_withdraw">Retirar</string>
+    <string name="np_lobby_play">Jogar este</string>
+    <string name="np_lobby_back">Voltar à escolha</string>
+    <string name="np_lobby_pick_first">Escolha um jogo para começar</string>
+    <string name="np_lobby_host_picks">O anfitrião escolhe o jogo. Sugira um de que você goste.</string>
+    <string name="np_share_msg_lobby">Entre no meu lobby no Parlor e vamos escolher um jogo juntos: %1$s</string>
 </resources>
