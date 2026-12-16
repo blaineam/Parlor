@@ -17,7 +17,7 @@ enum RommConfig {
     static var isConfigured: Bool { !address.isEmpty && !username.isEmpty && password != nil }
 
     /// The parsed address. Apple's App Transport Security only allows plain http:// to local-network hosts, so tailnet names are refused here.
-    static var parsedAddress: RommAddress? { if case .success(let a) = RommAddress.parse(address, tailnetNames: false) { return a }; return nil }
+    static var parsedAddress: RommAddress? { if case .success(let a) = RommAddress.parse(address) { return a }; return nil }
 
     static func save(address: String, username: String, password: String) {
         defaults.set(address, forKey: addressKey); defaults.set(username, forKey: userKey)

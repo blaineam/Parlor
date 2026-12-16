@@ -459,4 +459,5 @@
     <string name="np_lobby_pick_first">ゲームを選んで始めましょう</string>
     <string name="np_lobby_host_picks">ゲームはホストが決めます。好きなゲームをおすすめしてください。</string>
     <string name="np_share_msg_lobby">Parlorのロビーに参加して、いっしょにゲームを選ぼう: %1$s</string>
+    <string name="romm_e_tailscale">%1$s は Tailscale のアドレスです。machine.tailnet.ts.net のような Tailscale 名を使うか、tailscale serve を有効にして https にしてください。</string>
 </resources>

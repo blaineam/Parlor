@@ -60,10 +60,16 @@ targetTemplates:
       properties:
         NSUserActivityTypes: ["com.blainemiller.parlor.play"]
         UIBackgroundModes: [remote-notification]
-        # RomM servers on a home network are often plain http. This opens ONLY local-network hosts (bare names, .local, private IPs);
-        # it is not NSAllowsArbitraryLoads and adds no per-domain exception. docs/ROMM.md "Transport security".
+        # RomM servers on a home network are often plain http. NSAllowsLocalNetworking opens ONLY local-network hosts (bare names,
+        # .local); the one named exception is Tailscale's MagicDNS domain ts.net (and its subdomains), which WireGuard already
+        # encrypts end to end. It is not NSAllowsArbitraryLoads. ATS cannot name an IP range, so a Tailscale 100.x address needs
+        # https or the machine's ts.net name. docs/ROMM.md "Transport security" and "Tailscale".
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
     settings:
       base:
         SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h

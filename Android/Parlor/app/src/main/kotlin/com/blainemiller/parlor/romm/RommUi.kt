@@ -60,6 +60,7 @@ fun RommProblem.text(ctx: Context): String = when (this) {
         AddressError.UNSUPPORTED_SCHEME -> ctx.getString(R.string.romm_a_scheme)
         AddressError.CREDENTIALS_IN_URL -> ctx.getString(R.string.romm_a_creds)
         AddressError.PLAIN_HTTP -> ctx.getString(R.string.romm_e_http)
+        AddressError.TAILSCALE_IP -> ctx.getString(R.string.romm_e_tailscale, host)
     }
     is RommProblem.Server -> when (error.kind) {
         RommError.Kind.NOT_ROMM -> ctx.getString(R.string.romm_e_not_romm)
@@ -223,6 +224,8 @@ fun RommSettings(model: RommModel) {
             Pill(stringResource(R.string.romm_disconnect_btn), Palette.panel, Modifier.fillMaxWidth().testTag("romm-disconnect")) { confirm = true }
         } else {
             Field(address, { address = it }, stringResource(R.string.romm_addr_hint), Modifier.testTag("romm-address"), type = KeyboardType.Uri)
+            Spacer(Modifier.height(8.dp))
+            RommHostPolicy.tailscaleIpTyped(address)?.let { h -> Text(stringResource(R.string.romm_e_tailscale, h), color = Palette.pink, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp).testTag("romm-tailscale-hint")) }
             Spacer(Modifier.height(8.dp))
             Field(user, { user = it }, stringResource(R.string.romm_user), Modifier.testTag("romm-user"))
             Spacer(Modifier.height(8.dp))

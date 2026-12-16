@@ -11,6 +11,8 @@ enum RommAddressError: Error, Equatable {
     case credentialsInURL
     /// `http://` to a host that is not on a private network: use https://.
     case plainHTTPNotAllowed(host: String)
+    /// `http://100.x.y.z`: a Tailscale address. ATS cannot be opened for an IP range, so use the machine's `.ts.net` name or https.
+    case tailscaleAddress(host: String)
 
     var message: String {
         switch self {
@@ -19,6 +21,7 @@ enum RommAddressError: Error, Equatable {
         case .unsupportedScheme: "Use an http:// or https:// address."
         case .credentialsInURL: "Leave the user name and password out of the address; type them in their own fields."
         case .plainHTTPNotAllowed(let h): "\(h) is not on a private network, so Parlor needs https:// to protect your password."
+        case .tailscaleAddress(let h): "\(h) is a Tailscale address. Use your Tailscale name, like machine.tailnet.ts.net, or turn on tailscale serve for https."
         }
     }
 }
@@ -26,15 +29,14 @@ enum RommAddressError: Error, Equatable {
 /// When a plain `http://` server is acceptable: only a machine on the owner's own network (home LAN, loopback, link-local,
 /// a Tailscale address, a bare host name, `.local`). Anything on the open internet must be https://.
 enum RommHostPolicy {
-    static func allowsPlainHTTP(host rawHost: String, tailnetNames: Bool = true) -> Bool {
+    static func allowsPlainHTTP(host rawHost: String) -> Bool {
         let host = rawHost.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         if host.isEmpty { return false }
         if let v4 = ipv4(host) { return isPrivate(v4) }
         if host.contains(":") { return isPrivateV6(host) }
         if host == "localhost" || !host.contains(".") { return true }
-        var suffixes = [".local", ".lan", ".home.arpa", ".internal", ".localdomain"]
-        if tailnetNames { suffixes.append(".ts.net") }
-        return suffixes.contains { host.hasSuffix($0) }
+        // `.ts.net` (Tailscale MagicDNS) is opened by an ATS exception domain for ts.net (project.yml), so it is as good as `.local`.
+        return [".local", ".lan", ".home.arpa", ".internal", ".localdomain", ".ts.net"].contains { host.hasSuffix($0) }
     }
 
     static func ipv4(_ s: String) -> [Int]? {
@@ -45,11 +47,23 @@ enum RommHostPolicy {
         return out
     }
 
+    /// A Tailscale address (100.64.0.0/10). Plain http to it is not possible on Apple: ATS has no IP-range exception.
+    static func isTailscaleIP(_ host: String) -> Bool {
+        guard let a = ipv4(host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))) else { return false }
+        return a[0] == 100 && (64...127).contains(a[1])
+    }
+
+    /// For the live hint under the address field: the host when the owner has typed `http://100.x.y.z...`.
+    static func tailscaleIPTyped(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.lowercased().hasPrefix("http://"), let c = URLComponents(string: t), let h = c.host, isTailscaleIP(h) else { return nil }
+        return h
+    }
+
     private static func isPrivate(_ a: [Int]) -> Bool {
         switch (a[0], a[1]) {
         case (10, _), (127, _), (192, 168), (169, 254): true
         case (172, 16...31): true
-        case (100, 64...127): true   // Tailscale / carrier-grade NAT range
         default: false
         }
     }
@@ -71,14 +85,15 @@ struct RommAddress: Equatable, Hashable {
     var display: String { (base.host ?? "") + (base.port.map { ":\($0)" } ?? "") + (base.path == "" ? "" : base.path) }
 
     /// Parses what the owner typed. A missing scheme means https://.
-    static func parse(_ text: String, tailnetNames: Bool = true) -> Result<RommAddress, RommAddressError> {
+    static func parse(_ text: String) -> Result<RommAddress, RommAddressError> {
         var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty { return .failure(.empty) }
         if !t.contains("://") { t = "https://" + t }
         guard var c = URLComponents(string: t), let scheme = c.scheme?.lowercased(), let host = c.host, !host.isEmpty else { return .failure(.invalid) }
         guard scheme == "http" || scheme == "https" else { return .failure(.unsupportedScheme) }
         if c.user != nil || c.password != nil { return .failure(.credentialsInURL) }
-        if scheme == "http", !RommHostPolicy.allowsPlainHTTP(host: host, tailnetNames: tailnetNames) { return .failure(.plainHTTPNotAllowed(host: host)) }
+        if scheme == "http", RommHostPolicy.isTailscaleIP(host) { return .failure(.tailscaleAddress(host: host)) }
+        if scheme == "http", !RommHostPolicy.allowsPlainHTTP(host: host) { return .failure(.plainHTTPNotAllowed(host: host)) }
         c.scheme = scheme; c.query = nil; c.fragment = nil
         var path = c.path
         while path.hasSuffix("/") { path.removeLast() }

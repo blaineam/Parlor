@@ -5693,6 +5693,65 @@
           }
         }
       }
+    },
+    "%@ is a Tailscale address. Use your Tailscale name, like machine.tailnet.ts.net, or turn on tailscale serve for https." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is a Tailscale address. Use your Tailscale name, like machine.tailnet.ts.net, or turn on tailscale serve for https."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist eine Tailscale-Adresse. Verwende deinen Tailscale-Namen, etwa machine.tailnet.ts.net, oder aktiviere tailscale serve für https."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es una dirección de Tailscale. Usa tu nombre de Tailscale, como machine.tailnet.ts.net, o activa tailscale serve para tener https."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est une adresse Tailscale. Utilisez votre nom Tailscale, comme machine.tailnet.ts.net, ou activez tailscale serve pour avoir https."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è un indirizzo Tailscale. Usa il tuo nome Tailscale, come machine.tailnet.ts.net, oppure attiva tailscale serve per avere https."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は Tailscale のアドレスです。machine.tailnet.ts.net のような Tailscale 名を使うか、tailscale serve を有効にして https にしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) Tailscale 주소입니다. machine.tailnet.ts.net 같은 Tailscale 이름을 사용하거나 tailscale serve를 켜서 https를 사용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ é um endereço Tailscale. Use seu nome Tailscale, como machine.tailnet.ts.net, ou ative o tailscale serve para ter https."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 是 Tailscale 地址。请使用 Tailscale 名称（如 machine.tailnet.ts.net），或开启 tailscale serve 以使用 https。"
+          }
+        }
+      }
     }
   }
 }

@@ -38,7 +38,7 @@ final class RommService {
     /// Checks the address and the account against the server, and keeps them only if they work. Returns a readable problem, or nil.
     func connect(address text: String, username: String, password: String) async -> String? {
         let addr: RommAddress
-        switch RommAddress.parse(text, tailnetNames: false) {
+        switch RommAddress.parse(text) {
         case .failure(let e): return e.localizedText
         case .success(let a): addr = a
         }
@@ -218,6 +218,7 @@ extension RommAddressError {
         case .unsupportedScheme: String(localized: "Use an http:// or https:// address.")
         case .credentialsInURL: String(localized: "Leave the user name and password out of the address; type them in their own fields.")
         case .plainHTTPNotAllowed(let h): String(format: String(localized: "%@ is not on your local network, so Parlor needs https:// to protect your password."), h)
+        case .tailscaleAddress(let h): String(format: String(localized: "%@ is a Tailscale address. Use your Tailscale name, like machine.tailnet.ts.net, or turn on tailscale serve for https."), h)
         }
     }
 }

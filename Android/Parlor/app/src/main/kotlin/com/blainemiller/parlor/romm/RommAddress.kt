@@ -7,7 +7,9 @@ import java.net.URI
 import java.net.URISyntaxException
 
 /** Why a typed server address was refused. The UI turns each into a translated sentence. */
-enum class AddressError { EMPTY, INVALID, UNSUPPORTED_SCHEME, CREDENTIALS_IN_URL, PLAIN_HTTP }
+enum class AddressError { EMPTY, INVALID, UNSUPPORTED_SCHEME, CREDENTIALS_IN_URL, PLAIN_HTTP,
+    /** `http://100.x.y.z`: a Tailscale address. The network security config is domain-only, so use the machine's `.ts.net` name or https. */
+    TAILSCALE_IP }
 
 /**
  * Where plain `http://` is acceptable. Parlor never trusts the open internet with a password in clear text.
@@ -30,6 +32,17 @@ object RommHostPolicy {
         if (host.contains(':')) return host == "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")
         if (!host.contains('.')) return true
         return ANDROID_SUFFIXES.any { host.endsWith(".$it") }
+    }
+
+    /** A Tailscale address (100.64.0.0/10). */
+    fun isTailscaleIp(host: String): Boolean = ipv4(host.trim('[', ']'))?.let { it[0] == 100 && it[1] in 64..127 } ?: false
+
+    /** For the live hint under the address field: the host when `http://100.x.y.z...` has been typed. */
+    fun tailscaleIpTyped(text: String): String? {
+        val t = text.trim()
+        if (!t.lowercase().startsWith("http://")) return null
+        val host = runCatching { URI(t).host }.getOrNull()?.trim('[', ']') ?: return null
+        return host.takeIf { isTailscaleIp(it) }
     }
 
     fun ipv4(s: String): List<Int>? {
@@ -100,6 +113,7 @@ class RommAddress private constructor(val base: HttpUrl) {
             val host = uri.host?.trim('[', ']')?.takeIf { it.isNotEmpty() } ?: return AddressResult.Bad(AddressError.INVALID)
             if (scheme != "http" && scheme != "https") return AddressResult.Bad(AddressError.UNSUPPORTED_SCHEME)
             if (uri.userInfo != null) return AddressResult.Bad(AddressError.CREDENTIALS_IN_URL)
+            if (scheme == "http" && policy == HttpPolicy.ANDROID && RommHostPolicy.isTailscaleIp(host)) return AddressResult.Bad(AddressError.TAILSCALE_IP, host)
             if (scheme == "http" && !RommHostPolicy.allowsPlainHttp(host, policy)) return AddressResult.Bad(AddressError.PLAIN_HTTP, host)
             var path = (uri.rawPath ?: "").trimEnd('/')
             if (path.endsWith("/api")) path = path.removeSuffix("/api")
