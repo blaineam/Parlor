@@ -106,7 +106,7 @@ struct RoomView: View {
             NeonText(word, color: color, font: PFont.sign(72 * ten), tracking: 8, glow: 20)
             VStack(spacing: 2) {
                 if state.pre {
-                    Text("Pick a game together").font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                    Text(state.title).font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
                 } else {
                     Text("Now playing").font(PFont.caption).foregroundStyle(Palette.textMuted)
                     Text(state.title).font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
@@ -117,7 +117,7 @@ struct RoomView: View {
         .background(RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous).fill(Palette.ink))
         .overlay(NeonTube(shape: RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous), color: Palette.cyan, width: 2.5, glow: 10))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(word == "OPEN" ? "Room open" : word == "LIVE" ? "Match in progress" : "Reconnecting"). \(state.pre ? "Pick a game together." : "Now playing \(state.title).")")
+        .accessibilityLabel("\(word == "OPEN" ? "Room open" : word == "LIVE" ? "Match in progress" : "Reconnecting"). \(state.pre ? "Pick a game." : "Now playing \(state.title).")")
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -151,7 +151,7 @@ struct RoomView: View {
         if state.pre {
             VStack(alignment: .leading, spacing: 12 * ten) {
                 HStack {
-                    Text("Pick a game").font(PFont.headline)
+                    Text("Games in common").font(PFont.headline)
                     Spacer()
                     Text("\(state.common.count) in common").font(PFont.caption).foregroundStyle(Palette.textMuted)
                 }

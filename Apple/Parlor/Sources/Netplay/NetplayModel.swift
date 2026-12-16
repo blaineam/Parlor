@@ -30,8 +30,6 @@ final class NetplayModel {
     private(set) var common: [NetGame] = []
     /// This host opened the room with no game (so it can go back to picking until the match starts).
     private(set) var lobbyMode = false
-    /// This player's own netplay-capable games; set by the view that owns the library.
-    var library: () -> [NetGame] = { [] }
 
     let lobby: Lobby
     private let token = UUID().uuidString
@@ -42,9 +40,21 @@ final class NetplayModel {
     private var joinedAfterStart = false
     var findGame: (String, String, String) -> Game?
     private var lastStall = 0
-    private var hostLibrary: [NetGame] = []
+    /// This player's own netplay-capable games (built off the main thread, see `setLibrary`).
+    private var ownLibrary: [NetGame] = []
+    private var libraryReady = false
+    private var libraryGen = 0
+    /// Guest: the library has not been sent to the host on this connection yet (or changed since).
+    private var libSentForID: Int?
+    private var libDirty = true
+    /// Host: each seated player's list, by token.
     private var libs: [String: [NetGame]] = [:]
-    private var guestLibrary: [NetGame] = []
+    /// Host: seated players whose list has not arrived, and since when (the common list waits up to `LobbyLogic.libGrace` for them).
+    private var libWaiting: [String: Date] = [:]
+    private var holdUntil: Date?
+    private var commonGen = 0
+    /// Host: players turned into watchers because the chosen core seats fewer people (token -> seats they had).
+    private var demoted: [String: Int] = [:]
 
     init(findGame: @escaping (String, String, String) -> Game?) {
         self.findGame = findGame
@@ -88,7 +98,6 @@ final class NetplayModel {
         guard await lobby.createLobby() != nil else { phase = .ended(lobby.lastError ?? "Couldn't reach the lobby"); return }
         roster = Roster(maxPlayers: 4, pre: true)
         roster.hello(token: token, peerID: lobby.myId ?? 0, couch: couch, spectate: false, platform: NetplayPlatform.current)
-        hostLibrary = library()
         begin()
         phase = .lobby
         recomputeCommon()
@@ -97,7 +106,6 @@ final class NetplayModel {
     func join(code: String) async {
         phase = .connecting
         isHost = false
-        guestLibrary = library()
         guard await lobby.join(code: code) else { phase = .menu; errorText = lobby.lastError ?? "Couldn't reach the lobby"; return }
         begin()
         phase = .lobby
@@ -118,7 +126,8 @@ final class NetplayModel {
         Task { await lobby.leave() }
         phase = .menu
         roster = Roster()
-        common = []; libs = [:]; hostLibrary = []; guestLibrary = []; lobbyMode = false
+        common = []; libs = [:]; libWaiting = [:]; holdUntil = nil; demoted = [:]; lobbyMode = false
+        libSentForID = nil; libDirty = true; commonGen += 1
     }
 
     // MARK: lobby control
@@ -157,31 +166,35 @@ final class NetplayModel {
             republish()
         case "lib" where isHost:
             // Only a seated player of this room, from the connection that owns the token, counts toward the common set.
-            guard let tok = j["tok"]?.string, roster.members.contains(where: { $0.token == tok && $0.peerID == from && !$0.spectator }) else { return }
+            guard let tok = j["tok"]?.string, LobbyLogic.ownsToken(roster, token: tok, sender: from),
+                  roster.members.contains(where: { $0.token == tok && !$0.spectator }) else { return }
             libs[tok] = NetGame.decodeList(j["games"])
             if roster.pre { recomputeCommon() }
         case "suggest" where isHost:
-            guard let tok = j["tok"]?.string, roster.members.contains(where: { $0.token == tok && $0.peerID == from }) else { return }
+            guard let tok = j["tok"]?.string, LobbyLogic.ownsToken(roster, token: tok, sender: from) else { return }
             if roster.suggest(token: tok, core: j["core"]?.string ?? "", crc: j["crc"]?.string ?? "", common: common) { publish() }
         case "unsuggest" where isHost:
-            guard let tok = j["tok"]?.string, roster.members.contains(where: { $0.token == tok && $0.peerID == from }) else { return }
+            guard let tok = j["tok"]?.string, LobbyLogic.ownsToken(roster, token: tok, sender: from) else { return }
             if roster.unsuggest(token: tok) { publish() }
         case "common" where !isHost:
+            guard LobbyLogic.fromHost(from, hostID: lobby.hostId) else { return }
             common = NetGame.decodeList(j["games"])
         case "refuse" where !isHost:
+            guard LobbyLogic.fromHost(from, hostID: lobby.hostId) else { return }
             if j["tok"]?.string == token { phase = .ended(String((j["why"]?.string ?? "The host couldn't seat you.").prefix(300))) }
         case "ready" where isHost:
             if let tok = j["tok"]?.string { roster.setReady(token: tok, j["on"]?.boolValue ?? false); publish() }
         case "couch" where isHost:
             if let tok = j["tok"]?.string { roster.setCouch(token: tok, n: j["n"]?.intValue ?? 1); publish() }
         case "roster" where !isHost:
-            guard let r = Roster.decode(j) else { return }
+            guard LobbyLogic.fromHost(from, hostID: lobby.hostId), let r = Roster.decode(j) else { return }
             if roster.members.isEmpty && r.started { joinedAfterStart = true }
             let changedGame = roster.pre != r.pre || roster.core != r.core
             roster = r
             if changedGame { ready = false }
             if r.pre { game = nil; errorText = nil }
             guestResolveGame()
+            sendLibIfNeeded()
             if r.started, phase == .lobby, driver == nil, myMember != nil { launch() }
         default: break
         }
@@ -194,34 +207,119 @@ final class NetplayModel {
     }
 
     /// After a roster change: recompute the common set while picking (it also publishes), else just publish.
-    private func republish() { if roster.pre { recomputeCommon() } else { publish() } }
+    private func republish() {
+        pruneLibs()
+        if roster.pre { recomputeCommon() } else { publish() }
+    }
+
+    private func pruneLibs() {
+        libs = libs.filter { k, _ in roster.members.contains { $0.token == k } }
+        demoted = demoted.filter { k, _ in roster.members.contains { $0.token == k } }
+    }
 
     private func sendHello() {
         guard let ch = channel, lobby.myId != nil else { return }
         lastHello = Date()
         let j = Control.hello(token: token, couch: couch, spectate: spectate, core: roster.core, crc: roster.crc)
-        // The game list goes only to the host of the room this player chose to join, and only while a game is still to be picked.
-        let lib: JSONValue? = !spectate && (roster.pre || roster.members.isEmpty) ? Control.lib(token: token, games: guestLibrary) : nil
-        Task { _ = try? await ch.send(WireMessage(j)); if let lib { _ = try? await ch.send(WireMessage(lib)) } }
+        Task { _ = try? await ch.send(WireMessage(j)) }
+    }
+
+    /// Guest: the game list goes only to the host of the room this player joined, only while that room is still picking, only once the host
+    /// has seated this player as a player, and once per connection (again after a reconnect or when the library changes).
+    private func sendLibIfNeeded() {
+        guard !isHost, libraryReady, roster.pre, let me = myMember, !me.spectator, let ch = channel,
+              let myID = lobby.myId, let hostID = lobby.hostId, hostID != myID else { return }
+        guard libDirty || libSentForID != myID else { return }
+        libDirty = false; libSentForID = myID
+        let j = Control.lib(token: token, games: ownLibrary)
+        Task { _ = try? await ch.send(WireMessage(j), to: hostID) }
+    }
+
+    // MARK: library
+
+    /// What the view hands over for each game; copied on the main thread (cheap), checked off it.
+    struct LibraryEntry: Sendable { var core: String; var sys: String; var crc: String; var title: String; var path: String? }
+
+    /// This player's offer: games whose core is allowed for remote play and whose file is on this device (cloud-only games are left out).
+    nonisolated static func buildLibrary(_ entries: [LibraryEntry]) -> [NetGame] {
+        var verdict: [String: Bool] = [:]
+        var out: [NetGame] = []
+        for e in entries where !e.core.isEmpty {
+            let k = e.core + "|" + e.sys
+            let ok: Bool
+            if let v = verdict[k] { ok = v } else {
+                var buf = [CChar](repeating: 0, count: 512)
+                ok = pn_check_content(e.core, e.sys, 0, &buf, buf.count) == 0
+                verdict[k] = ok
+            }
+            guard ok else { continue }
+            if let p = e.path, !FileManager.default.fileExists(atPath: p) { continue }
+            out.append(NetGame(core: e.core, crc: e.crc, title: e.title, sys: e.sys))
+        }
+        return out
+    }
+
+    /// Builds the list in the background and applies it when done; later calls supersede earlier ones.
+    func setLibrary(_ entries: [LibraryEntry]) {
+        libraryGen += 1
+        let gen = libraryGen
+        Task { [weak self] in
+            let list = await Task.detached(priority: .utility) { Self.buildLibrary(entries) }.value
+            guard let self, gen == self.libraryGen, list != self.ownLibrary || !self.libraryReady else { return }
+            self.ownLibrary = list
+            self.libraryReady = true
+            self.libDirty = true
+            if self.isHost { if self.roster.pre { self.recomputeCommon() } } else { self.sendLibIfNeeded() }
+        }
     }
 
     // MARK: pick a game together
 
-    private func peersAllow(_ g: NetGame) -> Bool {
+    nonisolated private static func peersAllow(_ g: NetGame, csv: String) -> Bool {
         var buf = [CChar](repeating: 0, count: 512)
-        let csv = roster.platforms.joined(separator: ",")
         return pn_check_peers(g.core, g.sys, csv, &buf, buf.count) == 0
     }
 
     /// Host: the games every seated player has, then tell everyone (the roster follows, so suggestions and the list stay in step).
+    /// While a seated player's list is still on its way the previous list stays (no empty flash on every join); after
+    /// `LobbyLogic.libGrace` seconds it is computed without them and again when their list arrives. The work runs off the main thread.
     private func recomputeCommon() {
         guard isHost else { return }
-        libs = libs.filter { k, _ in roster.members.contains { $0.token == k } }
+        pruneLibs()
+        let now = Date()
         let others = roster.members.filter { !$0.spectator && $0.token != token }
-        let pending = others.contains { libs[$0.token] == nil }
-        common = LobbyLogic.common(host: hostLibrary, guests: others.map { libs[$0.token] ?? [] }, allowed: { [self] in peersAllow($0) })
-        roster.prunePicks(common: common, checkCommon: !pending)
-        if let ch = channel { let j = Control.common(common); Task { try? await ch.send(WireMessage(j)) } }
+        libWaiting = libWaiting.filter { k, _ in others.contains { $0.token == k } && libs[k] == nil }
+        for o in others where libs[o.token] == nil && libWaiting[o.token] == nil { libWaiting[o.token] = now }
+        roster.prunePicks(common: common, checkCommon: false)
+        publish()
+        if LobbyLogic.holdCommon(waiting: libWaiting, now: now) {
+            holdUntil = (libWaiting.values.max() ?? now).addingTimeInterval(LobbyLogic.libGrace)
+            return
+        }
+        holdUntil = nil
+        commonGen += 1
+        let gen = commonGen
+        let mine = ownLibrary, theirs = others.map { libs[$0.token] ?? [] }
+        let csv = roster.platforms.joined(separator: ",")
+        let missing = !libWaiting.isEmpty
+        Task { [weak self] in
+            let c = await Task.detached(priority: .utility) {
+                var memo: [String: Bool] = [:]
+                return LobbyLogic.common(host: mine, guests: theirs, allowed: { g in
+                    let k = g.core + "|" + g.sys
+                    if let v = memo[k] { return v }
+                    let v = Self.peersAllow(g, csv: csv); memo[k] = v; return v
+                })
+            }.value
+            self?.applyCommon(c, gen: gen, missing: missing)
+        }
+    }
+
+    private func applyCommon(_ c: [NetGame], gen: Int, missing: Bool) {
+        guard isHost, gen == commonGen, roster.pre else { return }
+        common = c
+        roster.prunePicks(common: c, checkCommon: !missing)
+        if let ch = channel { let j = Control.common(c); Task { try? await ch.send(WireMessage(j)) } }
         publish()
     }
 
@@ -245,11 +343,13 @@ final class NetplayModel {
         guard isHost, roster.pre else { return }
         let before = roster
         let seats = Int(pn_core_max_players(g.core))
-        guard roster.choose(g, maxPlayers: seats, common: common) else { return }
+        var out = demoted
+        guard roster.choose(g, maxPlayers: seats, common: common, demoted: &out) else { return }
         guard let chosen = findGame(roster.core, roster.crc, roster.title) else {
             roster = before; errorText = "That game isn't in your library any more."; return
         }
         errorText = nil
+        demoted = out
         game = chosen
         ready = false
         publish()
@@ -298,9 +398,12 @@ final class NetplayModel {
     private func housekeeping() {
         if lobby.myId != lastMyID, let id = lobby.myId {
             lastMyID = id
+            libSentForID = nil
             if isHost { if let i = roster.members.firstIndex(where: { $0.token == token }) { roster.members[i].peerID = id }; publish() }
             else { sendHello() }
         }
+        sendLibIfNeeded()
+        if isHost, roster.pre, let h = holdUntil, Date() >= h { recomputeCommon() }
         if !isHost, myMember == nil, lobby.isConnected, Date().timeIntervalSince(lastHello) > 1.5 { sendHello() }
         if isHost {
             let alive = Set(lobby.peers.map(\.id))

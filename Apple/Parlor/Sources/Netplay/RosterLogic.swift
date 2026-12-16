@@ -54,6 +54,23 @@ enum LobbyLogic {
     /// The games every seated player has: same core and, when both sides know a crc, the same crc. `host` is the host's own
     /// library, `guests` one library per other seated player (a player who has sent nothing counts as an empty library).
     /// `allowed` is the allow-list check for the table's device kinds. At most 300, sorted by title.
+    /// Host: how long to wait for a player's `lib` before computing without it.
+    static let libGrace: TimeInterval = 3
+
+    /// Whether the host must keep the previous common list for now: some seated player has not sent a `lib` yet and has been waited on
+    /// for less than `libGrace` seconds. `waiting` maps each such player to when the host first noticed the missing list.
+    static func holdCommon(waiting: [String: Date], now: Date, grace: TimeInterval = libGrace) -> Bool {
+        waiting.values.contains { now.timeIntervalSince($0) < grace }
+    }
+
+    /// Guests take `common` and `roster` only from the host's relay peer id (nil = not known yet = refuse).
+    static func fromHost(_ sender: Int, hostID: Int?) -> Bool { hostID != nil && sender == hostID }
+
+    /// Host: `lib`, `suggest` and `unsuggest` count only from the relay peer id that owns the token.
+    static func ownsToken(_ roster: Roster, token: String, sender: Int) -> Bool {
+        roster.members.contains { $0.token == token && $0.peerID == sender }
+    }
+
     static func common(host: [NetGame], guests: [[NetGame]], allowed: (NetGame) -> Bool) -> [NetGame] {
         var seen = Set<String>()
         var out: [NetGame] = []
@@ -105,12 +122,24 @@ extension Roster {
     /// people for the core's seat count. Returns false (nothing changed) if the room is not picking or the game is not common.
     @discardableResult
     mutating func choose(_ g: NetGame, maxPlayers max: Int, common: [NetGame]) -> Bool {
+        var none: [String: Int] = [:]
+        return choose(g, maxPlayers: max, common: common, demoted: &none)
+    }
+
+    /// As above. `demoted` is the host's record of players turned into watchers by a seat limit (token -> how many seats they had):
+    /// they are re-seated first-come in join order when the new core has room, and anyone left out is added to it.
+    /// A watcher who joined as one is never in `demoted`, so is never promoted.
+    @discardableResult
+    mutating func choose(_ g: NetGame, maxPlayers max: Int, common: [NetGame], demoted: inout [String: Int]) -> Bool {
         guard pre, !started, let entry = common.first(where: { $0.matches(g) }) else { return false }
         core = entry.core; title = entry.title; crc = entry.crc
         maxPlayers = Swift.min(4, Swift.max(1, max))
         pre = false
         picks = []
-        reseat()
+        demoted = demoted.filter { k, _ in members.contains { $0.token == k } }
+        let out = reseat(restoring: demoted)
+        for k in demoted.keys where members.contains(where: { $0.token == k && !$0.spectator }) { demoted[k] = nil }
+        for (k, v) in out { demoted[k] = v }
         for i in members.indices where !members[i].spectator { members[i].ready = false }
         return true
     }
@@ -126,15 +155,20 @@ extension Roster {
         return true
     }
 
-    /// Seats everyone again for the current `maxPlayers`, keeping join order and each player's couch size.
-    /// Someone left without a seat becomes a watcher.
-    mutating func reseat() {
-        let seated = members.indices.filter { !members[$0].spectator }
-        let wants = seated.map { Swift.max(1, members[$0].slots.count) }
+    /// Seats everyone again for the current `maxPlayers`, in join order, keeping each player's couch size. `restoring` lists watchers
+    /// (token -> couch size) who were earlier turned into watchers by a seat limit and get a seat again if there is room.
+    /// Someone left without a seat becomes a watcher. Returns who was newly turned into a watcher (token -> couch size).
+    @discardableResult
+    mutating func reseat(restoring: [String: Int] = [:]) -> [String: Int] {
+        let seated = members.indices.filter { !members[$0].spectator || restoring[members[$0].token] != nil }
+        let wants = seated.map { i in members[i].spectator ? Swift.max(1, restoring[members[i].token] ?? 1) : Swift.max(1, members[i].slots.count) }
         for i in seated { members[i].slots = [] }
+        var out: [String: Int] = [:]
         for (n, i) in seated.enumerated() {
             let take = Array(freeSlots.prefix(Swift.min(wants[n], maxPlayers)))
-            if take.isEmpty { members[i].spectator = true; members[i].ready = true } else { members[i].slots = take }
+            if take.isEmpty { members[i].spectator = true; members[i].ready = true; out[members[i].token] = wants[n] }
+            else { members[i].slots = take; members[i].spectator = false; members[i].ready = false }
         }
+        return out
     }
 }

@@ -169,6 +169,89 @@ final class PregameLobbyTests: XCTestCase {
         XCTAssertEqual(NetGame.decodeList(j["games"]).count, 300)
     }
 
+    // D2: wait for a joiner's list before recomputing, at most the grace period.
+    func testCommonIsHeldWhileAListIsPendingAndReleasedAfterTheGrace() {
+        let t0 = Date(timeIntervalSince1970: 1000)
+        XCTAssertFalse(LobbyLogic.holdCommon(waiting: [:], now: t0), "nobody pending: compute")
+        XCTAssertTrue(LobbyLogic.holdCommon(waiting: ["a": t0], now: t0.addingTimeInterval(0.5)))
+        XCTAssertTrue(LobbyLogic.holdCommon(waiting: ["a": t0], now: t0.addingTimeInterval(2.9)))
+        XCTAssertFalse(LobbyLogic.holdCommon(waiting: ["a": t0], now: t0.addingTimeInterval(3.0)), "gave up waiting")
+        XCTAssertTrue(LobbyLogic.holdCommon(waiting: ["a": t0, "b": t0.addingTimeInterval(2)], now: t0.addingTimeInterval(4)), "a newer joiner is still within its wait")
+    }
+
+    // D3: who may send what.
+    func testOnlyTheHostIsHeardForRosterAndCommonAndOnlyTheOwnerOfATokenCounts() {
+        XCTAssertTrue(LobbyLogic.fromHost(5, hostID: 5))
+        XCTAssertFalse(LobbyLogic.fromHost(6, hostID: 5))
+        XCTAssertFalse(LobbyLogic.fromHost(5, hostID: nil), "host not known yet: refuse")
+        let r = room()
+        XCTAssertTrue(LobbyLogic.ownsToken(r, token: "guest", sender: 2))
+        XCTAssertFalse(LobbyLogic.ownsToken(r, token: "guest", sender: 1), "another connection cannot speak for the token")
+        XCTAssertFalse(LobbyLogic.ownsToken(r, token: "nobody", sender: 2))
+    }
+
+    // D4: spectators may suggest.
+    func testASpectatorMaySuggest() {
+        var r = room()
+        r.hello(token: "watcher", peerID: 3, couch: 1, spectate: true, platform: "ios-arm64")
+        XCTAssertTrue(r.suggest(token: "watcher", core: "mgba", crc: "", common: [g("mgba", "Two", crc: "bb")]))
+    }
+
+    // D5: an empty crc is unknown; crcs compare ignoring case.
+    func testEmptyCrcMatchesAndCaseIsIgnored() {
+        XCTAssertTrue(g("mgba", "A", crc: "").matches(g("mgba", "A", crc: "bb")))
+        XCTAssertTrue(g("mgba", "A", crc: "bb").matches(g("mgba", "A", crc: "")))
+        var upper = g("mgba", "A"); upper.crc = "BB"
+        XCTAssertTrue(upper.matches(g("mgba", "A", crc: "bb")))
+        XCTAssertFalse(g("mgba", "A", crc: "aa").matches(g("mgba", "A", crc: "bb")))
+        XCTAssertFalse(g("mgba", "A").matches(g("fceumm", "A")), "different core never matches")
+        XCTAssertTrue(NetGame.crcMatches("", "ab")); XCTAssertTrue(NetGame.crcMatches("AB", "ab")); XCTAssertFalse(NetGame.crcMatches("ab", "cd"))
+        let common = LobbyLogic.common(host: [g("mgba", "A", crc: "bb")], guests: [[g("mgba", "A", crc: "")]], allowed: { _ in true })
+        XCTAssertEqual(common.count, 1, "what was offered can be resolved")
+    }
+
+    // D6: a seat limit turns the surplus into watchers; the next choose seats them again, real watchers stay watchers.
+    func testSeatLimitDemotesInJoinOrderAndTheNextChooseRestoresThem() {
+        var r = Roster(maxPlayers: 4, pre: true)
+        r.hello(token: "host", peerID: 1, couch: 1, spectate: false, platform: "macos-arm64")
+        r.hello(token: "b", peerID: 2, couch: 2, spectate: false, platform: "macos-arm64")
+        r.hello(token: "c", peerID: 3, couch: 1, spectate: false, platform: "macos-arm64")
+        r.hello(token: "w", peerID: 4, couch: 1, spectate: true, platform: "macos-arm64")
+        let one = g("a", "One", crc: "1"), two = g("b", "Two", crc: "2"), four = g("c", "Four", crc: "3")
+        let common = [one, two, four]
+        var demoted: [String: Int] = [:]
+        XCTAssertTrue(r.choose(one, maxPlayers: 2, common: common, demoted: &demoted))
+        XCTAssertEqual(r.members.map(\.slots), [[0], [1], [], []], "host keeps seat 0, b is cut to the one seat left")
+        XCTAssertEqual(r.members.map(\.spectator), [false, false, true, true])
+        XCTAssertEqual(demoted, ["c": 1], "only the player cut by the limit is remembered")
+        XCTAssertTrue(r.backToPicking())
+        XCTAssertTrue(r.members[2].spectator, "stays a watcher while picking")
+        XCTAssertTrue(r.choose(four, maxPlayers: 4, common: common, demoted: &demoted))
+        XCTAssertEqual(r.members.map(\.spectator), [false, false, false, true], "c is back; the real watcher is never promoted")
+        XCTAssertEqual(r.members[2].slots, [2]); XCTAssertEqual(r.members[1].slots, [1])
+        XCTAssertTrue(demoted.isEmpty)
+    }
+
+    func testCouchCountsAreKeptAcrossChooseAndRestore() {
+        var r = Roster(maxPlayers: 4, pre: true)
+        r.hello(token: "a", peerID: 1, couch: 2, spectate: false)
+        r.hello(token: "b", peerID: 2, couch: 2, spectate: false)
+        let x = g("a", "X", crc: "1"), y = g("b", "Y", crc: "2")
+        var demoted: [String: Int] = [:]
+        XCTAssertTrue(r.choose(x, maxPlayers: 2, common: [x, y], demoted: &demoted))
+        XCTAssertEqual(r.members.map(\.slots), [[0, 1], []])
+        XCTAssertEqual(demoted, ["b": 2])
+        r.backToPicking()
+        XCTAssertTrue(r.choose(y, maxPlayers: 4, common: [x, y], demoted: &demoted))
+        XCTAssertEqual(r.members.map(\.slots), [[0, 1], [2, 3]], "keeps the couch count")
+        // A departed watcher is forgotten rather than restored.
+        var r2 = Roster(maxPlayers: 4, pre: true)
+        r2.hello(token: "a", peerID: 1, couch: 1, spectate: false)
+        var d2: [String: Int] = ["gone": 1]
+        XCTAssertTrue(r2.choose(x, maxPlayers: 4, common: [x], demoted: &d2))
+        XCTAssertTrue(d2.isEmpty)
+    }
+
     func testSuggestUnsuggestAndCommonMessageShapes() {
         let s = Control.suggest(token: "t", core: "mgba", crc: "bb")
         XCTAssertEqual([s["t"]?.string, s["tok"]?.string, s["core"]?.string, s["crc"]?.string], ["suggest", "t", "mgba", "bb"])

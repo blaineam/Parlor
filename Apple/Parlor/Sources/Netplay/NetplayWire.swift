@@ -110,8 +110,9 @@ struct NetGame: Equatable, Hashable, Sendable {
         self.title = String(title.prefix(Self.maxTitle)); self.sys = String(sys.prefix(32))
     }
 
-    /// Same core and, when both sides know a crc, the same crc.
-    func matches(_ o: NetGame) -> Bool { core == o.core && (crc.isEmpty || o.crc.isEmpty || crc == o.crc) }
+    /// Same core and, when both sides know a crc, the same crc. An empty crc means unknown and matches anything; crcs compare ignoring case.
+    func matches(_ o: NetGame) -> Bool { core == o.core && Self.crcMatches(crc, o.crc) }
+    static func crcMatches(_ a: String, _ b: String) -> Bool { a.isEmpty || b.isEmpty || a.lowercased() == b.lowercased() }
     var key: String { core + "|" + crc }
 
     var json: JSONValue { .object(["core": .string(core), "crc": .string(crc), "title": .string(title), "sys": .string(sys)]) }

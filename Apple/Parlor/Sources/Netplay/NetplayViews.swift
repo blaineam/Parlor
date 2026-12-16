@@ -35,10 +35,9 @@ struct NetplayFlow: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .parlorScreen(tint: Palette.pink)
         .onAppear {
-            let g = games
-            model.findGame = { core, crc, _ in g.first { $0.coreID == core && (crc.isEmpty || $0.crc32.lowercased() == crc.lowercased()) } }
+            model.findGame = findGame()
             model.rename(name)
-            model.library = { g.compactMap { NetGame(game: $0) } }
+            model.setLibrary(libraryEntries)
             if case .host(let game) = entry { Task { await model.host(game: game) } }
             if case .lobby = entry { Task { await model.hostLobby() } }
             if let c = NetplayLaunch.pendingCode { NetplayLaunch.pendingCode = nil; code = c }
@@ -50,6 +49,28 @@ struct NetplayFlow: View {
             #endif
         }
         .onDisappear { model.leave() }
+        .onChange(of: librarySignature) { _, _ in model.findGame = findGame(); model.setLibrary(libraryEntries) }
+    }
+
+    private func findGame() -> (String, String, String) -> Game? {
+        let g = games
+        return { core, crc, _ in g.first { $0.coreID == core && NetGame.crcMatches($0.crc32, crc) } }
+    }
+
+    /// Changes whenever a game is added, removed, identified or its file arrives, so the offered list stays current.
+    private var librarySignature: Int {
+        var h = Hasher()
+        for g in games { h.combine(g.id); h.combine(g.crc32); h.combine(g.fileName); h.combine(g.coreOverride) }
+        return h.finalize()
+    }
+
+    /// A plain copy of what the lobby needs from each game; the heavy checks run off the main thread.
+    private var libraryEntries: [NetplayModel.LibraryEntry] {
+        games.map { g in
+            // A synced row can name a file another device wrote: only a game whose file is here is offered. Native games have no file.
+            let path = g.fileName.isEmpty ? nil : (g.romFolder.isEmpty ? g.romURL : g.romStorageURL)?.path
+            return NetplayModel.LibraryEntry(core: g.coreID, sys: g.systemID, crc: g.crc32, title: g.title, path: path)
+        }
     }
 
     private func close() { model.leave(); dismiss() }
@@ -119,7 +140,7 @@ private struct LobbyScreen: View {
         let mine = model.myPick
         let picks = model.roster.picks.map { p in row(p.game, by: p.token == me?.token ? "you" : model.name(ofToken: p.token), mine: p.token == me?.token, id: "pick-" + p.token) }
         let common = model.common.map { g in row(g, mine: mine.map { $0.game.matches(g) } ?? false, id: "common-" + g.key) }
-        return RoomState(title: model.roster.title.isEmpty ? "Room" : model.roster.title, code: model.lobby.code, qr: model.lobby.inviteQR(scale: 6), inviteURL: model.lobby.inviteURL,
+        return RoomState(title: model.roster.pre ? "Pick a game" : model.roster.title.isEmpty ? "Room" : model.roster.title, code: model.lobby.code, qr: model.lobby.inviteQR(scale: 6), inviteURL: model.lobby.inviteURL,
                          seats: seats, watchers: watchers, isHost: model.isHost, connected: model.lobby.isConnected, canStart: model.canStart,
                          started: model.roster.started, spectating: me?.spectator ?? false, myReady: model.ready, error: model.errorText,
                          pre: model.roster.pre, canGoBack: model.isHost && model.lobbyMode && !model.roster.pre && !model.roster.started, picks: picks, common: common)
@@ -142,17 +163,5 @@ struct NetplayHUD: View {
             }
             Spacer()
         }.padding(.top, 44).frame(maxWidth: .infinity).allowsHitTesting(false)
-    }
-}
-
-extension NetGame {
-    /// What this player offers to a room that is still picking: only games whose core is allowed for remote play.
-    /// Core id, crc, title and system id; no paths or files.
-    init?(game g: Game) {
-        let core = g.coreID
-        guard !core.isEmpty else { return nil }
-        var buf = [CChar](repeating: 0, count: 512)
-        guard pn_check_content(core, g.systemID, 0, &buf, buf.count) == 0 else { return nil }
-        self.init(core: core, crc: g.crc32, title: g.title, sys: g.systemID)
     }
 }
