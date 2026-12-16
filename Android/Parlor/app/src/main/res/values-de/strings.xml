@@ -300,6 +300,7 @@
     <string name="seat_code">Platz in Raum %1$s</string>
     <string name="seat_failed">Die Platzseite konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="seat_details">Verbindungsdetails</string>
+    <string name="seat_details_note">Beim Ändern verbindet sich der Platz neu</string>
     <string name="seat_no_browser">Auf diesem Gerät wurde kein Browser gefunden. Kopiere diesen Link und öffne ihn in einem Browser auf einem beliebigen Gerät.</string>
     <string name="seat_copy_link">Link kopieren</string>
     <string name="seat_link_copied">Link kopiert</string>

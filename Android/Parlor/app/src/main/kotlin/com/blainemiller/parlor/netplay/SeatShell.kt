@@ -10,7 +10,8 @@ import android.net.Uri
 
 /**
  * The seat page address with the page's connection details (the badges under the picture: ping, fps, Mbps and the rest) switched on or off.
- * Off is the default and carries no `debug` parameter at all. The page reads `?debug=1`; the fragment (`#s=...`, the seat secret) is kept as is.
+ * The address always states the choice (`debug=0` or `debug=1`, replacing any existing value), because the page lets an explicit `?debug=0` win over the value it stored itself (localStorage `seat.debug`); leaving it out would let a stored 1 keep the badges on.
+ * The page reads it once, at load; the fragment (`#s=...`, the seat secret) is kept as is.
  */
 fun seatPageUrl(base: String, debug: Boolean): String {
     val hashAt = base.indexOf('#')
@@ -19,7 +20,7 @@ fun seatPageUrl(base: String, debug: Boolean): String {
     val qAt = head.indexOf('?')
     val path = if (qAt >= 0) head.substring(0, qAt) else head
     val params = (if (qAt >= 0) head.substring(qAt + 1) else "").split('&').filter { it.isNotEmpty() && it.substringBefore('=') != "debug" }.toMutableList()
-    if (debug) params.add("debug=1")
+    params.add(if (debug) "debug=1" else "debug=0")
     return path + (if (params.isEmpty()) "" else "?" + params.joinToString("&")) + frag
 }
 

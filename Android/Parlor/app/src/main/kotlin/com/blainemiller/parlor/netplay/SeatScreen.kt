@@ -113,7 +113,10 @@ fun SeatScreen(invite: Invite, onBack: () -> Unit) {
                 Text(stringResource(R.string.seat_code, invite.code), color = Palette.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 SeatSpinner(loading)
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.seat_details), color = Palette.dim, fontSize = 12.sp, maxLines = 1)
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(stringResource(R.string.seat_details), color = Palette.dim, fontSize = 12.sp, maxLines = 1)
+                    Text(stringResource(R.string.seat_details_note), color = Palette.dim, fontSize = 9.sp, maxLines = 1)
+                }
                 Spacer(Modifier.width(6.dp))
                 Switch(details, { on ->
                     details = on; prefs.edit().putBoolean(PREF_DETAILS, on).apply()

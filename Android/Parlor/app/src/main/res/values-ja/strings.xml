@@ -300,6 +300,7 @@
     <string name="seat_code">ルーム %1$s の席</string>
     <string name="seat_failed">席のページを開けませんでした。接続を確認してもう一度お試しください。</string>
     <string name="seat_details">接続の詳細</string>
+    <string name="seat_details_note">変更すると席に再接続します</string>
     <string name="seat_no_browser">この端末にブラウザが見つかりません。このリンクをコピーして、任意の端末のブラウザで開いてください。</string>
     <string name="seat_copy_link">リンクをコピー</string>
     <string name="seat_link_copied">リンクをコピーしました</string>

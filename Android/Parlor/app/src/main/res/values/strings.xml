@@ -300,6 +300,7 @@
     <string name="seat_code">Seat in room %1$s</string>
     <string name="seat_failed">The seat page could not be opened. Check your connection and try again.</string>
     <string name="seat_details">Connection details</string>
+    <string name="seat_details_note">Changing this reconnects the seat</string>
     <string name="seat_no_browser">No browser was found on this device. Copy this link and open it in a browser on any device.</string>
     <string name="seat_copy_link">Copy link</string>
     <string name="seat_link_copied">Link copied</string>

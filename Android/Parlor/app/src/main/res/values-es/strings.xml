@@ -300,6 +300,7 @@
     <string name="seat_code">Asiento en la sala %1$s</string>
     <string name="seat_failed">No se pudo abrir la página del asiento. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="seat_details">Detalles de conexión</string>
+    <string name="seat_details_note">Al cambiarlo, el asiento se reconecta</string>
     <string name="seat_no_browser">No se encontró ningún navegador en este dispositivo. Copia este enlace y ábrelo en un navegador de cualquier dispositivo.</string>
     <string name="seat_copy_link">Copiar enlace</string>
     <string name="seat_link_copied">Enlace copiado</string>

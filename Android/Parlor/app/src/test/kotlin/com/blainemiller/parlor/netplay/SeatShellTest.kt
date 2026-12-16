@@ -8,16 +8,20 @@ import org.junit.Test
 class SeatShellTest {
     private val base = "https://tether-relay.wemiller.workers.dev/seat/?c=ZX92#s=ABCD2345"
 
-    @Test fun detailsOffLeavesTheAddressAlone() = assertEquals(base, seatPageUrl(base, false))
+    @Test fun detailsOffSaysDebugZeroSoAStoredOneCannotWin() = assertEquals("https://tether-relay.wemiller.workers.dev/seat/?c=ZX92&debug=0#s=ABCD2345", seatPageUrl(base, false))
     @Test fun detailsOnAddsDebugBeforeTheSecret() = assertEquals("https://tether-relay.wemiller.workers.dev/seat/?c=ZX92&debug=1#s=ABCD2345", seatPageUrl(base, true))
     @Test fun detailsOnIsIdempotentAndOffRemovesIt() {
         val on = seatPageUrl(base, true)
         assertEquals(on, seatPageUrl(on, true))
-        assertEquals(base, seatPageUrl(on, false))
+        val off = seatPageUrl(base, false)
+        assertEquals(off, seatPageUrl(on, false))
+        assertEquals(on, seatPageUrl(off, true))
     }
     @Test fun noQueryAndNoFragment() {
         assertEquals("https://x/seat/?debug=1", seatPageUrl("https://x/seat/", true))
-        assertEquals("https://x/seat/", seatPageUrl("https://x/seat/?debug=1", false))
+        assertEquals("https://x/seat/?debug=0", seatPageUrl("https://x/seat/?debug=1", false))
+        assertEquals("https://x/seat/?debug=0", seatPageUrl("https://x/seat/", false))
+        assertEquals("https://x/seat/?a=1&debug=1#s=A", seatPageUrl("https://x/seat/?debug=0&a=1#s=A", true))
         assertEquals("https://x/seat/?debug=1#s=A", seatPageUrl("https://x/seat/#s=A", true))
     }
     @Test fun theDetailsAddressIsStillAllowedInTheSeatWebView() {
