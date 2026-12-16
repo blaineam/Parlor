@@ -60,6 +60,10 @@ targetTemplates:
       properties:
         NSUserActivityTypes: ["com.blainemiller.parlor.play"]
         UIBackgroundModes: [remote-notification]
+        # RomM servers on a home network are often plain http. This opens ONLY local-network hosts (bare names, .local, private IPs);
+        # it is not NSAllowsArbitraryLoads and adds no per-domain exception. docs/ROMM.md "Transport security".
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     settings:
       base:
         SWIFT_OBJC_BRIDGING_HEADER: Support/Parlor-Bridging-Header.h
@@ -73,7 +77,7 @@ targetTemplates:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Parlor
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Parlor connects straight to a friend's device on your own network: a friend's browser when you invite them to play, or a PSP Ad Hoc server whose address you type in Online play. It never scans or lists other devices on your network."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Parlor connects straight to a friend's device on your own network: a friend's browser when you invite them to play, a PSP Ad Hoc server whose address you type in Online play, or your own RomM server when you type its address in Settings. It never scans or lists other devices on your network."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Parlor uses the microphone only if you turn on commentary for recordings and streams."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Parlor saves your clean game recordings and screenshots to Photos when you ask it to."
         LD_RUNPATH_SEARCH_PATHS: ["@executable_path/Frameworks", "@loader_path/Frameworks"]
@@ -232,7 +236,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests
-        excludes: [Logic, SyncTests, ClubTests, TVUI, FlashUI, FlashQA]
+        excludes: [Logic, SyncTests, ClubTests, RommTests, TVUI, FlashUI, FlashQA]
     dependencies:
       - target: Parlor
     settings:

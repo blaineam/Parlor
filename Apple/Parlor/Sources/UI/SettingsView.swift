@@ -51,6 +51,7 @@ struct SettingsView: View {
                 #endif
                 SyncSettingsSection()
                 MirrorSettingsSection()
+                RommSettingsSection()
                 RASettingsSection()
                 ParlorSection("Look and feel", tint: Palette.mint) {
                     Toggle("Haptics", isOn: $haptics)

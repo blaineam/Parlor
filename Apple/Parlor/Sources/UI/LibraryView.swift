@@ -44,6 +44,9 @@ struct LibraryView: View {
     @State private var identifyingGame: Game?
     @State private var importing = false
     @State private var showSettings = false
+    @State private var showRomm = false
+    /// Set when a RomM server is connected (the password is in the Keychain); shows the RomM button.
+    @AppStorage(RommConfig.addressKey) private var rommAddress = ""
     @State private var banner: String?
     @State private var netplayHost: Game?
     @State private var netplayUnavailable: String?
@@ -240,6 +243,7 @@ struct LibraryView: View {
             if games.isEmpty && !starterOffered && !ProcessInfo.processInfo.arguments.contains("--seed-demo") { starterOffered = true; showStarter = true }
         }
         .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
+        .sheet(isPresented: $showRomm) { RommLibraryView(onPlay: { g in showRomm = false; Task { try? await Task.sleep(nanoseconds: 600_000_000); play(g) } }).parlorSheetStyle() }
         .sheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
         .overlay { HandoffProgressCard() }
@@ -451,6 +455,7 @@ struct LibraryView: View {
             #if !os(tvOS)
             Button { importing = true } label: { Image(systemName: "plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Add games")
             #endif
+            if !rommAddress.isEmpty { Button { showRomm = true } label: { Image(systemName: "externaldrive.connected.to.line.below") }.buttonStyle(.parlorIcon()).accessibilityLabel("RomM server").accessibilityIdentifier("header.romm") }
             Button { showStarter = true } label: { Image(systemName: "gift") }.buttonStyle(.parlorIcon()).accessibilityLabel("Starter games").accessibilityIdentifier("header.starter")
             Button { showJoin = true } label: { Image(systemName: "person.badge.plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Join a friend's game").accessibilityIdentifier("header.join")
             Button { showSettings = true } label: { Image(systemName: "gearshape") }.buttonStyle(.parlorIcon()).accessibilityLabel("Settings").accessibilityIdentifier("header.settings")
