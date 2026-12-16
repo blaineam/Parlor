@@ -48,7 +48,10 @@ class RommClientTest {
         assertEquals("application/x-www-form-urlencoded", token.getHeader("Content-Type")?.substringBefore(';'))
         assertTrue("grant_type=password" in body); assertTrue("username=ann" in body)
         assertTrue("scope=me.read+roms.read+platforms.read" in body || "scope=me.read%20roms.read%20platforms.read" in body, body)
-        assertTrue("password=p%40ss+word%26%3D" in body, body)
+        // The form field decodes back to exactly what was typed, whichever way the encoder spells the space (+ or %20).
+        val fields = body.split("&").associate { it.substringBefore("=") to java.net.URLDecoder.decode(it.substringAfter("="), "UTF-8") }
+        assertEquals("p@ss word&=", fields["password"], body)
+        assertEquals(4, fields.size, body)
         val call = seen.first { it.path == "/api/platforms" }
         assertEquals("Bearer AT-1", call.getHeader("Authorization"))
         assertFalse(call.requestUrl.toString().contains("ss"), "no password in the URL")
