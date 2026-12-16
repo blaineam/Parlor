@@ -108,7 +108,7 @@ final class RemoteSeatTests: XCTestCase {
         let wait = RemoteSeatPolicy.keyframeDelay(now: 10.1, last: 10, pending: false)
         XCTAssertEqual(try XCTUnwrap(wait), RemoteSeatPolicy.keyframeGap - 0.1, accuracy: 1e-9)
         XCTAssertNil(RemoteSeatPolicy.keyframeDelay(now: 10.2, last: 10.4, pending: true), "one is already waiting: merge")
-        XCTAssertEqual(RemoteSeatPolicy.keyframeDelay(now: 11, last: 10.4, pending: false), 0)
+        XCTAssertEqual(RemoteSeatPolicy.keyframeDelay(now: 11.5, last: 10.4, pending: false), 0)
     }
 
     /// The evidence for the "frame rate drops to zero until a button is pressed" report: when the core gives no new picture (a still
