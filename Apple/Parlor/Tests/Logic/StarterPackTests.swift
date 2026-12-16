@@ -39,11 +39,12 @@ final class StarterPackTests: XCTestCase {
         }
     }
 
-    /// The Arcade shelf holds real games: the console proof-of-life demos live under their own console as tech demos.
-    func testArcadeShelfHasNoTechDemos() throws {
+    /// The Arcade shelf holds real games, never a "Toy" or "Demo".
+    func testArcadeShelfHoldsRealGames() throws {
         let c = try catalog()
-        for e in c.entries where e.genre == "Tech demo" { XCTAssertFalse(e.isArcade, "\(e.id) is a tech demo, not an Arcade game") }
-        for e in c.entries where e.isArcade { XCTAssertNotEqual(e.genre, "Demo"); XCTAssertNotEqual(e.genre, "Toy") }
+        for e in c.entries where e.isArcade { for bad in ["Demo", "Toy", "Tech demo"] { XCTAssertNotEqual(e.genre, bad, "\(e.id) is not a real game") } }
+        let own = Set(["aurora-veil", "gem-grotto", "meteor-parade", "ripple-duel", "prism-chase", "lantern-drift"])
+        for e in c.entries where own.contains(e.id) { XCTAssertTrue(e.isArcade, "\(e.id) belongs on the Arcade shelf") }
     }
 
     func testBudgetAndShelves() throws {

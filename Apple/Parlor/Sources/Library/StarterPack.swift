@@ -111,9 +111,10 @@ enum StarterPack {
             if g.starterID.isEmpty { g.starterID = "bumperbash" }
             changed = true
         }
-        // The one-chip demos that proved each console's core are tech demos, not games: they left the Arcade shelf and live under their console.
-        let demos: Set<String> = ["aurora-veil", "gem-grotto", "meteor-parade", "ripple-duel", "prism-chase", "lantern-drift"]
-        for g in games where demos.contains(g.starterID) && g.collection == GameCollection.arcade { g.collection = ""; changed = true }
+        // Aurora Veil, Gem Grotto, Meteor Parade, Ripple Duel, Prism Chase and Lantern Drift are full games now. A build that shelved them
+        // as tech demos left them off the Arcade shelf: put them back.
+        let realGames: Set<String> = ["aurora-veil", "gem-grotto", "meteor-parade", "ripple-duel", "prism-chase", "lantern-drift"]
+        for g in games where realGames.contains(g.starterID) && g.collection != GameCollection.arcade { g.collection = GameCollection.arcade; changed = true }
         if changed { try? context.save() }
     }
 

@@ -79,7 +79,6 @@ struct RemoteSeatFlow: View {
         ScrollView {
             VStack(spacing: 18 * ten) {
                 HStack {
-                    NeonBadge(text: "EXPERIMENTAL", color: Palette.violet)
                     Spacer()
                     Button("Close", action: close).buttonStyle(.parlor(.secondary, compact: true))
                 }
