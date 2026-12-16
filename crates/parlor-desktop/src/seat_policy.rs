@@ -142,6 +142,13 @@ pub fn shape(kbps: i64, fps: i64, previous: Option<&Plan>) -> (i64, i64) {
 
 #[allow(clippy::too_many_arguments)]
 pub fn plan(quality: Quality, guests: usize, link_kbps: Option<i64>, encoder_drop: f64, thermal: i32, low_power: bool, device: Device, network: Network, previous: Option<&Plan>) -> Plan {
+    plan_with(quality, guests, link_kbps, encoder_drop, thermal, low_power, device, network, previous, None)
+}
+
+/// `fps_capped` is the verdict of [`FpsGovernor`] (hysteresis, so the frame rate does not flap and rebuild the encoder over and over);
+/// None = the old instant rule (`encoder_drop` above 0.15).
+#[allow(clippy::too_many_arguments)]
+pub fn plan_with(quality: Quality, guests: usize, link_kbps: Option<i64>, encoder_drop: f64, thermal: i32, low_power: bool, device: Device, network: Network, previous: Option<&Plan>, fps_capped: Option<bool>) -> Plan {
     let (mut fps, mut kbps) = quality.start();
     let mut note: Option<String> = None;
     let mut watchers_from = None;
@@ -154,7 +161,7 @@ pub fn plan(quality: Quality, guests: usize, link_kbps: Option<i64>, encoder_dro
             }
         }
     }
-    if low_power || thermal >= 2 || encoder_drop > 0.15 {
+    if low_power || thermal >= 2 || fps_capped.unwrap_or(encoder_drop > 0.15) {
         fps = 30;
         kbps = kbps.min(1500);
         note = Some(if low_power { "Low Power Mode: 30 fps" } else if thermal >= 2 { "Device is warm: 30 fps" } else { "Device is busy: 30 fps" }.into());
@@ -173,6 +180,130 @@ pub fn plan(quality: Quality, guests: usize, link_kbps: Option<i64>, encoder_dro
     }
     let (h, f) = shape(kbps, fps, previous);
     Plan { fps: f, kbps, watchers_from, refuse_new: refuse, note, height: if quality == Quality::Distance { 240 } else { h } }
+}
+
+/// Keyframe requests reach the encoder at most this often (seconds).
+pub const KEYFRAME_GAP: f64 = 1.0;
+/// Highest bitrate the automatic link loop may climb to (the old 6 Mbps ceiling let a clean spell ramp far above the plan and the next
+/// loss burst dropped it again: 1 to 6 Mbps swings). A fixed quality keeps its own start rate.
+pub const AUTO_CEILING_KBPS: i64 = 3500;
+
+pub fn link_ceiling(q: Quality) -> i64 {
+    if q == Quality::Auto { AUTO_CEILING_KBPS } else { q.start().1 }
+}
+
+/// Keyframe requests (a guest's PLI, a stalled page, a new guest) reach the encoder at most once a second, and less often while they
+/// keep coming: a keyframe is several times a normal frame, so on a link already losing packets each is a burst that loses more, which
+/// stalls the page, which asks for another. After three grants in ten seconds the gap doubles, after five it is four seconds. Requests
+/// inside the gap are delayed to its end and merged into one, never dropped. Same rules as Apple's `RemoteKeyframeLimiter`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct KeyLimiter {
+    last: f64,
+    pending: bool,
+    grants: Vec<f64>,
+}
+
+impl Default for KeyLimiter {
+    fn default() -> Self {
+        KeyLimiter { last: f64::NEG_INFINITY, pending: false, grants: vec![] }
+    }
+}
+
+impl KeyLimiter {
+    pub const WINDOW: f64 = 10.0;
+    pub fn gap(&self, now: f64) -> f64 {
+        let n = self.grants.iter().filter(|g| now - **g < Self::WINDOW).count();
+        if n >= 5 { 4.0 * KEYFRAME_GAP } else if n >= 3 { 2.0 * KEYFRAME_GAP } else { KEYFRAME_GAP }
+    }
+    /// None = a keyframe is already waiting (merged). Otherwise seconds to wait before asking the encoder (0 = now); `fired` when a
+    /// delayed one goes out.
+    pub fn request(&mut self, now: f64) -> Option<f64> {
+        if self.pending {
+            return None;
+        }
+        self.grants.retain(|g| now - *g < Self::WINDOW);
+        let wait = (self.last + self.gap(now) - now).max(0.0);
+        self.last = now + wait;
+        self.grants.push(self.last);
+        self.pending = wait > 0.0;
+        Some(wait)
+    }
+    pub fn fired(&mut self) {
+        self.pending = false;
+    }
+    /// A guest's first keyframe after joining goes out at once, whatever the backoff says: a joiner has no picture to freeze on, so a
+    /// delay is a blank screen. It still counts as a grant, so everything after it is rate limited as usual.
+    pub fn request_first(&mut self, now: f64) {
+        self.grants.retain(|g| now - *g < Self::WINDOW);
+        self.last = self.last.max(now);
+        self.grants.push(now);
+    }
+    /// The time a delayed keyframe is due, if one is waiting.
+    pub fn due_at(&self) -> Option<f64> {
+        self.pending.then_some(self.last)
+    }
+}
+
+/// When the stream drops from 60 to 30 frames and when it may go back (Apple's `RemoteFpsGovernor`). Every frame-rate change rebuilds the
+/// encoder and cuts a keyframe, so a threshold that flapped caused the stalls it was meant to cure. Call about once a second. Caps after
+/// 3 bad seconds in a row; lifts after 15 calm ones, and 30, then 60, if it relapses within a minute of lifting.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FpsGovernor {
+    capped: bool,
+    bad: u32,
+    calm: u32,
+    needed: u32,
+    since_lift: u32,
+}
+
+impl Default for FpsGovernor {
+    fn default() -> Self {
+        FpsGovernor { capped: false, bad: 0, calm: 0, needed: Self::LIFT_AFTER, since_lift: u32::MAX / 2 }
+    }
+}
+
+impl FpsGovernor {
+    pub const BAD_DROP: f64 = 0.15;
+    pub const BAD_LOSS: f64 = 5.0;
+    pub const CALM_DROP: f64 = 0.05;
+    pub const CALM_LOSS: f64 = 2.0;
+    pub const CAP_AFTER: u32 = 3;
+    pub const LIFT_AFTER: u32 = 15;
+    pub const RELAPSE_WINDOW: u32 = 60;
+    pub fn capped(&self) -> bool {
+        self.capped
+    }
+    pub fn step(&mut self, encoder_drop: f64, loss_percent: f64) -> bool {
+        if self.capped {
+            if encoder_drop < Self::CALM_DROP && loss_percent < Self::CALM_LOSS { self.calm += 1 } else { self.calm = 0 }
+            if self.calm >= self.needed {
+                self.capped = false;
+                self.calm = 0;
+                self.bad = 0;
+                self.since_lift = 0;
+            }
+        } else {
+            self.since_lift = (self.since_lift + 1).min(u32::MAX / 2);
+            if encoder_drop > Self::BAD_DROP || loss_percent > Self::BAD_LOSS { self.bad += 1 } else { self.bad = 0 }
+            if self.bad >= Self::CAP_AFTER {
+                self.needed = if self.since_lift < Self::RELAPSE_WINDOW { (self.needed * 2).min(60) } else { Self::LIFT_AFTER };
+                self.capped = true;
+                self.bad = 0;
+                self.calm = 0;
+            }
+        }
+        self.capped
+    }
+}
+
+/// Whether a bitrate-only change is worth rebuilding the encoder for (a rebuild cuts a keyframe, which is itself a burst): a cut of 10 %
+/// or more goes through (a mild loss cut must reach the encoder), a rise only when it is 30 % or more (so 2500 -> 3500 is reachable),
+/// and either only five seconds after the last rebuild.
+pub fn bitrate_rebuild(current_kbps: i64, wanted_kbps: i64, since_last_rebuild_s: f64) -> bool {
+    if since_last_rebuild_s < 5.0 {
+        return false;
+    }
+    wanted_kbps * 10 <= current_kbps * 9 || wanted_kbps * 10 >= current_kbps * 13
 }
 
 pub fn megabytes_per_hour(video_kbps: i64, audio_kbps: i64) -> i64 {
@@ -465,5 +596,117 @@ mod tests {
         assert_eq!(app_link("VC76J", "275DHRGC"), "neonparlor://seat?c=VC76J&s=275DHRGC");
         // The two forms are the same seat: the app link turns back into the invite page (link.rs).
         assert_eq!(crate::link::seat_url(&app_link("VC76J", "275DHRGC"), "https://relay.example").unwrap(), invite_url("https://relay.example", "VC76J", "275DHRGC"));
+    }
+
+    #[test]
+    fn keyframe_limiter_answers_at_most_once_a_second_and_merges_the_rest() {
+        let mut k = KeyLimiter::default();
+        assert_eq!(k.request(100.0), Some(0.0));
+        assert!((k.request(100.2).unwrap() - 0.8).abs() < 1e-9);
+        assert_eq!(k.request(100.3), None);
+        assert_eq!(k.request(100.9), None);
+        assert!((k.due_at().unwrap() - 101.0).abs() < 1e-9);
+        k.fired();
+        assert!((k.request(101.05).unwrap() - 0.95).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_new_guests_first_keyframe_skips_the_backoff() {
+        let mut k = KeyLimiter::default();
+        // Drive the limiter into its four second backoff.
+        let mut t = 0.0;
+        for _ in 0..6 {
+            let w = k.request(t).unwrap();
+            k.fired();
+            t += w + 0.01;
+        }
+        assert!(k.gap(t) >= 4.0);
+        let before = k.request(t).unwrap();
+        assert!(before > 0.0, "an ordinary request is delayed");
+        k.fired();
+        k.request_first(t);
+        assert!(k.request(t + 0.1).unwrap() >= 3.0, "after the first one everything is rate limited again");
+    }
+
+    #[test]
+    fn keyframe_limiter_backs_off_while_requests_keep_coming() {
+        let mut k = KeyLimiter::default();
+        let (mut t, mut fired) = (0.0, vec![]);
+        for _ in 0..7 {
+            let w = k.request(t).unwrap();
+            fired.push(t + w);
+            k.fired();
+            t += w + 0.01;
+        }
+        let gaps: Vec<f64> = fired.windows(2).map(|w| w[1] - w[0]).collect();
+        assert!(gaps.iter().all(|g| *g >= 1.0 - 1e-9));
+        assert!(*gaps.last().unwrap() >= 3.9, "after five in ten seconds the gap is four seconds");
+        assert_eq!(k.gap(t + 60.0), 1.0);
+        assert_eq!(k.request(t + 60.0), Some(0.0));
+    }
+
+    #[test]
+    fn fps_governor_needs_three_bad_seconds_and_fifteen_calm_ones() {
+        let mut g = FpsGovernor::default();
+        assert!(!g.step(0.5, 0.0) && !g.step(0.5, 0.0));
+        assert!(!g.step(0.0, 0.0), "a good second resets the count");
+        assert!(!g.step(0.0, 12.0) && !g.step(0.0, 12.0));
+        assert!(g.step(0.0, 12.0), "three in a row: 30 fps");
+        for _ in 0..14 {
+            assert!(g.step(0.01, 0.5));
+        }
+        assert!(g.step(0.10, 0.5), "between calm and bad is not calm");
+        for _ in 0..14 {
+            assert!(g.step(0.0, 0.0));
+        }
+        assert!(!g.step(0.0, 0.0), "fifteen calm seconds lift it");
+    }
+
+    #[test]
+    fn fps_governor_stays_down_longer_after_a_relapse() {
+        let mut g = FpsGovernor::default();
+        let cap = |g: &mut FpsGovernor| (0..3).for_each(|_| { g.step(0.5, 0.0); });
+        let calm = |g: &mut FpsGovernor, n: u32| (0..n).fold(true, |_, _| g.step(0.0, 0.0));
+        cap(&mut g);
+        assert!(!calm(&mut g, 15));
+        cap(&mut g);
+        assert!(g.capped());
+        assert!(calm(&mut g, 15), "the second time fifteen seconds is not enough");
+        assert!(!calm(&mut g, 15), "thirty is");
+    }
+
+    #[test]
+    fn a_governed_plan_ignores_the_instant_drop_rule_but_keeps_heat() {
+        let q = Quality::Balanced;
+        let plan = |drop, thermal, capped| plan_with(q, 1, None, drop, thermal, false, Device::Mac, Network::Wifi, None, Some(capped));
+        assert_eq!(plan(0.3, 0, false).fps, 60);
+        assert_eq!(plan(0.0, 0, true).fps, 30);
+        assert_eq!(plan(0.0, 2, false).fps, 30);
+    }
+
+    #[test]
+    fn the_auto_link_ceiling_keeps_the_stream_near_the_plan() {
+        assert_eq!(link_ceiling(Quality::Auto), AUTO_CEILING_KBPS);
+        assert_eq!(link_ceiling(Quality::Balanced), 2500);
+        let mut l = Link::new(2200);
+        for _ in 0..80 {
+            let k = l.kbps;
+            l.step(0.0, 0, k, link_ceiling(Quality::Auto));
+        }
+        assert_eq!(l.kbps, AUTO_CEILING_KBPS);
+    }
+
+    #[test]
+    fn a_bitrate_rebuild_is_rare_and_cuts_go_first() {
+        assert!(!bitrate_rebuild(2500, 1000, 2.0), "never within five seconds");
+        assert!(bitrate_rebuild(2500, 1800, 6.0), "a big cut");
+        assert!(bitrate_rebuild(2500, 2250, 6.0), "a mild cut of 10 % reaches the encoder");
+        assert!(bitrate_rebuild(2500, 2000, 6.0), "a cut under 25 % is applied too");
+        assert!(!bitrate_rebuild(2500, 2300, 60.0), "under 10 % is noise");
+        assert!(!bitrate_rebuild(2500, 2400, 60.0));
+        assert!(bitrate_rebuild(2500, 3500, 60.0), "the auto ceiling is reachable from the plan rate");
+        assert!(!bitrate_rebuild(2500, 3000, 60.0), "a small rise waits");
+        assert!(bitrate_rebuild(2000, 3000, 60.0));
+        assert!(!bitrate_rebuild(2500, 1000, 4.9), "cuts are still at most every five seconds");
     }
 }

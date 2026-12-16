@@ -31,7 +31,7 @@ final class RemoteSeatModel {
     private(set) var qr: CGImage?
     private(set) var plan = RemotePlan(fps: 60, kbps: 2500, watchersFrom: nil, refuseNew: false, note: nil)
     var quality: RemoteQuality = RemoteQuality(rawValue: UserDefaults.standard.string(forKey: "remoteSeat.quality") ?? "") ?? .auto {
-        didSet { UserDefaults.standard.set(quality.rawValue, forKey: "remoteSeat.quality"); link = nil; replan() }
+        didSet { UserDefaults.standard.set(quality.rawValue, forKey: "remoteSeat.quality"); link = nil; fpsGovernor = RemoteFpsGovernor(); replan() }
     }
     var autoApprove = false { didSet { host?.updateConfig { $0.autoApprove = autoApprove } } }
     var notice: String?
@@ -140,7 +140,7 @@ final class RemoteSeatModel {
         tasks.forEach { $0.cancel() }; tasks = []
         host?.stop(); host = nil
         Task { await lobby.leave() }
-        guests = []; phase = .idle; inviteURL = nil; qr = nil
+        guests = []; phase = .idle; inviteURL = nil; qr = nil; fpsGovernor = RemoteFpsGovernor(); link = nil
     }
 
     /// A fresh invite (new secret): old links stop working, current guests stay.
@@ -235,10 +235,13 @@ final class RemoteSeatModel {
     // MARK: adaptation
 
     private var link: RemoteLink?
+    /// Holds the 30 fps cap with hysteresis (see `RemoteFpsGovernor`), so the frame rate does not flap and rebuild the encoder.
+    private var fpsGovernor = RemoteFpsGovernor()
     private func linkHealth(loss: Double, queue: Int, sent: Int) {
         var l = link ?? RemoteLink(startKbps: quality.start.kbps)
-        _ = l.step(lossPercent: loss, queueMS: queue, sentKbps: sent, ceiling: quality == .auto ? quality.maxKbps : quality.start.kbps)
+        _ = l.step(lossPercent: loss, queueMS: queue, sentKbps: sent, ceiling: RemoteSeatPolicy.linkCeiling(quality))
         link = l
+        _ = fpsGovernor.step(encoderDrop: lastEncoderDrop, lossPercent: loss)
         replan()
     }
 
@@ -248,7 +251,7 @@ final class RemoteSeatModel {
     private func replan() {
         let p = ProcessInfo.processInfo
         let n = max(1, liveCount)
-        var next = RemoteSeatPolicy.plan(quality: quality, guests: liveCount, linkKbps: link?.kbps, encoderDrop: lastEncoderDrop, thermal: p.thermalState.rawValue, lowPower: p.isLowPowerModeEnabled, device: device, network: network, previous: plan)
+        var next = RemoteSeatPolicy.plan(quality: quality, guests: liveCount, linkKbps: link?.kbps, encoderDrop: lastEncoderDrop, thermal: p.thermalState.rawValue, lowPower: p.isLowPowerModeEnabled, device: device, network: network, previous: plan, fpsCapped: fpsGovernor.capped)
         // One encode serves everyone, so a bigger table shares one upload budget.
         next.kbps = min(next.kbps, max(quality.minKbps, RemoteSeatPolicy.uplinkBudgetKbps / n))
         let advice = RemoteSeatPolicy.networkAdvice(network, wifiOnly: wifiOnly, videoKbps: next.kbps)

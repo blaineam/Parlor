@@ -122,6 +122,8 @@ pub struct Guest {
     pub loss_percent: f64,
     pub tx_kbps: i64,
     pub joined: Instant,
+    /// Its first keyframe request after joining is granted at once (see `KeyLimiter::request_first`).
+    pub first_key_done: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -180,7 +182,8 @@ pub struct Table {
     kicked: HashSet<String>,
     next_id: u32,
     tap: Arc<Tap>,
-    last_key: Option<Instant>,
+    keys: policy::KeyLimiter,
+    epoch: Instant,
     paused: Option<String>,
 }
 
@@ -190,7 +193,7 @@ fn rs(t: &str, why: Option<&str>) -> Value {
 
 impl Table {
     pub fn new(cfg: TableConfig, tap: Arc<Tap>) -> Table {
-        Table { cfg, guests: BTreeMap::new(), offers: HashMap::new(), kicked: HashSet::new(), next_id: 1, tap, last_key: None, paused: None }
+        Table { cfg, guests: BTreeMap::new(), offers: HashMap::new(), kicked: HashSet::new(), next_id: 1, tap, keys: policy::KeyLimiter::default(), epoch: Instant::now(), paused: None }
     }
 
     pub fn guests(&self) -> Vec<Guest> {
@@ -266,7 +269,7 @@ impl Table {
         let name: String = d["n"].as_str().unwrap_or("Guest").chars().filter(|c| *c != '\n' && *c != '\r').take(20).collect();
         let id = self.next_id;
         self.next_id += 1;
-        self.guests.insert(id, Guest { id, relay_peer: from, gid, name: if name.is_empty() { "Guest".into() } else { name }, state: State::Pending, seat: None, watch_only: false, rtt_ms: -1, loss_percent: 0.0, tx_kbps: 0, joined: Instant::now() });
+        self.guests.insert(id, Guest { id, relay_peer: from, gid, name: if name.is_empty() { "Guest".into() } else { name }, state: State::Pending, seat: None, watch_only: false, rtt_ms: -1, loss_percent: 0.0, tx_kbps: 0, joined: Instant::now(), first_key_done: false });
         self.offers.insert(id, sdp.to_string());
         let mut fx = vec![Fx::Changed];
         if self.cfg.auto_approve {
@@ -399,14 +402,7 @@ impl Table {
                 }
                 vec![]
             }
-            Some("key") => {
-                let now = Instant::now();
-                if self.last_key.map(|t| now.duration_since(t) > Duration::from_millis(400)).unwrap_or(true) {
-                    self.last_key = Some(now);
-                    return vec![Fx::Keyframe];
-                }
-                vec![]
-            }
+            Some("key") => self.key_request(Some(g)),
             Some("data") => self.data(g, e["d"].as_str().unwrap_or("")),
             Some("stats") => {
                 if let Some(gu) = self.guests.get_mut(&g) {
@@ -417,6 +413,23 @@ impl Table {
                 vec![Fx::Changed]
             }
             Some("gone") => self.drop_guest(g, true, 0),
+            _ => vec![],
+        }
+    }
+
+    /// A guest lost a frame or its page stalled: at most one keyframe a second reaches the encoder (see `policy::KeyLimiter`). A request
+    /// inside the gap is merged into one that `sweep` releases when the gap is over, not dropped.
+    fn key_request(&mut self, guest: Option<u32>) -> Vec<Fx> {
+        let now = self.epoch.elapsed().as_secs_f64();
+        if let Some(gu) = guest.and_then(|g| self.guests.get_mut(&g)) {
+            if !gu.first_key_done {
+                gu.first_key_done = true;
+                self.keys.request_first(now);
+                return vec![Fx::Keyframe];
+            }
+        }
+        match self.keys.request(now) {
+            Some(w) if w <= 0.0 => vec![Fx::Keyframe],
             _ => vec![],
         }
     }
@@ -434,7 +447,7 @@ impl Table {
                 vec![]
             }
             // The page's stall watchdog: it has shown no picture for a while and wants a fresh keyframe.
-            Some("key") => vec![Fx::Keyframe],
+            Some("key") => self.key_request(Some(g)),
             Some("ping") => match m.get("ts") {
                 Some(ts) => vec![Fx::Ctl(Some(g), json!({"t": "pong", "ts": ts}))],
                 None => vec![],
@@ -458,6 +471,10 @@ impl Table {
         for id in stale {
             fx.extend(self.drop_guest(id, true, 0));
         }
+        if self.keys.due_at().is_some_and(|t| self.epoch.elapsed().as_secs_f64() >= t) {
+            self.keys.fired();
+            fx.push(Fx::Keyframe);
+        }
         fx
     }
 
@@ -469,7 +486,7 @@ impl Table {
         self.paused = reason.map(String::from);
         let mut fx = vec![Fx::Ctl(None, match reason { Some(r) => pause_msg(r), None => json!({"t": "resumed"}) })];
         if reason.is_none() {
-            fx.push(Fx::Keyframe); // the picture on the guests' side is stale: give it a clean frame right away
+            fx.extend(self.key_request(None)); // the picture on the guests' side is stale: a clean frame, through the same limiter
         }
         fx
     }
@@ -519,6 +536,7 @@ pub struct SeatHost {
     stop: Arc<AtomicBool>,
     enc: Option<std::thread::JoinHandle<()>>,
     link: policy::Link,
+    fps_gov: policy::FpsGovernor,
     best_rtt: HashMap<u32, i64>,
     last_health: Instant,
     removals: Vec<(Instant, u32)>,
@@ -545,6 +563,7 @@ impl SeatHost {
             status: Status::Connecting,
             quality: policy::Quality::Auto,
             link: policy::Link::new(plan.kbps),
+            fps_gov: policy::FpsGovernor::default(),
             plan,
             notices: vec![],
             base: base.to_string(),
@@ -723,13 +742,14 @@ impl SeatHost {
         }
         self.last_health = Instant::now();
         let guests = self.table.live_count().max(1) as i64;
-        let ceiling = self.quality.max_kbps().min(policy::UPLINK_BUDGET_KBPS / guests).max(policy::FLOOR_KBPS);
+        let ceiling = policy::link_ceiling(self.quality).min(policy::UPLINK_BUDGET_KBPS / guests).max(policy::FLOOR_KBPS);
         let kbps = self.link.step(loss, queue, sent, ceiling);
         let drop = {
             let seen = self.ctl.seen.swap(0, Ordering::Relaxed).max(1);
             self.ctl.dropped.swap(0, Ordering::Relaxed) as f64 / seen as f64
         };
-        let plan = policy::plan(self.quality, self.table.live_count(), Some(kbps), drop, 0, false, policy::Device::Desktop, policy::Network::Wired, Some(&self.plan));
+        let capped = self.fps_gov.step(drop, loss);
+        let plan = policy::plan_with(self.quality, self.table.live_count(), Some(kbps), drop, 0, false, policy::Device::Desktop, policy::Network::Wired, Some(&self.plan), Some(capped));
         self.ctl.kbps.store(plan.kbps, Ordering::Relaxed);
         self.ctl.height.store(plan.height, Ordering::Relaxed);
         self.ctl.fps.store(plan.fps, Ordering::Relaxed);
@@ -767,6 +787,7 @@ impl SeatHost {
         self.quality = q;
         let (_, kbps) = q.start();
         self.link = policy::Link::new(kbps);
+        self.fps_gov = policy::FpsGovernor::default();
         let plan = policy::plan(q, self.table.live_count(), None, 0.0, 0, false, policy::Device::Desktop, policy::Network::Wired, None);
         self.ctl.kbps.store(plan.kbps, Ordering::Relaxed);
         self.ctl.height.store(plan.height, Ordering::Relaxed);
@@ -941,6 +962,22 @@ mod tests {
     }
 
     #[test]
+    fn resume_keyframe_goes_through_the_limiter_and_a_joiners_first_key_does_not_wait() {
+        let mut t = table();
+        t.incoming(1, &join("a", "SECRETSECRET1234", 1, "v=0"), true);
+        t.approve(1, None, false);
+        t.set_paused(Some("menu"));
+        assert!(t.set_paused(None).contains(&Fx::Keyframe), "the first one goes at once");
+        t.set_paused(Some("menu"));
+        assert!(!t.set_paused(None).contains(&Fx::Keyframe), "a quick second resume is held back by the limiter");
+        // A guest who joins now still gets its first keyframe immediately, then is rate limited.
+        t.incoming(2, &join("b", "SECRETSECRET1234", 1, "v=0"), true);
+        t.approve(2, None, true);
+        assert_eq!(t.engine_event(&json!({"e": "key", "g": 2})), vec![Fx::Keyframe]);
+        assert!(t.engine_event(&json!({"e": "key", "g": 2})).is_empty());
+    }
+
+    #[test]
     fn engine_events_pings_pauses_and_keyframes() {
         let mut t = table();
         t.incoming(1, &join("a", "SECRETSECRET1234", 1, "v=0"), true);
@@ -956,8 +993,8 @@ mod tests {
         assert!(t.set_paused(Some("menu")).is_empty(), "idempotent");
         let fx = t.set_paused(None);
         assert!(fx.contains(&Fx::Keyframe) && fx.iter().any(|f| matches!(f, Fx::Ctl(None, v) if v["t"] == "resumed")));
-        // Keyframe requests are rate limited to one per 0.4 s.
-        assert_eq!(t.engine_event(&json!({"e": "key", "g": 1})), vec![Fx::Keyframe]);
+        // Keyframe requests are rate limited to one per second.
+        assert_eq!(t.engine_event(&json!({"e": "key", "g": 1})), vec![Fx::Keyframe], "guest 1's first request");
         assert!(t.engine_event(&json!({"e": "key", "g": 1})).is_empty());
         // A guest that disconnects after being live is dropped; one that leaves with "bye" frees the seat at once.
         t.engine_event(&json!({"e": "state", "g": 1, "s": "connected"}));

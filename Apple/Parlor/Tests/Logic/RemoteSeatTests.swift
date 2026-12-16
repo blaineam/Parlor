@@ -102,13 +102,19 @@ final class RemoteSeatTests: XCTestCase {
         for id in ["nes", "snes", "genesis", "gba", "n64", "psx", "lynx", "ngpc", "wswan", "vb", "jaguar", "atari2600", "flash", "pce"] { XCTAssertEqual(RemoteSeatPad.systemName(forSystem: id), id) }
     }
 
-    func testKeyframeRequestsAreDelayedNotDropped() {
-        // First request goes at once; a second one inside the gap waits for the gap to end instead of being thrown away.
-        XCTAssertEqual(RemoteSeatPolicy.keyframeDelay(now: 10, last: 0, pending: false), 0)
-        let wait = RemoteSeatPolicy.keyframeDelay(now: 10.1, last: 10, pending: false)
-        XCTAssertEqual(try XCTUnwrap(wait), RemoteSeatPolicy.keyframeGap - 0.1, accuracy: 1e-9)
-        XCTAssertNil(RemoteSeatPolicy.keyframeDelay(now: 10.2, last: 10.4, pending: true), "one is already waiting: merge")
-        XCTAssertEqual(RemoteSeatPolicy.keyframeDelay(now: 11, last: 10.4, pending: false), 0)
+    func testANewGuestsFirstKeyframeSkipsTheBackoff() throws {
+        var k = RemoteKeyframeLimiter()
+        var t = 0.0
+        for _ in 0..<6 { let w = try XCTUnwrap(k.request(now: t)); k.fired(); t += w + 0.01 }
+        XCTAssertGreaterThanOrEqual(k.gap(now: t), 4)
+        XCTAssertGreaterThan(try XCTUnwrap(k.request(now: t)), 0, "an ordinary request is delayed")
+        k.fired()
+        k.requestFirst(now: t)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(k.request(now: t + 0.1)), 3, "after the first one everything is rate limited again")
+    }
+
+    func testAGuestStartsWithItsFirstKeyframeStillOwed() {
+        XCTAssertFalse(RemoteGuest(id: 1, relayPeer: 1, name: "A").firstKeyDone)
     }
 
     /// The evidence for the "frame rate drops to zero until a button is pressed" report: when the core gives no new picture (a still
@@ -361,5 +367,73 @@ final class RemoteSeatTests: XCTestCase {
         XCTAssertTrue(packets.allSatisfy { $0.0.count > 8 && $0.0.count < 1300 })
         XCTAssertEqual(packets[1].1 - packets[0].1, 0.02, accuracy: 1e-6)
         XCTAssertEqual(packets[0].1, 10.0, accuracy: 1e-6)
+    }
+
+    // MARK: host-side stream smoothness (keyframe limiter, fps governor, link ceiling)
+
+    func testKeyframeLimiterAnswersAtMostOncePerSecondAndMergesTheRest() {
+        var k = RemoteKeyframeLimiter()
+        XCTAssertEqual(k.request(now: 100), 0, "the first goes at once")
+        XCTAssertEqual(try XCTUnwrap(k.request(now: 100.2)), 0.8, accuracy: 1e-9, "inside the gap: delayed to its end")
+        XCTAssertNil(k.request(now: 100.3), "one is already waiting: merged")
+        XCTAssertNil(k.request(now: 100.9), "still merged")
+        k.fired()
+        XCTAssertEqual(try XCTUnwrap(k.request(now: 101.05)), 0.95, accuracy: 1e-9, "never less than a second between two keyframes")
+    }
+
+    func testKeyframeLimiterBacksOffWhileRequestsKeepComing() {
+        var k = RemoteKeyframeLimiter()
+        var t = 0.0
+        var fired = [Double]()
+        for _ in 0..<7 {
+            let w = try! XCTUnwrap(k.request(now: t))
+            fired.append(t + w); k.fired(); t = t + w + 0.01
+        }
+        let gaps = zip(fired.dropFirst(), fired).map { $0 - $1 }
+        XCTAssertTrue(gaps.allSatisfy { $0 >= 1 - 1e-9 })
+        XCTAssertGreaterThanOrEqual(gaps.last ?? 0, 4 - 0.1, "after five in ten seconds the gap is four seconds")
+        // Quiet for the window: back to one second.
+        XCTAssertEqual(k.gap(now: t + 60), 1)
+        XCTAssertEqual(k.request(now: t + 60), 0)
+    }
+
+    func testFpsGovernorNeedsThreeBadSecondsAndFifteenCalmOnes() {
+        var g = RemoteFpsGovernor()
+        XCTAssertFalse(g.step(encoderDrop: 0.5, lossPercent: 0)); XCTAssertFalse(g.step(encoderDrop: 0.5, lossPercent: 0))
+        XCTAssertFalse(g.step(encoderDrop: 0, lossPercent: 0), "a good second resets the count")
+        for _ in 0..<2 { XCTAssertFalse(g.step(encoderDrop: 0, lossPercent: 12)) }
+        XCTAssertTrue(g.step(encoderDrop: 0, lossPercent: 12), "three in a row: 30 fps")
+        for _ in 0..<14 { XCTAssertTrue(g.step(encoderDrop: 0.01, lossPercent: 0.5)) }
+        XCTAssertTrue(g.step(encoderDrop: 0.10, lossPercent: 0.5), "between calm and bad is not calm: still capped")
+        for _ in 0..<14 { XCTAssertTrue(g.step(encoderDrop: 0, lossPercent: 0)) }
+        XCTAssertFalse(g.step(encoderDrop: 0, lossPercent: 0), "fifteen calm seconds lift it")
+    }
+
+    func testFpsGovernorStaysDownLongerAfterARelapse() {
+        var g = RemoteFpsGovernor()
+        func cap() { for _ in 0..<3 { _ = g.step(encoderDrop: 0.5, lossPercent: 0) } }
+        func calm(_ n: Int) -> Bool { var c = true; for _ in 0..<n { c = g.step(encoderDrop: 0, lossPercent: 0) }; return c }
+        cap(); XCTAssertFalse(calm(15))
+        cap(); XCTAssertTrue(g.capped)
+        XCTAssertTrue(calm(15), "the second time fifteen seconds is not enough")
+        XCTAssertFalse(calm(15), "thirty is")
+    }
+
+    func testGovernedPlanIgnoresTheInstantDropRuleButKeepsHeat() {
+        let steady = RemoteSeatPolicy.plan(quality: .balanced, guests: 1, linkKbps: nil, encoderDrop: 0.3, thermal: 0, lowPower: false, device: .mac, fpsCapped: false)
+        XCTAssertEqual(steady.fps, 60, "the governor, not one bad second, decides")
+        let capped = RemoteSeatPolicy.plan(quality: .balanced, guests: 1, linkKbps: nil, encoderDrop: 0, thermal: 0, lowPower: false, device: .mac, fpsCapped: true)
+        XCTAssertEqual(capped.fps, 30)
+        let hot = RemoteSeatPolicy.plan(quality: .balanced, guests: 1, linkKbps: nil, encoderDrop: 0, thermal: 2, lowPower: false, device: .mac, fpsCapped: false)
+        XCTAssertEqual(hot.fps, 30)
+    }
+
+    func testAutoLinkCeilingKeepsTheStreamNearThePlan() {
+        XCTAssertEqual(RemoteSeatPolicy.linkCeiling(.auto), RemoteSeatPolicy.autoCeilingKbps)
+        XCTAssertLessThan(RemoteSeatPolicy.autoCeilingKbps, 6000)
+        XCTAssertEqual(RemoteSeatPolicy.linkCeiling(.balanced), 2500)
+        var l = RemoteLink(startKbps: 2200)
+        for _ in 0..<80 { _ = l.step(lossPercent: 0, queueMS: 0, sentKbps: l.kbps, ceiling: RemoteSeatPolicy.linkCeiling(.auto)) }
+        XCTAssertEqual(l.kbps, RemoteSeatPolicy.autoCeilingKbps)
     }
 }
