@@ -465,4 +465,18 @@
     <string name="np_lobby_pick_first">게임을 골라 시작하세요</string>
     <string name="np_lobby_host_picks">호스트가 게임을 정해요. 마음에 드는 게임을 추천해 보세요.</string>
     <string name="np_share_msg_lobby">Parlor 로비에 들어와 함께 게임을 골라요: %1$s</string>
+    <string name="flash_restart">다시 시작</string>
+    <string name="flash_touch_controls">터치 컨트롤</string>
+    <string name="flash_sound">사운드</string>
+    <string name="flash_scale">화면</string>
+    <string name="flash_scale_fit">맞춤</string>
+    <string name="flash_scale_fill">채우기</string>
+    <string name="flash_scale_stretch">늘이기</string>
+    <string name="flash_erase_saves">저장 데이터 지우기</string>
+    <string name="flash_quit">종료</string>
+    <string name="flash_on">켬</string>
+    <string name="flash_off">끔</string>
+    <string name="flash_option_fmt">%1$s: %2$s</string>
+    <string name="flash_error">이 동영상을 재생할 수 없습니다. %1$s</string>
+    <string name="flash_stopped">Flash 플레이어가 예기치 않게 중지되었습니다.</string>
 </resources>

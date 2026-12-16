@@ -56,5 +56,17 @@
                 <data android:host="seat" />
             </intent-filter>
         </activity>
+        <!-- Flash movies: Ruffle in a sealed web view, in its own process so its web data never mixes with the app's (docs/FLASH-ANDROID.md). Not exported: only the library starts it. -->
+        <activity
+            android:name=".flash.FlashActivity"
+            android:exported="false"
+            android:process=":flash"
+            android:screenOrientation="userLandscape"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode|density|fontScale|layoutDirection"
+            android:resizeableActivity="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:excludeFromRecents="false" />
     </application>
 </manifest>

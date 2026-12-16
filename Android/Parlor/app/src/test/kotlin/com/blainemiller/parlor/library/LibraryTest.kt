@@ -47,3 +47,15 @@ class CoversTest {
     }
     @Test fun noSystemMeansNoUrls() = assertEquals(0, Covers.urls("", "x", "Named_Boxarts").size)
 }
+
+class CoverLookupTest {
+    private fun sys(id: String, db: String, web: Boolean = false) = SystemInfo(id, id, id, 0L, emptyList(), "core", "ready", hashDatabase = db, isWeb = web)
+    @Test fun aFlashSystemNeverLooksUpCovers() = assertEquals("", Covers.lookupSystem(sys("flash", "Adobe Flash", web = true)))
+    @Test fun noDatabaseMeansNoLookup() {
+        assertEquals("", Covers.lookupSystem(sys("x", "(no database)")))
+        assertEquals("", Covers.lookupSystem(sys("x", "No Database")))
+        assertEquals("", Covers.lookupSystem(sys("x", "")))
+        assertEquals("", Covers.lookupSystem(null))
+    }
+    @Test fun aRealDatabaseIsLookedUp() = assertEquals("Nintendo - Game Boy", Covers.lookupSystem(sys("gb", "Nintendo - Game Boy")))
+}

@@ -23,8 +23,12 @@
 // this page, the runtime and the one movie, a content rule list refuses http(s)/ws(s), and Ruffle itself is told not
 // to network. See docs/FLASH.md.
 
+// Two hosts, one page: the Apple apps' web view (a script message handler) and Android's (one @JavascriptInterface object, ParlorFlash, that takes a JSON string).
 function post(message) {
-  try { window.webkit.messageHandlers.parlor.postMessage(message); } catch (error) { /* not hosted */ }
+  try {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.parlor) window.webkit.messageHandlers.parlor.postMessage(message);
+    else if (window.ParlorFlash) window.ParlorFlash.post(JSON.stringify(message));
+  } catch (error) { /* not hosted */ }
 }
 function fail(message) {
   post({ type: "error", message: String(message && message.message ? message.message : message) });
@@ -36,7 +40,9 @@ window.addEventListener("error", (event) => {
 // ## Frames
 //
 // A WebGL canvas keeps its picture only until the frame that drew it ends. Kept, so a screenshot or a cover can read it.
+// Android's page has no screenshots or covers to read frames for, and keeping the buffer costs GPU time there, so it is Apple-only (window.ParlorFlash is Android's bridge).
 (function preserveDrawingBuffers() {
+  if (window.ParlorFlash) return;
   const getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (type, attributes) {
     if (type === "webgl" || type === "webgl2" || type === "experimental-webgl") {
@@ -63,7 +69,8 @@ window.parlorAudio = { taps: [], speakersOn: true };
     connect.call(bus, speakers);
     connect.call(speakers, context.destination);
     let record = null;
-    if (typeof context.createMediaStreamDestination === "function") {
+    // The recording tap is Apple-only: Android never records, and the extra destination would keep encoding sound for nobody.
+    if (!window.ParlorFlash && typeof context.createMediaStreamDestination === "function") {
       record = context.createMediaStreamDestination();
       connect.call(bus, record);
     }
@@ -260,6 +267,7 @@ window.parlorPlayer = {
   // Called once by the app with the saves it kept and the playback settings.
   async load(config) {
     settings = Object.assign(settings, config.settings || {});
+    if (config.reset === true) { try { localStorage.clear(); } catch (error) { /* ignored */ } }   // after Erase saves: nothing an earlier page left may survive
     restoreSaves(config.saves);
     window.parlorAudio.speakersOn = config.muted !== true;
     window.RufflePlayer = window.RufflePlayer || {};

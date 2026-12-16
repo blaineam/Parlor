@@ -465,4 +465,19 @@
     <string name="np_lobby_pick_first">Pick a game to start</string>
     <string name="np_lobby_host_picks">The host chooses the game. Suggest one you like.</string>
     <string name="np_share_msg_lobby">Join my lobby on Parlor and pick a game together: %1$s</string>
+    <!-- Flash movies (Ruffle web player, docs/FLASH-ANDROID.md) -->
+    <string name="flash_restart">Restart</string>
+    <string name="flash_touch_controls">Touch controls</string>
+    <string name="flash_sound">Sound</string>
+    <string name="flash_scale">Picture</string>
+    <string name="flash_scale_fit">Fit</string>
+    <string name="flash_scale_fill">Fill</string>
+    <string name="flash_scale_stretch">Stretch</string>
+    <string name="flash_erase_saves">Erase saved data</string>
+    <string name="flash_quit">Quit</string>
+    <string name="flash_on">On</string>
+    <string name="flash_off">Off</string>
+    <string name="flash_option_fmt">%1$s: %2$s</string>
+    <string name="flash_error">This movie could not be played. %1$s</string>
+    <string name="flash_stopped">The Flash player stopped unexpectedly.</string>
 </resources>

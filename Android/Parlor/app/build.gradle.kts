@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -102,14 +104,31 @@ dependencies {
 // Single source of truth stays in the repo root: data/systems.json, Showcase/starter-pack.json, Showcase/roms, Homebrew.
 // Size budget for the bundled starter pack (bytes); the build fails above it so it cannot grow unnoticed.
 val starterBudget = 10L * 1024 * 1024
+// Ruffle (web build, MIT OR Apache-2.0) is not copied into the Android tree: the build reads the one copy the Apple app ships, checks every file
+// against scripts/ruffle-web-pin.txt (the build fails on any difference) and puts the same bytes plus the player page into assets/flash.
+val flashSource = rootProject.projectDir.resolve("../../Apple/Parlor/Resources/Flash").canonicalFile
+val flashPin = rootProject.projectDir.resolve("../../scripts/ruffle-web-pin.txt").canonicalFile
 val genAssets = tasks.register("generateParlorAssets") {
     val repo = rootProject.projectDir.resolve("../..").canonicalFile
     val out = layout.buildDirectory.dir("generated/parlorAssets")
     inputs.files(repo.resolve("data/systems.json"), repo.resolve("data/system-looks.json"), repo.resolve("data/romm-platforms.json"), repo.resolve("Showcase/starter-pack.json"), projectDir.resolve("starter-extra.json"))
     inputs.dir(repo.resolve("Showcase/roms"))
+    inputs.dir(flashSource)
+    inputs.file(flashPin)
     outputs.dir(out)
     doLast {
         val o = out.get().asFile; o.deleteRecursively(); o.mkdirs()
+        // Flash: verify, then copy the pinned Ruffle build and the page.
+        val sha = { f: File -> MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) } }
+        val pinned = flashPin.readLines().map { it.trim() }.filter { it.startsWith("file ") }.map { it.split(Regex("\\s+")) }
+        check(pinned.size == 5) { "scripts/ruffle-web-pin.txt must pin the five Ruffle files" }
+        o.resolve("flash/ruffle").mkdirs()
+        for ((_, name, hash) in pinned) {
+            val src = flashSource.resolve("ruffle/$name")
+            check(src.isFile && sha(src) == hash) { "Ruffle file $name does not match scripts/ruffle-web-pin.txt" }
+            src.copyTo(o.resolve("flash/ruffle/$name"))
+        }
+        flashSource.resolve("player.html").copyTo(o.resolve("flash/player.html"))
         val slurp = groovy.json.JsonSlurper()
         repo.resolve("data/systems.json").copyTo(o.resolve("systems.json"))
         repo.resolve("data/system-looks.json").copyTo(o.resolve("system-looks.json"))
@@ -146,7 +165,7 @@ val genAssets = tasks.register("generateParlorAssets") {
         check(total <= starterBudget) { "Starter pack is $total bytes, over the budget of $starterBudget" }
         o.resolve("starter/starter.json").writeText(groovy.json.JsonOutput.toJson(cat))
         credits.append("\n@cores\n")
-        for (c in sys["cores"] as List<*>) { c as Map<*, *>; if (c["id"] !in built) continue; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
+        for (c in sys["cores"] as List<*>) { c as Map<*, *>; if (c["id"] !in built && c["runtime"] != "web") continue; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
         credits.append("\n@database\n\n@wordmark\n\n@outro\n")
         o.resolve("credits.txt").writeText(credits.toString())
     }

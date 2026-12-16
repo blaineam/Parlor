@@ -53,7 +53,7 @@ class GameDatabase(
     init { dir.mkdirs() }
 
     /** The libretro-database name of a system's list, or empty when no list covers it (Flash movies, Chip-8). */
-    fun databaseName(s: SystemInfo): String = s.hashDatabase.takeIf { it.isNotEmpty() && !it.contains("no database", true) && s.id != "chip8" && s.id != "uzebox" }.orEmpty()
+    fun databaseName(s: SystemInfo): String = nameOf(s)
 
     fun url(folder: String, database: String) = "${base.trimEnd('/')}/metadat/$folder/${URLEncoder.encode(database, "UTF-8").replace("+", "%20")}.dat"
     private fun file(database: String) = File(dir, "$database.dat")
@@ -121,6 +121,8 @@ class GameDatabase(
     }
 
     companion object {
+        /** [databaseName] without an instance: the list name, or empty when no list covers the system. */
+        fun nameOf(s: SystemInfo): String = s.hashDatabase.takeIf { it.isNotEmpty() && !it.contains("no database", true) && s.id != "chip8" && s.id != "uzebox" }.orEmpty()
         const val DEFAULT_BASE = "https://raw.githubusercontent.com/libretro/libretro-database/master"
         /** libretro-database folders that hold DATs: cartridge systems are in no-intro, disc systems in redump. */
         val FOLDERS = listOf("no-intro", "redump")

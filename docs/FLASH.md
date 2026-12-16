@@ -3,7 +3,7 @@
 Parlor plays `.swf` files as a system of their own ("Flash Games", short name "SWF") on iPhone, iPad and Mac, with the
 [Ruffle](https://ruffle.rs) web runtime bundled in the app. It is not a libretro core: there is no frame buffer to pull, so the
 player is a sealed web view inside Parlor's usual player chrome. Windows and Linux play it with Ruffle's desktop player in its own
-window (section 13). Apple TV and Android do not have it yet (sections 8 to 11).
+window (section 13). Android plays it in a sealed web view too (docs/FLASH-ANDROID.md). Apple TV does not have it yet (sections 8 to 11).
 
 ## 1. What ships
 

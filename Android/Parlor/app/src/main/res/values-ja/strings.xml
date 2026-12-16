@@ -465,4 +465,18 @@
     <string name="np_lobby_pick_first">ゲームを選んで始めましょう</string>
     <string name="np_lobby_host_picks">ゲームはホストが決めます。好きなゲームをおすすめしてください。</string>
     <string name="np_share_msg_lobby">Parlorのロビーに参加して、いっしょにゲームを選ぼう: %1$s</string>
+    <string name="flash_restart">再スタート</string>
+    <string name="flash_touch_controls">タッチ操作</string>
+    <string name="flash_sound">サウンド</string>
+    <string name="flash_scale">画面</string>
+    <string name="flash_scale_fit">フィット</string>
+    <string name="flash_scale_fill">フィル</string>
+    <string name="flash_scale_stretch">引き伸ばし</string>
+    <string name="flash_erase_saves">保存データを消去</string>
+    <string name="flash_quit">終了</string>
+    <string name="flash_on">オン</string>
+    <string name="flash_off">オフ</string>
+    <string name="flash_option_fmt">%1$s: %2$s</string>
+    <string name="flash_error">このムービーを再生できませんでした。%1$s</string>
+    <string name="flash_stopped">Flash プレーヤーが予期せず停止しました。</string>
 </resources>

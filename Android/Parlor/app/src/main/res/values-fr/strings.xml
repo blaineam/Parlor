@@ -465,4 +465,18 @@
     <string name="np_lobby_pick_first">Choisis un jeu pour commencer</string>
     <string name="np_lobby_host_picks">L\'hôte choisit le jeu. Suggère celui qui te plaît.</string>
     <string name="np_share_msg_lobby">Rejoins mon salon sur Parlor et choisissons un jeu ensemble : %1$s</string>
+    <string name="flash_restart">Redémarrer</string>
+    <string name="flash_touch_controls">Commandes tactiles</string>
+    <string name="flash_sound">Son</string>
+    <string name="flash_scale">Image</string>
+    <string name="flash_scale_fit">Ajuster</string>
+    <string name="flash_scale_fill">Remplir</string>
+    <string name="flash_scale_stretch">Étirer</string>
+    <string name="flash_erase_saves">Effacer les données enregistrées</string>
+    <string name="flash_quit">Quitter</string>
+    <string name="flash_on">Activé</string>
+    <string name="flash_off">Désactivé</string>
+    <string name="flash_option_fmt">%1$s : %2$s</string>
+    <string name="flash_error">Impossible de lire cette animation. %1$s</string>
+    <string name="flash_stopped">Le lecteur Flash s\'est arrêté de façon inattendue.</string>
 </resources>

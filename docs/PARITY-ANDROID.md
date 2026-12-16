@@ -5,7 +5,7 @@ Audit date 2026-12-09, branch `claude/android-parity-polish`. Reference: `Apple/
 Gap size: S = hours, M = a day, L = several days, XL = a milestone of its own. "Done" means on this branch and compiled by CI; nothing here
 was run on a Mac (owner rule): visual checks come from the emulator lane `android-qa.yml` (phone, tablet, foldable screenshots).
 
-Honesty rules that stay: Android lists only systems whose core is in `Android/cores.txt` (23 cores; N64, PSP, DS and Flash are not built for
+Honesty rules that stay: Android lists only systems whose core is in `Android/cores.txt` (23 cores, plus Flash, whose Ruffle web runtime ships in the assets; N64, PSP and DS are not built for
 Android), no commercial games, no network except what a feature below declares.
 
 ## What the owner's screenshot showed, and why
@@ -46,7 +46,7 @@ Android), no commercial games, no network except what a feature below declares.
 | Controller settings | remap, per-model layouts, rumble | same (`ControllersUi`) | done |
 | Core options | per-core settings | Settings > Systems and cores > a system > Core options: the core's own declared options (read by opening the core, or from the catalog the last game declared), search, pick a value, reset; saved per core and pushed before every game loads; renderer, JIT and BIOS options Parlor manages are hidden with a count. In a game, pause menu > Game options shows the running core's own list; "Use for this game only" keeps a change for that game over the core-wide value (marked This game, with a reset for the game's own values); changes reach the running core at once, and an option the core reads only at start lists under Restart needed with a Restart game button (reopens the core, resumes from the autosave) | M: not run against every core by hand (CI covers fceumm); hidden from remote play |
 | Netplay / remote seats | rooms, invite link, QR, roster, couch seats, HUD | invite links open the app; join screen with Play here (the seat page in an in-app view, as a controller) or the browser | XL: in-app rooms (see "Netplay" below) |
-| Flash | Ruffle in a web view | not offered | by design (honesty rule) |
+| Flash | Ruffle in a web view | Ruffle 0.6.0 in a sealed web view in its own process (`flash/FlashActivity`), same pinned build as Apple | done 2026-12-16 (docs/FLASH-ANDROID.md) |
 | Capture / stream | record, RTMP | none | XL, no Android counterpart planned |
 | iCloud sync, mirror folder | yes | none (Android backup disabled by design) | not applicable |
 | Settings screen | 9 sections | About, Settings (go back length, systems and cores), Controllers, RetroAchievements, Credits | M: no resume / sync / display sections yet |

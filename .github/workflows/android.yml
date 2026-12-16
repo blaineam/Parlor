@@ -25,9 +25,9 @@ on:
   push:
     branches: [main]
     tags: ["android-v*"]
-    paths: ["Android/**", "crates/**", "scripts/*android*", ".github/workflows/android.yml"]
+    paths: ["Android/**", "crates/**", "scripts/*android*", "scripts/ruffle-web-pin.txt", "scripts/check-ruffle-web-pin.sh", "Apple/Parlor/Resources/Flash/**", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["Android/**", "crates/**", "scripts/*android*", ".github/workflows/android.yml"]
+    paths: ["Android/**", "crates/**", "scripts/*android*", "scripts/ruffle-web-pin.txt", "scripts/check-ruffle-web-pin.sh", "Apple/Parlor/Resources/Flash/**", ".github/workflows/android.yml"]
   workflow_dispatch:
     inputs:
       play_track:
@@ -65,6 +65,9 @@ jobs:
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with: { packages: platform-tools }
+
+      - name: Ruffle web build matches its SHA-256 pin (the Flash player is bundled, never downloaded)
+        run: ./scripts/check-ruffle-web-pin.sh
 
       - name: Install platform, build-tools, NDK, CMake
         run: |
