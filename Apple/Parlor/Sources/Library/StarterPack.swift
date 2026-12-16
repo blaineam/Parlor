@@ -111,6 +111,21 @@ enum StarterPack {
             if g.starterID.isEmpty { g.starterID = "bumperbash" }
             changed = true
         }
+        // The one-chip demos that proved each console's core are tech demos, not games: they left the Arcade shelf and live under their console.
+        let demos: Set<String> = ["aurora-veil", "gem-grotto", "meteor-parade", "ripple-duel", "prism-chase", "lantern-drift"]
+        for g in games where demos.contains(g.starterID) && g.collection == GameCollection.arcade { g.collection = ""; changed = true }
         if changed { try? context.save() }
+    }
+
+    /// A starter game ships inside the app, so a missing file is copied back from the bundle: never fetched from iCloud (starter files are
+    /// not uploaded, so a library row synced from another device would otherwise sit at "Downloading…" and never start). True when the file is there.
+    @discardableResult
+    static func restoreROM(for game: Game) -> Bool {
+        guard !game.starterID.isEmpty, let url = game.romURL else { return false }
+        if FileManager.default.fileExists(atPath: url.path) { return true }
+        guard let e = catalog()?.entries.first(where: { $0.id == game.starterID }), !e.file.isEmpty,
+              let src = Bundle.main.url(forResource: e.file, withExtension: nil, subdirectory: folder),
+              let data = try? Data(contentsOf: src) else { return false }
+        do { try data.write(to: url, options: .atomic); return true } catch { return false }
     }
 }
