@@ -8,6 +8,14 @@
     <!-- No storage permission: user content comes in through the Storage Access Framework. -->
     <!-- No INTERNET yet: netplay (Tether relay) will add it in the netplay milestone. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 11+ package visibility: "Open in browser" looks up which browsers handle a plain https link (see netplay/SeatShell.kt). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
     <application
         android:label="Parlor"
         android:icon="@mipmap/ic_launcher"
@@ -20,7 +28,8 @@
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="fullUser"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode|density|fontScale|layoutDirection"
             android:resizeableActivity="true"
             android:launchMode="singleTask">
             <!-- Honoured by freeform windows (Quest panels, ChromeOS, tablets): a roomy landscape panel on first open. -->

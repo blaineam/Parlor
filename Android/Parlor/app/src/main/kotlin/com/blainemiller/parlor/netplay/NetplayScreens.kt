@@ -143,7 +143,7 @@ private fun JoinMenu(model: NetplayModel, initial: Invite?, onClose: () -> Unit)
             Text(stringResource(R.string.np_lobby_start_sub), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.join_open_guest), color = Palette.violetText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { if (code.length >= 4) openGuestPage(ctx, Invite(code)) }.padding(vertical = 8.dp).testTag("join-guest"))
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { if (code.length >= 4 && !openGuestPage(ctx, Invite(code))) { copyToClipboard(ctx, InviteLink.guestPage(Invite(code))); Toast.makeText(ctx, R.string.seat_no_browser_copied, Toast.LENGTH_LONG).show() } }.padding(vertical = 8.dp).testTag("join-guest"))
         }
     }
 }

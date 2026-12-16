@@ -299,6 +299,12 @@
     <string name="seat_leave">나가기</string>
     <string name="seat_code">방 %1$s의 자리</string>
     <string name="seat_failed">자리 페이지를 열 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="seat_details">연결 세부정보</string>
+    <string name="seat_details_note">변경하면 좌석이 다시 연결됩니다</string>
+    <string name="seat_no_browser">이 기기에서 브라우저를 찾을 수 없습니다. 이 링크를 복사해 아무 기기의 브라우저에서 여세요.</string>
+    <string name="seat_copy_link">링크 복사</string>
+    <string name="seat_link_copied">링크를 복사했습니다</string>
+    <string name="seat_no_browser_copied">브라우저를 찾을 수 없습니다. 링크를 복사했으니 아무 기기의 브라우저에서 여세요.</string>
     <string name="side_label">사이드바: %1$s</string>
     <string name="slot_save_a11y">슬롯 %1$d에 저장</string>
     <string name="slot_load_a11y">슬롯 %1$d 불러오기</string>
