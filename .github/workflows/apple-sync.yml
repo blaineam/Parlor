@@ -7,6 +7,9 @@ on:
     paths:
       - "Apple/Parlor/Sources/Sync/Core/**"
       - "Apple/Parlor/Tests/SyncTests/**"
+      - "Apple/Parlor/Sources/RomM/Core/**"
+      - "Apple/Parlor/Tests/RommTests/**"
+      - "data/romm-platforms.json"
       - "Apple/Parlor/Package.swift"
       - ".github/workflows/apple-sync.yml"
   push:
@@ -14,6 +17,8 @@ on:
     paths:
       - "Apple/Parlor/Sources/Sync/Core/**"
       - "Apple/Parlor/Tests/SyncTests/**"
+      - "Apple/Parlor/Sources/RomM/Core/**"
+      - "Apple/Parlor/Tests/RommTests/**"
   workflow_dispatch:
 
 permissions:

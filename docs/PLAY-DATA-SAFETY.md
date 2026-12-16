@@ -34,3 +34,8 @@ Adding `INTERNET` changed the answers (done above): IP addresses seen by the rel
 
 ## 0.3.0 addendum: cheat lookup
 Cheats arrive in the Android build with 0.3.0. The Download codes button asks the libretro-database community cheats on `raw.githubusercontent.com` (the game's file name goes in the URL) only when the player taps it. It is the same posture as the Apple app and adds no new permission. Re-read the Data safety form before the 0.3.0 release: it should still say data is shared only through the relay and on request to public community hosts, with nothing stored by us.
+
+## RomM library source (user-run server, branch `feat/romm`)
+
+When the player adds their own RomM server in Settings, the app sends the user name and password (a sign-in) and requests for the game list, covers and game files to **the address the player typed**, directly from the device. Nothing goes to us or to any service of ours, so "collection by us" stays **none**; describe it like the Tether room and RetroAchievements: data the player sends to a service they choose. The password is kept in Android Keystore-backed encrypted preferences on the device, never logged, never backed up (`allowBackup` rules exclude the file). No new permission (`INTERNET` is already declared).
+**Encrypted in transit:** the current answer is "Yes: HTTPS and WSS only". The RomM source also accepts plain `http://`, but only for a server on the player's own private network (home LAN, `.local`, a Tailscale address); anything on the open internet must be `https://`. Decide before the build that ships it whether that keeps "Yes" or needs the answer "No (some connections are not encrypted)": owner decision, flagged here so it is not missed.
