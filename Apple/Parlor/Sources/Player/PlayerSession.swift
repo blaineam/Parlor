@@ -33,7 +33,7 @@ final class PlayerSession: @unchecked Sendable {
     private(set) var resumedFromAutosave = false
     /// Set for remote play: the Rust netcode drives the core, saves/pause are off.
     var netplay: NetplayDriver?
-    /// Browser guests (experimental remote seat): their controller masks drive the player seats they were given.
+    /// Browser guests (remote seat): their controller masks drive the player seats they were given.
     var remoteSeat: RemoteSeatHost?
 
     // MARK: rewind (Sources/Core/RewindPolicy.swift, crates/parlor-host/src/rewind.rs)
