@@ -21,7 +21,7 @@ final class StubRomm: URLProtocol {
             body = d
         } else { body = request.httpBody }
         Self.lock.lock()
-        Self.log.append((request.httpMethod ?? "GET", (request.url?.path ?? "") + (request.url?.query.map { "?" + $0 } ?? ""), request.value(forHTTPHeaderField: "Authorization"), body.map { String(decoding: $0, as: UTF8.self) } ?? ""))
+        Self.log.append((request.httpMethod ?? "GET", (request.url?.path.removingPercentEncoding ?? request.url?.path ?? "") + (request.url?.query.map { "?" + $0 } ?? ""), request.value(forHTTPHeaderField: "Authorization"), body.map { String(decoding: $0, as: UTF8.self) } ?? ""))
         let h = Self.handler; Self.lock.unlock()
         let (code, headers, data) = h(request, body)
         let resp = HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: "HTTP/1.1", headerFields: headers)!
