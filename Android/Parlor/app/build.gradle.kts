@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -117,7 +119,7 @@ val genAssets = tasks.register("generateParlorAssets") {
     doLast {
         val o = out.get().asFile; o.deleteRecursively(); o.mkdirs()
         // Flash: verify, then copy the pinned Ruffle build and the page.
-        val sha = { f: File -> java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) } }
+        val sha = { f: File -> MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) } }
         val pinned = flashPin.readLines().map { it.trim() }.filter { it.startsWith("file ") }.map { it.split(Regex("\\s+")) }
         check(pinned.size == 5) { "scripts/ruffle-web-pin.txt must pin the five Ruffle files" }
         o.resolve("flash/ruffle").mkdirs()
