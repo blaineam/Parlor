@@ -247,6 +247,7 @@ pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<Ato
     let mut retry_at = Instant::now();
     let mut told = false;
     let mut last_pic: Option<(u32, u32, Vec<u8>)> = None;
+    let mut last_rebuild = Instant::now();
     while !stop.load(Ordering::Relaxed) {
         let mut replay = false;
         let m = match rx.recv_timeout(Duration::from_millis(100)) {
@@ -279,12 +280,13 @@ pub fn run(rx: Receiver<Media>, sink: impl Sink, ctl: Arc<EncCtl>, stop: Arc<Ato
                 let (tw, th) = target_size(w, h, max_h as u32);
                 let rebuild = match &video {
                     None => true,
-                    Some(v) => v.size() != (tw, th) || (v.settings().0 - kbps).abs() * 100 > v.settings().0 * 15 || v.settings().1 != fps,
+                    Some(v) => v.size() != (tw, th) || (crate::seat_policy::bitrate_rebuild(v.settings().0, kbps, last_rebuild.elapsed().as_secs_f64())) || v.settings().1 != fps,
                 };
                 if rebuild {
                     match Video::new(tw, th, kbps, fps) {
                         Ok(v) => {
                             video = Some(v);
+                            last_rebuild = Instant::now();
                             ctl.key.store(true, Ordering::Relaxed);
                         }
                         Err(e) => {

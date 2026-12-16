@@ -180,7 +180,8 @@ pub struct Table {
     kicked: HashSet<String>,
     next_id: u32,
     tap: Arc<Tap>,
-    last_key: Option<Instant>,
+    keys: policy::KeyLimiter,
+    epoch: Instant,
     paused: Option<String>,
 }
 
@@ -190,7 +191,7 @@ fn rs(t: &str, why: Option<&str>) -> Value {
 
 impl Table {
     pub fn new(cfg: TableConfig, tap: Arc<Tap>) -> Table {
-        Table { cfg, guests: BTreeMap::new(), offers: HashMap::new(), kicked: HashSet::new(), next_id: 1, tap, last_key: None, paused: None }
+        Table { cfg, guests: BTreeMap::new(), offers: HashMap::new(), kicked: HashSet::new(), next_id: 1, tap, keys: policy::KeyLimiter::default(), epoch: Instant::now(), paused: None }
     }
 
     pub fn guests(&self) -> Vec<Guest> {
@@ -399,14 +400,7 @@ impl Table {
                 }
                 vec![]
             }
-            Some("key") => {
-                let now = Instant::now();
-                if self.last_key.map(|t| now.duration_since(t) > Duration::from_millis(400)).unwrap_or(true) {
-                    self.last_key = Some(now);
-                    return vec![Fx::Keyframe];
-                }
-                vec![]
-            }
+            Some("key") => self.key_request(),
             Some("data") => self.data(g, e["d"].as_str().unwrap_or("")),
             Some("stats") => {
                 if let Some(gu) = self.guests.get_mut(&g) {
@@ -417,6 +411,16 @@ impl Table {
                 vec![Fx::Changed]
             }
             Some("gone") => self.drop_guest(g, true, 0),
+            _ => vec![],
+        }
+    }
+
+    /// A guest lost a frame or its page stalled: at most one keyframe a second reaches the encoder (see `policy::KeyLimiter`). A request
+    /// inside the gap is merged into one that `sweep` releases when the gap is over, not dropped.
+    fn key_request(&mut self) -> Vec<Fx> {
+        let now = self.epoch.elapsed().as_secs_f64();
+        match self.keys.request(now) {
+            Some(w) if w <= 0.0 => vec![Fx::Keyframe],
             _ => vec![],
         }
     }
@@ -434,7 +438,7 @@ impl Table {
                 vec![]
             }
             // The page's stall watchdog: it has shown no picture for a while and wants a fresh keyframe.
-            Some("key") => vec![Fx::Keyframe],
+            Some("key") => self.key_request(),
             Some("ping") => match m.get("ts") {
                 Some(ts) => vec![Fx::Ctl(Some(g), json!({"t": "pong", "ts": ts}))],
                 None => vec![],
@@ -457,6 +461,10 @@ impl Table {
         let mut fx = vec![];
         for id in stale {
             fx.extend(self.drop_guest(id, true, 0));
+        }
+        if self.keys.due_at().is_some_and(|t| self.epoch.elapsed().as_secs_f64() >= t) {
+            self.keys.fired();
+            fx.push(Fx::Keyframe);
         }
         fx
     }
@@ -519,6 +527,7 @@ pub struct SeatHost {
     stop: Arc<AtomicBool>,
     enc: Option<std::thread::JoinHandle<()>>,
     link: policy::Link,
+    fps_gov: policy::FpsGovernor,
     best_rtt: HashMap<u32, i64>,
     last_health: Instant,
     removals: Vec<(Instant, u32)>,
@@ -545,6 +554,7 @@ impl SeatHost {
             status: Status::Connecting,
             quality: policy::Quality::Auto,
             link: policy::Link::new(plan.kbps),
+            fps_gov: policy::FpsGovernor::default(),
             plan,
             notices: vec![],
             base: base.to_string(),
@@ -723,13 +733,14 @@ impl SeatHost {
         }
         self.last_health = Instant::now();
         let guests = self.table.live_count().max(1) as i64;
-        let ceiling = self.quality.max_kbps().min(policy::UPLINK_BUDGET_KBPS / guests).max(policy::FLOOR_KBPS);
+        let ceiling = policy::link_ceiling(self.quality).min(policy::UPLINK_BUDGET_KBPS / guests).max(policy::FLOOR_KBPS);
         let kbps = self.link.step(loss, queue, sent, ceiling);
         let drop = {
             let seen = self.ctl.seen.swap(0, Ordering::Relaxed).max(1);
             self.ctl.dropped.swap(0, Ordering::Relaxed) as f64 / seen as f64
         };
-        let plan = policy::plan(self.quality, self.table.live_count(), Some(kbps), drop, 0, false, policy::Device::Desktop, policy::Network::Wired, Some(&self.plan));
+        let capped = self.fps_gov.step(drop, loss);
+        let plan = policy::plan_with(self.quality, self.table.live_count(), Some(kbps), drop, 0, false, policy::Device::Desktop, policy::Network::Wired, Some(&self.plan), Some(capped));
         self.ctl.kbps.store(plan.kbps, Ordering::Relaxed);
         self.ctl.height.store(plan.height, Ordering::Relaxed);
         self.ctl.fps.store(plan.fps, Ordering::Relaxed);
@@ -767,6 +778,7 @@ impl SeatHost {
         self.quality = q;
         let (_, kbps) = q.start();
         self.link = policy::Link::new(kbps);
+        self.fps_gov = policy::FpsGovernor::default();
         let plan = policy::plan(q, self.table.live_count(), None, 0.0, 0, false, policy::Device::Desktop, policy::Network::Wired, None);
         self.ctl.kbps.store(plan.kbps, Ordering::Relaxed);
         self.ctl.height.store(plan.height, Ordering::Relaxed);

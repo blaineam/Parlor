@@ -142,7 +142,9 @@ enum RemoteSeatPolicy {
     ///   - linkKbps: what `RemoteLink` says the slowest connection takes, nil until there is a guest to measure
     ///   - encoderBusy: fraction of capture frames the encoder had to drop in the last window (0...1)
     ///   - thermal: ProcessInfo.ThermalState raw (0 nominal ... 3 critical)
-    static func plan(quality: RemoteQuality, guests: Int, linkKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice, network: RemoteNetwork = .wifi, previous: RemotePlan? = nil) -> RemotePlan {
+    ///   - fpsCapped: the verdict of `RemoteFpsGovernor` (hysteresis, so the frame rate does not flap and rebuild the encoder over and
+    ///     over). nil = the old instant rule (`encoderDrop` above 0.15), kept for callers that have no governor.
+    static func plan(quality: RemoteQuality, guests: Int, linkKbps: Int?, encoderDrop: Double, thermal: Int, lowPower: Bool, device: RemoteDevice, network: RemoteNetwork = .wifi, previous: RemotePlan? = nil, fpsCapped: Bool? = nil) -> RemotePlan {
         var (fps, kbps) = quality.start
         var note: String?
         var watchersFrom: Int?
@@ -154,7 +156,7 @@ enum RemoteSeatPolicy {
             if link < 800 && quality != .distance { note = slowLinkNote }
         }
         // 2. Heat, battery and an encoder that cannot keep up: halve the frame rate first (cheapest for the player), then drop bitrate.
-        if lowPower || thermal >= 2 || encoderDrop > 0.15 {
+        if lowPower || thermal >= 2 || (fpsCapped ?? (encoderDrop > 0.15)) {
             fps = 30; kbps = min(kbps, 1500)
             note = lowPower ? "Low Power Mode: 30 fps" : (thermal >= 2 ? "Device is warm: 30 fps" : "Device is busy: 30 fps")
         }
@@ -246,7 +248,15 @@ enum RemoteSeatPolicy {
 
     /// Keyframe requests (a guest lost a frame, or its page stalled) reach the encoder at most this often: each one costs a frame of
     /// 30 to 40 KB that every guest receives.
-    static let keyframeGap = 0.4
+    static let keyframeGap = 1.0
+
+    /// The highest bitrate the automatic link loop may climb to. The old ceiling (6 Mbps) let a clean spell ramp the stream far above
+    /// the 2.5 Mbps plan, and the next loss burst then dropped it again: guests saw 1 to 6 Mbps swings, each fall a lossy second.
+    /// A fixed quality keeps its own start rate as the ceiling.
+    static let autoCeilingKbps = 3500
+
+    /// What `RemoteLink.step` may not exceed for a quality choice.
+    static func linkCeiling(_ q: RemoteQuality) -> Int { q == .auto ? autoCeilingKbps : q.start.kbps }
 
     /// What to do with a keyframe request: nil = one is already waiting, fold this into it; otherwise how many seconds to wait before
     /// asking the encoder (0 = now). Requests inside the gap are delayed, never dropped: a dropped one left a frozen guest waiting for
@@ -299,5 +309,63 @@ enum RemoteSeatPolicy {
         let alphabet = Array("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
         var g = SystemRandomNumberGenerator()
         return String((0..<16).map { _ in alphabet[Int(g.next() % UInt64(alphabet.count))] })
+    }
+}
+
+/// Keyframe requests (a guest's PLI, a stalled page, a new guest) reach the encoder at most once a second, and less often while they keep
+/// coming: a keyframe is 5 to 10 times a normal frame, so on a link that is already losing packets each one is a burst that loses more,
+/// which stalls the page, which asks for another keyframe. After three grants in ten seconds the gap doubles, after five it is four seconds.
+/// Requests inside the gap are delayed to its end and merged into one, never dropped (a frozen guest still gets its picture).
+struct RemoteKeyframeLimiter: Equatable, Sendable {
+    static let baseGap = 1.0, window = 10.0
+    private(set) var last = -Double.infinity
+    private(set) var pending = false
+    private var grants: [Double] = []
+
+    /// The gap in force at `now`.
+    func gap(now: Double) -> Double {
+        let n = grants.filter { now - $0 < Self.window }.count
+        return n >= 5 ? 4 * Self.baseGap : (n >= 3 ? 2 * Self.baseGap : Self.baseGap)
+    }
+
+    /// nil = a keyframe is already waiting (merged). Otherwise seconds to wait before asking the encoder (0 = now); the caller calls
+    /// `fired()` when a delayed one goes out.
+    mutating func request(now: Double) -> Double? {
+        if pending { return nil }
+        grants.removeAll { now - $0 >= Self.window }
+        let wait = max(0, last + gap(now: now) - now)
+        last = now + wait
+        grants.append(last)
+        pending = wait > 0
+        return wait
+    }
+
+    mutating func fired() { pending = false }
+}
+
+/// Decides when the stream drops from 60 to 30 frames and when it may go back. 60 fps from a heavy core (split-screen N64) or over a lossy
+/// link is worse than a steady 30: every frame-rate change rebuilds the encoder and cuts a keyframe, so a threshold that flapped (the old
+/// "dropped more than 15 %" rule) caused the very stalls it was meant to cure. Call about once a second.
+/// Caps after 3 bad seconds in a row; lifts after 15 clean seconds, and 30, then 60 if it relapses within a minute of lifting.
+struct RemoteFpsGovernor: Equatable, Sendable {
+    static let badDrop = 0.15, badLoss = 5.0, calmDrop = 0.05, calmLoss = 2.0
+    static let capAfter = 3, liftAfter = 15, relapseWindow = 60
+    private(set) var capped = false
+    private var bad = 0, calm = 0, needed = RemoteFpsGovernor.liftAfter, sinceLift = Int.max / 2
+
+    mutating func step(encoderDrop: Double, lossPercent: Double) -> Bool {
+        if capped {
+            if encoderDrop < Self.calmDrop && lossPercent < Self.calmLoss { calm += 1 } else { calm = 0 }
+            if calm >= needed { capped = false; calm = 0; bad = 0; sinceLift = 0 }
+        } else {
+            sinceLift = min(sinceLift + 1, Int.max / 2)
+            if encoderDrop > Self.badDrop || lossPercent > Self.badLoss { bad += 1 } else { bad = 0 }
+            if bad >= Self.capAfter {
+                // Straight back into trouble after a lift: stay down longer next time.
+                needed = sinceLift < Self.relapseWindow ? min(60, needed * 2) : Self.liftAfter
+                capped = true; bad = 0; calm = 0
+            }
+        }
+        return capped
     }
 }

@@ -47,7 +47,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     private var lastListed: [UInt32: Double] = [:]
     private var lastPicked: [UInt32: Double] = [:]
     private var lastAck: [UInt32: Int] = [:]
-    private var lastKey = 0.0
+    private var keyLimiter = RemoteKeyframeLimiter()
     /// Set while the host's game is not running (app in the background, pause menu, audio interruption); guests see "Host paused".
     private var pauseReason: RemotePauseReason?
     private(set) var config: Config
@@ -132,7 +132,7 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         lock.unlock()
         guard changed else { return }
         for id in ids { sendPauseState(id) }
-        if reason == nil { onKeyframeRequest?() }   // the picture on the guests' side is stale: give it a clean frame right away
+        if reason == nil { requestKeyframe() }   // the picture on the guests' side is stale: give it a clean frame right away
     }
 
     private func sendPauseState(_ id: UInt32) {
@@ -401,23 +401,20 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         if changed { onChange?() }
     }
 
-    /// A guest lost a frame (PLI from the engine) or its page stalled. Requests inside the minimum gap are not dropped but merged into one
-    /// that goes out when the gap is over: a request lost to the rate limit left a frozen guest waiting for the next 10-second keyframe.
+    /// A guest lost a frame (PLI from the engine) or its page stalled. At most one keyframe a second reaches the encoder (more slowly
+    /// while requests keep coming, see `RemoteKeyframeLimiter`). Requests inside the gap are not dropped but merged into one that goes
+    /// out when the gap is over: a dropped request left a frozen guest waiting for the next scheduled keyframe.
     private func requestKeyframe() {
         let now = Date().timeIntervalSince1970
-        lock.lock()
-        let wait = RemoteSeatPolicy.keyframeDelay(now: now, last: lastKey, pending: keyPending)
-        if let wait { lastKey = now + wait; keyPending = wait > 0 }
-        lock.unlock()
+        lock.lock(); let wait = keyLimiter.request(now: now); lock.unlock()
         guard let wait else { return }
         if wait <= 0 { onKeyframeRequest?(); return }
         queue.asyncAfter(deadline: .now() + wait) { [weak self] in
             guard let self else { return }
-            self.lock.lock(); self.keyPending = false; self.lock.unlock()
+            self.lock.lock(); self.keyLimiter.fired(); self.lock.unlock()
             self.onKeyframeRequest?()
         }
     }
-    private var keyPending = false
 
     private var lockedRemote: OpaquePointer? { lock.lock(); defer { lock.unlock() }; return remote }
 
