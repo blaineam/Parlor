@@ -43,11 +43,63 @@ pub struct Config {
     pub loopback: bool,
     /// Unused (there is no estimator any more); kept so callers' configuration still parses.
     pub start_kbps: u64,
+    /// Test rig only: a simulated bad link (see [`Impair`]). `None` in the app; the `PARLOR_REMOTE_IMPAIR` environment
+    /// variable (`delay=45,loss=0.02`) sets it for a developer run against real browsers.
+    pub impair: Option<Impair>,
+}
+
+/// A simulated link for tests and measurements: every datagram in either direction is held for `delay_ms` (one way) and
+/// dropped with probability `loss`. Deterministic for a given `seed`. STUN lookups and ICE over it behave like a real path.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Impair {
+    pub delay_ms: u64,
+    pub loss: f64,
+    pub seed: u64,
+}
+
+impl Impair {
+    /// `delay=45,loss=0.02,seed=7` (any subset).
+    pub fn parse(s: &str) -> Option<Impair> {
+        let mut i = Impair { delay_ms: 0, loss: 0.0, seed: 1 };
+        for kv in s.split(',').filter(|x| !x.trim().is_empty()) {
+            let (k, v) = kv.split_once('=')?;
+            match k.trim() { "delay" => i.delay_ms = v.trim().parse().ok()?, "loss" => i.loss = v.trim().parse().ok()?, "seed" => i.seed = v.trim().parse().ok()?, _ => return None }
+        }
+        Some(i)
+    }
+}
+
+/// The two delay lines of a simulated link.
+struct Link {
+    cfg: Impair,
+    rng: u64,
+    out: VecDeque<(Instant, Vec<u8>, SocketAddr)>,
+    inb: VecDeque<(Instant, Vec<u8>, SocketAddr)>,
+}
+
+impl Link {
+    fn new(cfg: Impair) -> Link { Link { cfg, rng: cfg.seed | 1, out: VecDeque::new(), inb: VecDeque::new() } }
+    /// True when this datagram is lost (xorshift64*, so a seed replays the same losses).
+    fn lost(&mut self) -> bool {
+        self.rng ^= self.rng >> 12; self.rng ^= self.rng << 25; self.rng ^= self.rng >> 27;
+        let r = (self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64;
+        r < self.cfg.loss
+    }
+    fn due(&self) -> Instant { Instant::now() + Duration::from_millis(self.cfg.delay_ms) }
+    fn next(&self) -> Option<Instant> { [self.out.front(), self.inb.front()].into_iter().flatten().map(|x| x.0).min() }
+}
+
+/// Sends now, or through the simulated link when there is one.
+fn transmit(sock: &UdpSocket, link: &mut Option<Link>, data: &[u8], to: SocketAddr) {
+    match link {
+        None => { let _ = sock.send_to(data, to); }
+        Some(l) => { if !l.lost() { let due = l.due(); l.out.push_back((due, data.to_vec(), to)); } }
+    }
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Config { port: 0, stun: vec!["stun.l.google.com:19302".into(), "stun.cloudflare.com:3478".into()], loopback: false, start_kbps: 2000 }
+        Config { port: 0, stun: vec!["stun.l.google.com:19302".into(), "stun.cloudflare.com:3478".into()], loopback: false, start_kbps: 2000, impair: None }
     }
 }
 
@@ -82,7 +134,8 @@ pub struct Remote {
 }
 
 impl Remote {
-    pub fn new(cfg: Config) -> io::Result<Remote> {
+    pub fn new(mut cfg: Config) -> io::Result<Remote> {
+        if cfg.impair.is_none() { cfg.impair = std::env::var("PARLOR_REMOTE_IMPAIR").ok().and_then(|s| Impair::parse(&s)); }
         let sock = UdpSocket::bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), cfg.port))?;
         let port = sock.local_addr()?.port();
         let waker = UdpSocket::bind("127.0.0.1:0")?;
@@ -144,12 +197,14 @@ struct Engine {
     reflexive: Option<SocketAddr>,
     buf: Vec<u8>,
     port: u16,
+    link: Option<Link>,
 }
 
 impl Engine {
     fn new(sock: UdpSocket, cfg: Config, shared: Arc<Shared>, cand_log: Arc<Mutex<Vec<String>>>) -> Engine {
         let port = sock.local_addr().map(|a| a.port()).unwrap_or(0);
-        let mut e = Engine { sock, cfg, shared, cand_log, clients: vec![], local: vec![], stun_addrs: vec![], stun_txn: [0; 12], last_stun: Instant::now() - Duration::from_secs(3600), reflexive: None, buf: vec![0; 2048], port };
+        let mut e = Engine { sock, cfg, shared, cand_log, clients: vec![], local: vec![], stun_addrs: vec![], stun_txn: [0; 12], last_stun: Instant::now() - Duration::from_secs(3600), reflexive: None, buf: vec![0; 2048], port, link: None };
+        e.link = e.cfg.impair.map(Link::new);
         for ip in local_ipv4(e.cfg.loopback) {
             if let Ok(c) = Candidate::host(SocketAddr::new(IpAddr::V4(ip), port), "udp") { e.local.push(c); }
         }
@@ -201,22 +256,36 @@ impl Engine {
                 keep
             });
             // 4. one socket read (also woken by commands)
+            if let Some(t) = self.link.as_ref().and_then(Link::next) { next = next.min(t); }
             let wait = next.saturating_duration_since(Instant::now()).max(Duration::from_millis(1));
             let _ = self.sock.set_read_timeout(Some(wait));
             self.buf.resize(2048, 0);
             match self.sock.recv_from(&mut self.buf) {
                 Ok((n, src)) => {
                     let pkt = self.buf[..n].to_vec();
-                    self.input(&pkt, src);
+                    self.input(&pkt, src, false);
                 }
                 Err(_) => {}
             }
+            self.flush_link();
             let now = Instant::now();
             for c in &mut self.clients { if c.rtc.is_alive() { let _ = c.rtc.handle_input(Input::Timeout(now)); } }
         }
     }
 
-    fn input(&mut self, pkt: &[u8], src: SocketAddr) {
+    /// Releases what the simulated link has held long enough, in both directions.
+    fn flush_link(&mut self) {
+        let now = Instant::now();
+        let mut arrived = Vec::new();
+        if let Some(l) = self.link.as_mut() {
+            while l.out.front().is_some_and(|x| x.0 <= now) { let (_, d, to) = l.out.pop_front().unwrap(); let _ = self.sock.send_to(&d, to); }
+            while l.inb.front().is_some_and(|x| x.0 <= now) { let (_, d, from) = l.inb.pop_front().unwrap(); arrived.push((d, from)); }
+        }
+        for (d, from) in arrived { self.input(&d, from, true); }
+    }
+
+    /// `delayed`: the datagram already went through the simulated link.
+    fn input(&mut self, pkt: &[u8], src: SocketAddr, delayed: bool) {
         if self.stun_addrs.contains(&src) {
             if let Some(a) = parse_xor_mapped(pkt, &self.stun_txn) {
                 if self.reflexive != Some(a) {
@@ -231,6 +300,12 @@ impl Engine {
             return;
         }
         if src.ip().is_loopback() && pkt.len() == 1 { return; } // waker
+        if !delayed {
+            if let Some(l) = self.link.as_mut() {
+                if !l.lost() { let due = l.due(); l.inb.push_back((due, pkt.to_vec(), src)); }
+                return;
+            }
+        }
         if std::env::var_os("PARLOR_REMOTE_DEBUG").is_some() { eprintln!("rx {} bytes from {} first={:02x}", pkt.len(), src, pkt.first().copied().unwrap_or(0)); }
         let Ok(probe): Result<str0m::net::DatagramRecv, _> = pkt.try_into() else { return };
         drop(probe);
@@ -324,7 +399,7 @@ impl Engine {
             while c.rtc.is_alive() {
                 match c.rtc.poll_output() {
                     Ok(Output::Timeout(t)) => { timeout = t; break; }
-                    Ok(Output::Transmit(t)) => { let _ = self.sock.send_to(&t.contents, t.destination); }
+                    Ok(Output::Transmit(t)) => transmit(&self.sock, &mut self.link, &t.contents, t.destination),
                     Ok(Output::Event(ev)) => { if std::env::var_os("PARLOR_REMOTE_DEBUG").is_some() { let d = format!("{ev:?}"); eprintln!("ev {}", &d[..d.len().min(160)]); } match ev {
                         Event::IceConnectionStateChange(s) => {
                             if std::env::var_os("PARLOR_REMOTE_DEBUG").is_some() { eprintln!("ice state {s:?}"); }
