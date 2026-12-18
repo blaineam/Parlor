@@ -2,7 +2,7 @@
 
 <!-- zh-Hans · hand-translated for Neon Parlor.
      Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
-     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=7b56a94e743d keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=18b9818bafef -->
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=7b56a94e743d keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=49b1be27e0a5 -->
 
 ## name
 Neon Parlor
@@ -67,15 +67,17 @@ Neon Parlor 免费，并以 AGPL 协议开源，免费版会一直免费：游�
 与好友同玩复古游戏。带上自己的游戏，接上手柄，用链接邀请好友。免费开源，无广告，无需账户，可离线使用。附加功能可选。
 
 ## whats_new
-新功能：Flash 动画。导入你拥有的 .swf 文件，即可在 iPhone、iPad 和 Mac 上离线游玩，支持触控、手柄、键盘或鼠标。
+新功能：你自己的 RomM 服务器。如果你在使用开源游戏库管理工具 RomM，在设置中添加它的地址，就能浏览自己的收藏和封面。选择一款游戏，它会从你的服务器拷贝到这台设备，之后和其他游戏一样游玩。Neon Parlor 只与你输入的地址通信。
 
-Apple TV 新功能：Top Shelf 会在主屏幕上显示你最近玩过的游戏和收藏；选择其中一个即可直接开玩。
+新功能：创建大厅。在选定游戏之前先开一个房间，看看在座每个人都有哪些游戏，提出建议，再由房主决定。
 
-掌机类系统现在在游戏库的墙上以掌机的样子呈现。新增支持十一个系统（完整列表见描述），其中 Atari Jaguar 为实验性支持。
+资料库墙上，每台主机现在都有自己的一套摆设：一台显示封面的小电视、主机和它的手柄。掌机也按真实机型重新绘制。
 
-全新可选功能：Neon Club，提供自定义皮肤和外观、画面选项、金手指、捕捉、长倒带和更多存档位等附加功能，以及可选的配色包。游玩、操作设置、在线游戏、成就、iCloud 和你已有的存档依旧免费。
+Parlor Arcade 的六款作品现在是完整的游戏，带有标题画面、计分、逐步提高的难度和音乐。
 
-手柄：支持震动、按键重新映射、死区设置，以及一个键盘最多四人同玩。触控操作仿照各机型的手柄绘制，并适配折叠设备和 iPhone Duo。通过浏览器加入的朋友会得到与游戏匹配的手柄，点击邀请链接即可打开应用。Bumper Bash 也可以单人对战电脑玩家。
+通过浏览器加入的朋友画面更稳定：丢失的视频会重新发送，串流能更好地保持帧率，手机横放时触控按键也会重新显示。
+
+修复：在后台检查连接时可能出现的闪退，以及点按后没有反应的 Parlor Arcade 作品。
 
 ## marketing_url
 https://wemiller.com/apps/parlor/

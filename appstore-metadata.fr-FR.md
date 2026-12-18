@@ -2,7 +2,7 @@
 
 <!-- fr-FR · hand-translated for Neon Parlor.
      Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
-     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=7b56a94e743d keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=18b9818bafef -->
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=7b56a94e743d keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=49b1be27e0a5 -->
 
 ## name
 Neon Parlor
@@ -67,15 +67,17 @@ Conditions d'utilisation (EULA) : https://www.apple.com/legal/internet-services/
 Les jeux rétro, à plusieurs. Apportez vos jeux, prenez une manette, invitez vos amis par lien. Gratuit, open source, sans pub ni compte, hors ligne. Extras facultatifs.
 
 ## whats_new
-Nouveau : les films Flash. Importez des fichiers .swf que vous possédez et jouez-y hors ligne sur iPhone, iPad et Mac, au toucher, à la manette, au clavier ou à la souris.
+Nouveau : votre propre serveur RomM. Si vous utilisez RomM, le gestionnaire open source de bibliothèques de jeux, ajoutez son adresse dans les réglages et parcourez votre collection avec ses jaquettes. Choisissez un jeu : il est copié de votre serveur vers cet appareil, puis se lance comme n'importe quel autre. Neon Parlor ne communique qu'avec l'adresse que vous saisissez.
 
-Nouveau sur Apple TV : le Top Shelf affiche sur l'écran d'accueil vos derniers jeux et vos favoris ; sélectionnez-en un pour y jouer aussitôt.
+Nouveau : Créer un salon. Ouvrez une salle avant de choisir un jeu, voyez quels jeux tout le monde possède, proposez-en un et laissez l'hôte décider.
 
-Les consoles portables ressemblent désormais à des portables sur le mur de la bibliothèque. Onze systèmes de plus sont pris en charge (la liste complète figure dans la description), dont l'Atari Jaguar à titre expérimental.
+Sur le mur de la bibliothèque, chaque console a désormais son propre décor : un petit téléviseur qui affiche la jaquette, la console et sa manette. Les consoles portables sont redessinées au plus près des vraies machines.
 
-Nouveau et facultatif : le Neon Club, avec des extras comme des skins et looks personnalisés, des options d'image, des codes de triche, la capture, le retour arrière long et plus d'emplacements de sauvegarde, ainsi que des packs de couleurs facultatifs. Jouer, les commandes, le jeu en ligne, les succès, iCloud et vos sauvegardes restent gratuits.
+Six titres de Parlor Arcade sont maintenant des jeux complets, avec écran titre, score, difficulté croissante et musique.
 
-Manettes : vibrations, réattribution des boutons, zones mortes et quatre joueurs sur un clavier. Les commandes tactiles sont dessinées comme la manette de chaque système et s'adaptent aux appareils pliables et à l'iPhone Duo. Les amis qui rejoignent depuis un navigateur ont une manette adaptée au jeu, et toucher un lien d'invitation ouvre l'app. Bumper Bash se joue aussi en solo contre un adversaire contrôlé par l'ordinateur.
+Les amis qui rejoignent depuis un navigateur ont une image plus stable : la vidéo perdue est renvoyée, le flux tient mieux sa cadence et les commandes tactiles s'affichent de nouveau quand le téléphone est tenu à l'horizontale.
+
+Corrections : un plantage qui pouvait survenir pendant la vérification d'une connexion en arrière-plan, et des titres de Parlor Arcade qui ne réagissaient pas quand on les touchait.
 
 ## marketing_url
 https://wemiller.com/apps/parlor/

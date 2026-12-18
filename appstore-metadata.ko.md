@@ -2,7 +2,7 @@
 
 <!-- ko · hand-translated for Neon Parlor.
      Reviewed by a human before it ships. Re-run after en-US changes; rocket loc status flags drift.
-     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=7b56a94e743d keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=18b9818bafef -->
+     source-hashes: name=3c289e6300bd subtitle=3f6be9a68dd0 description=7b56a94e743d keywords=69a4b445f18f promotional_text=349783ff0479 whats_new=49b1be27e0a5 -->
 
 ## name
 Neon Parlor
@@ -67,15 +67,17 @@ Neon Parlor는 무료이며 AGPL 오픈 소스이고, 무료 앱은 계속 무�
 함께 즐기는 레트로 게임. 내 게임을 가져오고, 컨트롤러를 연결하고, 링크로 친구를 초대하세요. 무료 오픈 소스, 광고 없음, 계정 없음, 오프라인 지원. 추가 기능은 선택.
 
 ## whats_new
-새로운 기능: Flash 동영상. 가지고 있는 .swf 파일을 가져와 iPhone, iPad, Mac에서 오프라인으로 즐기세요. 터치, 컨트롤러, 키보드, 마우스를 지원합니다.
+새 기능: 내 RomM 서버. 오픈 소스 게임 라이브러리 관리 도구인 RomM을 직접 운영하고 있다면 설정에 서버 주소를 추가해 내 컬렉션을 커버와 함께 둘러볼 수 있습니다. 게임을 고르면 내 서버에서 이 기기로 복사되고, 다른 게임처럼 바로 즐길 수 있습니다. Neon Parlor는 입력한 주소와만 통신합니다.
 
-Apple TV 새 기능: Top Shelf가 홈 화면에 최근에 플레이한 게임과 즐겨찾기를 보여 줍니다. 하나를 선택하면 바로 시작됩니다.
+새 기능: 로비 시작. 게임을 정하기 전에 방을 열고, 모두가 가진 게임을 확인한 뒤 하나를 제안하고 호스트가 고르게 할 수 있습니다.
 
-휴대용 시스템이 라이브러리 벽에서 휴대용 기기 모양으로 표시됩니다. 11개 시스템이 추가로 지원됩니다(전체 목록은 설명을 확인하세요). Atari Jaguar는 실험적 지원입니다.
+라이브러리 벽에서 이제 모든 콘솔이 자기만의 세트를 갖습니다. 커버를 보여 주는 작은 TV, 콘솔 본체, 그리고 패드입니다. 휴대용 기기는 실제 기기에 더 가깝게 다시 그렸습니다.
 
-새로운 선택 기능: Neon Club. 사용자 지정 스킨과 룩, 화면 옵션, 치트, 캡처, 긴 되감기, 더 많은 저장 슬롯 같은 추가 기능과 색상 팩을 제공합니다. 플레이, 컨트롤, 온라인 플레이, 업적, iCloud, 기존 저장 데이터는 계속 무료입니다.
+Parlor Arcade의 여섯 타이틀이 타이틀 화면, 점수, 점점 올라가는 난이도, 음악을 갖춘 완성된 게임이 되었습니다.
 
-컨트롤러: 진동, 버튼 재설정, 데드존, 키보드 하나로 4명 플레이. 터치 컨트롤은 각 기종의 패드처럼 그려지며 폴더블 기기와 iPhone Duo에 맞게 배치됩니다. 브라우저로 참여하는 친구에게는 게임에 맞는 패드가 표시되고, 초대 링크를 탭하면 앱이 열립니다. Bumper Bash는 컴퓨터 상대와 혼자서도 즐길 수 있습니다.
+브라우저로 참여하는 친구의 화면이 더 안정적입니다. 손실된 영상은 다시 전송되고, 스트림의 프레임 속도가 더 잘 유지되며, 휴대폰을 가로로 들어도 터치 컨트롤이 다시 표시됩니다.
+
+수정: 백그라운드에서 연결을 확인하는 동안 발생할 수 있던 충돌과, 탭해도 반응이 없던 Parlor Arcade 타이틀을 고쳤습니다.
 
 ## marketing_url
 https://wemiller.com/apps/parlor/
