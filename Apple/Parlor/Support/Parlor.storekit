@@ -46,10 +46,121 @@
       "productID": "com.blainemiller.parlor.pack.pocket",
       "referenceName": "Pocket Plastics pack",
       "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "499.99",
+      "familyShareable": false,
+      "internalID": "PARLOR_SUITE_ULTIMATE_LIFETIME",
+      "localizations": [
+        {
+          "description": "Unlocks every app and game for good",
+          "displayName": "Ultimate Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.parlor.suite.ultimate.lifetime",
+      "referenceName": "Ultimate Lifetime",
+      "type": "NonConsumable"
     }
   ],
   "settings": {},
-  "subscriptionGroups": [],
+  "subscriptionGroups": [
+    {
+      "id": "P4RL0R01",
+      "localizations": [],
+      "name": "Player Won",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "PARLOR_SUITE_PLAYERWON_MONTHLY",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Unlocks every Player Won game",
+              "displayName": "Player Won monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.parlor.suite.playerwon.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "playerwon monthly",
+          "subscriptionGroupID": "P4RL0R01",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "39.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "PARLOR_SUITE_PLAYERWON_YEARLY",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Unlocks every Player Won game",
+              "displayName": "Player Won yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.parlor.suite.playerwon.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "playerwon yearly",
+          "subscriptionGroupID": "P4RL0R01",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "9.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "PARLOR_SUITE_ULTIMATE_MONTHLY",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Unlocks every Player Won game",
+              "displayName": "Ultimate monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.parlor.suite.ultimate.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "ultimate monthly",
+          "subscriptionGroupID": "P4RL0R01",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "79.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "PARLOR_SUITE_ULTIMATE_YEARLY",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Unlocks every Player Won game",
+              "displayName": "Ultimate yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.parlor.suite.ultimate.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "ultimate yearly",
+          "subscriptionGroupID": "P4RL0R01",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
   "version": {
     "major": 4,
     "minor": 0

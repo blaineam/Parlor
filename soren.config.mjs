@@ -15,6 +15,14 @@ export default {
       description: 'Ultimate Lifetime card + offer-code plumbing (LifetimeUnlockTests)',
       tags: ['regression'],
     },
+    'review-shot': {
+      type: 'xcodebuild-test',
+      project: 'Apple/Parlor/Parlor.xcodeproj', scheme: 'Parlor',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
+      xcodegen: true,
+      extraArgs: ['-only-testing:ParlorTests/LifetimeReviewShotTests', '-collect-test-diagnostics', 'never'],
+      description: 'App Review screenshot of the Ultimate Lifetime purchase, from the StoreKit file',
+    },
     ios: {
       type: 'xcodebuild-test',
       project: 'Apple/Parlor/Parlor.xcodeproj', scheme: 'Parlor',
