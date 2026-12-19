@@ -1,6 +1,27 @@
 import Foundation
 
-public enum SuiteEnvironment: String, Codable, Sendable { case production = "Production", sandbox = "Sandbox", xcode = "Xcode" }
+public enum SuiteEnvironment: String, Codable, Sendable { case production = "Production", sandbox = "Sandbox", xcode = "Xcode" 
+    /// The environments a build should accept, so apps stop carrying their own copy of this list.
+    /// Debug builds accept everything. A Release build accepts `.production`, and `.sandbox` only when it was installed with a sandbox receipt
+    /// (TestFlight and App Review installs carry `sandboxReceipt`; App Store installs carry `receipt`). Only Apple's sandbox can sign a sandbox
+    /// transaction, so a paying customer's build never relaxes.
+    public static func accepted(isDebug: Bool, receiptFileName: String?) -> Set<SuiteEnvironment> {
+        if isDebug { return [.production, .sandbox, .xcode] }
+        return receiptFileName == "sandboxReceipt" ? [.production, .sandbox] : [.production]
+    }
+
+    /// `accepted(...)` for the running build.
+    public static var forThisBuild: Set<SuiteEnvironment> {
+        #if DEBUG
+        let debug = true
+        #else
+        let debug = false
+        #endif
+        // KVC: the typed property is deprecated in iOS 18 and apps build with warnings as errors.
+        let receipt = (Bundle.main.value(forKey: "appStoreReceiptURL") as? URL)?.lastPathComponent
+        return accepted(isDebug: debug, receiptFileName: receipt)
+    }
+}
 
 /// The portable entitlement. Its authority is the Apple JWS it carries, not these derived fields:
 /// `SuiteVerifier` rebuilds them from the JWS before anything is trusted.
