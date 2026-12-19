@@ -53,7 +53,7 @@ struct PackView: View {
     }
 
     private var playerWon: some View {
-        let groups = Dictionary(grouping: store.suiteProducts, by: \.displayName).sorted { $0.key < $1.key }
+        let groups = Dictionary(grouping: store.suiteProducts.filter { $0.subscription != nil }, by: \.displayName).sorted { $0.key < $1.key }
         return VStack(spacing: 14) {
             VStack(spacing: 6) {
                 Text("PLAYER WON").font(.system(.title2, design: .rounded).weight(.heavy)).tracking(3)
@@ -70,9 +70,32 @@ struct PackView: View {
                     PlanCard(name: group.key, products: group.value, tint: index == 0 ? Palette.violet : Palette.pink, store: store)
                 }
             }
+            lifetimeCard
             Text(SuiteCopy.subscriptionOnly).font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center).frame(maxWidth: 560)
         }
         .padding(.top, 8)
+    }
+
+    /// Ultimate Lifetime: one payment, no subscription. Shown only once the store returns the product.
+    @ViewBuilder private var lifetimeCard: some View {
+        if let product = store.suiteProducts.first(where: { SuiteProductID.parse($0.id)?.period == .lifetime }) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("ULTIMATE LIFETIME").font(.system(.headline, design: .rounded).weight(.heavy)).tracking(2)
+                    .foregroundStyle(Palette.text).shadow(color: Palette.pink.opacity(0.8), radius: 8).accessibilityAddTraits(.isHeader)
+                Text("One payment. Every app and game, for good.").font(PFont.callout).foregroundStyle(Palette.mint)
+                Text(LocalizedStringKey(SuiteCopy.lifetimeNote)).font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button { Task { await store.buySuite(product) } } label: {
+                    Text("Buy for \(product.displayPrice)").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.parlor(.primary, tint: Palette.pink)).disabled(store.isWorking)
+                .accessibilityIdentifier("PackLifetimeBuy")
+            }
+            .padding(16).frame(maxWidth: 560)
+            .background(Palette.booth, in: RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous).strokeBorder(Palette.pink.opacity(0.55), lineWidth: 1.5))
+            .accessibilityElement(children: .contain)
+        }
     }
 
     private var aboutPaying: some View {
@@ -82,6 +105,12 @@ struct PackView: View {
             Button { Task { await store.restore() } } label: { Label("Restore purchases", systemImage: "arrow.clockwise") }
                 .buttonStyle(.parlor(.secondary, compact: true))
                 .disabled(store.isWorking).accessibilityIdentifier("PackRestoreButton")
+            if SuiteOfferCode.isSupported {
+                // Apple's own sheet: how a gifted offer code is claimed.
+                Button { Task { await SuiteOfferCode.present() } } label: { Label("Redeem offer code", systemImage: "gift") }
+                    .buttonStyle(.parlor(.secondary, compact: true))
+                    .accessibilityIdentifier("PackRedeemButton")
+            }
             if let message = store.message { Text(message).font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center) }
             // Player Won is an auto-renewing subscription sold on this screen, so it carries the same legal links as the club screen.
             #if !os(tvOS)
