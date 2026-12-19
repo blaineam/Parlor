@@ -4,6 +4,17 @@ export default {
   name: 'Parlor',
   suites: {
     cargo: { type: 'cargo', cwd: '.', args: ['--workspace', '--no-fail-fast'], lease: 'build', description: 'parlor-host, netplay, mirror, desktop, remote', tags: ['regression'] },
+    // Ultimate Lifetime + Redeem offer code: ids that must match App Store Connect, Ultimate-only, the card hidden until the
+    // store returns the product, and the nine-language copy. Fast; also part of `ios`.
+    lifetime: {
+      type: 'xcodebuild-test',
+      project: 'Apple/Parlor/Parlor.xcodeproj', scheme: 'Parlor',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
+      xcodegen: true,
+      extraArgs: ['-only-testing:ParlorTests/LifetimeUnlockTests', '-collect-test-diagnostics', 'never'],
+      description: 'Ultimate Lifetime card + offer-code plumbing (LifetimeUnlockTests)',
+      tags: ['regression'],
+    },
     ios: {
       type: 'xcodebuild-test',
       project: 'Apple/Parlor/Parlor.xcodeproj', scheme: 'Parlor',
@@ -32,5 +43,5 @@ export default {
     },
     android: { type: 'gradle', cwd: 'Android/Parlor', unit: 'testDebugUnitTest', lease: 'build', description: 'Android unit tests', tags: ['regression'] },
   },
-  release: { requireGreen: ['cargo', 'ios', 'mac', 'tvos'] },
+  release: { requireGreen: ['cargo', 'ios', 'lifetime', 'mac', 'tvos'] },
 };
