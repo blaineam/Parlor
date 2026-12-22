@@ -284,26 +284,8 @@ enum HandheldForm: String, CaseIterable, Sendable {
 
 // MARK: - Consoles
 
-/// The TV a console is set up on.
-enum TVStyle: String, Sendable, CaseIterable {
-    /// Small chunky tube with side knobs and a rabbit-ear antenna.
-    case tube8
-    /// Bigger tube with a speaker strip.
-    case tube16
-    /// Late-90s flat-faced set.
-    case slim
-    /// A computer monitor on a stand (web games).
-    case monitor
-    /// No TV: the console is its own screen (the Virtual Boy visor).
-    case none
-}
-
-/// The controller that sits in front of the console.
-enum PadStyle: String, Sendable, CaseIterable {
-    case rect, snes, trident, grips, boomerang, stick, keypad, tentacle, visor, mouse, none
-}
-
-/// One console body per real console family. Original silhouettes and layouts, no wordmarks or logos.
+/// One console set per real console family. The drawings are data (`ConsoleArt`), made by `scripts/console-art/gen.py` from the research in
+/// `docs/CONSOLE-SHAPES.md`; recognisable by shape and era, with no wordmarks or logos.
 enum ConsoleForm: String, CaseIterable, Sendable {
     /// Grey top-loader box: a hinged front door, two pad ports, power and reset.
     case frontLoader
@@ -370,92 +352,28 @@ enum ConsoleForm: String, CaseIterable, Sendable {
         }
     }
 
-    /// Height of the console body itself in the 100-wide grid.
-    var height: Double {
+    /// The system whose drawing this body uses in `data/console-art.json` (each body is one real console, its pad and a TV of its years).
+    var artID: String {
         switch self {
-        case .frontLoader: return 36
-        case .softBox: return 32
-        case .tripleLobe: return 38
-        case .discDeck: return 36
-        case .roundTop: return 36
-        case .wedge: return 34
-        case .compactBox: return 30
-        case .woodSide: return 38
-        case .wideSlab: return 36
-        case .keyboardComputer: return 44
-        case .blackSlab: return 34
-        case .card: return 28
-        case .tower: return 40
-        case .winged: return 38
-        case .visor: return 112
-        case .hexBoard: return 44
-        case .circuitBoard: return 38
-        case .browser: return 22
+        case .frontLoader: return "nes"
+        case .softBox: return "snes"
+        case .tripleLobe: return "n64"
+        case .discDeck: return "psx"
+        case .roundTop: return "genesis"
+        case .wedge: return "sms"
+        case .compactBox: return "sg1000"
+        case .woodSide: return "atari2600"
+        case .wideSlab: return "atari5200"
+        case .keyboardComputer: return "atari800"
+        case .blackSlab: return "atari7800"
+        case .card: return "pce"
+        case .tower: return "supergrafx"
+        case .winged: return "jaguar"
+        case .visor: return "vb"
+        case .hexBoard: return "chip8"
+        case .circuitBoard: return "uzebox"
+        case .browser: return "flash"
         }
-    }
-
-    var tv: TVStyle {
-        switch self {
-        case .frontLoader, .compactBox, .woodSide, .keyboardComputer, .hexBoard, .circuitBoard, .wideSlab, .blackSlab, .wedge: return .tube8
-        case .softBox, .roundTop, .card, .tower: return .tube16
-        case .tripleLobe, .discDeck, .winged: return .slim
-        case .visor: return .none
-        case .browser: return .monitor
-        }
-    }
-
-    var pad: PadStyle {
-        switch self {
-        case .frontLoader, .wedge, .compactBox, .card, .tower: return .rect
-        case .softBox, .circuitBoard: return .snes
-        case .tripleLobe: return .trident
-        case .discDeck: return .grips
-        case .roundTop: return .boomerang
-        case .woodSide, .blackSlab, .keyboardComputer: return .stick
-        case .wideSlab: return .keypad
-        case .winged: return .tentacle
-        case .visor: return .visor
-        case .hexBoard: return .none
-        case .browser: return .mouse
-        }
-    }
-
-    /// Where the pad's cable meets the console's front edge (x in the grid).
-    var portX: Double {
-        switch self {
-        case .frontLoader: return 16
-        case .softBox: return 24
-        case .tripleLobe: return 22
-        case .discDeck: return 16
-        case .roundTop: return 22
-        case .wedge: return 66
-        case .compactBox: return 20
-        case .wideSlab: return 20
-        case .blackSlab: return 18
-        case .circuitBoard: return 20
-        default: return 40
-        }
-    }
-}
-
-/// Vertical budget of a console set on the wall cell (design grid, 168 tall): pad zone at the bottom, console above, TV on top.
-enum ConsoleLayout {
-    static let cellHeight = 168.0
-    static let padZone = 28.0
-    static let padHeight = 24.0
-    static let antenna = 14.0
-
-    static func tvHeight(_ s: TVStyle) -> Double {
-        switch s { case .tube8, .tube16: return 72; case .slim: return 78; case .monitor: return 82; case .none: return 0 }
-    }
-    /// Space above the TV that the antenna takes.
-    static func headroom(_ s: TVStyle) -> Double { s == .tube8 ? antenna : 0 }
-
-    /// Total height the set takes, top of antenna to bottom of pad.
-    static func totalHeight(_ f: ConsoleForm) -> Double {
-        let pad = f.pad == .none ? 4 : padZone
-        let tv = f.tv == .none ? 0 : ConsoleLayout.tvHeight(f.tv) - 1 + headroom(f.tv)
-        return pad + f.height + tv
     }
 }
 

@@ -833,7 +833,7 @@ impl App {
                     cab
                 }
                 handheld::Piece::Handheld(form) => handheld::paint_handheld(p, cab, form, look, color, &label, cover, &g.title, lit),
-                handheld::Piece::Console(form) => console::paint_set(p, cab, form, look, color, cover, &g.title, lit),
+                handheld::Piece::Console(form) => console::paint_set(p, cab, form, color, cover, &g.title, lit),
             };
             if focused {
                 p.rect_stroke(piece.expand(3.0), CornerRadius::same(10), Stroke::new(2.5, CYAN), egui::StrokeKind::Outside);

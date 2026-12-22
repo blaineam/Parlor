@@ -24,9 +24,6 @@ pub fn black(a: f32) -> [f32; 4] {
 }
 pub const CLEAR: [f32; 4] = [0.0; 4];
 
-/// The soft top-to-bottom shading over a moulded part (`G.sheen`).
-pub const SHEEN: [Stop; 3] = [(0.0, [35.7, 35.7, 35.7, 35.7]), (0.5, CLEAR), (1.0, [0.0, 0.0, 0.0, 45.9])];
-
 fn stop_color(stops: &[Stop], t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
     let mut prev = stops[0];
@@ -111,16 +108,6 @@ impl<'a> G<'a> {
     pub fn dot(&self, cx: f32, cy: f32, r: f32, fill: Color32) {
         self.p.circle_filled(self.at(cx, cy), r * self.u, fill);
     }
-    pub fn ring(&self, cx: f32, cy: f32, r: f32, stroke: Color32, lw: f32) {
-        self.p.circle_stroke(self.at(cx, cy), (r - lw * 0.5).max(0.0) * self.u, Stroke::new((lw * self.u).max(0.5), stroke));
-    }
-    pub fn poly(&self, pts: &[(f32, f32)], fill: Color32) {
-        self.p.add(Shape::convex_polygon(pts.iter().map(|&(x, y)| self.at(x, y)).collect(), fill, Stroke::NONE));
-    }
-    /// A line of segments through grid points, round-ended.
-    pub fn path(&self, pts: &[(f32, f32)], color: Color32, lw: f32) {
-        self.p.add(Shape::line(pts.iter().map(|&(x, y)| self.at(x, y)).collect(), Stroke::new((lw * self.u).max(0.8), color)));
-    }
     /// A rounded polygon with its own radius per corner, optionally rotated `deg` clockwise about its centre.
     pub fn rrect(&self, r: Rect, radii: [f32; 4], deg: f32, fill: Color32, stroke: Stroke) {
         let mut pts = round_pts(r, radii.map(|v| v * self.u));
@@ -154,10 +141,6 @@ impl<'a> G<'a> {
         }
         self.p.add(Shape::mesh(m));
     }
-    /// `G.sheen`: soft shading over a moulded part.
-    pub fn sheen(&self, x: f32, y: f32, w: f32, h: f32, r: f32) {
-        self.gradient(self.rect(x, y, w, h), [r; 4], &SHEEN);
-    }
     pub fn cross(&self, cx: f32, cy: f32, arm: f32, fill: Color32) {
         self.bx(cx - arm, cy - arm * 0.39, arm * 2.0, arm * 0.78, 0.8, fill);
         self.bx(cx - arm * 0.39, cy - arm, arm * 0.78, arm * 2.0, 0.8, fill);
@@ -165,17 +148,6 @@ impl<'a> G<'a> {
     pub fn edge(&self) -> f32 {
         (0.4 * self.u).max(0.5)
     }
-}
-
-/// Points of a quadratic curve, for a controller cable.
-pub fn quad(a: (f32, f32), c: (f32, f32), b: (f32, f32), n: usize) -> Vec<(f32, f32)> {
-    (0..=n)
-        .map(|i| {
-            let t = i as f32 / n as f32;
-            let k = 1.0 - t;
-            (k * k * a.0 + 2.0 * k * t * c.0 + t * t * b.0, k * k * a.1 + 2.0 * k * t * c.1 + t * t * b.1)
-        })
-        .collect()
 }
 
 /// The glow of a lit piece: a few faint, growing outlines under the part (as on the cabinet).
@@ -201,17 +173,10 @@ mod tests {
 
     #[test]
     fn gradient_stops_interpolate() {
-        let a = stop_color(&SHEEN, 0.0);
-        let mid = stop_color(&SHEEN, 0.5);
-        let b = stop_color(&SHEEN, 1.0);
+        let sheen = [(0.0, white(0.14)), (0.5, CLEAR), (1.0, black(0.18))];
+        let a = stop_color(&sheen, 0.0);
+        let mid = stop_color(&sheen, 0.5);
+        let b = stop_color(&sheen, 1.0);
         assert!(a.a() > 30 && mid.a() == 0 && b.a() > 40);
-    }
-
-    #[test]
-    fn cable_curve_ends_where_asked() {
-        let q = quad((16.0, 138.0), (30.0, 160.0), (29.0, 145.0), 8);
-        assert_eq!(q.first(), Some(&(16.0, 138.0)));
-        let l = q.last().unwrap();
-        assert!((l.0 - 29.0).abs() < 1e-4 && (l.1 - 145.0).abs() < 1e-4);
     }
 }

@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - "Apple/Parlor/Sources/Core/WallPiece.swift"
+      - "Apple/Parlor/Sources/Core/ConsoleArtData.swift"
+      - "scripts/console-art/**"
       - "Apple/Parlor/Sources/Core/SystemLooks.swift"
       - "Apple/Parlor/Sources/Design/Handheld.swift"
       - "Apple/Parlor/Sources/Design/Console.swift"
@@ -29,6 +31,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
+      - name: The console art data matches its source
+        run: python3 scripts/console-art/gen.py --check
       - name: Render the sheets
         run: scripts/frames-preview.sh build/frames-preview
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

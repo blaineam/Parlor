@@ -65,8 +65,8 @@ The assignment of a family to a shape and colour is a user-facing choice in the 
 - Do not add the app name inside the icon.
 
 ## Trademark-avoidance checklist
-- [ ] No console or controller silhouette (no D-pad cross, no handheld outline, no famous button layout). Generic game-media objects (cartridge, card, disc) are allowed in the system presentation only, drawn from `data/system-looks.json` with no moulded product detail: see `docs/SYSTEMS-UX.md`
-- [ ] No colour scheme tied to a platform holder (no red/blue pairing, no black-and-green, no grey+purple retro-console scheme)
+- [ ] The library wall draws each system's real console, controller and TV by shape, layout and colour (owner decision, 2026-12-22; sources in `docs/CONSOLE-SHAPES.md`), always without logos, wordmarks, badges or lettering. Nowhere else (icon, glyphs, site marks) a console or controller silhouette. Generic game-media objects (cartridge, card, disc) are allowed in the system presentation only, drawn from `data/system-looks.json` with no moulded product detail: see `docs/SYSTEMS-UX.md`
+- [ ] Outside those wall pieces, no colour scheme tied to a platform holder (no red/blue pairing, no black-and-green, no grey+purple retro-console scheme)
 - [ ] No logos, wordmarks, characters or lettering of third parties
 - [ ] Family glyphs are abstract shapes; labels use the family's plain name
 - [ ] All artwork authored in this repo as SVG; no traced or AI-copied references

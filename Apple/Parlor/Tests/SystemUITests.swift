@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import SwiftUI
 import XCTest
 @testable import Parlor
 
@@ -67,18 +68,29 @@ final class SystemUITests: XCTestCase {
         XCTAssertEqual(ConsoleForm.of(old), .frontLoader)
     }
 
-    /// A console set (TV, console, pad) stands inside the wall cell: it is never taller than the cabinet's 168 units, the pad fits
-    /// under the console, and the cable lands on the console's front edge.
+    /// A console set (TV, console, pad) is data: every form has one, it stands on the floor of the wall cell and stays inside it, and
+    /// nothing solid in the front layer covers the picture.
     func testConsoleSetsFitTheWallCell() {
+        XCTAssertEqual(ConsoleArt.all.count, ConsoleForm.allCases.count)
+        XCTAssertEqual(Set(ConsoleForm.allCases.map(\.artID)).count, ConsoleForm.allCases.count)
+        let cell = CGRect(origin: .zero, size: ConsoleArt.grid)
         for form in ConsoleForm.allCases {
-            XCTAssertLessThanOrEqual(ConsoleLayout.totalHeight(form), ConsoleLayout.cellHeight - 2, "\(form)")
-            XCTAssertGreaterThan(form.portX, 0, "\(form)")
-            XCTAssertLessThan(form.portX, 100, "\(form)")
-            XCTAssertGreaterThan(form.height, 15, "\(form)")
-            XCTAssertEqual(form.pad == .none, form == .hexBoard, "only the keypad board brings no pad: \(form)")
-            XCTAssertEqual(form.tv == .none, form == .visor, "only the visor is its own screen: \(form)")
+            guard let art = ConsoleArt.of(form) else { XCTFail("no drawing for \(form)"); continue }
+            XCTAssertGreaterThan(art.back.count + art.front.count, 50, "\(form)")
+            let all = (art.back + art.front).reduce(CGRect.null) { $0.union($1.bounds) }
+            XCTAssertTrue(cell.insetBy(dx: -1, dy: -1).contains(all), "\(form) \(all)")
+            XCTAssertGreaterThan(all.maxY, 160, "\(form) stands on the floor")
+            XCTAssertTrue(cell.contains(art.screen), "\(form)")
+            XCTAssertGreaterThan(art.screen.width / art.screen.height, 1.2, "\(form) has a landscape picture")
         }
-        XCTAssertEqual(ConsoleLayout.cellHeight, 100 / Double(CabinetView.aspect), accuracy: 0.01)
+        XCTAssertEqual(ConsoleArt.grid.height, 100 / Double(CabinetView.aspect), accuracy: 0.01)
+    }
+
+    func testConsoleArtPathsAndColours() {
+        XCTAssertEqual(ConsoleArt.path("E10 20 4 2").boundingRect, CGRect(x: 6, y: 18, width: 8, height: 4))
+        XCTAssertEqual(ConsoleArt.path("M0 0L10 0L10 -5.5Z").boundingRect, CGRect(x: 0, y: -5.5, width: 10, height: 5.5))
+        XCTAssertEqual(ConsoleArt.color("#FF0000"), Color(.sRGB, red: 1, green: 0, blue: 0, opacity: 1))
+        XCTAssertTrue(ConsoleArt.decode("not json").isEmpty)
     }
 
     func testHandheldFormsMatchTheRealProportions() {

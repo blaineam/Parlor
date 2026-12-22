@@ -124,7 +124,9 @@ footer (`SystemArt.footer`, shown on every system page). This is design reasonin
 1. **Recommended to keep as is:** disc, caddy, card, and every cartridge. Their shapes are generic by construction.
 2. **If you want the lowest possible exposure, cut the cut-corner notch** (`notch` in `data/system-looks.json`, set to `none`) on GB, GBC and
    DS media. It is the one moulded cue on those objects that a rights holder could point at. One-line data change, no code.
-3. **Do not add** console or controller silhouettes, maker colours as a scheme, or real boot jingles. The generator never makes them.
+3. **Do not add** real boot jingles. Console and controller silhouettes were on this list until 2026-12-22, when the owner asked for the library
+   wall to be far more accurate to the real systems: the wall pieces now follow real shapes, layouts and colours (`docs/CONSOLE-SHAPES.md`), still
+   with no logos, wordmarks, badges or lettering.
 4. **Atari 2600 / 7800 label colour** is a brick red and a teal: if anyone objects to a particular hue pairing, change `shell.plate` in the JSON.
 5. The Android and web renderers must keep the footer text.
 
