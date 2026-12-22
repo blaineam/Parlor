@@ -1,0 +1,64 @@
+# Temporary, on this branch only: takes the review and App Store captures in a simulator and commits them to the claude/parlor-shots branch.
+name: shots-tmp
+on:
+  push:
+    branches: [claude/true-consoles-shots]
+permissions:
+  contents: write
+concurrency:
+  group: shots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad, tv]
+    env:
+      DD: /tmp/parlor-shots-dd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: |
+          best="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"; sudo xcode-select -s "$best/Contents/Developer"; xcodebuild -version
+          xcrun simctl list devices available
+          python3 -m pip install --break-system-packages pillow || true
+      - name: Provide TetherKit
+        run: |
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"; mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+          echo '{}' > Apple/Parlor/Resources/miller-suite-registry.json
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with: { targets: "aarch64-apple-ios-sim,aarch64-apple-tvos-sim" }
+      - run: scripts/build-host.sh ${{ matrix.device == 'tv' && 'appletvsimulator' || 'iphonesimulator' }}
+      - name: Build
+        working-directory: Apple/Parlor
+        run: |
+          set -o pipefail
+          if [ "${{ matrix.device }}" = tv ]; then S=ParlorTV; K=appletvsimulator; P=tvOS; else S=Parlor; K=iphonesimulator; P=iOS; fi
+          PARLOR_SKIP_HOST=1 xcodebuild -project Parlor.xcodeproj -scheme $S -configuration Debug -sdk $K -destination "generic/platform=$P Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD " | tail -30
+      - name: Store captures
+        run: |
+          for s in library covers friends controllers settings; do ONLY=$s SKIP_BUILD=1 tools/capture_screenshots.sh ${{ matrix.device }} || true; done
+      - name: Every screen
+        run: |
+          case "${{ matrix.device }}" in iphone) N="iPhone 17 Pro Max"; K=iphonesimulator;; ipad) N="iPad Pro 13-inch (M5)"; K=iphonesimulator;; tv) N="Apple TV 4K (3rd generation)"; K=appletvsimulator;; esac
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print(next(d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name']==sys.argv[1]))" "$N")
+          rm -f docs/assets/ux/*.png
+          WAIT=5 scripts/ux-shots.sh "$U" ${{ matrix.device }} "$DD/Build/Products/Debug-$K/Parlor.app" || true
+          xcrun simctl boot "$U" 2>/dev/null || true
+          xcrun simctl launch --terminate-running-process "$U" com.blainemiller.parlor --screen frames --frames-group consoles && sleep 6 && xcrun simctl io "$U" screenshot docs/assets/ux/${{ matrix.device }}-frames.png || true
+      - name: Commit the pictures
+        run: |
+          mkdir -p /tmp/out/${{ matrix.device }}/store /tmp/out/${{ matrix.device }}/ux
+          cp screenshots/*/*.png /tmp/out/${{ matrix.device }}/store/ || true
+          cp docs/assets/ux/*.png /tmp/out/${{ matrix.device }}/ux/ || true
+          if [ "${{ matrix.device }}" = iphone ]; then scripts/frames-preview.sh /tmp/out/sheets || true; fi
+          cd /tmp; git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pics; cd pics
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          for try in 1 2 3 4 5; do
+            if git fetch -q --depth 1 origin claude/parlor-shots; then git checkout -q -B p FETCH_HEAD; else git checkout -q --orphan p; git rm -rfq .; fi
+            cp -R /tmp/out/. .; git add -A; git commit -qm "Captures: ${{ matrix.device }} [ci skip]" || exit 0
+            git push origin p:claude/parlor-shots && exit 0; sleep $((RANDOM % 8 + 2))
+          done; exit 1
