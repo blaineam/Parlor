@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The wall's piece for every non-handheld system: a television of the right years carrying the cover, the console itself and its
-//! controller, cable and all. The drawings are data in the same 100 x 168 grid as the cabinet and the handhelds, made by
-//! `scripts/console-art/gen.py` (shapes measured from real hardware, sources in `docs/CONSOLE-SHAPES.md`) and shared with the Apple app
+//! The wall's drawn pieces. For every non-handheld system that is a television of the right years carrying the cover, the console itself
+//! and its controller, cable and all; the handhelds (`handheld.rs`) are painted here too. The drawings are data in the cabinet's
+//! 100 x 168 grid, made by `scripts/console-art/gen.py` (shapes measured from real hardware, sources in `docs/CONSOLE-SHAPES.md`) and shared with the Apple app
 //! through `data/console-art.json`. Shapes, layouts and colours follow the real machines; there are no logos and no wordmarks.
-use crate::grid::{self, G};
-use crate::handheld::cover_glass;
+use crate::grid::{self, white, CLEAR, G};
 use crate::looks::{self, Era, Kind};
-use crate::theme::*;
+use crate::ui_kit::cover_tile;
 use eframe::egui::{
     epaint::{Vertex, WHITE_UV},
     pos2, vec2, Color32, CornerRadius, Mesh, Painter, Pos2, Rect, Shape, Stroke, TextureId,
@@ -158,7 +157,7 @@ struct Part {
     y1: f32,
 }
 
-/// One console set: two layers of plain paths with the picture between them.
+/// One piece: two layers of plain paths with the picture between them.
 pub struct Art {
     back: Vec<Part>,
     front: Vec<Part>,
@@ -167,9 +166,24 @@ pub struct Art {
     pub radius: f32,
 }
 
-pub fn art(form: Form) -> &'static Art {
+impl Art {
+    /// `x0, y0, x1, y1` of everything drawn.
+    pub fn extent(&self) -> [f32; 4] {
+        [&self.back, &self.front].into_iter().filter_map(|l| extent(l)).reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]).unwrap_or_default()
+    }
+    pub fn width(&self) -> f32 {
+        self.extent()[2] - self.extent()[0]
+    }
+}
+
+fn arts() -> &'static HashMap<String, Art> {
     static A: OnceLock<HashMap<String, Art>> = OnceLock::new();
-    &A.get_or_init(|| parse(JSON).expect("data/console-art.json parses"))[form.art_id()]
+    A.get_or_init(|| parse(JSON).expect("data/console-art.json parses"))
+}
+
+/// The drawing of a console or handheld by its `art_id`.
+pub fn art(id: &str) -> &'static Art {
+    &arts()[id]
 }
 
 fn parse(json: &str) -> Option<HashMap<String, Art>> {
@@ -358,32 +372,30 @@ fn extent(parts: &[Part]) -> Option<[f32; 4]> {
     b
 }
 
-/// Where the cover lands for `form` in a wall cell whose top-left is `cell.min`: the picture rectangle.
-pub fn screen_rect(form: Form, cell: Rect) -> Rect {
-    let (u, s) = (cell.width() / 100.0, art(form).screen);
+/// Where the cover lands in a wall cell whose top-left is `cell.min`: the picture rectangle.
+pub fn screen_rect(art: &Art, cell: Rect) -> Rect {
+    let (u, s) = (cell.width() / 100.0, art.screen);
     Rect::from_min_size(pos2(cell.min.x + s[0] * u, cell.min.y + s[1] * u), vec2(s[2] * u, s[3] * u))
 }
 
-/// Paints a console set inside `cell` (a wall cell with the cabinet's aspect). Returns the set's bounds for the focus ring.
-pub fn paint_set(p: &Painter, cell: Rect, form: Form, accent: Color32, cover: Option<(TextureId, [f32; 2])>, title: &str, lit: bool) -> Rect {
-    let a = art(form);
+/// Paints a console set or a handheld inside `cell` (a wall cell with the cabinet's aspect). Returns its bounds for the focus ring.
+pub fn paint_art(p: &Painter, cell: Rect, a: &Art, accent: Color32, cover: Option<(TextureId, [f32; 2])>, title: &str, lit: bool) -> Rect {
     let g = G::new(p, cell.min, cell.width() / 100.0);
-    let mut bounds = Rect::NOTHING;
-    for (layer, radius) in [(&a.back, 8.0), (&a.front, 6.0)] {
-        if let Some([x0, y0, x1, y1]) = extent(layer) {
-            let r = Rect::from_min_max(g.at(x0, y0), g.at(x1, y1));
-            bounds = bounds.union(r);
-            if lit {
-                grid::glow(p, r, radius, accent, g.u);
+    if lit {
+        for (layer, radius) in [(&a.back, 8.0), (&a.front, 6.0)] {
+            if let Some([x0, y0, x1, y1]) = extent(layer) {
+                grid::glow(p, Rect::from_min_max(g.at(x0, y0), g.at(x1, y1)), radius, accent, g.u);
             }
         }
     }
     paint_layer(&g, &a.back);
-    let screen = screen_rect(form, cell);
+    let screen = screen_rect(a, cell);
     p.rect_filled(screen, CornerRadius::same((a.radius * g.u).round().clamp(0.0, 255.0) as u8), Color32::BLACK);
-    cover_glass(&g, screen, a.radius, cover, title, accent);
+    cover_tile(p, screen, cover, title, accent, a.radius * g.u, false);
+    g.gradient(screen, [a.radius; 4], &[(0.0, white(0.14)), (0.55, CLEAR)]);
     paint_layer(&g, &a.front);
-    bounds
+    let [x0, y0, x1, y1] = a.extent();
+    Rect::from_min_max(g.at(x0, y0), g.at(x1, y1))
 }
 
 #[cfg(test)]
@@ -420,27 +432,26 @@ mod tests {
         assert_eq!(Form::of(&old), Form::FrontLoader);
     }
 
-    /// Every body has a drawing that stands in the wall cell, on the floor line, with a landscape picture inside it.
+    /// Every body has a drawing (and every drawing a body) that stands in the wall cell, on the floor line, with the picture inside it.
     #[test]
-    fn console_sets_fit_the_wall_cell() {
+    fn the_drawings_fit_the_wall_cell() {
+        let ids: HashSet<&str> = ALL.iter().map(|f| f.art_id()).chain(crate::handheld::Form::ALL.iter().map(|f| f.art_id())).collect();
+        assert_eq!(ids, arts().keys().map(String::as_str).collect());
         assert!((168.0 - 100.0 / crate::cabinet::ASPECT).abs() < 0.01);
-        for f in ALL {
-            let a = art(f);
-            let (Some(b), Some(t)) = (extent(&a.back), extent(&a.front)) else { panic!("{f:?} is empty") };
-            let all = [b[0].min(t[0]), b[1].min(t[1]), b[2].max(t[2]), b[3].max(t[3])];
+        for (f, a) in arts() {
+            let all = a.extent();
             assert!(all[0] >= -1.0 && all[1] >= -1.0 && all[2] <= 101.0 && all[3] <= 169.0, "{f:?} {all:?}");
             assert!(all[3] >= 160.0, "{f:?} floats at {}", all[3]);
             let s = a.screen;
             assert!(s[0] >= 0.0 && s[1] >= 0.0 && s[0] + s[2] <= 100.0 && s[1] + s[3] <= 168.0, "{f:?}");
-            assert!(s[2] / s[3] >= 1.2, "{f:?} a landscape picture");
+            assert!(s[2] / s[3] >= 1.0, "{f:?} an upright picture");
         }
     }
 
     /// Nothing solid in the front layer covers the picture: only the light on the glass does.
     #[test]
     fn the_picture_stays_clear() {
-        for f in ALL {
-            let a = art(f);
+        for (f, a) in arts() {
             let s = a.screen;
             for q in &a.front {
                 let e = extent(std::slice::from_ref(q)).unwrap();
@@ -454,8 +465,7 @@ mod tests {
     #[test]
     fn outlines_are_cut_into_their_own_area() {
         let area = |p: &[(f32, f32)]| (0..p.len()).map(|i| p[i].0 * p[(i + 1) % p.len()].1 - p[(i + 1) % p.len()].0 * p[i].1).sum::<f32>().abs() / 2.0;
-        for f in ALL {
-            let a = art(f);
+        for (f, a) in arts() {
             for o in a.back.iter().chain(&a.front).flat_map(|q| &q.outlines).filter(|o| !o.tris.is_empty()) {
                 let cut: f32 = o.tris.iter().map(|t| area(&t.map(|i| o.pts[i as usize]))).sum();
                 let whole = area(&o.pts);
@@ -467,11 +477,11 @@ mod tests {
     /// The set scales: the picture moves and grows with the cell, so the same drawing is right at any window size.
     #[test]
     fn the_picture_scales_with_the_cell() {
-        for f in ALL {
-            let small = screen_rect(f, Rect::from_min_size(pos2(5.0, 7.0), vec2(80.0, 80.0 * 1.68)));
-            let big = screen_rect(f, Rect::from_min_size(pos2(40.0, 50.0), vec2(320.0, 320.0 * 1.68)));
+        for (f, a) in arts() {
+            let small = screen_rect(a, Rect::from_min_size(pos2(5.0, 7.0), vec2(80.0, 80.0 * 1.68)));
+            let big = screen_rect(a, Rect::from_min_size(pos2(40.0, 50.0), vec2(320.0, 320.0 * 1.68)));
             assert!((big.width() / small.width() - 4.0).abs() < 1e-3, "{f:?}");
-            assert!((small.width() - art(f).screen[2] * 0.8).abs() < 1e-3);
+            assert!((small.width() - a.screen[2] * 0.8).abs() < 1e-3);
             assert!(big.min.x >= 40.0 && big.max.x <= 360.0 && big.max.y <= 50.0 + 320.0 * 1.68 + 1e-2, "{f:?}");
         }
     }

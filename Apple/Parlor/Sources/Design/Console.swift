@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SwiftUI
 
-// The wall's piece for every non-handheld system: a television of the right years carrying the cover, the console itself and its
-// controller, cable and all. The drawings are data in the same 100 x 168 grid as `CabinetView` and `HandheldView`, made by
+// The wall's drawn pieces: for a handheld system that handheld, for every other system a television of the right years carrying the cover,
+// the console itself and its controller, cable and all. The drawings are data in the 100 x 168 grid of `CabinetView`, made by
 // `scripts/console-art/gen.py` (shapes measured from real hardware, sources in `docs/CONSOLE-SHAPES.md`) and shared with the Windows and
 // Linux app through `data/console-art.json`. Shapes, layouts and colours follow the real machines; there are no logos and no wordmarks.
 
-/// One console set: two layers of plain paths with the picture between them.
+/// One piece: two layers of plain paths with the picture between them.
 struct ConsoleArt {
     struct Part {
         var path: Path
@@ -24,9 +24,10 @@ struct ConsoleArt {
     var radius: Double
 
     static let grid = CGSize(width: 100, height: 168)
-    /// Every set, by system id. Decoded once, the first time a console is drawn.
+    /// Every drawing, by system id. Decoded once, the first time one is drawn.
     static let all: [String: ConsoleArt] = decode(ConsoleArtData.json)
-    static func of(_ form: ConsoleForm) -> ConsoleArt? { all[form.artID] }
+    /// The box round everything drawn, in the grid.
+    var extent: CGRect { (back + front).reduce(.null) { $0.union($1.bounds) } }
 
     static func decode(_ json: String) -> [String: ConsoleArt] {
         guard let doc = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [String: Any]] else { return [:] }
@@ -78,13 +79,15 @@ struct ConsoleArt {
     }
 }
 
-/// One layer of a set, drawn once into a canvas and scaled to the cell.
+/// One layer of a piece, drawn once into a canvas and scaled to the cell. `origin` is the grid point at the canvas's top-left.
 private struct ConsoleLayer: View {
     let parts: [ConsoleArt.Part]
+    let origin: CGPoint
+    let u: CGFloat
     var body: some View {
-        Canvas { ctx, size in
-            let u = size.width / ConsoleArt.grid.width
+        Canvas { ctx, _ in
             ctx.scaleBy(x: u, y: u)
+            ctx.translateBy(x: -origin.x, y: -origin.y)
             for p in parts {
                 if let w = p.stroke {
                     ctx.stroke(p.path, with: .color(p.top), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
@@ -99,25 +102,33 @@ private struct ConsoleLayer: View {
     }
 }
 
-/// A TV, a console and a pad standing on the bottom edge of the cabinet's cell; `lit` adds the only glow.
-struct ConsoleSetView: View {
+/// A drawn piece with the game's cover on its screen; `lit` adds the only glow. It fills the wall cell and stands on its bottom edge, or
+/// with `trimmed` takes only the height it needs, for a screen that shows one piece by itself.
+struct ArtPieceView: View {
     let game: Game
-    let form: ConsoleForm
+    let artID: String
     var lit = false
+    var trimmed = false
 
     var body: some View {
+        let art = ConsoleArt.all[artID]
+        let grid = CGRect(origin: .zero, size: ConsoleArt.grid)
+        let top = trimmed ? max(0, (art?.extent.minY ?? 0) - 1) : 0
+        let box = CGRect(x: 0, y: top, width: grid.width, height: grid.height - top)
         Color.clear
-            .aspectRatio(CabinetView.aspect, contentMode: .fit)
+            .aspectRatio(box.width / box.height, contentMode: .fit)
             .overlay {
-                if let art = ConsoleArt.of(form) {
+                if let art {
                     GeometryReader { geo in
-                        let u = geo.size.width / ConsoleArt.grid.width
+                        let u = geo.size.width / box.width
                         ZStack(alignment: .topLeading) {
-                            ConsoleLayer(parts: art.back)
-                            CoverTile(game: game, radius: art.radius * u).placed(art.screen, u)
-                            ConsoleLayer(parts: art.front)
+                            ConsoleLayer(parts: art.back, origin: box.origin, u: u)
+                            CoverTile(game: game, radius: art.radius * u)
+                                .frame(width: art.screen.width * u, height: art.screen.height * u)
+                                .offset(x: art.screen.minX * u, y: (art.screen.minY - box.minY) * u)
+                            ConsoleLayer(parts: art.front, origin: box.origin, u: u)
                         }
-                        .frame(width: geo.size.width, height: ConsoleArt.grid.height * u, alignment: .topLeading)
+                        .frame(width: geo.size.width, height: box.height * u, alignment: .topLeading)
                         .neonGlow(game.system?.neon ?? Palette.violet, radius: 14, strength: lit ? 0.8 : 0)
                     }
                 }
@@ -126,7 +137,7 @@ struct ConsoleSetView: View {
     }
 }
 
-/// The cover on the set's screen: the system's media frame may wrap it.
+/// The cover on the piece's screen: the system's media frame may wrap it.
 private struct CoverTile: View {
     let game: Game
     let radius: CGFloat

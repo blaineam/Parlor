@@ -374,3 +374,245 @@ All four are 4:3 tubes. Widths and depths below are real sets, for proportion.
 - 27 in example (2002, slightly later than the brief): 770 W x 590 H x 490 D, 10 W x 2, front input: 1 video + 1 audio. https://www.manualsdir.com/manuals/154464/sony-wega-kv-27fs100l.html?page=49
 - Photo (https://crtdatabase.com/crts/sony/sony-kv-27fs100 ): SILVER case; dead-flat glass about 70% of the width; two full-height perforated speaker columns, about 13% of the width each; logo under the screen; flip-down door at bottom centre over the AV inputs; round POWER button, lamp and infrared window beside it; base plinth.
 - Side columns make it look much wider than TV (c). Black versions of this exact style: unverified.
+
+---
+
+## Handhelds
+
+### How to read this
+- Body width = 100 units. x runs right from the body's left edge, y runs down from the body's top edge. r = radius. "w x h" = size. Angles are in degrees.
+- **None of the source photos is truly straight-on.** The Wikimedia Commons photos are product shots taken at an angle (the Pokemon mini one is nearly flat). I corrected each photo's perspective in software: I squared up the screen or lens rectangle, set the aspect so the d-pad came out square and the buttons round, then read positions off a 10-unit grid. Expect **±1 unit** on flat things (screens, lenses, holes) and **±1.5 units** on raised things (d-pads, buttons, sticks).
+- Raised parts were drawn back to their base position, so draw d-pads, sticks and buttons concentric with their wells.
+- Body heights use published sizes (listed per system). **I quote those sizes from memory: unverified**, but every corrected photo agreed with them within about 3%.
+- Colours are samples from studio photos, rounded. Treat them as starting points.
+- "unverified" = a guess, or something the photo does not show.
+- Several shells here are translucent. Screw posts, circuit boards and speaker drums that show through are noted so nobody draws them as controls.
+
+---
+
+### 1. Nintendo Game Boy (DMG-01, grey)
+Photo page: https://commons.wikimedia.org/wiki/File:Game-Boy-FL.jpg
+
+- **Body:** 100 x 164.4 (90 x 148 mm). Portrait. Top-left, top-right and bottom-left corners r 3. **Bottom-right corner is one big sweep, r about 20.** Shell warm light grey #C3BEBA.
+- **Top cap line:** a groove runs right across at y 8.5. Two short vertical grooves cut the strip above it, at x 7.5 and x 92.5. So the top reads as a separate cap with two small end blocks.
+- **Power:** slide switch on the top EDGE, near the left. From the front you see only an engraved pill (OFF/ON) x 10-30, y 2-6, with three small ridges above it at x 12-18.
+- **Lens (bezel):** x 7.2-92.8, y 13.5-78. Dusty purple-grey #8E8C8F. Corners r 3.5, **except bottom-right r 13**.
+- **Screen:** x 23-77, y 21.5-70.5 (54 x 49, slightly wider than tall). Pea green #879F51, darker inner shadow on top and left. It sits centred left-right but high in the lens: 8 units above it, 7.5 below.
+- **Printed lines, inside the lens top:** two thin lines, magenta #95456E at y 17 and navy-purple #4A3C78 at y 18.6, each 0.6 thick. Left run x 10-33, right run x 79-89. White small caps fill the gap x 34.5-77.5.
+- **Lamp:** (13, 38.5), r 1.4, red when on. White word under it at y 43.5, x 9.5-19.
+- **Brand line on shell:** navy, x 7-65, y 80.5-86, left-aligned with the lens. Leave clear or use own wording.
+- **D-pad:** one-piece cross, centre (20.4, 112.5), 24.5 across, arms 8.5 wide, near-black #272928, round dimple r 2.8 in the middle. Tiny raised triangles on the shell just off each arm tip.
+- **Buttons:** both magenta #981B55, r 6.1.
+  - B = (70.8, 114) LEFT and lower. A = (87, 106.3) RIGHT and higher. The pair climbs at 25 degrees.
+  - Navy letters sit below-right of each, not on the button, tilted the same 25 degrees: B at (75.5, 124), A at (91.5, 116.5).
+- **Select / Start:** two grey rubber pills #7F797D, each 12 x 3.4, **each tilted up to the right by about 28 degrees**. SELECT centre (36.5, 136), START centre (53.8, 136). **Both centres are at the same height.** Navy label under each on the same tilt.
+- **Speaker:** bottom right. **Six slanted slots**, each about 16.5 long x 1.8 wide, round ends, leaning like a backslash about 30 degrees off vertical (top end left, bottom end right). Slot 1 runs (62.8, 146) to (70.8, 160). Each next slot shifts +4.9 in x and -2.75 in y. Slot 6 runs (87.3, 132) to (95.5, 146). **The leftmost slot is a blind dent (no black inside); the other five are cut through.**
+- **Phones:** engraved pill on the front at x 37.5-53, y 157-161, with three ridges under it on the bottom edge. The jack itself is on the bottom edge.
+- **Right edge:** link port cover around y 30-45, black ribbed contrast wheel around y 52-60 (which of the two dials sits on which side: contrast left, volume right is the usual account; unverified).
+- **Three features:** the big round bottom-right corner echoed in the lens; two magenta buttons on a slant; six slanted speaker slots.
+- **Not what people draw:** Select and Start are level with each other, not stepped. There is a blind sixth slot. The screen is not square.
+
+---
+
+### 2. Nintendo Game Boy Color
+Photo page: https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Color-FL.jpg (the see-through purple version)
+
+- **Body:** 100 x 169 (78 x 133.5 mm; the photo measured 169). Top corners r 5, bottom corners r 8. **Bottom edge is a shallow smile:** sides end at about y 158-161, centre reaches y 169. Sides straight.
+- **Shell colour in photo:** clear lilac over grey #A2A1A6, purple edge #715D7C. For a solid version use a flat colour such as grape #5B3F8F, teal #00A0A0, berry #C2185B, kiwi or yellow (unverified values).
+- **Lens:** charcoal #353639. Top edge y 7.5, x 6-94.5. Sides very slightly wider at the bottom, x 4.5-95. Top corners r 3. **Bottom edge is an arc:** corners at y 82.5, centre at y 85.4.
+- **Screen:** x 20.7-79.3, y 16-67.6. Grey-green when off #9BA59F.
+- **Brand line, inside the lens under the screen:** x 25-75, y 73.5-79 (multi-coloured). Embossed maker's pill on the shell x 36-63, y 91.5-98.
+- **Lamp:** (8.8, 31.4), r 1.2, red when on, with **three small crescent arcs to its right**, reaching x 18. Small label below at y 35.5, x 8-18.
+- **D-pad:** one-piece cross, centre (20.1, 113.2), 24 across, arms 8.3 wide, dark #383F47, centre dimple r 2.2, engraved triangle on each arm. It sits in a round dish r 16.5 with the same centre (very visible on the clear shell, a soft dish on solid ones).
+- **Buttons:** dark, same colour as the d-pad, r 5.8, engraved letters on the caps. B = (67, 116) left and lower. A = (85.4, 110.5) right and higher. Slope 17 degrees, **flatter than the 1989 model**.
+- **Select / Start:** two small dark ovals, 9.5 x 3.8, **horizontal, not slanted**. SELECT (41.2, 141.5), START (56.4, 141.5). Each in its own shallow oval dish 13 x 8; the two dishes touch in the middle. Engraved labels below at y 149.
+- **Speaker:** bottom right, a **round cluster of small holes**, centre (82.4, 151), cluster r 11.5. Staggered rows (diamond grid), 8 columns, about 30 holes, hole r 0.7. Exact count unverified: the clear shell shows each hole's shadow too.
+- **Top edge:** dark red infrared window, x 37-71, y 3-7, seen through the top of the shell. On solid versions it is only on the top edge.
+- **Side controls:** power slider on the right edge around y 45. Volume wheel on the left edge (unverified).
+- **Three features:** charcoal lens with a curved bottom edge; curved body bottom; round dotted speaker with level Select and Start.
+- **Not what people draw:** no slanted slots, no slanted Select/Start, no magenta. The purple rings, screws and green board in this photo are the insides, not controls.
+
+---
+
+### 3. Nintendo Game Boy Advance (first model, indigo)
+Photo page: https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Advance-Purple-FL_cropped.jpg
+
+- **Body:** 100 x 56.7 (144.5 x 82 mm). Landscape. Shell indigo #695DA0 (push to #5A4AA0 for cartoon).
+- **Outline (purple front):** flat top from x 27 to x 73 at y 0. Then an S-curve down on each side: (20, 2.5), (12, 6), (5, 7) and the mirror. Sides lean outward going down: x 3.5 at y 8, x 0 at y 40, mirrored on the right. Bottom corners r about 9 at y 48. Then an S-curve down again through (20, 51), (28, 55) to a flat belly at y 56.7 from x 38 to x 62. So it is a fat rounded bow-tie with a bulge top and bottom in the middle.
+- **L and R shoulder buttons:** pale grey #D4D4D3 wedges filling the notches in the top corners. Left: (3.5, 9) to (9, 4) to (20, 2.5). Right is the mirror. **Pale grey also wraps the outer sides and shows at the lower corners** (x 0-7 and 93-100, y 44-51).
+- **Lens:** near black #2D2F2C. Top edge bows up: y 5.8 at the centre, y 8 at the corners. Sides flare: x 24.5-74 at the top, x 22.3-75.2 at y 42. Bottom edge bows down: y 47 at the corners, y 50.5 at the centre. Corners r 4-5. It is a barrel, not a rectangle.
+- **Screen:** x 28.4-70.6, y 11.8-39.8 (3:2). Grey when off #71726D.
+- **Brand line, in the lens:** x 35-63, y 43.5-47. Embossed maker's pill on the shell x 43-55.5, y 1.5-4.5.
+- **D-pad:** one-piece cross, pale grey #CACBCA, centre (12.2, 22.8), 13.3 across, arms 4.8 wide, centre dimple, faint arrows.
+- **Start / Select:** two small round pale grey buttons r 1.5, **below the d-pad and stacked**. START (18.6, 36.7) on top, SELECT (18.5, 42.4) under it. Each has an engraved pill-shaped recess running to its left (x 9.3-20, 3.4 tall) that slopes about 13 degrees down to the right and holds the label.
+- **Buttons:** pale grey, r 3.2, engraved letters. B (80.9, 24.8) left and lower. A (89.9, 21.7) right and higher. Slope 19 degrees.
+- **Lamp:** (80.9, 10), r 0.8, green when on. Engraved label to its right, x 83-89.
+- **Speaker:** below A and B. **Five thin slits**, x 78-88.5, 0.6 thick, each rising to the right by 2.5 (about 13 degrees). Left ends at y 36.2, 38.4, 40.5, 42.7, 44.8.
+- **Bottom edge:** headphone jack around x 81, volume wheel around x 89. Not seen from the front.
+- **Three features:** bow-tie outline with pale shoulder wedges; barrel-shaped black lens; five slanted slits on the right.
+- **Not what people draw:** Start is ABOVE Select, both are round dots on the left side, and nothing sits under the screen. The d-pad and buttons are pale grey, not dark.
+
+---
+
+### 4. Nintendo DS Lite (open)
+Photo page: https://commons.wikimedia.org/wiki/File:Nintendo-DS-Lite-Black-Open.jpg (black unit; the common white one is about #F2F2F0, unverified)
+
+Measured as two separate flat halves and joined at the hinge line. A real one stops short of 180 degrees, so a flat drawing is already a simplification.
+
+- **Whole thing, laid flat:** 100 x 108 (133 mm wide). Shell black #3D3D3D matt inside, gloss outside. Same colour everywhere, buttons included.
+- **Top half:** y 0-49, outer corners r 4 at the top, r 1.5 at the bottom.
+  - Lens outline (thin groove): x 24.3-76.3, y 5.8-46, r 1.
+  - Screen: x 26.7-74.3, y 8.4-44 (4:3).
+  - Speakers: **six tiny holes per side, 3 across x 2 down**, r 0.5. Left x 8.1, 11.9, 15.7; right x 84.3, 88.1, 91.9; y 24.6 and 28.4.
+  - Four faint square bumper pads 3 x 3 at (14.2, 6), (86.5, 6), (13.7, 46), (86.3, 46.5). Optional.
+- **Hinge:** a horizontal barrel y 49.5-57. Three pieces: left end x 0-11, middle x 11-87, right end x 87-100. Seams are gently curved. **Microphone: a short vertical slit in the middle, x 49, y 50.5-52.5.** Two small lamp slots on the right end piece around x 93-95 (which is power, which is charge: unverified).
+- **Bottom half:** y 57-108, bottom corners r 4.
+  - Lens outline: x 23.7-75.5, y 60.5-100.8.
+  - Screen: x 26-73.4, y 63.5-98.5. Same size as the top screen.
+  - D-pad: one-piece cross, centre (11.9, 77), 13.2 across, arms 4.3 wide, a short white dash on each arm.
+  - Buttons: r 2.7, white letters, diamond centre (88.7, 75.3), spacing 5.8. **X top (88.7, 69.5), A right (94.5, 75.3), B bottom (88.7, 81.1), Y left (82.9, 75.3).**
+  - START (81.5, 93.8) and SELECT (81.5, 99.7): two tiny round buttons r 1.3, **stacked below the diamond, Start on top**, white labels to their right.
+- **Edges, not seen from the front:** front edge has the volume slider on the left (x 13-23), a long slot cover in the middle (x 28-76), and the headphone jack on the right (x 82-90). Power slider is on the right side edge. L and R are at the back corners by the hinge, hidden when open.
+- **Three features:** two equal screens; barrel hinge with a mic slit; diamond of four on the right with a small cross on the left.
+- **Not what people draw:** no Start/Select under the lower screen (that is a 3DS habit), speakers are six pin-holes and not a grille, and the button letters are all white, not coloured.
+
+---
+
+### 5. Sony PSP - model 1000, black
+Photo page: https://commons.wikimedia.org/wiki/File:PSP-1000_face_20150930.jpg (serial sticker reads PSP1000; shot from low in front, so its silver lower edge is exaggerated)
+
+- **Body:** 100 x 43.5 (170 x 74 mm). Gloss black #1C1C1E, a silver metal rim along the lower sides and bottom.
+- **Outline:** the middle is a raised block, top y 0 from x 17 to x 83. It steps down by a short slope to y 3-4 at x 14 and x 86. The two ends are big arcs, (6, 4.3) to (0, 20) to (4, 38) and the mirror. Bottom steps in again: end pieces finish around y 40, the middle runs to y 43.5 between x 17 and x 83.
+- **Top strip:** a dotted grip texture band across the raised middle, y 0-1.8, x 17-83.
+- **L and R:** clear plastic shoulders in the two top notches, x 9-15 and x 85-91, y 2-4.
+- **Screen:** x 21.2-78.8, y 3-36.7. Wide, and it fills most of the height. Thin groove around it, no separate bezel colour. Dark grey when off #4A4644.
+- **D-pad: four separate keys**, not a cross. Centre (11, 19). Each key is a five-sided "home plate" 5 x 5.2 with its point toward the centre: up (11, 13.8), right (15.9, 19), down (11, 24.2), left (6.1, 19). Outline triangles on them. Thin engraved circle r 7.7 around the set.
+- **Analog nub:** (11.3, 33.3), r 3.3, **flat black disc with a fine cross-hatched texture**, directly under the d-pad.
+- **Face buttons:** black, r 2.7, thin grey outline symbols. Diamond centre (89.1, 18.9), spacing 5.9. **Triangle top (89.1, 13), circle right (95, 18.9), cross bottom (89.1, 24.8), square left (83.2, 18.9).** Thin engraved circle r 5.9 linking them.
+- **Bottom row, y 39.5, left to right:** HOME (21.7), volume minus (29.1, round r 1.4), volume plus (35.8, round r 1.4), [brand mark x 44-57], display (60.8, round), sound note (65.2, round), SELECT (71.5), START (78). HOME, SELECT and START are **half-moons**, flat side up, 5.3 x 2.5.
+- **Speakers:** one tiny slot each side of the screen's lower corners, (16.8, 37) and (83.2, 37), 2.4 x 1.1.
+- **Lamps:** left edge: memory (2.6, 30.9) and wireless (4.5, 35.5), each with a small icon to its right. Right edge: POWER (97.6, 30.7) with a green label to its left, HOLD (95.6, 35.5) with a white label.
+- **Lower corners:** left has an open silver strap loop, 7 x 2, around (12, 42.5). Right has the yellow power socket around (88.7, 42). Both are on the lower edge, so from dead ahead they show as slivers.
+- **Power slider:** on the right side edge around y 31-39.
+- **Three features:** one huge wide screen; round ends with a raised centre block; four split d-pad keys above a flat nub.
+- **Not what people draw:** one nub only, no cross d-pad, symbols are grey not coloured, and Home/Select/Start are half-moons along the bottom.
+
+---
+
+### 6. Sega Game Gear
+Photo page: https://commons.wikimedia.org/wiki/File:Game-Gear-Handheld.jpg
+
+- **Body:** 100 x 54 (210 x 113 mm). Charcoal black #212226. Top edge gently arched: y 0 at the centre, y 2.2 at the ends. Top corners r 3. Sides bulge: x 3 at y 5, x 0 at y 30-45. Bottom corners r 9. Bottom edge slightly bowed, y 52 near the corners, y 54 at the centre.
+- **Centre section:** two seams run down from the top edge, at x 13 and x 85.5, slanting inward to a rounded base at y 41 between about x 30 and x 71. So the middle is a **bucket shape: wide at the top, narrow at the bottom**.
+- **Lens:** gloss black, same bucket shape inside it. Top y 3.5, x 17.5-80.3 at its widest (y 9). Sides slant in to x 27-73 at y 34. Bottom y 38.8. Top corners r 6, bottom corners r 9.
+- **Screen frame:** raised mid-grey bevel #55565A, x 30.2-68.2, y 5-35, lighter along the bottom bevel.
+- **Screen:** x 33.5-65.3, y 7.5-32.3. Grey when off #484C4D. It is centred in the lens.
+- **In the lens, left of the screen:** three slanted ovals red #C0140F, green #028A77, blue #024B99 at (22.8, 8.2), (25.2, 8.2), (27.6, 8.2), each 1.2 x 2.6, leaning right 25 degrees. White wordmark space below, x 21-28.7, y 10-14.5. **Lamp (25.9, 16.2), r 0.8**, white label at y 18.4.
+- **In the lens, right of the screen:** white logo space x 70-77, y 9.5-11.5; three short teal text lines to y 16.
+- **D-pad:** a **round gloss-black disc**, centre (9.8, 21.6), r 5.8. Raised cross moulded into it, with a thin X crease in the middle and four small wedge pieces between the arms. It sits in a scooped thumb hollow with a soft crescent ridge to its lower right.
+- **Buttons:** gloss black domes, r 2.9. **1 = (83, 25.6) left and lower, 2 = (90.6, 19.6) right and higher.** Slope 38 degrees. Off-white numerals outside, joined by one thin bracket line running from "1" (82.5, 21) up to "2" (90.5, 15).
+- **START:** **bright blue half-moon** #2F62C4, centre (83.8, 11.5), 4 wide x 5.6 tall. Its flat side lies along the slanted lens seam; the round side faces right. White label to its right, x 86.5-91.
+- **Speaker:** lower left. Dots, 6 across x 5 down, x 10.8-19.1, y 39.4-46.3, r 0.45. **Plus one column of 3 blind dimples on each side**, at x 9.1 and x 20.8, middle three rows. 30 holes, 6 dimples.
+- **Edges:** power switch and dials on the top edge, volume/contrast positions unverified. Cartridge goes in the top.
+- **Three features:** bucket-shaped black lens; blue half-moon Start; round disc d-pad.
+- **Not what people draw:** Start is a blue half-moon tucked against the lens, not a pill. There are only two action buttons, numbered 1 and 2, and no Select.
+
+---
+
+### 7. Atari Lynx (model 1)
+Photo page: https://commons.wikimedia.org/wiki/File:Atari-Lynx-I-Handheld.jpg (I measured the earlier, flatter version listed in that page's file history, dated 05:29, 16 April 2014)
+
+- **Body:** 100 x 39.6 (273 x 108 mm). Very long. Mid grey #58585C. Two big rounded lobes joined by a slightly slimmer middle. Left lobe: top at (10, 0), widest x 0 at y 18, corner curves r 12-16. Right lobe is the mirror. The top edge dips only about 1 unit in the middle (x 26-71).
+- **Bottom edge:** the lobes reach y 39.6; the middle, from x 30 to x 71, stops about 2 higher, with a small square step at each end (step size unverified, the photo looks from below).
+- **Centre plate:** faint panel x 22.3-77.5, y 1.3-34.5. On it a raised block x 28.3-70.3, y 3.6-31. Four small dark screw holes at (30.9, 3), (68, 3), (30.9, 32.1), (68, 32.2).
+- **Lens:** black rectangle, sharp corners, x 34-64, y 5-29.
+- **Screen:** x 36.5-62.7, y 9.5-25.4 inside it. **Small for such a big body.** Orange wordmark space above, x 41-57.5, y 6-8. Small grey mark below, x 47-51.5, y 27.3.
+- **D-pad:** centre (15.9, 18). Black flat ring r 8, gloss disc r 5.2 inside it, raised cross 9 across with arms 3.2 wide, plus a tiny mark in each diagonal.
+- **Power: two separate buttons**, dark pills 3.9 x 1.5 on the left edge of the raised block. ON (30.6, 14.7), OFF (30.6, 19.8). Orange labels to their left at x 25-26.
+- **Right of the screen, three dark pills** 4.2 x 1.7 at x 74: OPTION 1 (y 12.6), PAUSE (y 17.7), OPTION 2 (y 22.8). Orange labels: OPTION 1 above the first, RESTART above the second, FLIP above the third, OPTION 2 below it. Thin white brackets join the pairs that work together. A small "II" mark sits right of the middle one.
+- **Action buttons: four, in two mirrored pairs**, gloss black, r 2.9.
+  - Top pair: B (82.9, 6.2), A (90, 5.3).
+  - Bottom pair: B (83, 30.1), A (90, 31.2), **with their orange letters printed upside down**.
+  - The machine can be turned over for left-handed play.
+- **Speaker:** a big dot grid between the pairs, x 80.6-93.9, y 10.7-26. **13 columns x 16 rows, r 0.25, with the two right-hand columns shorter** (14 and 10 dots). 200 dots in all.
+- **Brightness:** slider on the bottom edge around x 28, orange wedge and label at x 22-27, y 36.5.
+- **Colour accent:** all lettering orange #F79E03.
+- **Three features:** very wide two-lobed body with a small screen; mirrored A/B pairs top and bottom; orange lettering.
+- **Not what people draw:** it has FOUR face buttons, not two. ON and OFF are two buttons. The model 2 is a different, tighter shape with ribbed grips.
+
+---
+
+### 8. Bandai WonderSwan (mono, clear black, held sideways)
+Photo page: https://commons.wikimedia.org/wiki/File:WonderSwan-Black-Left.jpg
+
+- **Body:** 100 x 61.4 (121 x 74.3 mm). Smoky clear black #393A3E. Top corners r 8, left side bows out (x 4 at y 5, x 0 at y 25-35).
+- **Bottom edge is a wave, not straight:** y about 57 from x 10 to x 36, then it swells down to y 61 from x 55 to x 92. Bottom-right corner r 7.
+- **Lens:** flat **silver** plate #DCDCDE, lopsided. Corners: top-left (28.5, 3.5), **top-right (79.5, 8)**, bottom-right (79.5, 51), bottom-left (29, 53). So the top edge slopes down to the right. Left and right edges bow outward to x 26.2 and x 81 at y 28. Corners r 2. A notch in its bottom edge, x 35.5-52.5, y 49.5 down, holds two buttons.
+- **Screen:** x 31-76.6, y 12.3-44.4. Plain grey #9BA4A6. Sharp corners.
+- **Brand space:** on the silver, x 53-76.6, y 9.5-11.7.
+- **Direction keys: two diamonds of four separate keys**, off-white #C9CAC5, one above the other on the left. Each key is a rounded teardrop/triangle, 7.8 along its outer edge x 6.4 deep, point toward the centre.
+  - Upper set (marked Y), centre (14, 13.4): up (14, 8), right (19.6, 13.5), down (14, 18.8), left (8.3, 13.4).
+  - Lower set (marked X), centre (14.2, 42.6): up (14.2, 37), right (19.6, 42.6), down (14.2, 48), left (8.5, 42.6).
+  - Deep dark X-shaped crease between the keys. **Tiny raised dots beside each key count it: up 1, right 2, down 3, left 4.** Engraved Y at (6.5, 21) and X at (6.5, 50).
+- **A and B:** same off-white teardrops, about 7 x 6. **A (91, 41.8) right and higher, B (85.5, 47) left and lower**, on a curved dark ledge. Engraved letters above-left of each.
+- **SOUND and START:** two off-white pills 6 x 2.6 in the notch. SOUND (39.2, 51.7), START (48.2, 51.7). Labels run diagonally down to them on the silver, each with a thin line.
+- **Speaker:** top right. **Five short horizontal slots**, x 90-98, y 8.5-15.5, pitch 1.75, running over the right edge. The big round shape r 7 at (88.5, 12) is the speaker seen through the clear shell, not a control.
+- **Edges:** power slider on the left edge around y 23-33. Expansion socket on the right edge around y 26-36. Volume/contrast and the cartridge slot are not visible (unverified).
+- **Three features:** two diamonds of four keys on the left; lopsided silver plate; wavy bottom edge.
+- **Not what people draw:** no cross at all, and the keys are teardrops, not round. The lens is not a rectangle and not symmetrical. The Color model's lens and colours differ (not measured).
+
+---
+
+### 9. Neo Geo Pocket Color
+Photo page: https://commons.wikimedia.org/wiki/File:Neo-Geo-Pocket-Color-Blue-Left.jpg
+
+- **Body:** 100 x 61.5 (130 x 80 mm). Metallic pale blue #7A98B5, lighter band along the bottom #A0B4C9. Top edge nearly straight, top corners r 2.5. Bottom corners r 9. Bottom edge bows down slightly, y 59 near the corners, y 61.5 at the centre. Thin raised rib down each side at x 2.5 and x 96.5. A soft crease crosses the lower body from (3, 50) to (97, 51), dipping to y 53 under the lens.
+- **Lens:** black #2A2A2A, x 24.8-73.8, y 2.5-51, corners r 2.5, bottom edge very slightly bowed. Darker inner panel x 27.5-71, y 7-49.
+- **Screen:** x 31-68.4, y 10.8-46.4. **Almost square.** Grey when off #89908F.
+- **In the lens:** two lines of tiny grey text x 27.5-59, y 4-6; a red italic word space x 59.5-72, y 4.5-6.5; a small white-and-red mark x 43-55.5, y 47-51.
+- **Stick:** a small **clicky thumbstick**, smoky black, cap r 5 with a small square-looking centre. Centre (13.4, 25.3). Sunk in a round blue well r 8.6 with **eight evenly spaced notches** around its rim.
+- **Buttons:** smoky black domes, r 3.4. **A (79.9, 26) LEFT and lower, B (89.4, 19.4) RIGHT and higher.** Slope 35 degrees. Embossed letters above-left of each. A soft raised arc sweeps behind the pair.
+- **OPTION:** small round black button (89.3, 6.8), r 1.7, in a shallow well. Embossed label to its left, x 78.5-86.
+- **POWER:** black pill (8.1, 10.8), 6.8 x 2.8, embossed label above it at y 6. **Lamp (17.7, 11.2), r 0.9**, dark red, joined to the pill by a thin engraved line.
+- **Speaker:** left, under the stick. Dots, **5 across x 4 down**, x 10-16.8, y 42.2-47.2, r 0.5.
+- **Grip bumps:** right side, **nine tiny raised bumps, 3 x 3**, x 78.2, 84.2, 90.3; y 39, 45, 51. Not buttons.
+- **Embossed logo space:** x 43-55, y 55-58.
+- **Bottom edge:** volume wheel around x 41, headphone jack x 51, a socket x 59. Not seen from the front.
+- **Three features:** notched thumbstick well; big square-ish black lens; pearl shell with a 3 x 3 bump patch.
+- **Not what people draw:** it is a stick, not a cross. A and B are reversed compared with Nintendo: A is on the left. No Start or Select, only Option.
+
+---
+
+### 10. Pokemon mini
+Photo pages: https://commons.wikimedia.org/wiki/File:PokemonMini.JPG (green buttons, almost flat-on; measured from this one) and https://commons.wikimedia.org/wiki/File:Pokemon_mini.png (blue buttons, angled; used for detail and labels)
+
+- **Body:** 100 x 126 (58 x 74 mm gives 127.6; the photo measured 125.3). Tiny. Frosted clear shell #6FA0B4 over a blue table in the photo; on white it is milky pale grey-lilac #C9CCD8 (unverified).
+- **Outline, not symmetrical:** top y 0 from x 20 to x 76. Top corners r 17. Sides widen downward: x 4.5-94 at y 18, x 0-100 from y 60. **Bottom-left corner is high, r 17, ending at y 115. The bottom edge runs almost level to x 60, then drops in an S-curve to a rounded toe at (89.5, 125.5)**, r 9. So the right side hangs lower, like a grip.
+- **Lens:** a black **oval**, centre (49, 44.4), 75.6 wide x 57.5 tall. A clear raised ring about 2.5 wide around it.
+- **Screen:** x 23.2-75.1, y 26.3-62.5, sides very slightly barrelled, corners r 1.5. Grey-green #7C9C96.
+- **In the lens:** white pill-outline logo space x 38-59, y 18.6-24; wordmark space x 32-68, y 64-68.
+- **D-pad:** one-piece cross, centre (26.1, 92.4), 27 across, arms 9.5 wide, corners r 1.5, centre dimple r 2.7, engraved triangles. Same bright colour as the buttons: lime #7CC83C, or blue #1F6FC0. A round coloured pad r 15 shows through behind it.
+- **Buttons:** r 6.1, engraved letters. **A (85.2, 82.2) right and higher, B (68.3, 96.2) left and lower.** Slope about 40 degrees, the steepest of the ten.
+- **POWER:** small round grey button (51, 89), r 2.9, in a round dish r 6. Embossed label above.
+- **Second small hole:** (51.7, 104.2), r 1.7, in a dish r 5. The label above it looks like "Reset" (faint, unverified).
+- **C shoulder button:** bright coloured crescent on the upper RIGHT edge, about x 90-97, y 5-28. From dead ahead only a sliver shows. Marked C in the angled photo.
+- **Speaker:** none seen on the front (position unverified).
+- **See-through extras, not controls:** eight round screw posts, about r 4, near (27.5, 8), (67, 6), (13, 16), (83, 12), (10, 71), (91, 65), (16, 108), (89, 109). A few of these faint circles make it look right.
+- **Three features:** black oval lens; lopsided bottom with a toe on the right; frosted clear shell with bright one-colour controls.
+- **Not what people draw:** the lens is an oval, the body is not a rounded rectangle, and there is no Start or Select.
+
+---
+
+### Quick comparison for the artist
+| System | Movement | A/B order and slope | Start/Select | Speaker |
+|---|---|---|---|---|
+| Game Boy | black cross | B left, A right, 25 | tilted pills, level pair | 6 slanted slots (1 blind) |
+| Game Boy Color | dark cross in dish | B left, A right, 17 | level ovals | round dot cluster |
+| GBA | pale cross | B left, A right, 19 | two round dots, Start above Select, on the left | 5 slanted slits |
+| DS Lite | cross with white dashes | X top, A right, B bottom, Y left | two round dots, right side, Start above | 6 pin-holes each side |
+| PSP-1000 | 4 split keys + flat nub | triangle, circle, cross, square clockwise from top | half-moons bottom right | 1 tiny slot each side |
+| Game Gear | disc | 1 left, 2 right, 38 | blue half-moon Start, no Select | 30 holes + 6 dimples |
+| Lynx 1 | cross on disc in ring | B left, A right, twice (mirrored) | Option 1, Pause, Option 2 pills | 200-dot grid |
+| WonderSwan | two diamonds of 4 keys | B left, A right, 43 | Sound and Start pills in a notch | 5 short slots at right edge |
+| Neo Geo Pocket Color | thumbstick | **A left, B right**, 35 | Option only | 5 x 4 dots |
+| Pokemon mini | bright cross | B left, A right, 40 | none (Power in the middle) | none on front |

@@ -68,20 +68,20 @@ final class SystemUITests: XCTestCase {
         XCTAssertEqual(ConsoleForm.of(old), .frontLoader)
     }
 
-    /// A console set (TV, console, pad) is data: every form has one, it stands on the floor of the wall cell and stays inside it, and
-    /// nothing solid in the front layer covers the picture.
-    func testConsoleSetsFitTheWallCell() {
-        XCTAssertEqual(ConsoleArt.all.count, ConsoleForm.allCases.count)
-        XCTAssertEqual(Set(ConsoleForm.allCases.map(\.artID)).count, ConsoleForm.allCases.count)
+    /// The drawings are data: every console and handheld body has one (and no drawing is left over), it stands on the floor of the wall cell
+    /// and stays inside it, and the cover is inside the cell.
+    func testDrawnPiecesFitTheWallCell() {
+        let ids = ConsoleForm.allCases.map(\.artID) + HandheldForm.allCases.map(\.artID)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertEqual(Set(ids), Set(ConsoleArt.all.keys))
         let cell = CGRect(origin: .zero, size: ConsoleArt.grid)
-        for form in ConsoleForm.allCases {
-            guard let art = ConsoleArt.of(form) else { XCTFail("no drawing for \(form)"); continue }
-            XCTAssertGreaterThan(art.back.count + art.front.count, 50, "\(form)")
-            let all = (art.back + art.front).reduce(CGRect.null) { $0.union($1.bounds) }
-            XCTAssertTrue(cell.insetBy(dx: -1, dy: -1).contains(all), "\(form) \(all)")
-            XCTAssertGreaterThan(all.maxY, 160, "\(form) stands on the floor")
-            XCTAssertTrue(cell.contains(art.screen), "\(form)")
-            XCTAssertGreaterThan(art.screen.width / art.screen.height, 1.2, "\(form) has a landscape picture")
+        for (id, art) in ConsoleArt.all {
+            XCTAssertGreaterThan(art.back.count + art.front.count, 20, id)
+            let all = art.extent
+            XCTAssertTrue(cell.insetBy(dx: -1, dy: -1).contains(all), "\(id) \(all)")
+            XCTAssertGreaterThan(all.maxY, 160, "\(id) stands on the floor")
+            XCTAssertTrue(cell.contains(art.screen), id)
+            XCTAssertGreaterThanOrEqual(art.screen.width / art.screen.height, 1, "\(id) has no upright picture")
         }
         XCTAssertEqual(ConsoleArt.grid.height, 100 / Double(CabinetView.aspect), accuracy: 0.01)
     }
@@ -93,44 +93,28 @@ final class SystemUITests: XCTestCase {
         XCTAssertTrue(ConsoleArt.decode("not json").isEmpty)
     }
 
-    func testHandheldFormsMatchTheRealProportions() {
+    func testHandheldFormsMatchTheRealProportions() throws {
         let want: [(String, HandheldForm)] = [("gb", .gameBoy), ("gbc", .gameBoyColor), ("wswan", .wonderSwan), ("ngpc", .pocketColor), ("pokemini", .mini),
                                               ("gba", .advance), ("gg", .gameGear), ("lynx", .lynx), ("psp", .psp), ("nds", .clamshell)]
-        for (id, form) in want { XCTAssertEqual(WallPiece.of(systemID: id), .handheld(form), id) }
-        XCTAssertEqual(Set(want.map(\.1)).count, want.count, "every shipped handheld has a body of its own")
-        // Real hardware: the brick is taller than wide, the Color is narrower and taller still, the Neo Geo Pocket Color is a landscape unit.
-        XCTAssertLessThan(HandheldForm.gameBoy.aspect, 1)
-        XCTAssertLessThan(HandheldForm.gameBoyColor.aspect, HandheldForm.gameBoy.aspect)
-        XCTAssertGreaterThan(HandheldForm.pocketColor.aspect, 1.5)
-        XCTAssertGreaterThan(HandheldForm.advance.aspect, 1.5)
-        XCTAssertGreaterThan(HandheldForm.psp.aspect, HandheldForm.advance.aspect)
-        XCTAssertGreaterThan(HandheldForm.lynx.aspect, HandheldForm.gameGear.aspect)
-        XCTAssertLessThan(HandheldForm.mini.widthFraction, HandheldForm.gameBoy.widthFraction, "the Mini is the smallest")
-        // Screens: the wide ones are wide, the DS has two.
-        for form in HandheldForm.allCases {
-            let s = form.spec
-            XCTAssertEqual(s.screens.count, form == .clamshell ? 2 : 1, "\(form)")
-            XCTAssertEqual(s.bodies.count, s.screens.count, "\(form)")
-            XCTAssertEqual(s.corners.count, 4, "\(form)")
+        for (id, form) in want {
+            XCTAssertEqual(WallPiece.of(systemID: id), .handheld(form), id)
+            XCTAssertEqual(form.artID, id)
         }
-        let psp = HandheldForm.psp.spec.screens[0]
-        XCTAssertEqual(psp.width / psp.height, 16.0 / 9.0, accuracy: 0.15)
-        let gb = HandheldForm.gameBoy.spec.screens[0]
-        XCTAssertEqual(gb.width / gb.height, 160.0 / 144.0, accuracy: 0.05)
-    }
-
-    /// A handheld never taller than its cabinet cell (rows stay aligned), and every part sits inside its body, every screen inside its bezel.
-    func testHandheldPartsFitTheirBodiesAndTheCell() {
-        let cellHeight = 100 / Double(CabinetView.aspect)
-        for form in HandheldForm.allCases {
-            let s = form.spec
-            XCTAssertLessThanOrEqual(s.height * form.widthFraction, cellHeight, "\(form)")
-            let body = CGRect(x: 0, y: 0, width: 100, height: s.height)
-            for r in s.bezels + s.screens + s.bodies + s.shoulders { XCTAssertTrue(body.contains(r), "\(form) \(r)") }
-            for (i, scr) in s.screens.enumerated() { XCTAssertTrue(s.bezels[i].contains(scr), "\(form) screen \(i)") }
-            for part in s.parts { XCTAssertTrue(body.contains(part.footprint), "\(form) \(part)") }
-            // No control sits on a screen.
-            for part in s.parts { for bez in s.bezels where part.footprint.intersects(bez) { if case .lamp = part { continue }; if case .grille = part { continue }; XCTFail("\(form) \(part) overlaps a bezel") } }
+        XCTAssertEqual(Set(want.map(\.1)).count, HandheldForm.allCases.count, "every shipped handheld has a body of its own")
+        // Real hardware: the brick is taller than wide, the Color narrower for its height, the Neo Geo Pocket Color is a landscape unit.
+        func size(_ f: HandheldForm) throws -> CGSize { try XCTUnwrap(ConsoleArt.all[f.artID]).extent.size }
+        func aspect(_ f: HandheldForm) throws -> Double { let s = try size(f); return s.width / s.height }
+        XCTAssertLessThan(try aspect(.gameBoy), 1)
+        XCTAssertLessThan(try aspect(.gameBoyColor), try aspect(.gameBoy))
+        XCTAssertGreaterThan(try aspect(.pocketColor), 1.5)
+        XCTAssertGreaterThan(try aspect(.advance), 1.5)
+        XCTAssertGreaterThan(try aspect(.psp), try aspect(.advance))
+        XCTAssertGreaterThan(try aspect(.lynx), try aspect(.gameGear))
+        for f in HandheldForm.allCases where f != .mini { XCTAssertGreaterThan(try size(f).width, try size(.mini).width, "the Mini is the smallest") }
+        // The pictures have the real screens' shapes.
+        for (f, w, h) in [(HandheldForm.gameBoy, 160.0, 144.0), (.advance, 240, 160), (.clamshell, 256, 192), (.psp, 480, 272), (.lynx, 160, 102)] {
+            let s = try XCTUnwrap(ConsoleArt.all[f.artID]).screen
+            XCTAssertEqual(s.width / s.height, w / h, accuracy: 0.1, "\(f)")
         }
     }
 }

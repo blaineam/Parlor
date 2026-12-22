@@ -156,8 +156,8 @@ struct GameEditor: View {
         VStack(spacing: 10) {
             switch WallPiece.of(systemID: game.systemID) {
             case .cabinet: CabinetView(game: game, lit: true).frame(width: 150 * ten)
-            case .handheld(let form): HandheldView(game: game, form: form, lit: true).frame(width: 150 * ten * form.widthFraction)
-            case .console(let form): ConsoleSetView(game: game, form: form, lit: true).frame(width: 150 * ten)
+            case .handheld(let form): ArtPieceView(game: game, artID: form.artID, lit: true, trimmed: true).frame(width: 170 * ten)
+            case .console(let form): ArtPieceView(game: game, artID: form.artID, lit: true, trimmed: true).frame(width: 170 * ten)
             }
             Text(game.title).font(PFont.title).multilineTextAlignment(.center).foregroundStyle(Palette.text)
             if let s = game.system {

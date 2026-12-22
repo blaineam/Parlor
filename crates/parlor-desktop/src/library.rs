@@ -823,17 +823,16 @@ impl App {
             // Every piece fills the cabinet's cell, so a handheld in a row of cabinets lines up with them.
             let cab = Rect::from_min_size(rect.min, vec2(cw, cab_h));
             let kind = handheld::piece_for(&g.system_id);
-            let shadow_w = if let handheld::Piece::Handheld(f) = kind { cw * f.width_fraction() } else { cw };
+            let shadow_w = if let handheld::Piece::Handheld(f) = kind { cw * console::art(f.art_id()).width() / 100.0 } else { cw };
             cabinet::floor_shadow(p, pos2(cab.center().x, cab.bottom() + 1.0), shadow_w);
-            let look = sys.map(|s| looks::look(&s.id)).unwrap_or_else(looks::fallback);
             // Handhelds and console sets (TV, console, pad) stand in the cabinet's cell; only the Arcade shelf keeps the cabinet.
             let piece = match kind {
                 handheld::Piece::Cabinet => {
                     cabinet::paint_cabinet(p, cab, color, &label, cover, &g.title, lit);
                     cab
                 }
-                handheld::Piece::Handheld(form) => handheld::paint_handheld(p, cab, form, look, color, &label, cover, &g.title, lit),
-                handheld::Piece::Console(form) => console::paint_set(p, cab, form, color, cover, &g.title, lit),
+                handheld::Piece::Handheld(form) => console::paint_art(p, cab, console::art(form.art_id()), color, cover, &g.title, lit),
+                handheld::Piece::Console(form) => console::paint_art(p, cab, console::art(form.art_id()), color, cover, &g.title, lit),
             };
             if focused {
                 p.rect_stroke(piece.expand(3.0), CornerRadius::same(10), Stroke::new(2.5, CYAN), egui::StrokeKind::Outside);

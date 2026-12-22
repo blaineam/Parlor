@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The console sets of the library wall: a television of the right years, the console and its controller, for every system that is not a
-handheld. This is the source; it writes
+"""The library wall's machines: every handheld, and for every other system a television of the right years, the console and its controller. This is the source; it writes
   data/console-art.json                                   read by the Windows and Linux app
   Apple/Parlor/Sources/Core/ConsoleArtData.swift          the same text for the Apple app
 Research behind every shape: docs/CONSOLE-SHAPES.md. Look at the result with preview.py (no Mac needed).
@@ -15,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atari as A  # noqa: E402
+import handhelds as H  # noqa: E402
 import nintendo as N  # noqa: E402
 import others as O  # noqa: E402
 import sega as S  # noqa: E402
@@ -96,6 +96,13 @@ def build():
     f.at().line(c, "#8A8D98", .9)
     O.mouse(f.at(81.4, 142, .33))
     out["flash"] = {"back": b.parts, "front": f.parts, "screen": (1 + sx, ty + sy, sw, sh), "radius": r}
+    for name, (draw, height, share) in H.ALL.items():
+        b, f = Art(), Art()
+        w = 98 * share
+        x, y, k = 50 - w / 2, FLOOR + .6 - height * w / 100, w / 100
+        b.at().shadow(50, FLOOR + .2, w * .47, 1.6)
+        (sx, sy, sw, sh), r = draw(b.at(x, y, k), f.at(x, y, k))
+        out[name] = {"back": b.parts, "front": f.parts, "screen": (x + sx * k, y + sy * k, sw * k, sh * k), "radius": r * k}
     return out
 
 
@@ -107,7 +114,7 @@ SWIFT = os.path.join(ROOT, "Apple", "Parlor", "Sources", "Core", "ConsoleArtData
 def check(name, s):
     x, y, w, h = s["screen"]
     assert x >= 0 and y >= 0 and x + w <= 100 and y + h <= 168, f"{name}: the picture leaves the cell"
-    assert 1.2 <= w / h <= 2.5, f"{name}: the picture is {w / h:.2f} to 1"
+    assert 1.0 <= w / h <= 2.5, f"{name}: the picture is {w / h:.2f} to 1"
     for layer in ("back", "front"):
         for q in s[layer]:
             for c in (q.get("f"), q.get("g"), q.get("s")):
@@ -138,7 +145,7 @@ def document():
                 else:
                     out.append(q)
             return out
-        sets[name] = {"screen": [float(fmt(v)) for v in s["screen"]], "radius": s["radius"], "back": merge(s["back"]), "front": merge(s["front"])}
+        sets[name] = {"screen": [float(fmt(v)) for v in s["screen"]], "radius": float(fmt(s["radius"])), "back": merge(s["back"]), "front": merge(s["front"])}
     lines = [f' "{k}": ' + json.dumps(v, separators=(",", ":")) for k, v in sets.items()]
     return "{\n" + ",\n".join(lines) + "\n}\n"
 
