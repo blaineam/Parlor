@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        Systems.load(this); Skins.load(this); Looks.load(this)
+        Systems.load(this); Skins.load(this); Looks.load(this); applicationContext.assets.let { a -> WallArt.from { a.open("console-art.json").bufferedReader().readText() } }
         RaService.init(this); AppSettings.init(this); com.blainemiller.parlor.club.ClubAccess.init(this)
         if (BuildConfig.DEBUG) intent?.getStringExtra("ra_host")?.let { RaService.debugHost(it) }   // before the saved session signs in (the CI lane points rcheevos at a local test server)
         RaService.resumeSession()

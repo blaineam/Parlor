@@ -27,6 +27,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,8 +54,8 @@ const val CABINET_ASPECT = 100f / 168f
 private val Bezel = Color(0xFF07060F)
 
 /**
- * The library wall's cell for a game: an upright arcade cabinet, or, for handheld systems, the handheld device itself. Flat vector parts, one
- * colour each, the cover on the screen and the system colour on the buttons and stripe; [lit] (focus) adds the only glow. Original shapes, no logos.
+ * The library wall's cell for a game: that system's handheld, or its console with a television and a controller, or for the Parlor Arcade an
+ * upright cabinet. The cover is on the screen; [lit] (focus) adds the only glow. No logos.
  */
 @Composable
 fun WallPieceView(g: Game, covers: Covers, lit: Boolean, modifier: Modifier = Modifier) {
@@ -57,16 +63,50 @@ fun WallPieceView(g: Game, covers: Covers, lit: Boolean, modifier: Modifier = Mo
     val accent = Color(sys?.accent ?: 0xFF9A6BFF)
     val bmp = rememberCover(covers, g)
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(CABINET_ASPECT)) {
-        val cellW = maxWidth
-        when (val piece = WallPiece.of(g.systemId)) {
-            WallPiece.Cabinet -> Cabinet(g, sys?.shortName ?: "", accent, bmp, cellW, lit)
-            is WallPiece.Handheld -> {
-                val form = piece.form; val s = form.spec
-                val w = cellW * form.widthFraction; val h = w / form.aspect
-                val body = Color(Looks.of(g.systemId)?.body ?: 0xFF8E7CF0)
-                Box(Modifier.align(Alignment.BottomCenter).size(w, h).testTag("wall-handheld-" + form.name.lowercase())) { Handheld(g, s, sys?.shortName ?: "", accent, body, bmp, w, lit) }
-            }
+        val art = (WallPiece.of(g.systemId) as? WallPiece.Drawn)?.let { WallArt.all[it.artId] }
+        if (art == null) Cabinet(g, sys?.shortName ?: "", accent, bmp, maxWidth, lit) else Drawn(g, art, accent, bmp, maxWidth, lit)
+    }
+}
+
+/** A part ready to paint: its path in grid units and what fills it. */
+private class PaintedPart(val path: Path, val brush: Brush, val stroke: Stroke?, val glows: Boolean)
+
+private fun painted(p: ArtPart): PaintedPart {
+    val path = Path()
+    for (s in p.steps) {
+        val n = s.n
+        when (s.op) {
+            'M' -> path.moveTo(n[0], n[1])
+            'L' -> path.lineTo(n[0], n[1])
+            'C' -> path.cubicTo(n[0], n[1], n[2], n[3], n[4], n[5])
+            'E' -> path.addOval(Rect(n[0] - n[2], n[1] - n[3], n[0] + n[2], n[1] + n[3]))
+            'Z' -> path.close()
         }
+    }
+    val b = path.getBounds()
+    val brush = p.bottom?.let { Brush.verticalGradient(listOf(Color(p.top), Color(it)), b.top, b.bottom) } ?: SolidColor(Color(p.top))
+    return PaintedPart(path, brush, p.stroke?.let { Stroke(it, cap = StrokeCap.Round, join = StrokeJoin.Round) }, p.stroke == null && p.top ushr 24 == 0xFFL && b.width * b.height > 250f)
+}
+
+/** The parts of a drawing are turned into paths once and shared by every tile that shows it. */
+private val paintedArt = HashMap<WallArt, Pair<List<PaintedPart>, List<PaintedPart>>>()
+
+@Composable
+private fun Drawn(g: Game, art: WallArt, accent: Color, bmp: ImageBitmap?, w: Dp, lit: Boolean) {
+    val (back, front) = remember(art) { paintedArt.getOrPut(art) { art.back.map(::painted) to art.front.map(::painted) } }
+    @Composable
+    fun Layer(parts: List<PaintedPart>, glow: List<PaintedPart>) = Canvas(Modifier.fillMaxSize()) {
+        scale(size.width / 100f, Offset.Zero) {
+            // The glow follows the machine: faint, growing outlines of its big parts, painted under them.
+            for (q in glow) for ((width, a) in listOf(9f to 0.05f, 5.5f to 0.08f, 2.5f to 0.16f)) drawPath(q.path, accent.copy(alpha = a), style = Stroke(width, join = StrokeJoin.Round))
+            for (q in parts) drawPath(q.path, q.brush, style = q.stroke ?: Fill)
+        }
+    }
+    Box(Modifier.fillMaxSize().testTag("wall-drawn")) {
+        Layer(back, if (lit) (back + front).filter { it.glows } else emptyList())
+        val s = art.screen
+        CoverSlot(g, bmp, accent, u(w, s[0]), u(w, s[1]), u(w, s[2]), u(w, s[3]), u(w, art.radius))
+        Layer(front, emptyList())
     }
 }
 
@@ -123,43 +163,6 @@ private fun Cabinet(g: Game, label: String, accent: Color, bmp: ImageBitmap?, w:
             Text(label, color = Palette.ink.copy(alpha = 0.85f), fontSize = maxOf(6f, 6.6f * w.value / 100f).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (w.value / 100f * 0.5f).sp, maxLines = 1, overflow = TextOverflow.Clip)
         }
         CoverSlot(g, bmp, accent, u(w, 12f), u(w, 27f), u(w, 76f), u(w, 64f), u(w, 1.5f))
-    }
-}
-
-@Composable
-private fun Handheld(g: Game, s: HandheldSpec, label: String, accent: Color, bodyColor: Color, bmp: ImageBitmap?, w: Dp, lit: Boolean) {
-    Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize()) {
-            val k = size.width / 100f
-            fun rr(r: Rc, rad: Float) = Pair(Offset(r.x * k, r.y * k), Size(r.w * k, r.h * k)).let { (o, sz) -> Triple(o, sz, CornerRadius(rad * k, rad * k)) }
-            for (b in s.bodies) {
-                val path = Path().apply {
-                    addRoundRect(RoundRect(b.x * k, b.y * k, (b.x + b.w) * k, (b.y + b.h) * k, CornerRadius(s.radius * k), CornerRadius(s.radius * k), CornerRadius(s.bottomTrailingRadius * k), CornerRadius(s.radius * k)))
-                }
-                drawPath(path, bodyColor)
-                drawPath(path, Palette.line.copy(alpha = 0.7f), style = Stroke(maxOf(0.75f, k * 0.5f)))
-                if (lit) drawPath(path, accent, style = Stroke(maxOf(1.5f, k * 1.2f)))
-            }
-            drawRect(accent.copy(alpha = 0.9f), Offset(s.stripe.x * k, s.stripe.y * k), Size(s.stripe.w * k, s.stripe.h * k))
-            for ((i, b) in s.bezels.withIndex()) {
-                val (o, sz, c) = rr(b, 3f); drawRoundRect(Bezel, o, sz, c)
-                if (i > 0) { val (o2, sz2, c2) = rr(s.screens[i], 1.5f); drawRoundRect(accent.copy(alpha = 0.18f), o2, sz2, c2) }
-            }
-            // d-pad: a plain cross
-            val a = s.dpadArm
-            drawRoundRect(Palette.ink, Offset((s.dpad.x - a) * k, (s.dpad.y - a * 0.45f) * k), Size(a * 2 * k, a * 0.9f * k), CornerRadius(0.8f * k))
-            drawRoundRect(Palette.ink, Offset((s.dpad.x - a * 0.45f) * k, (s.dpad.y - a) * k), Size(a * 0.9f * k, a * 2 * k), CornerRadius(0.8f * k))
-            for ((i, p) in s.buttons.withIndex()) drawCircle(accent.copy(alpha = if (i == 0) 0.95f else 0.75f), s.buttonRadius * k, Offset(p.x * k, p.y * k))
-            for (p in s.pills) drawRoundRect(Palette.ink.copy(alpha = 0.8f), Offset((p.x - 4.5f) * k, (p.y - 1.3f) * k), Size(9 * k, 2.6f * k), CornerRadius(1.3f * k))
-            for (p in s.dots) drawCircle(Palette.ink.copy(alpha = 0.7f), 0.9f * k, Offset(p.x * k, p.y * k))
-        }
-        s.label?.let { l ->
-            Box(Modifier.offset(u(w, l.x - 30f), u(w, l.y - 4f)).size(u(w, 60f), u(w, 8f)), contentAlignment = Alignment.Center) {
-                Text(label, color = accent, fontSize = maxOf(5f, 5.6f * w.value / 100f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Clip)
-            }
-        }
-        val sc = s.screens[0]
-        CoverSlot(g, bmp, accent, u(w, sc.x), u(w, sc.y), u(w, sc.w), u(w, sc.h), u(w, 1.5f))
     }
 }
 

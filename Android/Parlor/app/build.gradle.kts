@@ -111,7 +111,7 @@ val flashPin = rootProject.projectDir.resolve("../../scripts/ruffle-web-pin.txt"
 val genAssets = tasks.register("generateParlorAssets") {
     val repo = rootProject.projectDir.resolve("../..").canonicalFile
     val out = layout.buildDirectory.dir("generated/parlorAssets")
-    inputs.files(repo.resolve("data/systems.json"), repo.resolve("data/system-looks.json"), repo.resolve("data/romm-platforms.json"), repo.resolve("Showcase/starter-pack.json"), projectDir.resolve("starter-extra.json"))
+    inputs.files(repo.resolve("data/systems.json"), repo.resolve("data/system-looks.json"), repo.resolve("data/console-art.json"), repo.resolve("data/romm-platforms.json"), repo.resolve("Showcase/starter-pack.json"), projectDir.resolve("starter-extra.json"))
     inputs.dir(repo.resolve("Showcase/roms"))
     inputs.dir(flashSource)
     inputs.file(flashPin)
@@ -132,6 +132,7 @@ val genAssets = tasks.register("generateParlorAssets") {
         val slurp = groovy.json.JsonSlurper()
         repo.resolve("data/systems.json").copyTo(o.resolve("systems.json"))
         repo.resolve("data/system-looks.json").copyTo(o.resolve("system-looks.json"))
+        repo.resolve("data/console-art.json").copyTo(o.resolve("console-art.json"))
         repo.resolve("data/romm-platforms.json").copyTo(o.resolve("romm-platforms.json"))
         val sys = slurp.parse(repo.resolve("data/systems.json")) as Map<*, *>
         // Android adds original Parlor homebrew for the newer systems (starter-extra.json, same entry format) to the shared pack.

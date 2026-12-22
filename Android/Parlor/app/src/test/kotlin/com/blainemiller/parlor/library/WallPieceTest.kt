@@ -6,47 +6,55 @@ import org.junit.Test
 import java.io.File
 
 class WallPieceTest {
-    private fun look(id: String, era: String, w: Int = 0, h: Int = 0, screens: Int = 1) =
-        SystemLook(id, era, "", "cart", null, "matte", 1f, "none", "none", FloatArray(4), 0xFF000000, 0, 0, 0, 1f, w, h, screens)
+    private fun look(id: String, era: String, w: Int = 0, h: Int = 0, screens: Int = 1, kind: String = "cart") =
+        SystemLook(id, era, "", kind, null, "matte", 1f, "none", "none", FloatArray(4), 0xFF000000, 0, 0, 0, 1f, w, h, screens)
+    private fun data(name: String) = listOf("../../data/$name", "../../../data/$name", "data/$name").map { File(it) }.first { it.exists() }.readText()
+    private val art by lazy { WallArt.parse(data("console-art.json")) }
 
-    @Test fun handheldsAreNotCabinets() {
-        val expect = mapOf("gb" to HandheldForm.GameBoy, "gbc" to HandheldForm.GameBoyColor, "gba" to HandheldForm.Advance, "nds" to HandheldForm.Clamshell,
-            "psp" to HandheldForm.Psp, "gg" to HandheldForm.GameGear, "lynx" to HandheldForm.Lynx, "wswan" to HandheldForm.WonderSwan,
-            "ngpc" to HandheldForm.PocketColor, "pokemini" to HandheldForm.Mini)
-        for ((id, f) in expect) assertEquals(id, WallPiece.Handheld(f), WallPiece.of(look(id, "handheld")))
-        assertEquals(WallPiece.Cabinet, WallPiece.of(look("nes", "bit8")))
+    @Test fun everySystemInTheSharedLooksTableHasADrawingOfItsOwn() {
+        val arr = JSONObject(data("system-looks.json")).getJSONArray("looks")
+        val ids = (0 until arr.length()).map { arr.getJSONObject(it) }
+        for (o in ids) {
+            val id = o.getString("id")
+            assertEquals(id, WallPiece.Drawn(id), WallPiece.of(look(id, o.getString("era"))))
+            assertEquals(id, o.getString("era") == "handheld", id in WallPiece.handhelds)
+            assertTrue(id, id in art)
+        }
+        assertEquals(art.keys, WallPiece.handhelds + WallPiece.consoles)
         assertEquals(WallPiece.Cabinet, WallPiece.of(null))
     }
 
-    @Test fun anUnknownHandheldFallsBackToItsNativeScreen() {
-        assertEquals(HandheldForm.Clamshell, HandheldForm.of(look("x", "handheld", 256, 192, 2)))
-        assertEquals(HandheldForm.Psp, HandheldForm.of(look("x", "handheld", 480, 272)))
-        assertEquals(HandheldForm.Advance, HandheldForm.of(look("x", "handheld", 240, 160)))
-        assertEquals(HandheldForm.GameBoy, HandheldForm.of(look("x", "handheld", 160, 144)))
+    @Test fun aNewSystemBorrowsTheNearestDrawing() {
+        fun id(l: SystemLook) = (WallPiece.of(l) as WallPiece.Drawn).artId
+        assertEquals("nds", id(look("x", "handheld", 256, 192, 2)))
+        assertEquals("psp", id(look("x", "handheld", 480, 272)))
+        assertEquals("gba", id(look("x", "handheld", 240, 160)))
+        assertEquals("gb", id(look("x", "handheld", 160, 144)))
+        assertEquals("flash", id(look("x", "web")))
+        assertEquals("psx", id(look("x", "bit3d", kind = "disc")))
+        assertEquals("nes", id(look("x", "bit8")))
+        assertEquals("snes", id(look("x", "bit16")))
     }
 
-    @Test fun everyPartStaysInsideItsBody() {
-        for (f in HandheldForm.entries) {
-            val s = f.spec
-            assertTrue(f.name, s.height > 20f && f.aspect > 0f && f.widthFraction in 0.5f..1f)
-            for (r in s.bodies + s.bezels + s.screens + s.stripe) assertTrue(f.name, r.x >= 0 && r.y >= 0 && r.x + r.w <= 100.01f && r.y + r.h <= s.height + 0.01f)
-            assertEquals(f.name, s.bezels.size, s.screens.size)
-            for (p in s.buttons + s.pills + s.dots + listOf(s.dpad)) assertTrue(f.name, p.x in 0f..100f && p.y in 0f..s.height)
+    @Test fun drawingsFitTheWallCell() {
+        val count = mapOf('M' to 2, 'L' to 2, 'C' to 6, 'E' to 4, 'Z' to 0)
+        for ((id, a) in art) {
+            var bottom = 0f
+            for (s in (a.back + a.front).flatMap { it.steps }) {
+                assertEquals("$id ${s.op}", count[s.op], s.n.size)
+                val pts = when (s.op) { 'E' -> listOf(s.n[0] - s.n[2] to s.n[1] - s.n[3], s.n[0] + s.n[2] to s.n[1] + s.n[3]); 'Z' -> emptyList(); else -> listOf(s.n[s.n.size - 2] to s.n.last()) }
+                for ((x, y) in pts) { assertTrue("$id $x $y", x in -1f..101f && y in -1f..169f); bottom = maxOf(bottom, y) }
+            }
+            assertTrue("$id stands on the floor", bottom > 160f)
+            assertTrue("$id screen", a.screen[0] >= 0 && a.screen[1] >= 0 && a.screen[0] + a.screen[2] <= 100f && a.screen[1] + a.screen[3] <= 168f)
         }
-        // tall bodies are narrower so they stand about as tall as their neighbours; wide ones fill the cell
-        assertTrue(HandheldForm.PocketColor.widthFraction < 0.8f)
-        assertEquals(1f, HandheldForm.Psp.widthFraction, 0f)
     }
 
-    @Test fun everyHandheldInTheSharedLooksTableGetsAHandheld() {
-        val f = listOf("../../data/system-looks.json", "../../../data/system-looks.json", "data/system-looks.json").map { File(it) }.first { it.exists() }
-        val arr = JSONObject(f.readText()).getJSONArray("looks")
-        var n = 0
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i); val nat = o.getJSONObject("native")
-            val l = look(o.getString("id"), o.getString("era"), nat.getInt("width"), nat.getInt("height"), nat.optInt("screens", 1))
-            if (l.era == "handheld") { n++; assertTrue(l.id, WallPiece.of(l) is WallPiece.Handheld) } else assertEquals(l.id, WallPiece.Cabinet, WallPiece.of(l))
-        }
-        assertTrue(n >= 10)
+    @Test fun coloursAndPathsParse() {
+        assertEquals(0xFF102030L, WallArt.color("#102030"))
+        assertEquals(0x80102030L, WallArt.color("#10203080"))
+        val s = WallArt.steps("M0 -1.5L10 2E5 5 1 2Z")
+        assertEquals("MLEZ", s.map { it.op }.joinToString(""))
+        assertEquals(-1.5f, s[0].n[1], 0f)
     }
 }
