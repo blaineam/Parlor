@@ -26,6 +26,7 @@ pub enum Glyph {
     Clear,
     Info,
     Chevron,
+    Back,
     Sidebar,
     Play,
     Clock,
@@ -116,6 +117,9 @@ pub fn paint_glyph(p: &Painter, c: Pos2, s: f32, g: Glyph, col: Color32) {
         }
         Glyph::Chevron => {
             p.add(Shape::line(vec![at(-0.08, -0.2), at(0.12, 0.0), at(-0.08, 0.2)], st));
+        }
+        Glyph::Back => {
+            p.add(Shape::line(vec![at(0.08, -0.2), at(-0.12, 0.0), at(0.08, 0.2)], st));
         }
         Glyph::Sidebar => {
             p.rect_stroke(boxr(0.0, 0.0, 0.8, 0.6), 3.0, st, StrokeKind::Middle);
@@ -408,7 +412,7 @@ mod tests {
             for _ in 0..2 {
                 frame(&ctx, w, |ui| {
                     paint_backdrop(ui.painter(), ui.max_rect(), PINK);
-                    for g in [Glyph::Plus, Glyph::Gear, Glyph::Gift, Glyph::PersonPlus, Glyph::Wall, Glyph::Grid, Glyph::List, Glyph::Shelf, Glyph::Search, Glyph::Clear, Glyph::Info, Glyph::Chevron, Glyph::Sidebar, Glyph::Play, Glyph::Clock, Glyph::Heart, Glyph::Library] {
+                    for g in [Glyph::Plus, Glyph::Gear, Glyph::Gift, Glyph::PersonPlus, Glyph::Wall, Glyph::Grid, Glyph::List, Glyph::Shelf, Glyph::Search, Glyph::Clear, Glyph::Info, Glyph::Chevron, Glyph::Back, Glyph::Sidebar, Glyph::Play, Glyph::Clock, Glyph::Heart, Glyph::Library] {
                         icon_button(ui, g, "x", false);
                         flat_icon(ui, g, "x", 18.0);
                     }

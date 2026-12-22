@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Drawing helpers for the wall pieces (handhelds and console sets), the egui counterpart of `G` in
 //! `Apple/Parlor/Sources/Design/Console.swift`. Everything is placed in a 100-wide design grid: `origin` is the grid's top-left on
-//! screen and `u` is one grid unit in points, so a piece is correct at any size. Flat parts, one colour each, a soft bevel.
-use crate::theme::alpha;
-use eframe::egui::{epaint::Vertex, pos2, Color32, CornerRadius, Mesh, Painter, Pos2, Rect, Shape};
+//! screen and `u` is one grid unit in points, so a piece is correct at any size.
+use eframe::egui::{epaint::Vertex, pos2, Color32, Mesh, Painter, Pos2, Rect, Shape};
 
 pub struct G<'a> {
     pub p: &'a Painter,
@@ -78,13 +77,6 @@ impl<'a> G<'a> {
             }
         }
         self.p.add(Shape::mesh(m));
-    }
-}
-
-/// The glow of a lit piece: a few faint, growing outlines under the part (as on the cabinet).
-pub fn glow(p: &Painter, r: Rect, radius: f32, color: Color32, u: f32) {
-    for (grow, a) in [(6.0, 0.10), (3.5, 0.16), (1.5, 0.28)] {
-        p.rect_filled(r.expand(grow * u * 0.5), CornerRadius::same(((radius + grow * 0.5) * u).round().clamp(0.0, 255.0) as u8), alpha(color, a));
     }
 }
 

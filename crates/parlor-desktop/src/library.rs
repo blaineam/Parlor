@@ -272,7 +272,7 @@ impl App {
         let clear_w = if self.query.is_empty() { 0.0 } else { 30.0 };
         let inner = Rect::from_min_max(pos2(rect.left() + 40.0, rect.top() + 3.0), pos2(rect.right() - 12.0 - clear_w, rect.bottom() - 3.0));
         ui.painter().rect_filled(rect, CornerRadius::same(19), BOOTH);
-        let te = egui::TextEdit::singleline(&mut self.query).frame(egui::Frame::new()).hint_text(crate::i18n::tr("Search your games")).desired_width(inner.width()).margin(vec2(0.0, 6.0));
+        let te = egui::TextEdit::singleline(&mut self.query).frame(egui::Frame::new()).hint_text(crate::i18n::tr("Search your games")).desired_width(inner.width()).min_size(inner.size()).align(Align2::LEFT_CENTER);
         let r = ui.put(inner, te);
         if r.changed() {
             self.focus = 0;
@@ -294,6 +294,7 @@ impl App {
     }
 
     /// The round buttons, laid out right to left: layout and sort, add games, the starter games, and (narrow windows) join and settings.
+    /// A phone-narrow window leaves the starter games to the add menu, so the buttons stay clear of the wordmark.
     fn header_buttons(&mut self, ui: &mut egui::Ui, act: &mut Option<LibAct>, side: bool) {
         let t = crate::i18n::tr;
         if !side {
@@ -307,7 +308,7 @@ impl App {
                 self.start_lobby();
             }
         }
-        if self.catalog.is_some() && ui_kit::icon_button(ui, Glyph::Gift, t("Starter games"), false).clicked() {
+        if self.catalog.is_some() && (side || ui.available_width() > 260.0) && ui_kit::icon_button(ui, Glyph::Gift, t("Starter games"), false).clicked() {
             self.open_starter();
         }
         let add = ui_kit::icon_button(ui, Glyph::Plus, t("Add games"), false);
@@ -568,7 +569,7 @@ impl App {
                     if look.voice == "bitmap" {
                         // Pixel-era systems: the short name lettered in capitals, the full name plain beside it.
                         ui.label(RichText::new(s.short_name.to_uppercase()).monospace().size(17.0).strong().color(CREAM));
-                        ui.label(RichText::new(&s.name).size(13.0).color(TEXT_MUTED));
+                        head_note(ui, RichText::new(&s.name).size(13.0).color(TEXT_MUTED));
                     } else {
                         ui.label(RichText::new(&s.name).size(18.0).strong().color(CREAM));
                         ui.label(RichText::new(look.years.as_str()).monospace().size(12.5).color(TEXT_FAINT));
@@ -585,7 +586,7 @@ impl App {
                     let (r, _) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
                     ui.painter().circle_filled(r.center(), 5.0, PINK);
                     ui.label(RichText::new(crate::i18n::tr("Parlor Arcade")).size(18.0).strong().color(CREAM));
-                    ui.label(RichText::new(crate::i18n::tr("Original games that ship with Parlor.")).size(12.5).color(TEXT_FAINT));
+                    head_note(ui, RichText::new(crate::i18n::tr("Original games that ship with Parlor.")).size(12.5).color(TEXT_FAINT));
                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                         ui.add_space(12.0);
                         ui.label(RichText::new(count.to_string()).monospace().size(12.5).color(TEXT_MUTED));
@@ -777,6 +778,7 @@ impl App {
         let cw = ((avail - gap * (cols as f32 - 1.0)) / cols as f32).clamp(min_w.min(avail), max_w);
         self.cols = cols;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            ui.add_space(4.0); // room for the first row's focus ring
             ui.spacing_mut().item_spacing = vec2(gap, if wall { 22.0 } else { 20.0 });
             for (ri, chunk) in row.chunks(cols).enumerate() {
                 ui.horizontal_top(|ui| {
@@ -938,7 +940,7 @@ impl App {
                     ui.set_width(520.0);
                     ui.label(RichText::new(crate::i18n::tr("Free and open games to start with, from their authors. Pick the ones you want.")).color(TEXT_MUTED));
                     ui.add_space(6.0);
-                    egui::ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 330.0).max(200.0)).show(ui, |ui| {
                         for (i, e) in cat.entries.iter().enumerate() {
                             let installed = have.contains(&e.id);
                             ui.horizontal(|ui| {
@@ -1232,6 +1234,15 @@ enum LibAct {
     Edit(String),
     Delete(String),
     Import(Vec<std::path::PathBuf>),
+}
+
+/// The quiet note beside a shelf's name, cut short so it never runs under the count and the info button.
+fn head_note(ui: &mut egui::Ui, text: RichText) {
+    let w = (ui.available_width() - 76.0).max(0.0);
+    ui.scope(|ui| {
+        ui.set_max_width(w);
+        ui.add(egui::Label::new(text).truncate());
+    });
 }
 
 fn shelf_head(ui: &mut egui::Ui, title: &str, sub: &str, accent: Color32) {

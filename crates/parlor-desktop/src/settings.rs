@@ -122,7 +122,7 @@ impl App {
         egui::Window::new("settings").title_bar(false).frame(frame).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
             ui.set_width(width);
             ui.horizontal(|ui| {
-                if page != Page::Main && ui_kit::flat_icon(ui, Glyph::Chevron, t("Back"), 18.0).clicked() {
+                if page != Page::Main && ui_kit::flat_icon(ui, Glyph::Back, t("Back"), 18.0).clicked() {
                     go = Some(if page == Page::System { Page::Systems } else { Page::Main });
                 }
                 let title = match page {
@@ -141,7 +141,7 @@ impl App {
             });
             ui.add_space(4.0);
             egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]).show(ui, |ui| {
-                ui.set_width(ui.available_width());
+                ui.set_width(ui.available_width() - 14.0); // clear of the scroll bar
                 match page {
                     Page::Main => self.settings_main(ui, &mut go),
                     Page::Controllers => self.settings_controllers(ui),

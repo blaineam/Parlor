@@ -3,7 +3,8 @@
 //! and its controller, cable and all; the handhelds (`handheld.rs`) are painted here too. The drawings are data in the cabinet's
 //! 100 x 168 grid, made by `scripts/console-art/gen.py` (shapes measured from real hardware, sources in `docs/CONSOLE-SHAPES.md`) and shared with the Apple app
 //! through `data/console-art.json`. Shapes, layouts and colours follow the real machines; there are no logos and no wordmarks.
-use crate::grid::{self, white, CLEAR, G};
+use crate::grid::{white, CLEAR, G};
+use crate::theme::alpha;
 use crate::looks::{self, Era, Kind};
 use crate::ui_kit::cover_tile;
 use eframe::egui::{
@@ -55,6 +56,7 @@ pub enum Form {
     Browser,
 }
 
+#[cfg(test)]
 pub const ALL: [Form; 18] = [
     Form::FrontLoader,
     Form::SoftBox,
@@ -364,8 +366,12 @@ fn paint_layer(g: &G, parts: &[Part]) {
 
 /// `x0, y0, x1, y1` of a layer.
 fn extent(parts: &[Part]) -> Option<[f32; 4]> {
+    extent_of(parts.iter().flat_map(|p| &p.outlines).flat_map(|o| &o.pts))
+}
+
+fn extent_of<'a>(pts: impl IntoIterator<Item = &'a (f32, f32)>) -> Option<[f32; 4]> {
     let mut b: Option<[f32; 4]> = None;
-    for &(x, y) in parts.iter().flat_map(|p| &p.outlines).flat_map(|o| &o.pts) {
+    for &(x, y) in pts {
         let q = b.get_or_insert([x, y, x, y]);
         *q = [q[0].min(x), q[1].min(y), q[2].max(x), q[3].max(y)];
     }
@@ -382,9 +388,12 @@ pub fn screen_rect(art: &Art, cell: Rect) -> Rect {
 pub fn paint_art(p: &Painter, cell: Rect, a: &Art, accent: Color32, cover: Option<(TextureId, [f32; 2])>, title: &str, lit: bool) -> Rect {
     let g = G::new(p, cell.min, cell.width() / 100.0);
     if lit {
-        for (layer, radius) in [(&a.back, 8.0), (&a.front, 6.0)] {
-            if let Some([x0, y0, x1, y1]) = extent(layer) {
-                grid::glow(p, Rect::from_min_max(g.at(x0, y0), g.at(x1, y1)), radius, accent, g.u);
+        // The glow follows the machine: faint, growing outlines of its big parts, painted under them.
+        let big = |o: &&Outline| extent_of(&o.pts).is_some_and(|b| (b[2] - b[0]) * (b[3] - b[1]) > 250.0);
+        for o in [&a.back, &a.front].into_iter().flatten().filter(|q| q.stroke.is_none() && q.top.a() == 255).flat_map(|q| &q.outlines).filter(big) {
+            let pts: Vec<Pos2> = o.pts.iter().map(|&(x, y)| g.at(x, y)).collect();
+            for (w, k) in [(9.0, 0.05), (5.5, 0.08), (2.5, 0.16)] {
+                p.add(Shape::closed_line(pts.clone(), Stroke::new(w * g.u, alpha(accent, k))));
             }
         }
     }
