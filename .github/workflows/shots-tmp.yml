@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iphone, ipad]
+        device: [iphone, ipad, tv, mac]
     env:
       DD: /tmp/parlor-shots-dd
     steps:
@@ -29,16 +29,28 @@ jobs:
           dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"; mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
           echo '{}' > Apple/Parlor/Resources/miller-suite-registry.json
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        with: { targets: "aarch64-apple-ios-sim,aarch64-apple-tvos-sim" }
-      - run: scripts/build-host.sh ${{ matrix.device == 'tv' && 'appletvsimulator' || 'iphonesimulator' }}
+        with: { targets: "aarch64-apple-ios-sim,aarch64-apple-tvos-sim,aarch64-apple-darwin" }
+      - run: scripts/build-host.sh ${{ matrix.device == 'tv' && 'appletvsimulator' || matrix.device == 'mac' && 'macosx' || 'iphonesimulator' }}
       - name: Build
         working-directory: Apple/Parlor
         run: |
           set -o pipefail
-          if [ "${{ matrix.device }}" = tv ]; then S=ParlorTV; K=appletvsimulator; P=tvOS; else S=Parlor; K=iphonesimulator; P=iOS; fi
-          PARLOR_SKIP_HOST=1 xcodebuild -project Parlor.xcodeproj -scheme $S -configuration Debug -sdk $K -destination "generic/platform=$P Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+          if [ "${{ matrix.device }}" = tv ]; then S=ParlorTV; K=appletvsimulator; P='tvOS Simulator'; elif [ "${{ matrix.device }}" = mac ]; then S=ParlorMac; K=macosx; P=macOS; else S=Parlor; K=iphonesimulator; P='iOS Simulator'; fi
+          PARLOR_SKIP_HOST=1 xcodebuild -project Parlor.xcodeproj -scheme $S -configuration Debug -sdk $K -destination "generic/platform=$P" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD " | tail -30
+      - name: Store captures
+        run: |
+          mkdir -p /tmp/shim
+          cat > /tmp/shim/timeout <<'S'
+          #!/bin/bash
+          exec perl -e 'alarm shift; exec @ARGV' "$@"
+          S
+          chmod +x /tmp/shim/timeout; export PATH=/tmp/shim:$PATH; rm -f docs/assets/ux/*.png
+          timeout 5 echo shim works
+          sed -i '' 's/xcrun simctl launch "$U" $BID $args >\/dev\/null/xcrun simctl launch "$U" $BID $args/' tools/capture_screenshots.sh
+          for s in library covers friends controllers settings; do ONLY=$s SKIP_BUILD=1 tools/capture_screenshots.sh ${{ matrix.device }} || true; done
       - name: Every screen
+        if: matrix.device == 'iphone' || matrix.device == 'ipad'
         run: |
           case "${{ matrix.device }}" in iphone) N="iPhone 17 Pro Max"; K=iphonesimulator;; ipad) N="iPad Pro 13-inch (M5)"; K=iphonesimulator;; tv) N="Apple TV 4K (3rd generation)"; K=appletvsimulator;; esac
           U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print(next(d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name']==sys.argv[1]))" "$N")
