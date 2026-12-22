@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Neon Club is offered to people who play a lot (branch `paywall-engagement`, not released): five game sessions of five minutes or more on three different days, then the club screen opens once in the library after a game is closed; three offers ever, weeks apart, never to anyone who bought anything, never over a game. The club and the packs keep their rows in Settings.
 - Ultimate Lifetime and offer codes in the Player Won sheet: when the store returns the one-time Ultimate Lifetime product, a card offers it (one payment, no subscription, unlocks every app and game in the Miller Suite and Player Won), and a Redeem offer code button opens Apple's own sheet so a gifted code can be claimed. Nothing changes for anyone who does not use them; the lifetime card stays hidden until the product exists in the store.
 - App Review screenshot of the Ultimate Lifetime purchase is captured by a Soren suite (`review-shot`) from a StoreKit configuration or the DEBUG capture scene, and attached to the product in App Store Connect.
 - App Store copy for 1.1.1: new What's New in nine languages; the review notes now disclose the RomM server feature and update the 4.7.4 index statement (the earlier text said the app downloads no games).
