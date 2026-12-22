@@ -781,12 +781,14 @@ impl App {
             ui.add_space(4.0); // room for the first row's focus ring
             ui.spacing_mut().item_spacing = vec2(gap, if wall { 22.0 } else { 20.0 });
             for (ri, chunk) in row.chunks(cols).enumerate() {
+                // A row of small machines is only as tall as its tallest one.
+                let top = chunk.iter().map(|&i| handheld::headroom(&self.lib.games[i].system_id)).fold(f32::MAX, f32::min);
                 ui.horizontal_top(|ui| {
                     for (ci, &i) in chunk.iter().enumerate() {
                         let g = self.lib.games[i].clone();
                         let flat = ri * cols + ci;
                         if wall {
-                            self.wall_cell(ui, ctx, &g, flat, cw, act);
+                            self.wall_cell(ui, ctx, &g, flat, cw, top, act);
                         } else {
                             self.grid_cell(ui, ctx, &g, flat, cw, act);
                         }
@@ -806,9 +808,10 @@ impl App {
         }
     }
 
-    /// A cabinet on the wall: the cover on its screen, the title under it (WallCell).
-    fn wall_cell(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, g: &Game, flat: usize, cw: f32, act: &mut Option<LibAct>) {
-        let cab_h = cw / cabinet::ASPECT;
+    /// A cabinet on the wall: the cover on its screen, the title under it (WallCell). `top` is the empty space cut off the cell, in grid units.
+    #[allow(clippy::too_many_arguments)]
+    fn wall_cell(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, g: &Game, flat: usize, cw: f32, top: f32, act: &mut Option<LibAct>) {
+        let cab_h = cw / cabinet::ASPECT - top * cw / 100.0;
         let (rect, resp) = ui.allocate_exact_size(vec2(cw, cab_h + 8.0 + 36.0), Sense::click());
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, g.title.clone()));
         let focused = flat == self.focus;
@@ -823,7 +826,7 @@ impl App {
             let color = sys.map(|s| hex(&s.accent)).unwrap_or(PINK);
             let label = sys.map(|s| s.short_name.clone()).unwrap_or_else(|| crate::i18n::tr("Arcade").to_string());
             // Every piece fills the cabinet's cell, so a handheld in a row of cabinets lines up with them.
-            let cab = Rect::from_min_size(rect.min, vec2(cw, cab_h));
+            let cab = Rect::from_min_max(pos2(rect.left(), rect.top() + cab_h - cw / cabinet::ASPECT), pos2(rect.left() + cw, rect.top() + cab_h));
             let kind = handheld::piece_for(&g.system_id);
             let shadow_w = if let handheld::Piece::Handheld(f) = kind { cw * console::art(f.art_id()).width() / 100.0 } else { cw };
             cabinet::floor_shadow(p, pos2(cab.center().x, cab.bottom() + 1.0), shadow_w);
@@ -841,7 +844,7 @@ impl App {
             }
             title_text(p, pos2(rect.center().x, cab.bottom() + 8.0), &g.title, cw - 4.0, 13.5, if lit { CREAM } else { Color32::from_rgb(0xE6, 0xE1, 0xF4) }, true, 2);
             if g.is_favorite {
-                ui_kit::paint_glyph(p, cab.right_top() + vec2(-10.0, 10.0), 16.0, Glyph::Heart, PINK);
+                ui_kit::paint_glyph(p, rect.right_top() + vec2(-10.0, 10.0), 16.0, Glyph::Heart, PINK);
             }
         }
         self.cell_input(&resp, g, flat, act);

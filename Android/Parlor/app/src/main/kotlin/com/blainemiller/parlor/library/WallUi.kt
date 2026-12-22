@@ -55,16 +55,19 @@ private val Bezel = Color(0xFF07060F)
 
 /**
  * The library wall's cell for a game: that system's handheld, or its console with a television and a controller, or for the Parlor Arcade an
- * upright cabinet. The cover is on the screen; [lit] (focus) adds the only glow. No logos.
+ * upright cabinet. The cover is on the screen; [lit] (focus) adds the only glow; [top] cuts empty space (grid units) off the cell's top. No logos.
  */
 @Composable
-fun WallPieceView(g: Game, covers: Covers, lit: Boolean, modifier: Modifier = Modifier) {
+fun WallPieceView(g: Game, covers: Covers, lit: Boolean, modifier: Modifier = Modifier, top: Float = 0f) {
     val sys = Systems.byId(g.systemId)
     val accent = Color(sys?.accent ?: 0xFF9A6BFF)
     val bmp = rememberCover(covers, g)
-    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(CABINET_ASPECT)) {
+    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(100f / (168f - top))) {
+        val w = maxWidth
         val art = (WallPiece.of(g.systemId) as? WallPiece.Drawn)?.let { WallArt.all[it.artId] }
-        if (art == null) Cabinet(g, sys?.shortName ?: "", accent, bmp, maxWidth, lit) else Drawn(g, art, accent, bmp, maxWidth, lit)
+        Box(Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).size(w, w / CABINET_ASPECT)) {
+            if (art == null) Cabinet(g, sys?.shortName ?: "", accent, bmp, w, lit) else Drawn(g, art, accent, bmp, w, lit)
+        }
     }
 }
 
@@ -169,7 +172,7 @@ private fun Cabinet(g: Game, label: String, accent: Color, bmp: ImageBitmap?, w:
 /** The wall's tile: the piece, a faint contact shadow where it stands, then the title. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun WallTile(g: Game, cores: Set<String>, covers: Covers, onPlay: (Game) -> Unit, onLong: () -> Unit) {
+fun WallTile(g: Game, cores: Set<String>, covers: Covers, top: Float, onPlay: (Game) -> Unit, onLong: () -> Unit) {
     val sys = Systems.byId(g.systemId)
     val ready = g.systemId in cores
     val a11y = stringResource(if (ready) R.string.lib_a11y_game else R.string.lib_a11y_nocore, g.title, sys?.name ?: "")
@@ -177,7 +180,7 @@ fun WallTile(g: Game, cores: Set<String>, covers: Covers, onPlay: (Game) -> Unit
     Column(Modifier.clip(RoundedCornerShape(12.dp)).onFocusChanged { lit = it.isFocused }.focusable()
         .combinedClickable(onClick = { onPlay(g) }, onLongClick = onLong).semantics { contentDescription = a11y }.testTag("wall-tile"),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Box { WallPieceView(g, covers, lit); if (g.favorite) Box(Modifier.align(Alignment.TopEnd)) { WallHeart() } }
+        Box { WallPieceView(g, covers, lit, top = top); if (g.favorite) Box(Modifier.align(Alignment.TopEnd)) { WallHeart() } }
         Canvas(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(10.dp)) {
             drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent), Offset(size.width / 2, size.height / 2), size.width / 2), Offset.Zero, size)
         }
