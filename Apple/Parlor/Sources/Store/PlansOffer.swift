@@ -9,7 +9,9 @@ import SwiftUI
 
 @MainActor
 enum PlansOffer {
-    static let center: SuiteOfferCenter = {
+    static let center = makeCenter()
+
+    private static func makeCenter() -> SuiteOfferCenter {
         let c = SuiteOfferCenter(policy: SuiteOfferPolicy(appID: PackCatalog.bundleID, rules: .utility), productIDs: ClubProductID.all) {
             await PackStore.shared.refresh()
             await ClubStore.shared.refresh()
@@ -18,7 +20,7 @@ enum PlansOffer {
         // Check runs and screenshots open screens by launch argument.
         c.isEnabled = !ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("--") }
         return c
-    }()
+    }
 
     private static var began: Date?
 
