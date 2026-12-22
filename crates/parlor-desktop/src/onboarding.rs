@@ -31,7 +31,7 @@ impl App {
                         egui::Frame::new().fill(BOOTH).corner_radius(CornerRadius::same(R_CARD)).stroke(Stroke::new(1.0, alpha(LINE, 0.6))).inner_margin(egui::Margin::symmetric(20, 16)).show(ui, |ui| {
                             ui.set_width(w - 40.0);
                             for (i, (head, body)) in [
-                                (t("Your own arcade"), t("Your games sit on shelves, in a cover grid or on a wall of cabinets, as you like. Add what you own; Parlor never includes or downloads games.")),
+                                (t("Your own arcade"), t("Your games sit on shelves, in a cover grid or on a wall of consoles, as you like. Add what you own; Parlor never includes or downloads games.")),
                                 (t("Room for friends"), t("Open a booth, share a link or QR code, and play together over the internet.")),
                                 (t("Made for every screen"), t("Plug in a controller or use the keyboard. Resize the window, go full screen, play on any display.")),
                             ]
