@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iphone, ipad, tv]
+        device: [iphone, ipad]
     env:
       DD: /tmp/parlor-shots-dd
     steps:
@@ -38,17 +38,14 @@ jobs:
           if [ "${{ matrix.device }}" = tv ]; then S=ParlorTV; K=appletvsimulator; P=tvOS; else S=Parlor; K=iphonesimulator; P=iOS; fi
           PARLOR_SKIP_HOST=1 xcodebuild -project Parlor.xcodeproj -scheme $S -configuration Debug -sdk $K -destination "generic/platform=$P Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD " | tail -30
-      - name: Store captures
-        run: |
-          for s in library covers friends controllers settings; do ONLY=$s SKIP_BUILD=1 tools/capture_screenshots.sh ${{ matrix.device }} || true; done
       - name: Every screen
         run: |
           case "${{ matrix.device }}" in iphone) N="iPhone 17 Pro Max"; K=iphonesimulator;; ipad) N="iPad Pro 13-inch (M5)"; K=iphonesimulator;; tv) N="Apple TV 4K (3rd generation)"; K=appletvsimulator;; esac
           U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print(next(d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name']==sys.argv[1]))" "$N")
           rm -f docs/assets/ux/*.png
-          WAIT=5 scripts/ux-shots.sh "$U" ${{ matrix.device }} "$DD/Build/Products/Debug-$K/Parlor.app" || true
+          WAIT=8 scripts/ux-shots.sh "$U" ${{ matrix.device }} "$DD/Build/Products/Debug-$K/Parlor.app" || true
           xcrun simctl boot "$U" 2>/dev/null || true
-          xcrun simctl launch --terminate-running-process "$U" com.blainemiller.parlor --screen frames --frames-group consoles && sleep 6 && xcrun simctl io "$U" screenshot docs/assets/ux/${{ matrix.device }}-frames.png || true
+          xcrun simctl launch --terminate-running-process "$U" com.blainemiller.parlor --screen frames --frames-group consoles && sleep 15 && xcrun simctl io "$U" screenshot docs/assets/ux/${{ matrix.device }}-frames.png || true
       - name: Commit the pictures
         run: |
           mkdir -p /tmp/out/${{ matrix.device }}/store /tmp/out/${{ matrix.device }}/ux
