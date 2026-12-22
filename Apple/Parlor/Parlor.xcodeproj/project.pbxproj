@@ -302,6 +302,7 @@
 		589F638AE94C2CB0B061EF59 /* LibraryDedupe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F5B3257BABC9BDEC1D726A4 /* LibraryDedupe.swift */; };
 		595039C4DF0700886133E10C /* CheatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569A3849BA77043761D7AFD4 /* CheatStore.swift */; };
 		59909CDBD8A21BE60F3171DD /* ClubStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2DE8B9F693E4C5F235E8FD0 /* ClubStore.swift */; };
+		8018F7FE1494AD6707661D53 /* PlansOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D93B0CA478FC8F573D64117 /* PlansOffer.swift */; };
 		59E4C50FF82973D70024A890 /* TVUITestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC56C8F2F3CDC0EE5B3427B2 /* TVUITestCase.swift */; };
 		5A88A832CAA4E068D57279A9 /* TouchRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF129551D62A63BF4A7AA7FA /* TouchRouter.swift */; };
 		5ADBF1CAD37182DC2AA3911E /* RomSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1123ACA76AD4BD1F9038E /* RomSync.swift */; };
@@ -557,6 +558,7 @@
 		A3FCE711614CD91BB0825F10 /* HitTestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD23A6848447221004842B61 /* HitTestTests.swift */; };
 		A40F371827B47CA99B83BDCD /* RemapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EC122ADE50E664561CD87E5 /* RemapView.swift */; };
 		A47411317A59A52C92166AE9 /* ClubStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2DE8B9F693E4C5F235E8FD0 /* ClubStore.swift */; };
+		C131757E3DE63C2F70592560 /* PlansOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D93B0CA478FC8F573D64117 /* PlansOffer.swift */; };
 		A4857387BD158D829BA2E3EC /* SkinOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */; };
 		A498F3D0D9CFCCE2ECBBD61F /* PicturePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296B3B7A9AF69DBE35A7A039 /* PicturePreview.swift */; };
 		A4AD2CD8F07DC7227EE6A07E /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE74D94CE2970F4A8D4639AE /* AudioOut.swift */; };
@@ -796,6 +798,7 @@
 		E9F5D6B2B420DB464AC095FF /* PackCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FA79917C261171E930E76FB /* PackCatalog.swift */; };
 		EA1495B061FD24B14A08F5D4 /* RommAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E28C5345C691935D0B77254 /* RommAddress.swift */; };
 		EA4124FD1BB54DA1BA4B40A1 /* ClubStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2DE8B9F693E4C5F235E8FD0 /* ClubStore.swift */; };
+		7A984C16612442F42EC23FED /* PlansOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D93B0CA478FC8F573D64117 /* PlansOffer.swift */; };
 		EA847DCEDCCBBCBDA491F70C /* StoreCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27A886A573381B93D55F83B4 /* StoreCopy.swift */; };
 		EA8F7FF7885639CF8384B12D /* ZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46357936973112C4E94B8635 /* ZipReader.swift */; };
 		EACACE428728F45C4441A3E8 /* RANetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F0471F77837FC49E644F4 /* RANetwork.swift */; };
@@ -1191,6 +1194,7 @@
 		E28E3DDCEBE618FD12F41654 /* FlashInputMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashInputMap.swift; sourceTree = "<group>"; };
 		E2A289B2766853E24AA8379F /* StarterPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarterPack.swift; sourceTree = "<group>"; };
 		E2DE8B9F693E4C5F235E8FD0 /* ClubStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubStore.swift; sourceTree = "<group>"; };
+		0D93B0CA478FC8F573D64117 /* PlansOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlansOffer.swift; sourceTree = "<group>"; };
 		E38D54296DBAA317E3348088 /* ContentProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentProvider.swift; sourceTree = "<group>"; };
 		E3DC861A62A201DB8A93E959 /* Parlor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Parlor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4440C03BC22A9A3CF2D04C9 /* CaptureCadence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureCadence.swift; sourceTree = "<group>"; };
@@ -1506,6 +1510,7 @@
 			children = (
 				72E6782CA8F0E1A3ECE6CCBF /* ClubGate.swift */,
 				E2DE8B9F693E4C5F235E8FD0 /* ClubStore.swift */,
+				0D93B0CA478FC8F573D64117 /* PlansOffer.swift */,
 				77B326E817D88312C18065B8 /* ClubView.swift */,
 				3DA8F20EFA4B11B7122CFECD /* PackStore.swift */,
 				A735CF63AFAE5BE1C76CDA9E /* PackView.swift */,
@@ -2457,6 +2462,7 @@
 				084A358957EE777D646BA05B /* ClubGate.swift in Sources */,
 				DD69DE0C495962757818BEC1 /* ClubPolicy.swift in Sources */,
 				59909CDBD8A21BE60F3171DD /* ClubStore.swift in Sources */,
+				8018F7FE1494AD6707661D53 /* PlansOffer.swift in Sources */,
 				99ECFB37B68ABD3C3E97F721 /* ClubView.swift in Sources */,
 				E7C61762241363B76D84588A /* Components.swift in Sources */,
 				F179C66FF2262D8668A4A028 /* Console.swift in Sources */,
@@ -2700,6 +2706,7 @@
 				34E1BD28BDFB2015A7FDC3E5 /* ClubGate.swift in Sources */,
 				6F2F1F4476C3A5DE8BECB130 /* ClubPolicy.swift in Sources */,
 				EA4124FD1BB54DA1BA4B40A1 /* ClubStore.swift in Sources */,
+				7A984C16612442F42EC23FED /* PlansOffer.swift in Sources */,
 				665DF36FEB33BA633C17C5D2 /* ClubView.swift in Sources */,
 				F471B1C7B9316ECD622DC09A /* Components.swift in Sources */,
 				A814268E6FB3296B12E21E52 /* Console.swift in Sources */,
@@ -2994,6 +3001,7 @@
 				90032D96CDE0B59A0800CBDF /* ClubGate.swift in Sources */,
 				99A0B9784350331EF7790492 /* ClubPolicy.swift in Sources */,
 				A47411317A59A52C92166AE9 /* ClubStore.swift in Sources */,
+				C131757E3DE63C2F70592560 /* PlansOffer.swift in Sources */,
 				E13F33665673A888671BBCA6 /* ClubView.swift in Sources */,
 				6D2AF8D708FA250C5FE0FA7E /* Components.swift in Sources */,
 				7E591793605392184016DF1C /* Console.swift in Sources */,

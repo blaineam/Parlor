@@ -97,11 +97,9 @@ final class SuiteBridge: @unchecked Sendable {
             access = nil
             return
         }
-        #if DEBUG
-        let environments: Set<SuiteEnvironment> = [.production, .sandbox, .xcode]
-        #else
-        let environments: Set<SuiteEnvironment> = [.production]
-        #endif
+        // One rule for every app (MillerSuite): sandbox purchases count only in a build installed with a sandbox receipt
+        // (TestFlight, App Review), so a Suite bought in another app's TestFlight build unlocks this one too.
+        let environments = SuiteEnvironment.forThisBuild
         // The app list is private to the owner: the registry is bundled at build time and is never committed. A build without it
         // (public CI, a contributor's checkout) has no Player Won and sells nothing; the packs themselves still work.
         guard let regURL = Bundle.main.url(forResource: "miller-suite-registry", withExtension: "json"),
