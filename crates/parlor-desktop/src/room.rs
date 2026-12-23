@@ -299,13 +299,14 @@ impl Room {
     }
 
     /// Every game the table may pick from someone's library: (owner's token, game), sorted by title. Empty unless the shelves are open.
+    /// The free games everyone has are left out: they are listed under the games in common already.
     pub fn shelf(&self) -> Vec<(String, LibEntry)> {
         if !self.roster.pre || self.roster.shelf != roster::SHELF_OPEN {
             return vec![];
         }
         let mut out: Vec<(String, LibEntry)> = vec![];
         for m in self.roster.players().into_iter().filter(|m| m.can(roster::CAP_STREAM)) {
-            for g in self.shelves.get(&m.token).into_iter().flatten() {
+            for g in self.shelves.get(&m.token).into_iter().flatten().filter(|g| !self.common.iter().any(|c| c.same_entry(g))) {
                 out.push((m.token.clone(), g.clone()));
             }
         }

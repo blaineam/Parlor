@@ -252,7 +252,7 @@ class NetplayModel(
             "lib" -> if (isHost && roster.pre && roster.owns(tok, from) && roster.members.any { it.token == tok && !it.spectator }) {
                 pagesIn.getOrPut("lib|$from") { GamePages() }.add(j, Lobby.MAX_LIB)?.let { libs[tok] = it; publishCommon() }
             }
-            "common" -> if (!isHost && from == hostId) pagesIn.getOrPut("common|$from") { GamePages() }.add(j, Lobby.MAX_LIB)?.let { common = it }
+            "common" -> if (!isHost && from == hostId) pagesIn.getOrPut("common|$from") { GamePages() }.add(j, Lobby.MAX_LIB)?.let { common = it; shelfChanged() }
             // A player's library, from the connection that owns the seat, only while the table is open to it.
             "shelf" -> if (roster.pre && roster.shelf == Shelf.Open && roster.owns(tok, from) && roster.canStream(tok))
                 pagesIn.getOrPut("shelf|$from") { GamePages() }.add(j, Lobby.MAX_SHELF)?.let { shelves[tok] = it; shelfChanged() }
@@ -392,7 +392,7 @@ class NetplayModel(
     /** The shelves or who is seated changed: rebuild the list (and empty it when the shelves close). */
     private fun shelfChanged() {
         if (!roster.pre || roster.shelf != Shelf.Open) shelves.clear() else shelves.keys.retainAll(roster.members.map { it.token }.toSet())
-        val rows = Lobby.shelfRows(roster, shelves)
+        val rows = Lobby.shelfRows(roster, shelves, common)
         if (rows != shelfGames) shelfGames = rows
     }
 

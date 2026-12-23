@@ -298,6 +298,7 @@ final class RoomShelfTests: XCTestCase {
         r.shelf = .open
         let rows = LobbyLogic.shelfRows(r, shelves: shelves)
         XCTAssertEqual(rows.map { "\($0.title) \($0.owner)" }, ["alpha p1", "Zed p0", "Zed p1"])
+        XCTAssertEqual(LobbyLogic.shelfRows(r, shelves: shelves, common: [g("a", "Zed")]).map(\.title), ["alpha", "Zed"], "the free games everyone has are listed once")
         XCTAssertEqual(LobbyLogic.search(rows, " ZE ").count, 2)
         XCTAssertEqual(LobbyLogic.search(rows, "").count, 3)
     }

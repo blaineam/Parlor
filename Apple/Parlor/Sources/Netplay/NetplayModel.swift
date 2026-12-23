@@ -27,9 +27,9 @@ final class NetplayModel {
     var spectate = false
     var ready = false
     /// Games every seated player has (host computes it, guests receive it). Only meaningful while the room is picking.
-    private(set) var common: [NetGame] = []
+    private(set) var common: [NetGame] = [] { didSet { shelfGames = LobbyLogic.shelfRows(roster, shelves: shelves, common: common) } }
     /// Every seated player's streamable games by token, while the room's shelves are open (docs/NETPLAY.md, "Anyone's library"). Ours is there too.
-    private(set) var shelves: [String: [NetGame]] = [:] { didSet { shelfGames = LobbyLogic.shelfRows(roster, shelves: shelves) } }
+    private(set) var shelves: [String: [NetGame]] = [:] { didSet { shelfGames = LobbyLogic.shelfRows(roster, shelves: shelves, common: common) } }
     /// The open shelves as one list, sorted by title, each game marked with its owner.
     private(set) var shelfGames: [NetGame] = []
     /// The seat page of the streamed game this player is in: a friend's device runs it.

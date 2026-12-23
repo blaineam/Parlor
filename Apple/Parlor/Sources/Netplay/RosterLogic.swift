@@ -98,10 +98,11 @@ enum LobbyLogic {
         return seated.contains { $0.can(RoomCap.stream) } ? .open : .off
     }
 
-    /// The open shelves as one list, sorted by title: every seated player's games, each marked with its owner.
-    static func shelfRows(_ roster: Roster, shelves: [String: [NetGame]]) -> [NetGame] {
+    /// The open shelves as one list, sorted by title: every seated player's games, each marked with its owner. The free games everyone has
+    /// are left out: `common` lists them already.
+    static func shelfRows(_ roster: Roster, shelves: [String: [NetGame]], common: [NetGame] = []) -> [NetGame] {
         guard roster.pre, roster.shelf == .open else { return [] }
-        let all = roster.players.filter { $0.can(RoomCap.stream) }.flatMap { m in (shelves[m.token] ?? []).map { $0.owned(by: m.token) } }
+        let all = roster.players.filter { $0.can(RoomCap.stream) }.flatMap { m in (shelves[m.token] ?? []).filter { g in !common.contains { $0.isEntry(g) } }.map { $0.owned(by: m.token) } }
         return all.sorted { let c = $0.title.localizedCaseInsensitiveCompare($1.title); return c == .orderedSame ? $0.owner < $1.owner : c == .orderedAscending }
     }
 

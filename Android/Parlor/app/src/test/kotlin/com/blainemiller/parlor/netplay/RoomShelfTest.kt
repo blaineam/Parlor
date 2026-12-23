@@ -37,6 +37,8 @@ class RoomShelfTest {
         assertTrue(Lobby.shelfRows(room(both, both, seat), shelves).isEmpty())
         val rows = Lobby.shelfRows(room(both, both, seat).copy(shelf = Shelf.Open), shelves)
         assertEquals(listOf("alpha p1", "Zed p0", "Zed p1"), rows.map { "${it.game.title} ${it.own}" })
+        val open = room(both, both, seat).copy(shelf = Shelf.Open)
+        assertEquals(listOf("alpha p1", "Zed p1"), Lobby.shelfRows(open, shelves, listOf(g("a", "Zed"))).map { "${it.game.title} ${it.own}" })   // the free games everyone has are listed once
         assertEquals(2, Lobby.search(rows, " ZE ").size); assertEquals(3, Lobby.search(rows, "").size)
     }
 

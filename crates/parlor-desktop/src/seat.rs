@@ -1375,10 +1375,11 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
             a
         };
-        while host.shelf().len() < 602 || guest.shelf().len() < 602 {
+        while host.shelf().len() < 601 || guest.shelf().len() < 601 {
             step(&mut host, &mut guest);
         }
         assert_eq!(host.common.len(), 1, "only the free game is in common");
+        assert!(host.shelf().iter().chain(&guest.shelf()).all(|(_, g)| g.title != "Bumper Bash"), "and it is not listed again as someone's own");
         let (h_tok, g_tok) = (host.token.clone(), guest.token.clone());
         assert!(host.shelf().iter().any(|(own, g)| *own == h_tok && g.title == "Only the host has this"));
         assert!(!host.choose("bsnes", "00000010"), "not a game in common");
@@ -1425,7 +1426,7 @@ mod tests {
         guest.stream_over();
         stream.stop();
         let mut told = false;
-        while host.shelf().len() < 602 || !guest.roster.pre {
+        while host.shelf().len() < 601 || !guest.roster.pre {
             told |= matches!(step(&mut host, &mut guest).0, Some(Action::StopStream));
         }
         assert!(told, "the host's window is told the game is over");

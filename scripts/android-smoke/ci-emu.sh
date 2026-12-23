@@ -612,7 +612,8 @@ for m in re.finditer(r'<node [^>]*>',x):
   fi
   # ---- C: nothing in common. The stand-in opens a room with a game only it has; the app suggests it, readies up, and plays it from the stand-in's stream. ----
   adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
-  "$PEER/parlor" --net-selftest share --core "$PEER/bumperbash_libretro.so" --frames 900 >"$OUT/peer-c.log" 2>&1 &
+  cp "$PEER/bumperbash_libretro.so" "$PEER/fceumm_libretro.so"   # the stand-in offers a game only for a core it has; which core really runs does not matter here
+  PARLOR_CORES="$PEER" "$PEER/parlor" --net-selftest share --core "$PEER/bumperbash_libretro.so" --frames 900 >"$OUT/peer-c.log" 2>&1 &
   HP=$!
   PC=""; for i in $(seq 1 60); do PC="$(sed -n 's/^ROOM //p' "$OUT/peer-c.log" | head -1)"; [ -n "$PC" ] && break; sleep 1; done
   if [ -z "$PC" ]; then echo "NETPLAY FAIL C: the stand-in never got a room"; tail -3 "$OUT/peer-c.log"; rc=1; kill $HP 2>/dev/null; else

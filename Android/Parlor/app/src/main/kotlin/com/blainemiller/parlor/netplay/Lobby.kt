@@ -79,10 +79,13 @@ object Lobby {
         }
     }
 
-    /** The open shelves as one list, sorted by title: every seated player's games, each marked with its owner. */
-    fun shelfRows(r: Roster, shelves: Map<String, List<LibEntry>>): List<ShelfRow> =
+    /**
+     * The open shelves as one list, sorted by title: every seated player's games, each marked with its owner. The free games everyone has are
+     * left out: [common] lists them already.
+     */
+    fun shelfRows(r: Roster, shelves: Map<String, List<LibEntry>>, common: List<LibEntry> = emptyList()): List<ShelfRow> =
         if (!r.pre || r.shelf != Shelf.Open) emptyList()
-        else r.players.filter { it.can(CAP_STREAM) }.flatMap { m -> shelves[m.token].orEmpty().map { ShelfRow(it, m.token) } }
+        else r.players.filter { it.can(CAP_STREAM) }.flatMap { m -> shelves[m.token].orEmpty().filter { g -> common.none { sameEntry(it, g) } }.map { ShelfRow(it, m.token) } }
             .sortedWith(compareBy({ it.game.title.lowercase() }, { it.own }))
 
     fun search(rows: List<ShelfRow>, query: String): List<ShelfRow> = query.trim().let { q -> if (q.isEmpty()) rows else rows.filter { it.game.title.contains(q, ignoreCase = true) } }
