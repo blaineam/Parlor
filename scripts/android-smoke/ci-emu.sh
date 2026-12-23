@@ -551,7 +551,7 @@ link)
   adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
   grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link offers Parlor" || { echo "LINK FAIL https link does not offer Parlor"; rc=1; }
   ;;
-netplay)
+netplay|share)   # share: only part C
   # Remote play against the DEPLOYED Tether relay with a stand-in peer: the Parlor desktop build (Linux x86_64, original Bumper Bash core)
   # run headless as `--net-selftest`. A: this app hosts and the peer joins. B: the peer hosts and this app joins through a link.
   # Each side runs the real room, relay and rollback netcode; a peer exits 0 only when the match ran to the end with no desync.
@@ -575,6 +575,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   scroll_down() { inapp && adb shell input swipe 540 1900 540 600 300; sleep 1; }
   waitfor() { local i; for i in $(seq 1 "${2:-30}"); do has "$1" && return 0; sleep 2; done; return 1; }
   SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  if [ "$MODE" = netplay ]; then
   # ---- A: the app hosts ----
   adb logcat -c; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12
   long_desc "Bumper Bash, Parlor Arcade"; sleep 2; $SH "$OUT/a1-game-menu.png"
@@ -608,6 +609,7 @@ for m in re.finditer(r'<node [^>]*>',x):
     wait $HP; HR=$?; tail -5 "$OUT/peer-b.log"
     [ $HR -eq 0 ] && echo "NETPLAY PASS B: the app joined from a link and the match ran with no desync (host exit 0)" || { echo "NETPLAY FAIL B: host exit $HR"; rc=1; }
   fi
+  fi
   # ---- C: nothing in common. The stand-in opens a room with a game only it has; the app suggests it, readies up, and plays it from the stand-in's stream. ----
   adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
   "$PEER/parlor" --net-selftest share --core "$PEER/bumperbash_libretro.so" --frames 900 >"$OUT/peer-c.log" 2>&1 &
@@ -618,7 +620,8 @@ for m in re.finditer(r'<node [^>]*>',x):
     adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=$PC" >/dev/null; sleep 3
     tap_desc "Join"; sleep 6
     seen=0; for i in 1 2 3 4 5 6 7 8; do has "Only the stand-in has this" && { seen=1; break; }; scroll_down; done
-    [ $seen = 1 ] && has "Stand-in(&apos;|')s library" && echo "NETPLAY PASS C: the room lists the stand-in's game and whose it is" || { echo "NETPLAY FAIL C: the stand-in's game is not on screen"; rc=1; dump | grep -oE '(text|content-desc)="[^"]+"' | sort -u | head -40; }
+    [ $seen = 1 ] && has "Stand-in(&apos;|')s library" && echo "NETPLAY PASS C: the room lists the stand-in's game and whose it is" || { echo "NETPLAY FAIL C: the stand-in's game is not on screen"; rc=1; dump | grep -oE '(text|content-desc)="[^"]+"|bounds="[^"]+"' | tail -90; }
+    [ -n "${SHOW_SHOTS:-}" ] && { $SH "$OUT/c0-shelf.png"; bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c0-shelf.png"; }
     # the Suggest button on the same row as that title
     xy="$(dump | python3 -I -c "
 import re,sys
@@ -658,6 +661,7 @@ for y in range(h//2):
     if y%8==0: seen.update(bytes(r[x:x+3]) for x in range(0,st,bpp*8))
 print("NETPLAY C: distinct colours in the top half of the seat screen:",len(seen))
 PY
+    [ -n "${SHOW_SHOTS:-}" ] && bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c3-seat.png"
     wait $HP; HR=$?; cat "$OUT/peer-c.log" | tail -12
     [ $HR -eq 0 ] && echo "NETPLAY PASS C: played a game only the stand-in has, and the room went on after it" || { echo "NETPLAY FAIL C: stand-in exit $HR"; rc=1; dump | grep -oE '(text|content-desc)="[^"]+"' | sort -u | head -40; }
     has "game ended|Pick a game together|anyone(&apos;|')s library" && echo "NETPLAY PASS C: the app is back in the room" || { echo "NETPLAY FAIL C: the app is not back in the room"; rc=1; }
