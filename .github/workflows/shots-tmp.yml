@@ -32,7 +32,8 @@ jobs:
         with: { targets: "aarch64-apple-ios-sim,aarch64-apple-tvos-sim,aarch64-apple-darwin" }
       - run: scripts/build-host.sh ${{ matrix.device == 'tv' && 'appletvsimulator' || matrix.device == 'mac' && 'macosx' || 'iphonesimulator' }}
       - name: Leave the sized window up long enough to photograph it
-        run: sed -i '' 's/deadline: .now() + 1.5) { attempt() }/deadline: .now() + 60) { attempt() }/' Apple/Parlor/Sources/Design/DebugScreens.swift
+        run: |
+          sed -i '' 's/deadline: .now() + 1.5) { attempt() }/deadline: .now() + 60) { attempt() }/' Apple/Parlor/Sources/Design/DebugScreens.swift
       - name: Build
         working-directory: Apple/Parlor
         run: |
