@@ -198,9 +198,12 @@ fun LibraryScreen(
         if (st.games.isEmpty()) { if (st.loaded) EmptyShelf(onAddFiles) }
         else if (shown.isEmpty()) Text(stringResource(if (st.favoritesOnly && st.query.isBlank()) R.string.fav_empty else R.string.no_results), color = Palette.dim, fontSize = 15.sp, modifier = Modifier.padding(24.dp).testTag("no-results"))
         else if (st.layout == LibLayout.Shelf) MediaShelf(st, shown, recent, browsing, ops.covers, onPlay) { confirm = it }
-        else if (st.layout == LibLayout.Wall) LazyVerticalGrid(GridCells.Adaptive(if (wide) 150.dp else 100.dp), Modifier.fillMaxSize().testTag("wall"), contentPadding = PaddingValues(16.dp),
+        else if (st.layout == LibLayout.Wall) {
+            val wallTop = remember(shown) { WallArt.headroom(shown.map { it.systemId }) }
+            LazyVerticalGrid(GridCells.Adaptive(if (wide) 150.dp else 100.dp), Modifier.fillMaxSize().testTag("wall"), contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            items(shown, key = { it.id }) { g -> WallTile(g, st.coreIds, ops.covers, onPlay) { confirm = g } }
+            items(shown, key = { it.id }) { g -> WallTile(g, st.coreIds, ops.covers, wallTop, onPlay) { confirm = g } }
+            }
         }
         else if (st.layout == LibLayout.List) LazyColumn(Modifier.fillMaxSize().testTag("list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(shown, key = { it.id }) { g -> GameRow(g, st.coreIds, ops.covers, onPlay) { confirm = g } }

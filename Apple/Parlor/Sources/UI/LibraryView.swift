@@ -104,7 +104,7 @@ struct LibraryView: View {
         if favoritesOnly { g = g.filter(\.isFavorite) }
         if recentOnly { g = g.filter { $0.lastPlayedAt != nil } }
         if offlineOnly { g = g.filter { GameAvailability.of($0).playableOffline } }
-        if let era { g = g.filter { $0.system?.look.era == era } }
+        if let era { g = g.filter { !$0.isArcade && $0.system?.look.era == era } }   // the Parlor Arcade has no era of its own
         if !search.isEmpty { g = g.filter { $0.title.localizedCaseInsensitiveContains(search) || $0.publisher.localizedCaseInsensitiveContains(search) } }
         switch sort {
         case .title: g.sort { $0.sortTitle < $1.sortTitle }
@@ -562,9 +562,11 @@ struct LibraryView: View {
     }
 
     private var wall: some View {
-        LazyVGrid(columns: columns, spacing: 22 * ten) {
-            ForEach(visible) { g in
-                Button { play(g) } label: { WallCell(game: g).syncBadge(g) }
+        let shown = visible
+        let top = WallPieceView.headroom(Set(shown.map(\.systemID)))
+        return LazyVGrid(columns: columns, spacing: 22 * ten) {
+            ForEach(shown) { g in
+                Button { play(g) } label: { WallCell(game: g, top: top).syncBadge(g) }
                     .buttonStyle(FocusLiftStyle(lift: 1.1))
                     .tileFocus(g.id)
                     .contextMenu { menu(g) }
@@ -704,11 +706,13 @@ struct LibraryView: View {
 /// Wall cell (a cabinet, or a handheld for handheld systems) that lights up on focus (tvOS) or hover (Mac).
 private struct WallCell: View {
     let game: Game
+    /// Empty space cut off the top of every cell (`WallPieceView.headroom`).
+    let top: Double
     @Environment(\.isFocused) private var focused
     @State private var hover = false
     var body: some View {
         VStack(spacing: 4) {
-            WallPieceView(game: game, lit: focused || hover)
+            WallPieceView(game: game, lit: focused || hover, top: top)
             CabinetFloorShadow(color: game.system?.neon ?? Palette.violet).padding(.horizontal, 6).offset(y: -8).padding(.bottom, -8)
             Text(game.title).font(PFont.caption).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity)
         }

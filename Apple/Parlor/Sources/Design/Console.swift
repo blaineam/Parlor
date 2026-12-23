@@ -24,18 +24,30 @@ struct ConsoleArt {
     var radius: Double
 
     static let grid = CGSize(width: 100, height: 168)
-    /// Every drawing, by system id. Decoded once, the first time one is drawn.
-    static let all: [String: ConsoleArt] = decode(ConsoleArtData.json)
     /// The box round everything drawn, in the grid.
-    var extent: CGRect { (back + front).reduce(.null) { $0.union($1.bounds) } }
+    var extent: CGRect
 
-    static func decode(_ json: String) -> [String: ConsoleArt] {
-        guard let doc = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [String: Any]] else { return [:] }
-        return doc.compactMapValues { d in
-            guard let s = d["screen"] as? [Double], s.count == 4, let r = d["radius"] as? Double,
-                  let back = d["back"] as? [[Any]], let front = d["front"] as? [[Any]] else { return nil }
-            return ConsoleArt(back: back.compactMap(part), front: front.compactMap(part), screen: CGRect(x: s[0], y: s[1], width: s[2], height: s[3]), radius: r)
-        }
+    init(back: [Part], front: [Part], screen: CGRect, radius: Double) {
+        self.back = back; self.front = front; self.screen = screen; self.radius = radius
+        extent = (back + front).reduce(.null) { $0.union($1.bounds) }
+    }
+
+    private static let source = (try? JSONSerialization.jsonObject(with: Data(ConsoleArtData.json.utf8))) as? [String: Any] ?? [:]
+    @MainActor private static var ready: [String: ConsoleArt] = [:]
+    /// The drawing for a system, decoded the first time that system is drawn so opening the wall never waits for all of them.
+    @MainActor static func of(_ id: String) -> ConsoleArt? {
+        if let art = ready[id] { return art }
+        let art = decode(source[id])
+        ready[id] = art
+        return art
+    }
+    /// Every drawing, by system id.
+    static var all: [String: ConsoleArt] { source.compactMapValues { decode($0) } }
+
+    static func decode(_ any: Any?) -> ConsoleArt? {
+        guard let d = any as? [String: Any], let s = d["screen"] as? [Double], s.count == 4, let r = d["radius"] as? Double,
+              let back = d["back"] as? [[Any]], let front = d["front"] as? [[Any]] else { return nil }
+        return ConsoleArt(back: back.compactMap(part), front: front.compactMap(part), screen: CGRect(x: s[0], y: s[1], width: s[2], height: s[3]), radius: r)
     }
 
     /// `[path, colour]`, `[path, top, bottom]` or, with a number last, `[path, colour, line width]`.
@@ -102,18 +114,17 @@ private struct ConsoleLayer: View {
     }
 }
 
-/// A drawn piece with the game's cover on its screen; `lit` adds the only glow. It fills the wall cell and stands on its bottom edge, or
-/// with `trimmed` takes only the height it needs, for a screen that shows one piece by itself.
+/// A drawn piece with the game's cover on its screen; `lit` adds the only glow. It stands on the bottom edge of the wall cell. `top` cuts
+/// that much empty space (grid units) off the cell's top: a wall of handhelds, or a screen that shows one piece by itself, needs less height.
 struct ArtPieceView: View {
     let game: Game
     let artID: String
     var lit = false
-    var trimmed = false
+    var top = 0.0
 
     var body: some View {
-        let art = ConsoleArt.all[artID]
+        let art = ConsoleArt.of(artID)
         let grid = CGRect(origin: .zero, size: ConsoleArt.grid)
-        let top = trimmed ? max(0, (art?.extent.minY ?? 0) - 1) : 0
         let box = CGRect(x: 0, y: top, width: grid.width, height: grid.height - top)
         Color.clear
             .aspectRatio(box.width / box.height, contentMode: .fit)
@@ -123,7 +134,7 @@ struct ArtPieceView: View {
                         let u = geo.size.width / box.width
                         ZStack(alignment: .topLeading) {
                             ConsoleLayer(parts: art.back, origin: box.origin, u: u)
-                            CoverTile(game: game, radius: art.radius * u)
+                            CoverTile(game: game, radius: art.radius * u, titleSize: art.screen.width * u * 0.17)
                                 .frame(width: art.screen.width * u, height: art.screen.height * u)
                                 .offset(x: art.screen.minX * u, y: (art.screen.minY - box.minY) * u)
                             ConsoleLayer(parts: art.front, origin: box.origin, u: u)
@@ -141,8 +152,9 @@ struct ArtPieceView: View {
 private struct CoverTile: View {
     let game: Game
     let radius: CGFloat
+    let titleSize: CGFloat
     var body: some View {
-        let base = AnyView(CoverView(game: game, radius: radius))
+        let base = AnyView(CoverView(game: game, radius: radius, titleSize: titleSize))
         if let framed = SystemPresentation.mediaFrame?(game, base) { framed } else { base }
     }
 }

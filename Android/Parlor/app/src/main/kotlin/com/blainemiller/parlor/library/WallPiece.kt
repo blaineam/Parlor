@@ -49,7 +49,17 @@ class ArtPart(val steps: List<ArtStep>, val top: Long, val bottom: Long?, val st
 
 /** One piece of the wall: two layers of plain paths with the cover between them, in the cabinet's 100 x 168 grid. */
 class WallArt(val back: List<ArtPart>, val front: List<ArtPart>, val screen: FloatArray, val radius: Float) {
+    /** The highest point drawn, in the grid. */
+    val top: Float by lazy {
+        (back + front).flatMap { it.steps }.minOfOrNull { s -> when (s.op) { 'E' -> s.n[1] - s.n[3]; 'Z' -> 168f; else -> s.n.last() } } ?: 0f
+    }
+
     companion object {
+        /** The empty space above the tallest piece among these systems, in grid units: 0 as soon as one is a cabinet. */
+        fun headroom(systemIds: Collection<String>): Float = systemIds.toSet().minOfOrNull { id ->
+            (WallPiece.of(id) as? WallPiece.Drawn)?.let { all[it.artId] }?.let { maxOf(0f, it.top - 1f) } ?: 0f
+        } ?: 0f
+
         private var source: (() -> String)? = null
         /** Where the drawings are read from; they are parsed the first time the wall is shown. */
         fun from(json: () -> String) { source = json }

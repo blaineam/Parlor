@@ -99,6 +99,16 @@ pub fn piece_for(system_id: &str) -> Piece {
     }
 }
 
+/// The empty space, in grid units, above a system's piece in the wall cell.
+pub fn headroom(system_id: &str) -> f32 {
+    let id = match piece_for(system_id) {
+        Piece::Cabinet => return 0.0,
+        Piece::Handheld(f) => f.art_id(),
+        Piece::Console(f) => f.art_id(),
+    };
+    (crate::console::art(id).extent()[1] - 1.0).max(0.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,6 +144,12 @@ mod tests {
         for s in parlor_import::systems() {
             assert_ne!(piece_for(&s.id), Piece::Cabinet, "{}", s.id);
         }
+    }
+
+    #[test]
+    fn small_machines_leave_headroom_and_a_cabinet_leaves_none() {
+        assert_eq!(headroom("parlor"), 0.0);
+        assert!(headroom("psp") > headroom("gb") && headroom("gb") > headroom("n64"));
     }
 
     #[test]

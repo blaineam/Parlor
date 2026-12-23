@@ -86,11 +86,21 @@ final class SystemUITests: XCTestCase {
         XCTAssertEqual(ConsoleArt.grid.height, 100 / Double(CabinetView.aspect), accuracy: 0.01)
     }
 
+    /// A wall of small machines needs no empty space above them; one cabinet among them keeps the full cell.
+    @MainActor func testWallHeadroomIsTheTallestPiece() {
+        XCTAssertEqual(WallPieceView.headroom(["psp"]), WallPieceView.room("psp"))
+        XCTAssertGreaterThan(WallPieceView.room("psp"), 100)
+        XCTAssertEqual(WallPieceView.headroom(["psp", "gb"]), WallPieceView.room("gb"))
+        XCTAssertLessThan(WallPieceView.headroom(["psp", "n64"]), 20)
+        XCTAssertEqual(WallPieceView.headroom(["psp", "parlor"]), 0)
+        XCTAssertEqual(WallPieceView.headroom([]), 0)
+    }
+
     func testConsoleArtPathsAndColours() {
         XCTAssertEqual(ConsoleArt.path("E10 20 4 2").boundingRect, CGRect(x: 6, y: 18, width: 8, height: 4))
         XCTAssertEqual(ConsoleArt.path("M0 0L10 0L10 -5.5Z").boundingRect, CGRect(x: 0, y: -5.5, width: 10, height: 5.5))
         XCTAssertEqual(ConsoleArt.color("#FF0000"), Color(.sRGB, red: 1, green: 0, blue: 0, opacity: 1))
-        XCTAssertTrue(ConsoleArt.decode("not json").isEmpty)
+        XCTAssertNil(ConsoleArt.decode("not a drawing"))
     }
 
     func testHandheldFormsMatchTheRealProportions() throws {

@@ -9,6 +9,8 @@ struct CoverView: View {
     var allowLastFrame = true
     /// Show the whole picture, standing on the bottom edge of the space, instead of filling the space and cutting the edges.
     var whole = false
+    /// Point size of the title printed on a game without a picture, for a small screen; nil for the usual callout.
+    var titleSize: CGFloat? = nil
     @AppStorage(LastFrame.coverModeKey) private var coverMode = LastFrame.Mode.artwork.rawValue
 
     var body: some View {
@@ -23,7 +25,8 @@ struct CoverView: View {
         } else {
             framed(ZStack {
                 LinearGradient(colors: [c.opacity(0.55), Palette.ink], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Text(game.title).font(.system(.callout, design: .rounded, weight: .semibold)).multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.6).padding(8)
+                Text(game.title).font(titleSize.map { Font.system(size: $0, weight: .semibold, design: .rounded) } ?? Font.system(.callout, design: .rounded, weight: .semibold))
+                    .multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.5).padding(titleSize.map { $0 * 0.4 } ?? 8)
                     .foregroundStyle(Palette.text)
             }).accessibilityHidden(true)
         }
