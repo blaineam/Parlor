@@ -15,8 +15,8 @@ pub fn run(a: &[String]) -> i32 {
     let role = a.iter().position(|x| x == "--net-selftest").and_then(|i| a.get(i + 1)).cloned().unwrap_or_default();
     let (core, core_id) = (arg("--core").unwrap_or_default(), arg("--core-id").unwrap_or_else(|| "bumperbash".into()));
     let frames: u32 = arg("--frames").and_then(|n| n.parse().ok()).unwrap_or(600);
-    let game = GameInfo { id: String::new(), core_id: core_id.clone(), system_id: String::new(), title: "Bumper Bash".into(), crc: String::new() };
-    let find = |core: &str, crc: &str, title: &str| Some(GameInfo { id: String::new(), core_id: core.into(), system_id: String::new(), title: title.into(), crc: crc.into() });
+    let game = GameInfo { id: String::new(), core_id: core_id.clone(), system_id: String::new(), title: "Bumper Bash".into(), crc: String::new(), starter: false };
+    let find = |core: &str, crc: &str, title: &str| Some(GameInfo { id: String::new(), core_id: core.into(), system_id: String::new(), title: title.into(), crc: crc.into(), starter: false });
     let mut room = match role.as_str() {
         "host" => Room::host(game, "Host"),
         "join" => Room::join(&arg("--code").unwrap_or_default(), "Guest"),

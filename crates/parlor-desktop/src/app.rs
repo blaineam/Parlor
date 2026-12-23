@@ -159,6 +159,8 @@ pub struct App {
     pub room_games: Vec<crate::room::GameInfo>,
     pub room_games_sig: u64,
     pub room_games_ready: bool,
+    /// The running game is one this computer runs for the whole room (friends.rs).
+    pub room_stream: bool,
     /// A remote-seat session (a friend's browser or phone takes a controller), and the tap the game threads feed it through.
     pub seat: Option<crate::seat::SeatHost>,
     pub seat_tap: Arc<crate::seat::Tap>,
@@ -321,6 +323,7 @@ impl App {
             room_games: vec![],
             room_games_sig: 0,
             room_games_ready: false,
+            room_stream: false,
             seat: None,
             seat_tap: crate::seat::Tap::new(),
             seat_ui: Default::default(),
@@ -556,6 +559,12 @@ impl App {
         let Some(p) = self.playing.take() else { return };
         self.seat = None; // a seat session lasts as long as its game: guests are told and the table closes
         self.seat_ui.open = false;
+        if std::mem::take(&mut self.room_stream) {
+            if let Some(r) = &mut self.room {
+                r.stream_over(); // everyone goes back to picking; the room stays
+            }
+            self.sheet = Sheet::Room;
+        }
         if p.handle.launch.net.is_some() {
             if let Some(r) = &mut self.room {
                 r.leave(); // leaving the match leaves the room

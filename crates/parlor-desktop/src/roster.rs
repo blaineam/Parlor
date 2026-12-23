@@ -20,18 +20,29 @@ pub struct Member {
     /// True when a core with fewer seats turned this player into a watcher; only these are re-seated by the next choose
     /// (host-side bookkeeping, not on the wire).
     pub demoted: bool,
+    /// What this member's device can do in a game that runs on one player's device and streams to the rest ([`CAP_SEAT`], [`CAP_STREAM`]).
+    /// None for an older build that did not say.
+    pub caps: Option<Vec<String>>,
 }
+
+/// This device can play a game that streams from another player's device.
+pub const CAP_SEAT: &str = "seat";
+/// This device can run its own games for the whole room and stream them.
+pub const CAP_STREAM: &str = "stream";
 
 /// The wire fields only: `couch` and `demoted` are the host's own bookkeeping.
 impl PartialEq for Member {
     fn eq(&self, o: &Member) -> bool {
-        self.token == o.token && self.peer == o.peer && self.ready == o.ready && self.spectator == o.spectator && self.slots == o.slots && self.platform == o.platform
+        self.token == o.token && self.peer == o.peer && self.ready == o.ready && self.spectator == o.spectator && self.slots == o.slots && self.platform == o.platform && self.caps == o.caps
     }
 }
 
 impl Member {
     fn new(token: &str, peer: i64, platform: &str) -> Member {
-        Member { token: token.into(), peer, ready: false, spectator: false, slots: vec![], platform: platform.into(), couch: 1, demoted: false }
+        Member { token: token.into(), peer, ready: false, spectator: false, slots: vec![], platform: platform.into(), couch: 1, demoted: false, caps: None }
+    }
+    pub fn can(&self, cap: &str) -> bool {
+        self.caps.as_ref().is_some_and(|c| c.iter().any(|x| x == cap))
     }
 }
 
@@ -49,7 +60,20 @@ pub struct Roster {
     pub pre: bool,
     /// Suggestions from the table, at most [`MAX_PICKS`], newest last, one per member.
     pub picks: Vec<Pick>,
+    /// Token of the player whose device runs the chosen game and streams it to the others; empty when everyone runs their own copy.
+    pub own: String,
+    /// Whether the table may pick from anyone's library ([`SHELF_OPEN`]) or why not; empty while there are games in common.
+    pub shelf: String,
 }
+
+/// Nothing in common: every player's library is open to the table.
+pub const SHELF_OPEN: &str = "open";
+/// Someone at the table has a Parlor from before this feature.
+pub const SHELF_OLD: &str = "old";
+/// Someone's device cannot play a streamed game (Apple TV).
+pub const SHELF_TV: &str = "tv";
+/// Nobody at the table can stream a game.
+pub const SHELF_OFF: &str = "off";
 
 /// One member's "let's play this" (docs/NETPLAY.md, "Pre-game lobby").
 #[derive(Clone, Debug, PartialEq)]
@@ -59,6 +83,8 @@ pub struct Pick {
     pub crc: String,
     pub title: String,
     pub sys: String,
+    /// Whose library the game is from, when it is not a game in common.
+    pub own: String,
 }
 
 /// A game in someone's library as the lobby sees it: only the core id, crc, title and system id, never a path or file.
@@ -73,6 +99,10 @@ pub struct LibEntry {
 pub const MAX_PICKS: usize = 8;
 pub const MAX_LIB: usize = 300;
 pub const MAX_LIB_TITLE: usize = 60;
+/// The most games one player offers the table from their own library.
+pub const MAX_SHELF: usize = 1000;
+/// The relay drops a message over 16 KB without a word, so a longer list goes out in pages of at most this many bytes of games.
+pub const PAGE_BYTES: usize = 12_000;
 
 impl LibEntry {
     /// Same core and, when both sides know a crc, the same crc.
@@ -98,7 +128,7 @@ impl LibEntry {
 
 impl Default for Roster {
     fn default() -> Roster {
-        Roster { core: String::new(), title: String::new(), crc: String::new(), max_players: 4, started: false, delay: 2, max_prediction: 12, members: vec![], pre: false, picks: vec![] }
+        Roster { core: String::new(), title: String::new(), crc: String::new(), max_players: 4, started: false, delay: 2, max_prediction: 12, members: vec![], pre: false, picks: vec![], own: String::new(), shelf: String::new() }
     }
 }
 
@@ -118,6 +148,11 @@ impl Roster {
     }
     pub fn players(&self) -> Vec<&Member> {
         self.members.iter().filter(|m| !m.spectator).collect()
+    }
+    pub fn set_caps(&mut self, token: &str, caps: Option<Vec<String>>) {
+        if let Some(m) = self.members.iter_mut().find(|m| m.token == token) {
+            m.caps = caps;
+        }
     }
     pub fn me(&self, token: &str) -> Option<&Member> {
         self.members.iter().find(|m| m.token == token)
@@ -172,6 +207,7 @@ impl Roster {
         let Some(i) = self.members.iter().position(|m| m.token == token && !m.spectator) else { return };
         self.members[i].slots.clear();
         self.members[i].couch = n.clamp(1, 4) as u8;
+        let n = if self.own.is_empty() || self.own == token { n } else { 1 }; // a streamed seat is one controller per device
         let free = self.free_slots();
         self.members[i].slots = free.into_iter().take(n.clamp(1, self.max_players as usize)).collect();
         if self.members[i].slots.is_empty() {
@@ -199,7 +235,10 @@ impl Roster {
     /// Seats compacted so slot numbers are contiguous from 0 (an unowned slot would never confirm).
     pub fn compact(&mut self) {
         let mut next = 0u8;
-        for m in self.members.iter_mut().filter(|m| !m.spectator) {
+        let own = self.own.clone();
+        let mut order: Vec<&mut Member> = self.members.iter_mut().filter(|m| !m.spectator).collect();
+        order.sort_by_key(|m| !own.is_empty() && m.token != own); // a streamed game's owner sits first
+        for m in order {
             let n = m.slots.len() as u8;
             m.slots = (next..next + n).collect();
             next += n;
@@ -215,9 +254,20 @@ impl Roster {
         let want = LibEntry { core: core.into(), crc: crc.into(), title: String::new(), sys: String::new() };
         let Some(e) = common.iter().find(|e| e.same_game(&want)) else { return false };
         self.picks.retain(|p| p.token != tok);
-        self.picks.push(Pick { token: tok.into(), core: e.core.clone(), crc: e.crc.clone(), title: e.title.clone(), sys: e.sys.clone() });
+        self.picks.push(Pick { token: tok.into(), core: e.core.clone(), crc: e.crc.clone(), title: e.title.clone(), sys: e.sys.clone(), own: String::new() });
         while self.picks.len() > MAX_PICKS {
             self.picks.remove(0);
+        }
+        true
+    }
+
+    /// `suggest` for a game in `own`'s library (`shelf` is that library).
+    pub fn suggest_from(&mut self, tok: &str, own: &str, core: &str, crc: &str, shelf: &[LibEntry]) -> bool {
+        if self.shelf != SHELF_OPEN || !self.me(own).is_some_and(|m| !m.spectator && m.can(CAP_STREAM)) || !self.suggest(tok, core, crc, shelf) {
+            return false;
+        }
+        if let Some(p) = self.picks.last_mut() {
+            p.own = own.into();
         }
         true
     }
@@ -233,9 +283,34 @@ impl Roster {
         self.crc = game.crc.clone();
         self.max_players = max_players.clamp(1, 4);
         self.pre = false;
+        self.own.clear();
+        self.shelf.clear();
         self.picks.clear();
         self.reseat();
         self.clear_ready();
+    }
+
+    /// The host chooses a game that runs on `own`'s device and streams to the others. The owner sits first (a stream's own controllers come
+    /// before its guests'), keeping their couch; everyone else plays with one controller per device.
+    pub fn choose_stream(&mut self, game: &LibEntry, own: &str, max_players: u8) -> bool {
+        if !self.pre || self.started || !self.me(own).is_some_and(|m| !m.spectator && m.can(CAP_STREAM)) {
+            return false;
+        }
+        self.choose(game, max_players);
+        self.own = own.into();
+        self.reseat();
+        self.clear_ready();
+        true
+    }
+
+    /// The streamed game ended (its owner stopped it or is gone): the table picks again. People who dropped out meanwhile lose their seat.
+    pub fn end_stream(&mut self) -> bool {
+        if self.own.is_empty() {
+            return false;
+        }
+        self.started = false;
+        self.members.retain(|m| m.peer >= 0);
+        self.back_to_picking()
     }
 
     /// Re-seats in join order after a choose, keeping each player's couch count: players who no longer fit become watchers (marked
@@ -244,8 +319,12 @@ impl Roster {
     fn reseat(&mut self) {
         let max = self.max_players;
         let mut next = 0u8;
-        for m in self.members.iter_mut().filter(|m| !m.spectator || m.demoted) {
-            let n = m.couch.clamp(1, 4).min(max - next.min(max));
+        let own = self.own.clone();
+        let mut order: Vec<&mut Member> = self.members.iter_mut().filter(|m| !m.spectator || m.demoted).collect();
+        order.sort_by_key(|m| !own.is_empty() && m.token != own); // stable: the owner first, the rest in join order
+        for m in order {
+            let want = if own.is_empty() || m.token == own { m.couch.clamp(1, 4) } else { 1 };
+            let n = want.min(max - next.min(max));
             if n == 0 {
                 m.spectator = true;
                 m.demoted = true;
@@ -271,6 +350,16 @@ impl Roster {
         self.max_players = 4;
         self.pre = true;
         self.picks.clear();
+        // A streamed game gave everyone but its owner one seat: hand the couches their seats back.
+        if !self.own.is_empty() {
+            self.own.clear();
+            let mut next = 0u8;
+            for m in self.members.iter_mut().filter(|m| !m.spectator) {
+                let n = m.couch.clamp(1, 4).min(4 - next.min(4)).max(1);
+                m.slots = (next..(next + n).min(4)).collect();
+                next += n;
+            }
+        }
         self.clear_ready();
         true
     }
@@ -284,7 +373,7 @@ impl Roster {
     /// Drops suggestions from members no longer in the room.
     pub fn prune_picks(&mut self) {
         let toks: Vec<String> = self.members.iter().map(|m| m.token.clone()).collect();
-        self.picks.retain(|p| toks.contains(&p.token));
+        self.picks.retain(|p| toks.contains(&p.token) && (p.own.is_empty() || toks.contains(&p.own)));
     }
 
     pub fn num_slots(&self) -> usize {
@@ -292,11 +381,38 @@ impl Roster {
     }
 
     pub fn encode(&self) -> Value {
-        json!({"k": "pl", "t": "roster",
+        let picks: Vec<Value> = self
+            .picks
+            .iter()
+            .map(|p| {
+                let mut v = json!({"tok": p.token, "core": p.core, "crc": p.crc, "title": p.title, "sys": p.sys});
+                if !p.own.is_empty() {
+                    v["own"] = json!(p.own);
+                }
+                v
+            })
+            .collect();
+        let members: Vec<Value> = self
+            .members
+            .iter()
+            .map(|m| {
+                let mut v = json!({"tok": m.token, "peer": m.peer, "ready": m.ready, "spec": m.spectator, "plat": m.platform, "slots": m.slots});
+                if let Some(c) = &m.caps {
+                    v["cap"] = json!(c);
+                }
+                v
+            })
+            .collect();
+        let mut out = json!({"k": "pl", "t": "roster",
             "game": {"core": self.core, "title": self.title, "crc": self.crc, "max": self.max_players},
-            "started": self.started, "delay": self.delay, "pred": self.max_prediction, "pre": self.pre,
-            "picks": self.picks.iter().map(|p| json!({"tok": p.token, "core": p.core, "crc": p.crc, "title": p.title, "sys": p.sys})).collect::<Vec<_>>(),
-            "members": self.members.iter().map(|m| json!({"tok": m.token, "peer": m.peer, "ready": m.ready, "spec": m.spectator, "plat": m.platform, "slots": m.slots})).collect::<Vec<_>>()})
+            "started": self.started, "delay": self.delay, "pred": self.max_prediction, "pre": self.pre, "picks": picks, "members": members});
+        if !self.own.is_empty() {
+            out["game"]["own"] = json!(self.own);
+        }
+        if !self.shelf.is_empty() {
+            out["shelf"] = json!(self.shelf);
+        }
+        out
     }
 
     /// Reads a roster from an untrusted peer: the same caps the Apple decoder applies.
@@ -314,11 +430,13 @@ impl Roster {
             members: vec![],
             pre: j["pre"].as_bool().unwrap_or(false),
             picks: vec![],
+            own: token_of(&g["own"]),
+            shelf: j["shelf"].as_str().unwrap_or("").chars().take(8).collect(),
         };
         if let Some(ps) = j["picks"].as_array() {
             for p in ps.iter().take(MAX_PICKS) {
                 let (Some(tok), Some(e)) = (p["tok"].as_str().filter(|t| !t.is_empty() && t.len() <= 64), LibEntry::from_json(p)) else { continue };
-                r.picks.push(Pick { token: tok.into(), core: e.core, crc: e.crc, title: e.title, sys: e.sys });
+                r.picks.push(Pick { token: tok.into(), core: e.core, crc: e.crc, title: e.title, sys: e.sys, own: token_of(&p["own"]) });
             }
         }
         for m in ms.iter().take(16) {
@@ -328,26 +446,145 @@ impl Roster {
             mem.spectator = m["spec"].as_bool().unwrap_or(false);
             mem.slots = m["slots"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64()).filter(|s| *s < 4).map(|s| s as u8).collect()).unwrap_or_default();
             mem.couch = (mem.slots.len() as u8).max(1);
+            mem.caps = decode_caps(&m["cap"]);
             r.members.push(mem);
         }
         Some(r)
     }
 }
 
+fn token_of(v: &Value) -> String {
+    v.as_str().filter(|t| t.len() <= 64).unwrap_or("").to_string()
+}
+
+/// A hello's or roster member's `cap` list; None when the field is missing (an older build).
+pub fn decode_caps(v: &Value) -> Option<Vec<String>> {
+    v.as_array().map(|a| a.iter().take(8).filter_map(|c| c.as_str()).map(|c| c.chars().take(16).collect()).collect())
+}
+
+/// What a desktop can do in a streamed game: take a seat (in the browser), and run its own games for the room unless `stream` is off.
+pub fn my_caps(stream: bool) -> Vec<String> {
+    let mut c = vec![CAP_SEAT.to_string()];
+    if stream {
+        c.push(CAP_STREAM.into());
+    }
+    c
+}
+
+/// A list of games as relay messages, each under the relay's size limit. One page looks exactly like the message older builds know; more
+/// pages carry `o` (index of the first game) and `n` (how many games in all).
+pub fn pages(t: &str, token: Option<&str>, games: &[LibEntry], max: usize) -> Vec<Value> {
+    let all: Vec<Value> = games.iter().take(max).map(LibEntry::to_json).collect();
+    let mut cuts: Vec<Vec<Value>> = vec![vec![]];
+    let mut size = 0;
+    for g in all.iter() {
+        let n = g.to_string().len() + 1;
+        if size + n > PAGE_BYTES {
+            cuts.push(vec![]);
+            size = 0;
+        }
+        size += n;
+        cuts.last_mut().unwrap().push(g.clone());
+    }
+    let many = cuts.len() > 1;
+    let mut at = 0;
+    cuts.into_iter()
+        .map(|c| {
+            let len = c.len();
+            let mut m = json!({"k": "pl", "t": t, "games": c});
+            if let Some(tok) = token {
+                m["tok"] = json!(tok);
+            }
+            if many {
+                m["o"] = json!(at);
+                m["n"] = json!(all.len());
+            }
+            at += len;
+            m
+        })
+        .collect()
+}
+
+/// Puts the pages of one sender's list back together. The relay keeps a sender's order, so a page out of place means a new list began.
+#[derive(Clone, Debug, Default)]
+pub struct Pages {
+    got: Vec<LibEntry>,
+}
+
+impl Pages {
+    /// The whole list once the last page is in, else None.
+    pub fn add(&mut self, j: &Value, max: usize) -> Option<Vec<LibEntry>> {
+        let games = decode_list(j, max);
+        let Some(n) = j["n"].as_u64() else {
+            self.got.clear();
+            return Some(games);
+        };
+        let o = j["o"].as_u64().unwrap_or(0) as usize;
+        if o == 0 {
+            self.got.clear();
+        }
+        // `o` counts games as sent; an entry this side refused still counts, so the test is "not behind".
+        if o < self.got.len() || (o > 0 && self.got.is_empty()) {
+            self.got.clear();
+            return None;
+        }
+        let sent = j["games"].as_array().map(|a| a.len()).unwrap_or(0);
+        self.got.extend(games);
+        self.got.truncate(max);
+        (o + sent >= n as usize).then(|| std::mem::take(&mut self.got))
+    }
+}
+
 /// `{"k":"pl","t":"lib"}`: this player's netplay-capable games, to the host only. Title at most 60 chars, at most 300 entries.
+#[cfg(test)]
 pub fn lib(token: &str, games: &[LibEntry]) -> Value {
     json!({"k": "pl", "t": "lib", "tok": token, "games": games.iter().take(MAX_LIB).map(LibEntry::to_json).collect::<Vec<_>>()})
 }
+fn decode_list(j: &Value, max: usize) -> Vec<LibEntry> {
+    j["games"].as_array().map(|a| a.iter().take(max).filter_map(LibEntry::from_json).collect()).unwrap_or_default()
+}
 /// Reads a `lib` or `common` message's `games` from an untrusted peer.
+#[cfg(test)]
 pub fn decode_games(j: &Value) -> Vec<LibEntry> {
-    j["games"].as_array().map(|a| a.iter().take(MAX_LIB).filter_map(LibEntry::from_json).collect()).unwrap_or_default()
+    decode_list(j, MAX_LIB)
 }
 /// `{"k":"pl","t":"common"}`: host to everyone.
+#[cfg(test)]
 pub fn common_msg(games: &[LibEntry]) -> Value {
     json!({"k": "pl", "t": "common", "games": games.iter().take(MAX_LIB).map(LibEntry::to_json).collect::<Vec<_>>()})
 }
+/// The owner of a streamed game to one member: their own way in (`c` room code of the stream, `s` a secret only they have).
+pub fn seat(code: &str, secret: &str) -> Value {
+    json!({"k": "pl", "t": "seat", "c": code, "s": secret})
+}
+/// The owner of a streamed game to the host: it is over, pick again.
+pub fn over(token: &str) -> Value {
+    json!({"k": "pl", "t": "over", "tok": token})
+}
+
+/// Whether the table may pick from anyone's library: only when two or more are seated and nothing is in common besides the free games that
+/// come with Parlor (`shared` = the common games that do not). Everyone seated must be able to play a streamed game and someone must be
+/// able to stream one; otherwise the answer says why not.
+pub fn shelf_state(members: &[Member], shared: usize) -> &'static str {
+    let seated: Vec<&Member> = members.iter().filter(|m| !m.spectator).collect();
+    if seated.len() < 2 || shared > 0 {
+        ""
+    } else if seated.iter().any(|m| m.caps.is_none()) {
+        SHELF_OLD
+    } else if seated.iter().any(|m| !m.can(CAP_SEAT)) {
+        SHELF_TV
+    } else if !seated.iter().any(|m| m.can(CAP_STREAM)) {
+        SHELF_OFF
+    } else {
+        SHELF_OPEN
+    }
+}
 pub fn suggest(token: &str, core: &str, crc: &str) -> Value {
     json!({"k": "pl", "t": "suggest", "tok": token, "core": core, "crc": crc})
+}
+/// `suggest` for a game in `own`'s library.
+pub fn suggest_from(token: &str, own: &str, core: &str, crc: &str) -> Value {
+    json!({"k": "pl", "t": "suggest", "tok": token, "core": core, "crc": crc, "own": own})
 }
 pub fn unsuggest(token: &str) -> Value {
     json!({"k": "pl", "t": "unsuggest", "tok": token})
@@ -368,8 +605,8 @@ pub fn common_games(host: &[LibEntry], others: &[&[LibEntry]], allowed: &dyn Fn(
     out
 }
 
-pub fn hello(token: &str, couch: usize, spectate: bool, core: &str, crc: &str) -> Value {
-    json!({"k": "pl", "t": "hello", "tok": token, "couch": couch, "spec": spectate, "core": core, "crc": crc, "plat": platform()})
+pub fn hello(token: &str, couch: usize, spectate: bool, core: &str, crc: &str, caps: &[String]) -> Value {
+    json!({"k": "pl", "t": "hello", "tok": token, "couch": couch, "spec": spectate, "core": core, "crc": crc, "plat": platform(), "cap": caps})
 }
 pub fn refuse(token: &str, why: &str) -> Value {
     json!({"k": "pl", "t": "refuse", "tok": token, "why": why})
@@ -461,8 +698,8 @@ mod tests {
 
     #[test]
     fn the_hello_matches_what_apple_sends() {
-        let h = hello("tok", 2, false, "bumperbash", "ABCD1234");
-        for k in ["k", "t", "tok", "couch", "spec", "core", "crc", "plat"] {
+        let h = hello("tok", 2, false, "bumperbash", "ABCD1234", &my_caps(true));
+        for k in ["k", "t", "tok", "couch", "spec", "core", "crc", "plat", "cap"] {
             assert!(h.get(k).is_some(), "{k}");
         }
         assert_eq!(h["k"], "pl");
@@ -657,5 +894,68 @@ mod tests {
         assert!(!e("c", "", "x").same_game(&e("d", "", "x")));
         let common = common_games(&[e("c", "", "A")], &[&[e("c", "1234", "A")]], &|_| true);
         assert_eq!(common.len(), 1);
+    }
+
+    #[test]
+    fn a_long_list_goes_out_in_pages_under_the_relays_limit_and_comes_back_whole() {
+        let games: Vec<LibEntry> = (0..900).map(|i| e("mednafen_supergrafx", &format!("{i:08x}"), &format!("{i:04} {}", "\u{30b2}".repeat(50)))).collect();
+        let pages = pages("shelf", Some("tok"), &games, MAX_SHELF);
+        assert!(pages.len() > 5);
+        // The relay counts the whole frame, envelope included.
+        assert!(pages.iter().all(|p| json!({"t": "msg", "to": 3, "data": p}).to_string().len() < 16 * 1024));
+        let mut rx = Pages::default();
+        let mut whole = None;
+        for (i, p) in pages.iter().enumerate() {
+            whole = rx.add(p, MAX_SHELF);
+            assert_eq!(whole.is_some(), i == pages.len() - 1);
+        }
+        assert_eq!(whole.unwrap(), games);
+        // A list that is replaced half way starts over; a tail without its head is not a list.
+        assert!(rx.add(&pages[0], MAX_SHELF).is_none());
+        assert!(rx.add(&pages[1], MAX_SHELF).is_none());
+        let short = super::pages("shelf", Some("tok"), &games[..2], MAX_SHELF);
+        assert!(short.len() == 1 && short[0].get("n").is_none(), "one page is the message older builds know");
+        assert_eq!(rx.add(&short[0], MAX_SHELF).unwrap().len(), 2);
+        assert!(rx.add(pages.last().unwrap(), MAX_SHELF).is_none());
+        assert_eq!(super::pages("lib", None, &[], MAX_LIB).len(), 1, "an empty list is still told");
+        // A stranger's page cannot grow past the cap.
+        let mut big = Pages::default();
+        let g: Vec<Value> = games.iter().map(LibEntry::to_json).collect();
+        for k in 0..4 {
+            big.add(&json!({"games": g, "o": k * 900, "n": 9999}), MAX_SHELF);
+        }
+        assert!(big.got.len() <= MAX_SHELF);
+    }
+
+    #[test]
+    fn a_streamed_game_seats_its_owner_first_one_controller_per_other_device_and_gives_the_couches_back() {
+        let mut r = lobby_of(&[2, 1, 1]);
+        for t in ["p0", "p1", "p2"] {
+            r.set_caps(t, Some(my_caps(t != "p1")));
+        }
+        let four = e("mupen64plus_next", "1", "Four player");
+        assert!(!r.choose_stream(&four, "p1", 4), "p1's device cannot stream");
+        assert!(!r.choose_stream(&four, "ghost", 4));
+        assert!(r.choose_stream(&four, "p2", 4));
+        assert_eq!([r.me("p2").unwrap().slots.clone(), r.me("p0").unwrap().slots.clone(), r.me("p1").unwrap().slots.clone()], [vec![0], vec![1], vec![2]]);
+        r.set_couch("p2", 2);
+        r.set_couch("p0", 2);
+        assert_eq!(r.me("p0").unwrap().slots.len(), 1, "a streamed seat is one controller");
+        r.compact();
+        assert_eq!([r.me("p2").unwrap().slots.clone(), r.me("p0").unwrap().slots.clone(), r.me("p1").unwrap().slots.clone()], [vec![0, 1], vec![2], vec![3]], "the owner's own controllers come first");
+        let back = Roster::decode(&r.encode()).unwrap();
+        assert_eq!(back, r, "owner and abilities survive the wire");
+        r.started = true;
+        r.disconnected(1);
+        assert!(r.end_stream());
+        assert!(r.pre && !r.started && r.own.is_empty() && r.me("p1").is_none(), "someone who dropped out is not held a seat");
+        assert_eq!(r.me("p0").unwrap().slots.len(), 2, "p0's couch of two is back");
+        assert!(!r.end_stream(), "nothing to end");
+        // One player at a time: everyone but the owner watches.
+        assert!(r.choose_stream(&e("mgba", "2", "Solo"), "p2", 1));
+        assert_eq!(r.members.iter().map(|m| (m.token.as_str(), m.spectator)).collect::<Vec<_>>(), vec![("p0", true), ("p2", false)]);
+        // A roster from before this feature has none of it.
+        let old = Roster::decode(&json!({"game": {"core": "x"}, "members": [{"tok": "a"}]})).unwrap();
+        assert!(old.own.is_empty() && old.shelf.is_empty() && old.members[0].caps.is_none());
     }
 }
