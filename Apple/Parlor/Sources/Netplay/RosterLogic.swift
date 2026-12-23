@@ -162,9 +162,10 @@ extension Roster {
 
     /// Drops suggestions from people who left and, when `checkCommon`, suggestions no longer in `common`.
     mutating func prunePicks(common: [NetGame], checkCommon: Bool) {
+        let room = self   // the closure asks about the whole room while `picks` is being changed
         picks.removeAll { p in
-            guard members.contains(where: { $0.token == p.token }) else { return true }
-            if !p.game.owner.isEmpty { return !canStream(p.game.owner) || (checkCommon && shelf != .open) }
+            guard room.members.contains(where: { $0.token == p.token }) else { return true }
+            if !p.game.owner.isEmpty { return !room.canStream(p.game.owner) || (checkCommon && room.shelf != .open) }
             return checkCommon && !common.contains { $0.matches(p.game) }
         }
     }
