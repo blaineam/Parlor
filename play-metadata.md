@@ -87,7 +87,7 @@ phone: (leave empty, optional)
 
 ## graphics
 <!-- See docs/ANDROID-LAUNCH.md section 5 for the capture plan. Nothing is fabricated here.
-     icon 512x512 PNG (32-bit, <=1024 KB): export from docs/assets/icon (Parlor.icon / export/)
+     icon 512x512 PNG (32-bit, <=1024 KB): export from docs/assets/icon (export/)
      feature graphic 1024x500 JPG/PNG (no alpha): neon-on-indigo, original art only
      phone screenshots: 2-8, 16:9 or 9:16, 320-3840 px per side, 9:16 recommended
      7-inch and 10-inch tablet screenshots: optional but needed for tablet featuring -->

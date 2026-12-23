@@ -13,15 +13,13 @@ scripts/build-icons.sh      # needs rsvg-convert + ImageMagick (brew install lib
 
 | Output | Where |
 |---|---|
-| iOS/iPadOS AppIcon (light, dark, tinted, 1024) | `Apple/Parlor/Resources/Assets-iOS.xcassets` |
-| macOS AppIcon, full-bleed rounded square, 16 to 1024 | `Assets-macOS.xcassets` |
+| iPhone, iPad and Mac app icon: one Icon Composer file (light and dark; the system draws the shape, tint and clear looks) | `Apple/Parlor/Resources/AppIcon.icon` |
 | tvOS brand assets: small 400x240 and large 1280x768 imagestacks (Back, Middle, Front), top shelf 1920x720 and wide 2320x720 | `Assets-tvOS.xcassets` |
-| Icon Composer source (layers; compiles with actool) | `docs/assets/icon/Parlor.icon` |
 | App Store 1024 (opaque, no alpha) and previews | `docs/assets/icon/export/` |
 | favicon (svg, ico, 32), apple-touch-icon, icon-192, social card (1200x630, textless) | `docs/assets/` |
 | Glyph set: SVG, template imageset catalog, PNG @1x/2x/3x, contact sheet | `docs/assets/icon/glyphs`, `Glyphs.xcassets`, `export/glyphs`, `glyph-sheet.png` |
 
-The Xcode targets use the asset-catalog icons (works at iOS 17 and gives us hand-tuned dark and tinted variants). `Parlor.icon` is kept for when the project moves to Icon Composer; to switch, add it to the target and set `ASSETCATALOG_COMPILER_APPICON_NAME` to `Parlor`.
+The iPhone, iPad and Mac targets build `AppIcon.icon`; Xcode makes the older flat sizes from it for older systems. Apple TV keeps its layered image stacks, which Icon Composer does not cover.
 
 The site pages link the favicon, apple-touch-icon and social card (via `scripts/build-site.py`). For og:image to unfurl on social networks it needs an absolute URL once the domain is known.
 
