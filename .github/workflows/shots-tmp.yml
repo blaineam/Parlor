@@ -43,21 +43,13 @@ jobs:
             -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD " | tail -30
       - name: Mac window
         run: |
-          mkdir -p /tmp/out/mac/screen /tmp/root; defaults write -g AppleInterfaceStyle Dark || true
+          mkdir -p /tmp/out/mac/screen /tmp/root; defaults write -g AppleInterfaceStyle Dark || true; defaults write com.apple.dock autohide -bool true; killall Dock || true
           APP="$DD/Build/Products/Debug/Parlor.app"; codesign --force --deep --sign - "$APP" || true
           eval "$(sed -n '20,32p' tools/capture_screenshots.sh | grep -E '^(IDS|STARTER)=')"; echo "${STARTER[@]}"
-          PARLOR_DATA_ROOT=/tmp/root "$APP/Contents/MacOS/Parlor" --snapshot /tmp/x.png --snapshot-after 20 --window-size 1400x875 "${STARTER[@]}" --layout wall --hide-sidebar > /tmp/app.log 2>&1 &
+          PARLOR_DATA_ROOT=/tmp/root "$APP/Contents/MacOS/Parlor" --snapshot /tmp/x.png --snapshot-after 20 --window-size 1024x640 "${STARTER[@]}" --layout wall --hide-sidebar > /tmp/app.log 2>&1 &
+          sleep 3; open "$APP" || true
           for i in 1 2 3 4 5 6; do sleep 10; osascript -e 'tell application "Parlor" to activate' 2>/dev/null || true; screencapture -x /tmp/out/mac/screen/$i.png || true; done
           tail -5 /tmp/app.log; ls -la /tmp/out/mac/screen
-      - name: Every screen
-        if: matrix.device == 'iphone' || matrix.device == 'ipad'
-        run: |
-          case "${{ matrix.device }}" in iphone) N="iPhone 17 Pro Max"; K=iphonesimulator;; ipad) N="iPad Pro 13-inch (M5)"; K=iphonesimulator;; tv) N="Apple TV 4K (3rd generation)"; K=appletvsimulator;; esac
-          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print(next(d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name']==sys.argv[1]))" "$N")
-          rm -f docs/assets/ux/*.png
-          WAIT=8 scripts/ux-shots.sh "$U" ${{ matrix.device }} "$DD/Build/Products/Debug-$K/Parlor.app" || true
-          xcrun simctl boot "$U" 2>/dev/null || true
-          xcrun simctl launch --terminate-running-process "$U" com.blainemiller.parlor --screen frames --frames-group consoles && sleep 15 && xcrun simctl io "$U" screenshot docs/assets/ux/${{ matrix.device }}-frames.png || true
       - name: Commit the pictures
         run: |
           mkdir -p /tmp/out/${{ matrix.device }}/store /tmp/out/${{ matrix.device }}/ux
