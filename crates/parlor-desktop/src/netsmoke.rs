@@ -228,7 +228,9 @@ fn share(core: &str, frames: u32) -> i32 {
             eprintln!("FAIL after {together} frames together, buttons {buttons:#x}, guests {:?}", stream.table.guests().iter().map(|g| (g.name.clone(), g.state, g.seat)).collect::<Vec<_>>());
             return 1;
         }
-        s.step(&mut frame, None);
+        if s.step(&mut frame, None) {
+            tap.video(&frame);
+        }
         if stream.table.guests().iter().any(|g| g.state == State::Live) {
             if together == 0 {
                 println!("SHARE the guest is in seat {:?}", stream.table.guests().iter().map(|g| g.seat).collect::<Vec<_>>());
