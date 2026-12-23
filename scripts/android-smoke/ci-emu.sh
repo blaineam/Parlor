@@ -622,7 +622,6 @@ for m in re.finditer(r'<node [^>]*>',x):
     tap_desc "Join"; sleep 6
     seen=0; for i in 1 2 3 4 5 6 7 8; do has "Only the stand-in has this" && { seen=1; break; }; scroll_down; done
     [ $seen = 1 ] && has "Stand-in(&apos;|')s library" && echo "NETPLAY PASS C: the room lists the stand-in's game and whose it is" || { echo "NETPLAY FAIL C: the stand-in's game is not on screen"; rc=1; dump | grep -oE '(text|content-desc)="[^"]+"|bounds="[^"]+"' | tail -90; }
-    [ -n "${SHOW_SHOTS:-}" ] && { $SH "$OUT/c0-shelf.png"; bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c0-shelf.png"; }
     # the Suggest button on the same row as that title
     xy="$(dump | python3 -I -c "
 import re,sys
@@ -638,7 +637,6 @@ if y and s: r=min(s,key=lambda r:abs(r[2]-y[-1])); print(r[1],r[2])
     waitfor "I(&apos;|')m ready" 6 && tap_re "I(&apos;|')m ready"
     for i in $(seq 1 40); do grep -q "SHARE the guest is in seat\|^FAIL" "$OUT/peer-c.log" && break; sleep 2; done
     sleep 4; $SH "$OUT/c2-seat.png"
-    [ -n "${SHOW_SHOTS:-}" ] && bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c2-seat.png"
     # what the seat page itself says about the picture (the emulator may have no H.264 decoder a web view accepts)
     python3 "$ROOT/scripts/android-smoke/webview-eval.py" $PKG '(async () => { const v = document.getElementById("v"), codecs = RTCRtpReceiver.getCapabilities("video").codecs.map((c) => c.mimeType + " " + (c.sdpFmtpLine || "")); const st = []; (await S.pc.getStats()).forEach((r) => { if (r.type === "inbound-rtp") st.push({ kind: r.kind, bytes: r.bytesReceived, packets: r.packetsReceived, frames: r.framesReceived, decoded: r.framesDecoded, keys: r.keyFramesDecoded, dec: r.decoderImplementation, pli: r.pliCount }); }); return { size: [v.videoWidth, v.videoHeight], state: S.pc.connectionState, st, h264: codecs.filter((c) => /264/.test(c)), n: codecs.length }; })()' > "$OUT/c-page.json" 2>&1; echo "NETPLAY C: seat page: $(tail -1 "$OUT/c-page.json" | cut -c1-420)"
     python3 -I -c 'import json,sys; r=json.loads(open(sys.argv[1]).read().splitlines()[-1]); sys.exit(0 if r["size"][0] and any((s.get("decoded") or 0) > 30 for s in r["st"]) else 1)' "$OUT/c-page.json" && echo "NETPLAY PASS C: the stand-in's picture is on the app's screen" || { echo "NETPLAY FAIL C: no picture on the seat page"; rc=1; }
@@ -669,7 +667,6 @@ PY
     # the stand-in quits its game, keeps the room open for a few seconds, then leaves: the app must be back at picking in between
     back=0; for i in $(seq 1 25); do has "Pick a game together" && { back=1; break; }; kill -0 $HP 2>/dev/null || break; sleep 1; done
     [ $back = 1 ] && echo "NETPLAY PASS C: the app is back in the room" || { echo "NETPLAY FAIL C: the app is not back in the room"; rc=1; }
-    [ -n "${SHOW_SHOTS:-}" ] && { $SH "$OUT/c4-back.png"; bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c4-back.png"; }
     wait $HP; HR=$?; cat "$OUT/peer-c.log" | tail -12
     [ $HR -eq 0 ] && echo "NETPLAY PASS C: played a game only the stand-in has, and the room went on after it" || { echo "NETPLAY FAIL C: stand-in exit $HR"; rc=1; dump | grep -oE '(text|content-desc)="[^"]+"' | sort -u | head -40; }
   fi
