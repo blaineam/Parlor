@@ -119,6 +119,7 @@ targets:
                 UISceneDelegateClassName: Parlor.ExternalSceneDelegate
     sources:
       - path: Resources/Assets-iOS.xcassets
+      - path: Resources/AppIcon.icon
       # Ruffle (the Flash player), its licences and the player page: bundled, never downloaded. Not on Apple TV, which has no web view.
       - path: Resources/Flash
         type: folder
@@ -167,6 +168,7 @@ targets:
               public.filename-extension: [parlorskin]
     sources:
       - path: Resources/Assets-macOS.xcassets
+      - path: Resources/AppIcon.icon
       - path: Resources/Flash
         type: folder
         buildPhase: resources

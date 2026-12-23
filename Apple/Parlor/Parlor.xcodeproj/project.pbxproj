@@ -123,6 +123,7 @@
 		2172B0B48113BAB592DAB0BC /* ArtworkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F1B22926C37C1F419EEEF7E /* ArtworkService.swift */; };
 		21E0701521D1324D390DD1BF /* FlashFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE6AFEF94D2FCDD897D2F7D /* FlashFormat.swift */; };
 		221986F2EEA4DE8EAB32D979 /* Assets-macOS.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D76CE1F6928EE81BDE2E5DCD /* Assets-macOS.xcassets */; };
+		CCC71F3991DFA7D0520BA289 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 2C5B80CE6CF78DEF7286AD5D /* AppIcon.icon */; };
 		2296B5DDC052022F9D1A438D /* PixelFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B2FC17DA2F75C43A845EEE6 /* PixelFont.swift */; };
 		22CAECE039DD108C8058B8EA /* PixelFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B2FC17DA2F75C43A845EEE6 /* PixelFont.swift */; };
 		23398483F78597861A233CFF /* RumbleDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27635D268AA4D194F65DF9E1 /* RumbleDriver.swift */; };
@@ -418,6 +419,7 @@
 		7D0EF39F0C0E7D8133B2601C /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9D2C6EE4D0E277DD798492B /* Onboarding.swift */; };
 		7E591793605392184016DF1C /* Console.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086B96CB3746C57BC768C8D4 /* Console.swift */; };
 		7E5CBA133D7AF6035BB3BA5E /* Assets-iOS.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 416603D0A74CA64566B3B4D5 /* Assets-iOS.xcassets */; };
+		0D4F7CC8BB4E595609D5F243 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 2C5B80CE6CF78DEF7286AD5D /* AppIcon.icon */; };
 		7E6BB5FF6E6B6882BEB1FEA5 /* ImportProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B436BFD75D92FAF0295990C8 /* ImportProgressView.swift */; };
 		7E9D49A86A1CB65A51547609 /* RommLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56E3B94472D35E4FF38FCFB7 /* RommLibraryView.swift */; };
 		7EC19F77E6911914C42DC938 /* ScreenScraperClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B0854CA7A2A058692673EDE /* ScreenScraperClient.swift */; };
@@ -995,6 +997,7 @@
 		40668CAF9D3F97C5492374C4 /* OfflineKeep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineKeep.swift; sourceTree = "<group>"; };
 		413177CD2E7DC50BF0DC5CDE /* RTMPProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTMPProtocol.swift; sourceTree = "<group>"; };
 		416603D0A74CA64566B3B4D5 /* Assets-iOS.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets-iOS.xcassets"; sourceTree = "<group>"; };
+		2C5B80CE6CF78DEF7286AD5D /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		422BD1485B082F2E2A958368 /* GameIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameIdentity.swift; sourceTree = "<group>"; };
 		46357936973112C4E94B8635 /* ZipReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipReader.swift; sourceTree = "<group>"; };
 		463715ACE01E423B1AC0E4D5 /* TVProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVProfile.swift; sourceTree = "<group>"; };
@@ -1858,6 +1861,7 @@
 			isa = PBXGroup;
 			children = (
 				301201913E16A737AF96788F /* AppleRootCA-G3.cer */,
+				2C5B80CE6CF78DEF7286AD5D /* AppIcon.icon */,
 				416603D0A74CA64566B3B4D5 /* Assets-iOS.xcassets */,
 				D76CE1F6928EE81BDE2E5DCD /* Assets-macOS.xcassets */,
 				60083BE87D9BBFA67B589237 /* Assets-tvOS.xcassets */,
@@ -2168,6 +2172,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BD6A3173CCD7798FCACB47F9 /* AppleRootCA-G3.cer in Resources */,
+				0D4F7CC8BB4E595609D5F243 /* AppIcon.icon in Resources */,
 				7E5CBA133D7AF6035BB3BA5E /* Assets-iOS.xcassets in Resources */,
 				C646393F0E04203146BB71A0 /* Flash in Resources */,
 				CBBEBDA5A68D0B2E8778E134 /* Glyphs.xcassets in Resources */,
@@ -2185,6 +2190,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				145FE4B829E76AE13DE60836 /* AppleRootCA-G3.cer in Resources */,
+				CCC71F3991DFA7D0520BA289 /* AppIcon.icon in Resources */,
 				221986F2EEA4DE8EAB32D979 /* Assets-macOS.xcassets in Resources */,
 				1527AEB9FC5EA8C88C820C24 /* Flash in Resources */,
 				7F491EC3EB4E643838EF11D9 /* Glyphs.xcassets in Resources */,

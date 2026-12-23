@@ -30,7 +30,7 @@ round() { # in out size
 }
 
 echo "== iOS / App Store"
-IOS="$RES/Assets-iOS.xcassets/AppIcon.appiconset"; mkdir -p "$IOS"
+IOS="$TMP/ios"; mkdir -p "$IOS"   # flat pictures only: the iPhone, iPad and Mac apps ship AppIcon.icon
 compose 1024 "$IOS/icon-light.png" bg-light petals core
 compose 1024 "$IOS/icon-dark.png"  bg-dark petals core
 compose 1024 "$IOS/icon-tinted.png" bg-tinted petals-tinted core-tinted
@@ -40,7 +40,7 @@ cp "$IOS/icon-light.png" "$EXP/appstore-1024.png"; magick "$EXP/appstore-1024.pn
 cp "$IOS/icon-dark.png" "$EXP/ios-dark-1024.png"; cp "$IOS/icon-tinted.png" "$EXP/ios-tinted-1024.png"
 
 echo "== macOS"
-MAC="$RES/Assets-macOS.xcassets/AppIcon.appiconset"; mkdir -p "$MAC"
+MAC="$TMP/mac"; mkdir -p "$MAC"
 for s in 16 32 64 128 256 512 1024; do
   compose $s "$TMP/m.png" bg-light petals core; round "$TMP/m.png" "$MAC/mac-$s.png" $s
 done
@@ -108,25 +108,7 @@ echo '{"info":{"author":"xcode","version":1}}' > "$RES/Assets-macOS.xcassets/Con
 cp "$TV/Top Shelf Image Wide.imageset/shelf.png" "$EXP/tvos-top-shelf-wide.png"
 magick "$TMP/tv/Back.png" "$TMP/tv/Middle.png" -composite "$TMP/tv/Front.png" -composite "$EXP/tvos-large-flat.png"
 
-echo "== Icon Composer layers"; mkdir -p "$ROOT/docs/assets/icon/Parlor.icon/Assets"; cp "$SRC/petals.svg" "$SRC/core.svg" "$ROOT/docs/assets/icon/Parlor.icon/Assets/"
-echo "== appiconset manifests"
-cat > "$IOS/Contents.json" <<'J'
-{"images":[
-{"filename":"icon-light.png","idiom":"universal","platform":"ios","size":"1024x1024"},
-{"appearances":[{"appearance":"luminosity","value":"dark"}],"filename":"icon-dark.png","idiom":"universal","platform":"ios","size":"1024x1024"},
-{"appearances":[{"appearance":"luminosity","value":"tinted"}],"filename":"icon-tinted.png","idiom":"universal","platform":"ios","size":"1024x1024"}],
-"info":{"author":"xcode","version":1}}
-J
-cat > "$MAC/Contents.json" <<'J'
-{"images":[
-{"filename":"mac-16.png","idiom":"mac","scale":"1x","size":"16x16"},{"filename":"mac-32.png","idiom":"mac","scale":"2x","size":"16x16"},
-{"filename":"mac-32.png","idiom":"mac","scale":"1x","size":"32x32"},{"filename":"mac-64.png","idiom":"mac","scale":"2x","size":"32x32"},
-{"filename":"mac-128.png","idiom":"mac","scale":"1x","size":"128x128"},{"filename":"mac-256.png","idiom":"mac","scale":"2x","size":"128x128"},
-{"filename":"mac-256.png","idiom":"mac","scale":"1x","size":"256x256"},{"filename":"mac-512.png","idiom":"mac","scale":"2x","size":"256x256"},
-{"filename":"mac-512.png","idiom":"mac","scale":"1x","size":"512x512"},{"filename":"mac-1024.png","idiom":"mac","scale":"2x","size":"512x512"}],
-"info":{"author":"xcode","version":1}}
-J
-
+echo "== Icon Composer layers (core.svg there has no baked shadow: the system draws it)"; cp "$SRC/petals.svg" "$RES/AppIcon.icon/Assets/petals.svg"; cp "$SRC/bg-light.svg" "$RES/AppIcon.icon/Assets/room.svg"; cp "$SRC/bg-dark.svg" "$RES/AppIcon.icon/Assets/room-dark.svg"
 echo "== website"
 # favicon: mark on rounded indigo tile
 compose 512 "$TMP/f.png" bg-light petals core; round "$TMP/f.png" "$TMP/f-r.png" 512
