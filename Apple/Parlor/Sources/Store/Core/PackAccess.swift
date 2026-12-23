@@ -17,6 +17,9 @@ struct PackEntitlements: Equatable, Sendable {
     /// Cached answer: the player is a Neon Club member (own club purchase). Members get every pack, like Player Won.
     var clubCovers = false
 
+    /// Whether anything was ever bought. The free pack everyone may claim is not a purchase.
+    var isPaid: Bool { !purchased.isEmpty || suiteCovers || clubCovers }
+
     enum Source: Equatable, Sendable { case suite, club, purchased, freeClaim }
 
     func source(of pack: PackID) -> Source? {

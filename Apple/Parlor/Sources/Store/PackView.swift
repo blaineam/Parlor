@@ -46,6 +46,7 @@ struct PackView: View {
         .navigationTitle("Packs")
         .navigationBarTitleDisplayMode(.inline)
         .task { await store.refresh() }
+        .onAppear { PlansOffer.center.plansOpened() }
         .confirmationDialog("Keep this pack for free?", isPresented: Binding(get: { confirmClaim != nil }, set: { if !$0 { confirmClaim = nil } }), titleVisibility: .visible) {
             if let pack = confirmClaim { Button("Keep \(pack.title) for free") { store.claimFree(pack) } }
             Button("Cancel", role: .cancel) {}

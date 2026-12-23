@@ -197,4 +197,19 @@ final class PackCopyTests: XCTestCase {
         XCTAssertNotNil(e.source(of: .tubes), "a bought pack survives a lapsed membership")
         XCTAssertNil(e.source(of: .daylight))
     }
+
+    /// Who is never offered the club: anyone who bought a pack, the club or the Suite. The free pack is not a purchase.
+    func testAnyPurchaseCountsAsPaid() {
+        XCTAssertFalse(PackEntitlements().isPaid)
+        XCTAssertFalse(PackEntitlements(freeClaim: .pocket).isPaid)
+        XCTAssertTrue(PackEntitlements(purchased: [.tubes]).isPaid)
+        XCTAssertTrue(PackEntitlements(suiteCovers: true).isPaid)
+        XCTAssertTrue(PackEntitlements(clubCovers: true).isPaid)
+    }
+
+    func testOnlyARealSessionCountsTowardTheOffer() {
+        let start = Date(timeIntervalSince1970: 0)
+        XCTAssertFalse(PlaySession.counts(from: start, to: start.addingTimeInterval(299)))
+        XCTAssertTrue(PlaySession.counts(from: start, to: start.addingTimeInterval(300)))
+    }
 }

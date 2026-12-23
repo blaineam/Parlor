@@ -247,6 +247,7 @@ struct LibraryView: View {
         .sheet(isPresented: $showRomm) { RommLibraryView(onPlay: { g in showRomm = false; Task { try? await Task.sleep(nanoseconds: 600_000_000); play(g) } }).parlorSheetStyle() }
         .sheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
+        .modifier(PlansOfferHost(playing: playing?.id))
         .overlay { HandoffProgressCard() }
         .modifier(TopShelfHooks(games: games, play: play))
         .modifier(NetplayPresenter(host: $netplayHost, join: $showJoin, lobby: $showLobby))

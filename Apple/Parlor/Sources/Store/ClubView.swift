@@ -33,6 +33,7 @@ struct ClubView: View {
             .frame(maxWidth: 900 * ten).frame(maxWidth: .infinity)
         }
         .task { await store.refresh() }
+        .onAppear { PlansOffer.center.plansOpened() }
         .accessibilityIdentifier("ClubView")
     }
 

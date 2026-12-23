@@ -35,3 +35,9 @@ enum ClubPolicy {
     static func requiresClub(rewindLevelIsLong: Bool) -> Bool { rewindLevelIsLong }
     static func requiresClub(rewindJumpSeconds: Int) -> Bool { rewindJumpSeconds >= 60 }
 }
+
+/// A game session long enough to count as playing, for the club offer (PlansOffer).
+enum PlaySession {
+    static let minimum: TimeInterval = 300
+    static func counts(from start: Date, to end: Date) -> Bool { end.timeIntervalSince(start) >= minimum }
+}
