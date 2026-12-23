@@ -124,6 +124,18 @@ pub struct Guest {
     pub joined: Instant,
     /// Its first keyframe request after joining is granted at once (see `KeyLimiter::request_first`).
     pub first_key_done: bool,
+    /// The room member this guest is (see [`Pass`]); empty for a guest who came with the invite link.
+    pub member: String,
+}
+
+/// A way in for one member of a netplay room whose game runs here: their own secret, let in without asking, into their own seat. The room
+/// already knows them, so nobody has to approve them again; a page that is reloaded takes its old place back.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pass {
+    pub member: String,
+    pub secret: String,
+    /// Player index, None = watching.
+    pub seat: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -139,6 +151,7 @@ pub struct TableConfig {
     pub auto_approve: bool,
     pub accept_joins: bool,
     pub join_blocked_reason: String,
+    pub passes: Vec<Pass>,
 }
 
 impl TableConfig {
@@ -154,6 +167,7 @@ impl TableConfig {
             auto_approve: false,
             accept_joins: true,
             join_blocked_reason: "The host isn't taking guests right now.".into(),
+            passes: vec![],
         }
     }
 }
@@ -180,6 +194,7 @@ pub struct Table {
     guests: BTreeMap<u32, Guest>,
     offers: HashMap<u32, String>,
     kicked: HashSet<String>,
+    revoked: HashSet<String>,
     next_id: u32,
     tap: Arc<Tap>,
     keys: policy::KeyLimiter,
@@ -193,7 +208,7 @@ fn rs(t: &str, why: Option<&str>) -> Value {
 
 impl Table {
     pub fn new(cfg: TableConfig, tap: Arc<Tap>) -> Table {
-        Table { cfg, guests: BTreeMap::new(), offers: HashMap::new(), kicked: HashSet::new(), next_id: 1, tap, keys: policy::KeyLimiter::default(), epoch: Instant::now(), paused: None }
+        Table { cfg, guests: BTreeMap::new(), offers: HashMap::new(), kicked: HashSet::new(), revoked: HashSet::new(), next_id: 1, tap, keys: policy::KeyLimiter::default(), epoch: Instant::now(), paused: None }
     }
 
     pub fn guests(&self) -> Vec<Guest> {
@@ -208,8 +223,9 @@ impl Table {
     pub fn live_count(&self) -> usize {
         self.guests.values().filter(|g| g.state == State::Live).count()
     }
+    /// Seats in use, plus the ones held for room members who are not in yet.
     fn taken(&self) -> Vec<usize> {
-        self.guests.values().filter_map(|g| g.seat).collect()
+        self.guests.values().filter_map(|g| g.seat).chain(self.cfg.passes.iter().filter_map(|p| p.seat)).collect()
     }
 
     /// A relay message (`d` is the JSON body). Anything that is not a seat message is ignored.
@@ -254,25 +270,38 @@ impl Table {
         }
         let sdp = d["sdp"].as_str().filter(|s| s.len() <= MAX_OFFER_BYTES);
         let (Some(sdp), Some(1)) = (sdp, d["v"].as_i64()) else { return deny("That page is out of date. Reload and try again.") };
-        if !policy::secret_matches(d["s"].as_str().unwrap_or(""), &self.cfg.secret) {
+        let given = d["s"].as_str().unwrap_or("");
+        let pass = self.cfg.passes.iter().find(|p| policy::secret_matches(given, &p.secret)).cloned();
+        if pass.is_none() && !policy::secret_matches(given, &self.cfg.secret) {
             return deny("That invite link isn't valid any more. Ask for a new one.");
         }
         if dup {
             return vec![]; // a second join while one is open is ignored, not queued
         }
-        if pending >= MAX_PENDING {
+        let mut fx = vec![];
+        let mut live = live;
+        if let Some(p) = &pass {
+            // The same member again (a reloaded page, a dropped connection): the new page replaces the old one.
+            if let Some(old) = self.guests.values().find(|g| g.member == p.member).map(|g| g.id) {
+                fx.extend(self.drop_guest(old, false, 0));
+                live = live.saturating_sub(1);
+            }
+        } else if pending >= MAX_PENDING {
             return deny("Too many people are asking at once. Try again in a moment.");
         }
         if live >= self.cfg.max_guests {
-            return vec![Fx::Signal(Some(from), rs("full", None))];
+            fx.push(Fx::Signal(Some(from), rs("full", None)));
+            return fx;
         }
         let name: String = d["n"].as_str().unwrap_or("Guest").chars().filter(|c| *c != '\n' && *c != '\r').take(20).collect();
         let id = self.next_id;
         self.next_id += 1;
-        self.guests.insert(id, Guest { id, relay_peer: from, gid, name: if name.is_empty() { "Guest".into() } else { name }, state: State::Pending, seat: None, watch_only: false, rtt_ms: -1, loss_percent: 0.0, tx_kbps: 0, joined: Instant::now(), first_key_done: false });
+        self.guests.insert(id, Guest { id, relay_peer: from, gid, name: if name.is_empty() { "Guest".into() } else { name }, state: State::Pending, seat: None, watch_only: false, rtt_ms: -1, loss_percent: 0.0, tx_kbps: 0, joined: Instant::now(), first_key_done: false, member: pass.as_ref().map(|p| p.member.clone()).unwrap_or_default() });
         self.offers.insert(id, sdp.to_string());
-        let mut fx = vec![Fx::Changed];
-        if self.cfg.auto_approve {
+        fx.push(Fx::Changed);
+        if let Some(p) = pass {
+            fx.extend(self.approve(id, p.seat, p.seat.is_none()));
+        } else if self.cfg.auto_approve {
             fx.extend(self.approve(id, None, false));
         }
         fx
@@ -282,6 +311,8 @@ impl Table {
     pub fn approve(&mut self, id: u32, seat: Option<usize>, watch: bool) -> Vec<Fx> {
         let taken = self.taken();
         let (hp, cp) = (self.cfg.host_players, self.cfg.core_ports);
+        // A named seat is given only if it exists and nobody is in it.
+        let watch = watch || seat.is_some_and(|s| s < hp || s >= cp || self.guests.values().any(|g| g.id != id && g.seat == Some(s)));
         let Some(g) = self.guests.get_mut(&id) else { return vec![] };
         if g.state != State::Pending {
             return vec![];
@@ -292,6 +323,12 @@ impl Table {
         g.state = State::Connecting;
         g.watch_only = watch;
         vec![Fx::Accept { id, peer: g.relay_peer, sdp }, Fx::Changed]
+    }
+
+    /// The room's members and their seats. A member no longer listed loses their way in, not a game they are already in.
+    pub fn set_passes(&mut self, passes: Vec<Pass>) {
+        let revoked = &self.revoked;
+        self.cfg.passes = passes.into_iter().filter(|p| !revoked.contains(&p.member)).collect();
     }
 
     pub fn deny(&mut self, id: u32) -> Vec<Fx> {
@@ -308,6 +345,11 @@ impl Table {
         if let Some(g) = self.guests.get(&id) {
             if !g.gid.is_empty() {
                 self.kicked.insert(g.gid.clone());
+            }
+            let member = g.member.clone();
+            if !member.is_empty() {
+                self.cfg.passes.retain(|p| p.member != member); // a removed member's own link stops working too
+                self.revoked.insert(member);
             }
             fx.push(Fx::Ctl(Some(id), json!({"t": "kick"})));
             fx.push(Fx::Signal(Some(g.relay_peer), rs("kick", None)));
@@ -896,6 +938,31 @@ mod tests {
     }
 
     #[test]
+    fn a_room_members_pass_lets_them_into_their_own_seat_without_asking() {
+        let mut t = table();
+        t.cfg.core_ports = 4;
+        t.set_passes(vec![Pass { member: "ann".into(), secret: "ANNSECRET1234567".into(), seat: Some(2) }, Pass { member: "bob".into(), secret: "BOBSECRET1234567".into(), seat: Some(1) }, Pass { member: "wes".into(), secret: "WESSECRET1234567".into(), seat: None }]);
+        // Someone with the plain invite link still has to ask, and never gets a seat that is held for a member.
+        t.incoming(9, &join("link", "SECRETSECRET1234", 1, "v=0"), true);
+        assert_eq!(t.guests()[0].state, State::Pending);
+        t.approve(1, None, false);
+        assert_eq!(t.guest(1).unwrap().seat, Some(3), "seats 1 and 2 are held");
+        let fx = t.incoming(5, &join("a", "ANNSECRET1234567", 1, "v=0"), true);
+        assert!(fx.iter().any(|f| matches!(f, Fx::Accept { id: 2, peer: 5, .. })), "let in at once");
+        assert_eq!((t.guest(2).unwrap().seat, t.guest(2).unwrap().member.as_str()), (Some(2), "ann"), "her own seat, whoever came first");
+        t.incoming(6, &join("w", "WESSECRET1234567", 1, "v=0"), true);
+        assert!(t.guest(3).unwrap().watch_only && t.guest(3).unwrap().seat.is_none());
+        // A reloaded page has a new guest id: it takes the member's place back instead of finding the seat taken.
+        let fx = t.incoming(7, &join("a2", "ANNSECRET1234567", 1, "v=0"), true);
+        assert!(fx.contains(&Fx::Remove(2, 0)));
+        assert_eq!(t.guests().iter().filter(|g| g.member == "ann").map(|g| (g.id, g.seat)).collect::<Vec<_>>(), vec![(4, Some(2))]);
+        // Removed from the game: neither the page nor the pass gets them back in, even when the room sends its list again.
+        t.kick(4);
+        t.set_passes(vec![Pass { member: "ann".into(), secret: "ANNSECRET1234567".into(), seat: Some(2) }]);
+        assert!(deny_reason(&t.incoming(8, &join("a3", "ANNSECRET1234567", 1, "v=0"), true)).is_some());
+    }
+
+    #[test]
     fn a_full_table_says_full_and_names_are_trimmed() {
         let mut t = table();
         t.cfg.max_guests = 1;
@@ -1163,31 +1230,15 @@ mod tests {
         parlor_host::Frame { width: w as u32, height: h as u32, bgra, seq: n as u64 }
     }
 
-    /// A stand-in browser does exactly what the seat page does: opens the lobby, sends one `join` with its offer and the secret, waits to
-    /// be let in, connects over WebRTC and plays. Through the real host, the real relay client (against the local relay stand-in), the real
-    /// engine and the real encoders. This is the desktop half of the cross-play check; the Apple host and the page speak the same messages
-    /// (`the_wire_matches_the_apple_host_and_the_seat_page`).
-    #[test]
-    fn a_guest_joins_is_let_in_sees_the_game_and_plays() {
-        // PARLOR_SEAT_TEST_RELAY points the same test at the deployed Tether relay (the desktop CI does, to prove the Worker passes seat messages).
-        let base = std::env::var("PARLOR_SEAT_TEST_RELAY").ok().filter(|s| s.starts_with("http")).unwrap_or_else(crate::testrelay::start);
-        relay::install_tls(); // an https relay needs the provider main() installs
-        let tap = Tap::new();
-        let mut host = SeatHost::start(tap.clone(), &base, GameCfg { title: "Test Game".into(), layout: "nes".into(), sys: "nes".into(), core_ports: 2 }, true);
-        let t0 = Instant::now();
-        while host.status == Status::Connecting && t0.elapsed() < Duration::from_secs(10) {
-            host.poll();
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        assert_eq!(host.status, Status::Ready, "the host should have a room");
-        host.set_auto_approve(false);
-        let secret = host.table.cfg.secret.clone();
+    /// The guest's side of a whole seat, as the page does it, until its button has reached player 2 and it has seen and heard the game. With
+    /// `ask` the host must let them in; without it their secret alone must do.
+    fn guest_plays(host: &mut SeatHost, tap: &Arc<Tap>, base: &str, secret: &str, ask: bool) -> Browser {
         // The guest, as the page does it.
-        let guest = Relay::connect(&base, &host.code, "Pat");
+        let guest = Relay::connect(base, &host.code, "Pat");
         let (mut b, offer, pending) = Browser::new();
         let mut pending = Some(pending);
         let mut host_peer = None;
-        let (mut answered, mut approved) = (false, false);
+        let (mut answered, mut approved) = (false, !ask);
         let mut sent_join = false;
         let mut pushed = 0usize;
         let mut got_input = false;
@@ -1247,7 +1298,7 @@ mod tests {
         assert!(answered, "the host answered the offer through the relay");
         assert!(b.connected, "ICE and DTLS completed");
         assert!(got_seat_text, "the guest was told its seat: {:?}", b.text);
-        assert!(b.text.iter().any(|t| t.contains(r#""layout":"nes""#) && t.contains(r#""seat":1"#)));
+        assert!(b.text.iter().any(|t| t.contains(r#""t":"seat""#) && t.contains(r#""seat":1"#)));
         assert!(got_input, "the guest's button reached player 2 in the game loop");
         if crate::encode::video_available() {
             assert!(b.video.len() >= 10, "the guest got {} pictures", b.video.len());
@@ -1257,6 +1308,29 @@ mod tests {
             eprintln!("no H.264 encoder here: the picture assertions are skipped, the input path is what this run proves");
         }
         assert!(b.audio >= 10, "the guest heard {} audio packets", b.audio);
+        b
+    }
+
+    /// A stand-in browser does exactly what the seat page does: opens the lobby, sends one `join` with its offer and the secret, waits to
+    /// be let in, connects over WebRTC and plays. Through the real host, the real relay client (against the local relay stand-in), the real
+    /// engine and the real encoders. This is the desktop half of the cross-play check; the Apple host and the page speak the same messages
+    /// (`the_wire_matches_the_apple_host_and_the_seat_page`).
+    #[test]
+    fn a_guest_joins_is_let_in_sees_the_game_and_plays() {
+        // PARLOR_SEAT_TEST_RELAY points the same test at the deployed Tether relay (the desktop CI does, to prove the Worker passes seat messages).
+        let base = std::env::var("PARLOR_SEAT_TEST_RELAY").ok().filter(|s| s.starts_with("http")).unwrap_or_else(crate::testrelay::start);
+        relay::install_tls(); // an https relay needs the provider main() installs
+        let tap = Tap::new();
+        let mut host = SeatHost::start(tap.clone(), &base, GameCfg { title: "Test Game".into(), layout: "nes".into(), sys: "nes".into(), core_ports: 2 }, true);
+        let t0 = Instant::now();
+        while host.status == Status::Connecting && t0.elapsed() < Duration::from_secs(10) {
+            host.poll();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(host.status, Status::Ready, "the host should have a room");
+        host.set_auto_approve(false);
+        let secret = host.table.cfg.secret.clone();
+        let mut b = guest_plays(&mut host, &tap, &base, &secret, true);
         // The host's pause bar and goodbye reach the guest too.
         host.set_paused(Some("menu"));
         let t1 = Instant::now();
@@ -1267,5 +1341,95 @@ mod tests {
         assert!(b.text.iter().any(|t| t.contains(r#""t":"paused""#) && t.contains("Host paused")));
         host.stop();
         assert!(!tap.is_seated(1));
+    }
+
+    /// Two players with no game in common, through the real room code, the relay's own limits, the real seat host and engine: the guest's
+    /// library opens to the table, the host of the room picks a game only the guest has, the guest's computer runs it, and the host plays
+    /// player 2 in it with no copy and no approval. Then the guest quits the game and both are back at picking.
+    #[test]
+    fn a_room_with_nothing_in_common_plays_one_players_game() {
+        use crate::room::{Action, GameInfo, Phase, Room};
+        let _env = crate::testrelay::ENV.lock().unwrap_or_else(|e| e.into_inner());
+        relay::install_tls();
+        let base = crate::testrelay::start();
+        std::env::set_var("PARLOR_RELAY", &base);
+        let gi = |core: &str, sys: &str, crc: &str, title: &str, starter: bool| GameInfo { id: crc.into(), core_id: core.into(), system_id: sys.into(), title: title.into(), crc: crc.into(), starter };
+        let nofind = |_: &str, _: &str, _: &str| None;
+        let free = gi("bumperbash", "", "", "Bumper Bash", true);
+        // The owner has a big library: its list takes several relay messages.
+        let mut owned: Vec<GameInfo> = (0..600).map(|i| gi("bsnes", "snes", &format!("{i:08x}"), &format!("Cartridge number {i:03} with a long title"), false)).collect();
+        owned.push(free.clone());
+        let mut host = Room::lobby("Hosty");
+        host.set_library(&[free, gi("fceumm", "nes", "aaaaaaaa", "Only the host has this", false)]);
+        let t0 = Instant::now();
+        while host.code.is_empty() {
+            host.poll(&nofind);
+            assert!(t0.elapsed() < Duration::from_secs(10), "no room code");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let mut guest = Room::join(&host.code, "Guesty");
+        guest.set_library(&owned);
+        let step = |h: &mut Room, g: &mut Room| {
+            let a = (h.poll(&nofind), g.poll(&nofind));
+            assert!(t0.elapsed() < Duration::from_secs(50), "stuck: host {:?} {:?} guest {:?} {:?}", h.phase, h.roster, g.phase, g.roster);
+            std::thread::sleep(Duration::from_millis(5));
+            a
+        };
+        while host.shelf().len() < 601 || guest.shelf().len() < 601 {
+            step(&mut host, &mut guest);
+        }
+        assert_eq!(host.common.len(), 1, "only the free game is in common");
+        assert!(host.shelf().iter().chain(&guest.shelf()).all(|(_, g)| g.title != "Bumper Bash"), "and it is not listed again as someone's own");
+        let (h_tok, g_tok) = (host.token.clone(), guest.token.clone());
+        assert!(host.shelf().iter().any(|(own, g)| *own == h_tok && g.title == "Only the host has this"));
+        assert!(!host.choose("bsnes", "00000010"), "not a game in common");
+        let pick = crate::roster::LibEntry { core: "bsnes".into(), crc: "00000010".into(), title: "Cartridge number 016 with a long title".into(), sys: "snes".into() };
+        guest.suggest_from(&g_tok, &pick);
+        while host.roster.picks.is_empty() {
+            step(&mut host, &mut guest);
+        }
+        assert_eq!(host.roster.picks[0].own, g_tok);
+        assert!(host.choose_from(&g_tok, &pick));
+        while guest.game.is_none() {
+            step(&mut host, &mut guest);
+        }
+        assert!(host.error.is_none() && guest.error.is_none() && host.game.is_none(), "the host needs no copy");
+        assert_eq!((guest.my_member().unwrap().slots.clone(), host.my_member().unwrap().slots.clone()), (vec![0], vec![1]), "the owner sits first");
+        host.set_ready(true);
+        guest.set_ready(true);
+        while !host.can_start() {
+            step(&mut host, &mut guest);
+        }
+        assert!(host.start().is_none(), "nothing runs on the host's computer");
+        let (game, couch) = loop {
+            if let (_, Some(Action::Host(g, n))) = step(&mut host, &mut guest) {
+                break (g, n);
+            }
+        };
+        assert_eq!((game.title.as_str(), couch), ("Cartridge number 016 with a long title", 1));
+        let tap = Tap::new();
+        let mut stream = SeatHost::start(tap.clone(), &base, GameCfg { title: game.title.clone(), layout: "snes".into(), sys: "snes".into(), core_ports: 2 }, true);
+        while host.seat_url.is_none() {
+            stream.poll();
+            stream.table.set_passes(guest.passes());
+            if stream.status == Status::Ready {
+                guest.stream_ready(&stream.code);
+            }
+            step(&mut host, &mut guest);
+        }
+        let url = host.seat_url.clone().unwrap();
+        assert!(url.starts_with(&format!("{base}/seat/?c={}#s=", stream.code)), "{url}");
+        assert!(!url.contains(&stream.table.cfg.secret), "the member's own secret, not the invite's");
+        let secret = url.split("#s=").nth(1).unwrap().to_string();
+        drop(guest_plays(&mut stream, &tap, &base, &secret, false));
+        // The owner quits the game: the room is still there, picking again, with everyone's library open.
+        guest.stream_over();
+        stream.stop();
+        let mut told = false;
+        while host.shelf().len() < 601 || !guest.roster.pre {
+            told |= matches!(step(&mut host, &mut guest).0, Some(Action::StopStream));
+        }
+        assert!(told, "the host's window is told the game is over");
+        assert!(host.phase == Phase::Lobby && guest.phase == Phase::Lobby && host.seat_url.is_none() && host.roster.members.len() == 2);
     }
 }

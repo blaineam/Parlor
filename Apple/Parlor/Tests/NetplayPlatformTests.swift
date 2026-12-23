@@ -8,6 +8,7 @@ final class NetplayPlatformTests: XCTestCase {
     func testHelloAndRosterCarryThePlatform() throws {
         let hello = Control.hello(token: "t", couch: 1, spectate: false, core: "fceumm", crc: "ab")
         XCTAssertEqual(hello["plat"]?.string, NetplayPlatform.current)
+        XCTAssertEqual(Roster.decodeCaps(hello["cap"]), RoomCap.mine)
         var r = Roster(core: "fceumm", title: "T", crc: "ab", maxPlayers: 2)
         r.hello(token: "host", peerID: 1, couch: 1, spectate: false, platform: "macos-arm64")
         r.hello(token: "guest", peerID: 2, couch: 1, spectate: false, platform: "ios-arm64")
@@ -160,13 +161,13 @@ final class PregameLobbyTests: XCTestCase {
 
     func testLibMessageCarriesOnlyCoreCrcTitleSystemAndIsBounded() throws {
         let many = (0..<350).map { g("c\($0)", String(repeating: "x", count: 90), crc: "AB\($0)") }
-        let j = Control.lib(token: "t", games: many)
-        XCTAssertEqual(j["t"]?.string, "lib"); XCTAssertEqual(j["tok"]?.string, "t")
-        let games = try XCTUnwrap(j["games"]?.array)
+        let pages = Control.pages("lib", token: "t", games: many)
+        XCTAssertTrue(pages.allSatisfy { $0["t"]?.string == "lib" && $0["tok"]?.string == "t" })
+        let games = pages.flatMap { $0["games"]?.array ?? [] }
         XCTAssertEqual(games.count, 300)
         XCTAssertEqual(games[0]["title"]?.string?.count, 60)
         XCTAssertEqual(Set(try XCTUnwrap(games[0].objectKeys)), ["core", "crc", "title", "sys"])
-        XCTAssertEqual(NetGame.decodeList(j["games"]).count, 300)
+        XCTAssertEqual(NetGame.decodeList(.array(games + games)).count, 300)
     }
 
     // D2: wait for a joiner's list before recomputing, at most the grace period.
@@ -257,9 +258,129 @@ final class PregameLobbyTests: XCTestCase {
         XCTAssertEqual([s["t"]?.string, s["tok"]?.string, s["core"]?.string, s["crc"]?.string], ["suggest", "t", "mgba", "bb"])
         let u = Control.unsuggest(token: "t")
         XCTAssertEqual([u["t"]?.string, u["tok"]?.string], ["unsuggest", "t"])
-        let c = Control.common([g("mgba", "Two", crc: "bb")])
-        XCTAssertEqual(c["t"]?.string, "common"); XCTAssertEqual(c["games"]?.array?.count, 1)
+        let c = Control.pages("common", games: [g("mgba", "Two", crc: "bb")])
+        XCTAssertEqual(c.count, 1); XCTAssertEqual(c[0]["t"]?.string, "common"); XCTAssertEqual(c[0]["games"]?.array?.count, 1)
+        XCTAssertNil(c[0]["n"], "one page is the message older builds know")
         XCTAssertTrue(NetGame.decodeList(.array([.object(["core": .string("")])])).isEmpty, "an entry without a core is ignored")
+    }
+}
+
+/// Nothing in common: one player's game for the whole room (docs/NETPLAY.md, "Anyone's library"). The same rules, case for case, as
+/// `roster.rs` and `RosterTest.kt`.
+final class RoomShelfTests: XCTestCase {
+    private let both = [RoomCap.seat, RoomCap.stream]
+    private func g(_ core: String, _ title: String, crc: String = "", sys: String = "n64") -> NetGame { NetGame(core: core, crc: crc, title: title, sys: sys) }
+    private func room(_ caps: [[String]?], couch: [Int] = []) -> Roster {
+        var r = Roster(maxPlayers: 4, pre: true)
+        for (i, c) in caps.enumerated() {
+            r.hello(token: "p\(i)", peerID: i, couch: i < couch.count ? couch[i] : 1, spectate: false)
+            r.setCaps(token: "p\(i)", c)
+        }
+        return r
+    }
+
+    func testTheShelvesOpenOnlyWhenNothingIsInCommonAndSayWhyWhenTheyCannot() {
+        XCTAssertEqual(LobbyLogic.shelf(room([both, both]).members, shared: 0), .open)
+        XCTAssertEqual(LobbyLogic.shelf(room([both, both]).members, shared: 1), .closed, "games in common: pick from those, as before")
+        XCTAssertEqual(LobbyLogic.shelf(room([both]).members, shared: 0), .closed, "alone in the room")
+        XCTAssertEqual(LobbyLogic.shelf(room([both, nil]).members, shared: 0), .old, "an older build at the table")
+        XCTAssertEqual(LobbyLogic.shelf(room([both, []]).members, shared: 0), .tv, "a device that cannot take a streamed seat")
+        XCTAssertEqual(LobbyLogic.shelf(room([[RoomCap.seat], [RoomCap.seat]]).members, shared: 0), .off, "nobody can stream")
+        var r = room([both, both])
+        r.hello(token: "w", peerID: 9, couch: 1, spectate: true)
+        XCTAssertEqual(LobbyLogic.shelf(r.members, shared: 0), .open, "a watcher does not decide")
+    }
+
+    func testRowsSayWhoseLibraryAGameIsFrom() {
+        var r = room([both, both, [RoomCap.seat]])
+        let shelves = ["p0": [g("a", "Zed")], "p1": [g("a", "alpha"), g("b", "Zed")], "p2": [g("c", "Cannot stream")], "gone": [g("d", "Left")]]
+        XCTAssertTrue(LobbyLogic.shelfRows(r, shelves: shelves).isEmpty, "closed")
+        r.shelf = .open
+        let rows = LobbyLogic.shelfRows(r, shelves: shelves)
+        XCTAssertEqual(rows.map { "\($0.title) \($0.owner)" }, ["alpha p1", "Zed p0", "Zed p1"])
+        XCTAssertEqual(LobbyLogic.shelfRows(r, shelves: shelves, common: [g("a", "Zed")]).map(\.title), ["alpha", "Zed"], "the free games everyone has are listed once")
+        XCTAssertEqual(LobbyLogic.search(rows, " ZE ").count, 2)
+        XCTAssertEqual(LobbyLogic.search(rows, "").count, 3)
+    }
+
+    func testOnlyAListedGameOfSomeoneWhoCanStreamItIsPicked() {
+        var r = room([both, both, [RoomCap.seat]])
+        let shelf = [g("pcsx_rearmed", "Disc one", sys: "psx"), g("pcsx_rearmed", "Disc two", sys: "psx")]
+        let two = shelf[1].owned(by: "p1")
+        XCTAssertFalse(r.suggest(token: "p0", from: two, shelf: shelf), "the shelves are not open")
+        r.shelf = .open
+        XCTAssertFalse(r.suggest(token: "p0", from: g("x", "Nope").owned(by: "p1"), shelf: shelf))
+        XCTAssertFalse(r.suggest(token: "p0", from: shelf[1].owned(by: "p2"), shelf: shelf), "p2 cannot stream")
+        XCTAssertTrue(r.suggest(token: "p0", from: two, shelf: shelf))
+        XCTAssertEqual(r.picks.first?.game, two, "no crc: the title decides, and the owner rides along")
+        r.prunePicks(common: [], checkCommon: true)
+        XCTAssertEqual(r.picks.count, 1, "not in common is the point")
+        var demoted: [String: Int] = [:], couches: [String: Int] = [:]
+        XCTAssertFalse(r.chooseStream(shelf[1].owned(by: "p2"), maxPlayers: 2, shelf: shelf, demoted: &demoted, couches: &couches))
+        XCTAssertTrue(r.chooseStream(two, maxPlayers: 2, shelf: shelf, demoted: &demoted, couches: &couches))
+        XCTAssertEqual([r.title, r.owner], ["Disc two", "p1"])
+        XCTAssertTrue(r.picks.isEmpty); XCTAssertFalse(r.pre); XCTAssertEqual(r.shelf, .closed)
+        XCTAssertEqual(r.members.map(\.slots), [[1], [0], []], "the owner sits first; the third watches a two-player game")
+        XCTAssertEqual(demoted, ["p2": 1])
+    }
+
+    func testAStreamedGameGivesOneControllerPerOtherDeviceAndTheCouchesBack() throws {
+        var r = room([both, both, both], couch: [2, 1, 1])
+        r.shelf = .open
+        let four = g("n64", "Four player", crc: "1")
+        var demoted: [String: Int] = [:], couches: [String: Int] = [:]
+        XCTAssertTrue(r.chooseStream(four.owned(by: "p2"), maxPlayers: 4, shelf: [four], demoted: &demoted, couches: &couches))
+        XCTAssertEqual(r.members.map(\.slots), [[1], [2], [0]])
+        r.setCouch(token: "p2", n: 2); r.setCouch(token: "p0", n: 2)
+        XCTAssertEqual(r.members[0].slots.count, 1, "a streamed seat is one controller")
+        r.compactSeats()
+        XCTAssertEqual(r.members.map(\.slots), [[2], [3], [0, 1]], "the owner's own controllers come first")
+        XCTAssertEqual(try XCTUnwrap(Roster.decode(JSONValue.parse(try XCTUnwrap(Control.roster(r).text())) ?? .null)), r, "owner and abilities survive the wire")
+        r.started = true
+        r.disconnected(peerID: 1)
+        XCTAssertTrue(r.endStream(couches: couches))
+        XCTAssertTrue(r.pre); XCTAssertFalse(r.started); XCTAssertEqual(r.owner, "")
+        XCTAssertEqual(r.members.map(\.token), ["p0", "p2"], "someone who dropped out is not held a seat")
+        XCTAssertEqual(r.members[0].slots.count, 2, "p0's couch of two is back")
+        XCTAssertFalse(r.endStream())
+        r.shelf = .open
+        let solo = g("mgba", "Solo", crc: "2", sys: "gba")
+        XCTAssertTrue(r.chooseStream(solo.owned(by: "p2"), maxPlayers: 1, shelf: [solo], demoted: &demoted, couches: &couches))
+        XCTAssertEqual(r.members.map(\.spectator), [true, false], "one player at a time: the rest watch")
+        XCTAssertEqual(demoted, ["p0": 2])
+        XCTAssertTrue(r.endStream(couches: couches))
+        XCTAssertEqual(r.members.map(\.spectator), [false, false], "players again, or the shelves would close on a lone player")
+        XCTAssertEqual(r.members.map(\.slots.count), [2, 1])
+        XCTAssertEqual(LobbyLogic.shelf(r.members, shared: 0), .open)
+    }
+
+    /// The relay drops a message over 16 KB without a word: a big library used to vanish and leave the room with nothing in common.
+    func testALongListGoesOutInPagesUnderTheRelaysLimitAndComesBackWhole() throws {
+        let games = (0..<900).map { g("mednafen_supergrafx", String(format: "%04d ", $0) + String(repeating: "ゲ", count: 50), crc: String(format: "%08x", $0)) }
+        let pages = Control.pages("shelf", token: "tok", games: games, max: NetGame.maxShelf)
+        XCTAssertGreaterThan(pages.count, 5)
+        for p in pages {
+            let frame = JSONValue.object(["t": .string("msg"), "to": .int(3), "data": p])
+            XCTAssertLessThan(try XCTUnwrap(frame.text()).utf8.count, 16 * 1024)
+        }
+        var rx = GamePages()
+        var whole: [NetGame]?
+        for (i, p) in pages.enumerated() {
+            whole = rx.add(p, max: NetGame.maxShelf)
+            XCTAssertEqual(whole != nil, i == pages.count - 1)
+        }
+        XCTAssertEqual(whole, games)
+        XCTAssertNil(rx.add(pages[0], max: NetGame.maxShelf)); XCTAssertNil(rx.add(pages[1], max: NetGame.maxShelf))
+        XCTAssertEqual(rx.add(Control.pages("shelf", games: Array(games.prefix(2)))[0], max: NetGame.maxShelf)?.count, 2, "a new list replaces one that was cut short")
+        XCTAssertNil(rx.add(try XCTUnwrap(pages.last), max: NetGame.maxShelf), "a tail without its head is not a list")
+        XCTAssertEqual(Control.pages("lib", games: []).count, 1, "an empty list is still told")
+    }
+
+    func testAnOlderRosterHasNoneOfIt() throws {
+        let j = JSONValue.parse(#"{"k":"pl","t":"roster","game":{"core":"fceumm"},"members":[{"tok":"a","peer":1}]}"#)
+        let r = try XCTUnwrap(Roster.decode(try XCTUnwrap(j)))
+        XCTAssertFalse(r.isStream); XCTAssertEqual(r.shelf, .closed); XCTAssertNil(r.members[0].caps)
+        XCTAssertNil(Control.roster(r)["shelf"]); XCTAssertNil(Control.roster(r)["game"]?["own"])
     }
 }
 

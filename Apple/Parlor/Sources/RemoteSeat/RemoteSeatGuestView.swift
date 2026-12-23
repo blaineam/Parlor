@@ -16,13 +16,17 @@ struct RemoteInvite: Identifiable, Equatable {
 /// the screen kept awake and real haptics on the controls.
 struct RemoteSeatGuestView: View {
     let invite: RemoteInvite
+    /// A seat in a netplay room's streamed game: the room already let this player in, so the page joins by itself.
+    var inRoom = false
+    /// What the close button does (nil = just close).
+    var onLeave: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color(red: 0.043, green: 0.031, blue: 0.125).ignoresSafeArea()
-            SeatWebView(url: invite.url)
-            Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).padding(9).background(.black.opacity(0.55), in: Circle()).foregroundStyle(.white) }
+            SeatWebView(url: invite.url, joins: inRoom)
+            Button { if let onLeave { onLeave() } else { dismiss() } } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).padding(9).background(.black.opacity(0.55), in: Circle()).foregroundStyle(.white) }
                 .buttonStyle(.plain).padding(.leading, 10).padding(.top, 4).accessibilityLabel("Leave the game")
         }
         #if os(iOS)
@@ -52,7 +56,10 @@ private final class SeatCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         #endif
     }
 
-    @MainActor func makeView(url: URL) -> WKWebView {
+    /// Presses the page's own Join button once the page has wired it up (also after its Try again, which reloads).
+    private static let joinScript = "(function t(n) { const b = document.getElementById('go'); if (b && b.onclick) b.click(); else if (n < 50) setTimeout(() => t(n + 1), 100); })(0)"
+
+    @MainActor func makeView(url: URL, joins: Bool) -> WKWebView {
         let c = WKWebViewConfiguration()
         c.mediaTypesRequiringUserActionForPlayback = []
         #if os(iOS)
@@ -64,6 +71,7 @@ private final class SeatCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
         // The page's Haptics button follows the app's own settings (Settings > Haptics, and the touch controls' Haptics).
         let haptics = RemoteSeatPolicy.hapticsAllowed(global: Feedback.hapticsOn, touch: TouchPrefs().resolve(system: nil, game: nil).settings.haptics)
         c.userContentController.addUserScript(WKUserScript(source: "window.__inParlor = true; window.__parlorHaptics = \(haptics); try { const n = \(quoted)[0]; if (n) localStorage.setItem('seat.name', n); } catch (e) {}", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if joins { c.userContentController.addUserScript(WKUserScript(source: Self.joinScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true)) }
         c.userContentController.add(self, name: "parlorHaptic")
         let v = WKWebView(frame: .zero, configuration: c)
         v.navigationDelegate = self
@@ -85,16 +93,18 @@ private final class SeatCoordinator: NSObject, WKNavigationDelegate, WKScriptMes
 #if os(iOS)
 private struct SeatWebView: UIViewRepresentable {
     let url: URL
+    let joins: Bool
     func makeCoordinator() -> SeatCoordinator { SeatCoordinator(host: url.host) }
-    func makeUIView(context: Context) -> WKWebView { context.coordinator.makeView(url: url) }
+    func makeUIView(context: Context) -> WKWebView { context.coordinator.makeView(url: url, joins: joins) }
     func updateUIView(_ view: WKWebView, context: Context) {}
     static func dismantleUIView(_ view: WKWebView, coordinator: SeatCoordinator) { SeatCoordinator.tearDown(view) }
 }
 #else
 private struct SeatWebView: NSViewRepresentable {
     let url: URL
+    let joins: Bool
     func makeCoordinator() -> SeatCoordinator { SeatCoordinator(host: url.host) }
-    func makeNSView(context: Context) -> WKWebView { context.coordinator.makeView(url: url) }
+    func makeNSView(context: Context) -> WKWebView { context.coordinator.makeView(url: url, joins: joins) }
     func updateNSView(_ view: WKWebView, context: Context) {}
     static func dismantleNSView(_ view: WKWebView, coordinator: SeatCoordinator) { SeatCoordinator.tearDown(view) }
 }

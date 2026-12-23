@@ -43,6 +43,11 @@ final class RemoteSeatModel {
     private(set) var suggestions: [RemoteSuggestion] = []
     /// The host accepted a suggestion; the flow switches games without dropping anyone.
     @ObservationIgnored var onPlayRequest: ((Game) -> Void)?
+    /// This game runs for a netplay room: its members come in with their own passes, and the room (not this table) picks the next game.
+    @ObservationIgnored let forRoom: Bool
+    @ObservationIgnored var passes: [RemotePass] = [] { didSet { host?.setPasses(passes) } }
+    /// The relay room code guests join this game with.
+    var code: String? { lobby.code }
     @ObservationIgnored private var library: [Game] = []
     @ObservationIgnored private var covers: [Int: Data] = [:]
     /// Quality notes already shown as a banner this session (each one at most once).
@@ -89,7 +94,8 @@ final class RemoteSeatModel {
         #endif
     }
 
-    init() {
+    init(forRoom: Bool = false) {
+        self.forRoom = forRoom
         let name = UserDefaults.standard.string(forKey: "netplay.playerName") ?? "Host"
         lobby = Lobby(baseURL: Self.relayURL, displayName: name, invitePath: "/seat/")
     }
@@ -105,6 +111,7 @@ final class RemoteSeatModel {
         var cfg = RemoteSeatHost.Config(secret: secret, title: game.title, layout: RemoteSeatPolicy.layout(forCore: game.coreID), sys: RemoteSeatPad.systemName(forSystem: game.systemID), pad: RemoteSeatPad.json(forSystem: game.systemID), library: sharedEntries, corePorts: max(corePorts, hostPlayers),
                                         hostPlayers: hostPlayers, maxGuests: device.maxGuests)
         // Latency probe for QA: the page's frameMs/inputMs need the per-frame clock this sends. It was never switched on, so they read n = 0.
+        cfg.passes = passes
         cfg.debugTelemetry = ProcessInfo.processInfo.arguments.contains("--seat-telemetry")
         let h = RemoteSeatHost(config: cfg)
         h.onChange = { [weak self] in Task { @MainActor in self?.refresh() } }

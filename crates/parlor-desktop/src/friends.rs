@@ -4,6 +4,7 @@
 use crate::app::{App, Sheet};
 use crate::i18n::{fill, tr};
 use crate::room::{Action, GameInfo, Phase, Room};
+use crate::roster::{self, LibEntry};
 use crate::theme::*;
 use eframe::egui::{self, vec2, Align2, CornerRadius, RichText, Stroke};
 use std::time::Duration;
@@ -12,11 +13,25 @@ pub struct FriendsUi {
     pub join_text: String,
     pub qr: Option<(String, egui::TextureHandle)>,
     pub name: String,
+    /// The open shelves: what is typed in the search field, and how many rows are shown.
+    pub shelf_query: String,
+    pub shelf_rows: usize,
+    /// The seat page already opened for the streamed game this player is in.
+    opened_seat: Option<String>,
+}
+
+/// Rows of the open shelves shown at first, and added by each Show more.
+const SHELF_ROWS: usize = 40;
+
+/// The shelf rows that match the search field.
+pub fn shelf_matches(title: &str, query: &str) -> bool {
+    let q = query.trim().to_lowercase();
+    q.is_empty() || title.to_lowercase().contains(&q)
 }
 
 impl FriendsUi {
     pub fn new(name: &str) -> FriendsUi {
-        FriendsUi { join_text: String::new(), qr: None, name: name.to_string() }
+        FriendsUi { join_text: String::new(), qr: None, name: name.to_string(), shelf_query: String::new(), shelf_rows: SHELF_ROWS, opened_seat: None }
     }
 }
 
@@ -49,7 +64,7 @@ impl App {
             return;
         }
         let name = self.friends.name.clone();
-        self.room = Some(Room::host(GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone() }, &name));
+        self.room = Some(Room::host(GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone(), starter: !g.starter_id.is_empty() }, &name));
         self.room_games_ready = false;
         self.sheet = Sheet::Room;
     }
@@ -101,7 +116,7 @@ impl App {
             .games
             .iter()
             .filter(|g| g.storage_path(&self.paths).map(|p| p.exists()).unwrap_or(true))
-            .map(|g| GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone() })
+            .map(|g| GameInfo { id: g.id.clone(), core_id: g.core_id(), system_id: g.system_id.clone(), title: g.title.clone(), crc: g.crc32.clone(), starter: !g.starter_id.is_empty() })
             .collect();
         room.set_library(&self.room_games);
     }
@@ -114,10 +129,23 @@ impl App {
         let find = |core: &str, crc: &str, title: &str| -> Option<GameInfo> { crate::room::find_game(found, core, crc, title) };
         let action = room.poll(&find);
         ctx.request_repaint_after(Duration::from_millis(60));
-        if let Some(Action::Start(game, shared)) = action {
-            self.sheet = Sheet::None;
-            self.play_with(&game.id, ctx, Some(shared));
+        match action {
+            Some(Action::Start(game, shared)) => {
+                self.sheet = Sheet::None;
+                self.play_with(&game.id, ctx, Some(shared));
+            }
+            Some(Action::Host(game, couch)) => self.host_for_room(&mut room, &game, couch, ctx),
+            Some(Action::StopStream) => {
+                if self.room_stream {
+                    self.room_stream = false; // the room already knows
+                    self.finish_play();
+                }
+                self.sheet = Sheet::Room;
+                self.say(tr("The game ended. Pick another."));
+            }
+            None => {}
         }
+        self.stream_poll(&mut room);
         let notices = room.take_notices();
         self.room = Some(room);
         for n in notices {
@@ -129,7 +157,8 @@ impl App {
         };
         if let Some(why) = ended {
             let was_playing = self.playing.as_ref().map(|p| p.handle.launch.net.is_some()).unwrap_or(false);
-            if was_playing {
+            if was_playing || self.room_stream {
+                self.room_stream = false;
                 self.finish_play();
             }
             self.room = None;
@@ -138,6 +167,57 @@ impl App {
             }
             if !why.is_empty() {
                 self.say(tr_room(&why));
+            }
+        }
+    }
+
+    /// Runs `game` here for the whole room: it starts like any game of this player's (their own saves), and a seat host streams it to the
+    /// members, each let in with their own pass.
+    fn host_for_room(&mut self, room: &mut Room, game: &GameInfo, couch: usize, ctx: &egui::Context) {
+        self.sheet = Sheet::None;
+        self.play(&game.id, ctx); // ends whatever was running; `play` says why when it cannot start
+        if self.playing.as_ref().map(|p| p.game_id != game.id).unwrap_or(true) {
+            room.stream_over();
+            self.sheet = Sheet::Room;
+            return;
+        }
+        use crate::seat_policy as policy;
+        let cfg = crate::seat::GameCfg { title: game.title.clone(), layout: policy::layout_for_core(&game.core_id).into(), sys: game.system_id.clone(), core_ports: policy::ports_for_system(&game.system_id) };
+        let mut h = crate::seat::SeatHost::start(self.seat_tap.clone(), &crate::relay::base(), cfg, false);
+        h.table.cfg.host_players = couch;
+        h.table.set_passes(room.passes());
+        self.seat = Some(h);
+        self.room_stream = true;
+    }
+
+    /// Once a frame around a streamed game: the owner keeps the guest list and hands out the ways in; everyone else opens theirs.
+    fn stream_poll(&mut self, room: &mut Room) {
+        if self.room_stream {
+            let mut failed = None;
+            if let Some(h) = &mut self.seat {
+                h.table.set_passes(room.passes());
+                match &h.status {
+                    crate::seat::Status::Ready => room.stream_ready(&h.code),
+                    crate::seat::Status::Failed(why) => failed = Some(why.clone()),
+                    crate::seat::Status::Connecting => {}
+                }
+            } else {
+                failed = Some(String::new());
+            }
+            if let Some(why) = failed {
+                room.stream_over();
+                self.room_stream = false;
+                self.finish_play();
+                self.sheet = Sheet::Room;
+                if !why.is_empty() {
+                    self.say(why);
+                }
+            }
+        } else if room.seat_url != self.friends.opened_seat {
+            self.friends.opened_seat = room.seat_url.clone();
+            if let Some(url) = &room.seat_url {
+                crate::link::open_in_browser(url);
+                self.sheet = Sheet::Room;
             }
         }
     }
@@ -151,6 +231,9 @@ impl App {
             Lobby,
             Choose(String, String),
             Suggest(String, String),
+            ChooseFrom(String, LibEntry),
+            SuggestFrom(String, LibEntry),
+            OpenSeat(String),
             Unsuggest,
             Back,
             Leave,
@@ -204,6 +287,25 @@ impl App {
                     _ => {
                         let heading = if room.roster.pre { tr("Pick a game").to_string() } else { room.roster.title.clone() };
                         ui.label(RichText::new(heading).heading().color(CREAM));
+                        if room.streaming() {
+                            let line = if room.is_owner() { tr("From your library. It runs on this computer.").to_string() } else { fill("From {name}'s library. It runs on their device.", &[("name", &room.owner_name())]) };
+                            ui.label(RichText::new(line).small().color(CYAN));
+                            if room.phase == Phase::Playing && !room.is_owner() {
+                                match room.seat_url.clone() {
+                                    None => {
+                                        ui.label(RichText::new(fill("Setting up {name}'s game\u{2026}", &[("name", &room.owner_name())])).color(TEXT_MUTED));
+                                    }
+                                    Some(url) => {
+                                        ui.horizontal(|ui| {
+                                            ui.label(RichText::new(tr("The game is open in your browser.")).color(MINT));
+                                            if ui.button(tr("Open it again")).clicked() {
+                                                todo = Do::OpenSeat(url);
+                                            }
+                                        });
+                                    }
+                                }
+                            }
+                        }
                         if room.is_host {
                             ui.horizontal(|ui| {
                                 if let Some(t) = &qr {
@@ -253,8 +355,11 @@ impl App {
                                     let who = room.roster.me(&p.token).map(|m| if m.token == room.token { tr("You").to_string() } else { room.name_of(m) }).unwrap_or_default();
                                     ui.label(RichText::new(&p.title).color(CREAM));
                                     ui.label(RichText::new(who).small().color(CYAN));
+                                    if !p.own.is_empty() {
+                                        ui.label(RichText::new(whose(room, &p.own)).small().color(TEXT_MUTED));
+                                    }
                                     if room.is_host && ui.button(tr("Play this")).clicked() {
-                                        todo = Do::Choose(p.core.clone(), p.crc.clone());
+                                        todo = if p.own.is_empty() { Do::Choose(p.core.clone(), p.crc.clone()) } else { Do::ChooseFrom(p.own.clone(), LibEntry { core: p.core.clone(), crc: p.crc.clone(), title: p.title.clone(), sys: p.sys.clone() }) };
                                     }
                                     if p.token == room.token && ui.button(tr("Withdraw")).clicked() {
                                         todo = Do::Unsuggest;
@@ -266,7 +371,7 @@ impl App {
                             if room.common.is_empty() {
                                 ui.label(RichText::new(tr("No game in common yet. Add the same game on each computer.")).small().color(TEXT_FAINT));
                             }
-                            let mine = room.roster.picks.iter().find(|p| p.token == room.token).map(|p| (p.core.clone(), p.crc.clone()));
+                            let mine = room.roster.picks.iter().find(|p| p.token == room.token && p.own.is_empty()).map(|p| (p.core.clone(), p.crc.clone()));
                             egui::ScrollArea::vertical().max_height(180.0).id_salt("common").show(ui, |ui| {
                                 for g in &room.common {
                                     ui.horizontal(|ui| {
@@ -282,6 +387,50 @@ impl App {
                                             todo = Do::Suggest(g.core.clone(), g.crc.clone());
                                         }
                                     });
+                                }
+                            });
+                        }
+                        if room.roster.pre && room.phase == Phase::Lobby && !room.roster.shelf.is_empty() {
+                            ui.add_space(6.0);
+                            label_caps(ui, tr("From anyone's library"));
+                            let note = match room.roster.shelf.as_str() {
+                                roster::SHELF_OPEN => tr("Nothing else in common, so pick from anyone's library. Their device runs the game and streams it to the others. No game files are copied."),
+                                roster::SHELF_TV => tr("Apple TV can't join a game from someone else's library yet."),
+                                roster::SHELF_OFF => tr("Nobody at this table can stream a game. A player on iPhone, iPad, Mac, Windows or Linux can."),
+                                _ => tr("To pick from anyone's library, everyone here needs the newest Parlor."),
+                            };
+                            ui.label(RichText::new(note).small().color(TEXT_MUTED));
+                            let all = room.shelf();
+                            if all.len() > 12 {
+                                let r = ui.add(egui::TextEdit::singleline(&mut self.friends.shelf_query).hint_text(tr("Search these games")).desired_width(f32::INFINITY));
+                                if r.changed() {
+                                    self.friends.shelf_rows = SHELF_ROWS;
+                                }
+                            }
+                            let found: Vec<_> = all.iter().filter(|(_, g)| all.len() <= 12 || shelf_matches(&g.title, &self.friends.shelf_query)).collect();
+                            let mine = room.roster.picks.iter().find(|p| p.token == room.token && !p.own.is_empty()).cloned();
+                            egui::ScrollArea::vertical().max_height(200.0).id_salt("shelf").show(ui, |ui| {
+                                for (own, g) in found.iter().take(self.friends.shelf_rows) {
+                                    ui.horizontal(|ui| {
+                                        ui.label(RichText::new(&g.title).color(CREAM));
+                                        ui.label(RichText::new(whose(room, own)).small().color(CYAN));
+                                        if crate::seat_policy::ports_for_system(&g.sys) == 1 {
+                                            ui.label(RichText::new(tr("one player, the rest watch")).small().color(TEXT_FAINT));
+                                        }
+                                        if room.is_host && ui.button(tr("Play this")).clicked() {
+                                            todo = Do::ChooseFrom(own.clone(), g.clone());
+                                        }
+                                        if mine.as_ref().is_some_and(|p| &p.own == own && p.core == g.core && p.crc == g.crc && p.title == g.title) {
+                                            if ui.button(tr("Withdraw")).clicked() {
+                                                todo = Do::Unsuggest;
+                                            }
+                                        } else if ui.button(tr("Suggest")).clicked() {
+                                            todo = Do::SuggestFrom(own.clone(), g.clone());
+                                        }
+                                    });
+                                }
+                                if found.len() > self.friends.shelf_rows && ui.button(tr("Show more")).clicked() {
+                                    self.friends.shelf_rows += SHELF_ROWS;
                                 }
                             });
                         }
@@ -353,6 +502,17 @@ impl App {
                     r.suggest(&core, &crc);
                 }
             }
+            Do::ChooseFrom(own, g) => {
+                if let Some(r) = &mut self.room {
+                    r.choose_from(&own, &g);
+                }
+            }
+            Do::SuggestFrom(own, g) => {
+                if let Some(r) = &mut self.room {
+                    r.suggest_from(&own, &g);
+                }
+            }
+            Do::OpenSeat(url) => crate::link::open_in_browser(&url),
             Do::Unsuggest => {
                 if let Some(r) = &mut self.room {
                     r.unsuggest();
@@ -384,9 +544,18 @@ impl App {
             }
             Do::Start => {
                 let act = self.room.as_mut().and_then(|r| r.start());
-                if let Some(Action::Start(game, shared)) = act {
-                    self.sheet = Sheet::None;
-                    self.play_with(&game.id, ctx, Some(shared));
+                match act {
+                    Some(Action::Start(game, shared)) => {
+                        self.sheet = Sheet::None;
+                        self.play_with(&game.id, ctx, Some(shared));
+                    }
+                    Some(Action::Host(game, couch)) => {
+                        if let Some(mut room) = self.room.take() {
+                            self.host_for_room(&mut room, &game, couch, ctx);
+                            self.room = Some(room);
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
@@ -418,6 +587,15 @@ impl App {
             });
         });
     }
+}
+
+/// "Sam's library", or "Your library".
+fn whose(room: &Room, own: &str) -> String {
+    if own == room.token {
+        return tr("Your library").to_string();
+    }
+    let name = room.roster.me(own).map(|m| room.name_of(m)).unwrap_or_default();
+    fill("{name}'s library", &[("name", &name)])
 }
 
 /// Room messages are English text from the engine or the relay; the ones the app knows are translated, the rest shown as they are.

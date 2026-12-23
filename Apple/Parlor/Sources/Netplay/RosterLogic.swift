@@ -6,6 +6,10 @@ import Foundation
 extension Roster {
     var freeSlots: [Int] { (0..<maxPlayers).filter { s in !members.contains { $0.slots.contains(s) } } }
 
+    mutating func setCaps(token: String, _ caps: [String]?) {
+        if let i = members.firstIndex(where: { $0.token == token }) { members[i].caps = caps }
+    }
+
     mutating func hello(token: String, peerID: Int, couch: Int, spectate: Bool, platform: String = "") {
         if let i = members.firstIndex(where: { $0.token == token }) {
             members[i].peerID = peerID          // rejoin: same seat, new connection
@@ -32,7 +36,8 @@ extension Roster {
         guard !started, let i = members.firstIndex(where: { $0.token == token }), !members[i].spectator else { return }
         members[i].slots = []
         let free = freeSlots
-        members[i].slots = Array(free.prefix(min(max(1, n), maxPlayers)))
+        let want = isStream && owner != token ? 1 : n   // a streamed seat is one controller per device
+        members[i].slots = Array(free.prefix(min(max(1, want), maxPlayers)))
         if members[i].slots.isEmpty { members[i].spectator = true; members[i].ready = true }
     }
 
@@ -44,6 +49,17 @@ extension Roster {
     mutating func disconnected(peerID: Int) {
         guard let i = members.firstIndex(where: { $0.peerID == peerID }) else { return }
         if started { members[i].peerID = -1 } else { members.remove(at: i) }
+    }
+
+    /// Start of the match: seat numbers run from 0 without gaps (an unowned slot would never confirm). A streamed game's owner sits first:
+    /// a stream's own controllers come before its guests'.
+    mutating func compactSeats() {
+        var next = 0
+        let order = members.indices.filter { !members[$0].spectator }
+        for i in order.filter({ isStream && members[$0].token == owner }) + order.filter({ !isStream || members[$0].token != owner }) {
+            let n = members[i].slots.count
+            members[i].slots = Array(next..<next + n); next += n
+        }
     }
 
     var allReady: Bool { let p = members.filter { !$0.spectator }; return !p.isEmpty && p.allSatisfy(\.ready) }
@@ -69,6 +85,30 @@ enum LobbyLogic {
     /// Host: `lib`, `suggest` and `unsuggest` count only from the relay peer id that owns the token.
     static func ownsToken(_ roster: Roster, token: String, sender: Int) -> Bool {
         roster.members.contains { $0.token == token && $0.peerID == sender }
+    }
+
+    /// Whether the table may pick from anyone's library: only when two or more are seated and nothing is in common besides the free games that
+    /// come with Parlor (`shared` = the common games that do not). Everyone seated must be able to play a streamed game and someone must be
+    /// able to stream one; otherwise the answer says why not.
+    static func shelf(_ members: [Member], shared: Int) -> ShelfState {
+        let seated = members.filter { !$0.spectator }
+        if seated.count < 2 || shared > 0 { return .closed }
+        if seated.contains(where: { $0.caps == nil }) { return .old }
+        if seated.contains(where: { !$0.can(RoomCap.seat) }) { return .tv }
+        return seated.contains { $0.can(RoomCap.stream) } ? .open : .off
+    }
+
+    /// The open shelves as one list, sorted by title: every seated player's games, each marked with its owner. The free games everyone has
+    /// are left out: `common` lists them already.
+    static func shelfRows(_ roster: Roster, shelves: [String: [NetGame]], common: [NetGame] = []) -> [NetGame] {
+        guard roster.pre, roster.shelf == .open else { return [] }
+        let all = roster.players.filter { $0.can(RoomCap.stream) }.flatMap { m in (shelves[m.token] ?? []).filter { g in !common.contains { $0.isEntry(g) } }.map { $0.owned(by: m.token) } }
+        return all.sorted { let c = $0.title.localizedCaseInsensitiveCompare($1.title); return c == .orderedSame ? $0.owner < $1.owner : c == .orderedAscending }
+    }
+
+    static func search(_ games: [NetGame], _ query: String) -> [NetGame] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return q.isEmpty ? games : games.filter { $0.title.localizedCaseInsensitiveContains(q) }
     }
 
     static func common(host: [NetGame], guests: [[NetGame]], allowed: (NetGame) -> Bool) -> [NetGame] {
@@ -104,6 +144,16 @@ extension Roster {
         return true
     }
 
+    /// `suggest` for a game in someone's library; `shelf` is that player's.
+    @discardableResult
+    mutating func suggest(token: String, from want: NetGame, shelf games: [NetGame]) -> Bool {
+        guard shelf == .open, canStream(want.owner), let entry = games.first(where: { $0.isEntry(want) }) else { return false }
+        return suggest(token: token, core: entry.core, crc: entry.crc, common: [entry.owned(by: want.owner)])
+    }
+
+    /// A seated player whose device can run their games for the room.
+    func canStream(_ token: String) -> Bool { members.contains { $0.token == token && !$0.spectator && $0.can(RoomCap.stream) } }
+
     @discardableResult
     mutating func unsuggest(token: String) -> Bool {
         let n = picks.count
@@ -113,8 +163,11 @@ extension Roster {
 
     /// Drops suggestions from people who left and, when `checkCommon`, suggestions no longer in `common`.
     mutating func prunePicks(common: [NetGame], checkCommon: Bool) {
+        let room = self   // the closure asks about the whole room while `picks` is being changed
         picks.removeAll { p in
-            !members.contains { $0.token == p.token } || (checkCommon && !common.contains { $0.matches(p.game) })
+            guard room.members.contains(where: { $0.token == p.token }) else { return true }
+            if !p.game.owner.isEmpty { return !room.canStream(p.game.owner) || (checkCommon && room.shelf != .open) }
+            return checkCommon && !common.contains { $0.matches(p.game) }
         }
     }
 
@@ -132,9 +185,9 @@ extension Roster {
     @discardableResult
     mutating func choose(_ g: NetGame, maxPlayers max: Int, common: [NetGame], demoted: inout [String: Int]) -> Bool {
         guard pre, !started, let entry = common.first(where: { $0.matches(g) }) else { return false }
-        core = entry.core; title = entry.title; crc = entry.crc
+        core = entry.core; title = entry.title; crc = entry.crc; owner = entry.owner
         maxPlayers = Swift.min(4, Swift.max(1, max))
-        pre = false
+        pre = false; shelf = .closed
         picks = []
         demoted = demoted.filter { k, _ in members.contains { $0.token == k } }
         let out = reseat(restoring: demoted)
@@ -144,10 +197,43 @@ extension Roster {
         return true
     }
 
+    /// The host chooses a game that runs on its owner's device and streams to the others. The owner sits first, keeping their couch; everyone
+    /// else plays with one controller per device. `couches` remembers how many seats each player had, for `backToPicking`.
+    mutating func chooseStream(_ g: NetGame, maxPlayers max: Int, shelf games: [NetGame], demoted: inout [String: Int], couches: inout [String: Int]) -> Bool {
+        guard shelf == .open, canStream(g.owner), let entry = games.first(where: { $0.isEntry(g) }) else { return false }
+        let had = Dictionary(players.map { ($0.token, $0.slots.count) }, uniquingKeysWith: { a, _ in a }).merging(demoted) { a, _ in a }
+        guard choose(entry, maxPlayers: max, common: [entry.owned(by: g.owner)], demoted: &demoted) else { return false }
+        couches = had
+        for k in demoted.keys { demoted[k] = had[k] ?? 1 }
+        return true
+    }
+
+    /// The streamed game ended (its owner stopped it or is gone): the table picks again. People who dropped out meanwhile lose their seat.
+    @discardableResult
+    mutating func endStream(couches: [String: Int] = [:]) -> Bool {
+        guard isStream else { return false }
+        started = false
+        members.removeAll { $0.peerID < 0 }
+        return backToPicking(couches: couches)
+    }
+
     /// The host goes back to picking, until the match has started.
     @discardableResult
-    mutating func backToPicking() -> Bool {
+    mutating func backToPicking(couches: [String: Int] = [:]) -> Bool {
         guard !pre, !started else { return false }
+        if isStream {
+            // Everyone but the owner had one seat, and a game for fewer players left some watching: hand everyone their seats back, so the
+            // table is whole again for the next pick (a lone player left seated would close the shelves). `couches` names who had a seat.
+            owner = ""; maxPlayers = 4
+            let seated = members.indices.filter { !members[$0].spectator || couches[members[$0].token] != nil }
+            let wants = seated.map { couches[members[$0].token] ?? members[$0].slots.count }
+            for i in seated { members[i].slots = [] }
+            for (n, i) in seated.enumerated() {
+                let spare = Swift.max(1, freeSlots.count - (seated.count - n - 1))   // one stays free for each player still to come
+                let take = Array(freeSlots.prefix(Swift.min(Swift.max(1, wants[n]), spare)))
+                members[i].slots = take; members[i].spectator = take.isEmpty; members[i].ready = take.isEmpty
+            }
+        }
         core = ""; title = ""; crc = ""; maxPlayers = 4
         pre = true
         picks = []
@@ -160,8 +246,12 @@ extension Roster {
     /// Someone left without a seat becomes a watcher. Returns who was newly turned into a watcher (token -> couch size).
     @discardableResult
     mutating func reseat(restoring: [String: Int] = [:]) -> [String: Int] {
-        let seated = members.indices.filter { !members[$0].spectator || restoring[members[$0].token] != nil }
-        let wants = seated.map { i in members[i].spectator ? Swift.max(1, restoring[members[i].token] ?? 1) : Swift.max(1, members[i].slots.count) }
+        var seated = members.indices.filter { !members[$0].spectator || restoring[members[$0].token] != nil }
+        if isStream { seated = seated.filter { members[$0].token == owner } + seated.filter { members[$0].token != owner } }
+        let wants = seated.map { i in
+            if isStream && members[i].token != owner { return 1 }
+            return members[i].spectator ? Swift.max(1, restoring[members[i].token] ?? 1) : Swift.max(1, members[i].slots.count)
+        }
         for i in seated { members[i].slots = [] }
         var out: [String: Int] = [:]
         for (n, i) in seated.enumerated() {

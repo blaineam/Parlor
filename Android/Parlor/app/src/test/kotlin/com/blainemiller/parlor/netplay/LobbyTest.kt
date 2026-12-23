@@ -54,7 +54,7 @@ class LobbyTest {
     }
 
     @Test fun libMessageCarriesOnlyCoreCrcTitleAndSystem() {
-        val j = Control.lib("tok", listOf(g("fceumm", "aaaa", "T".repeat(90), "nes")))
+        val j = Control.lib("tok", listOf(g("fceumm", "aaaa", "T".repeat(90), "nes"))).single()
         assertEquals("pl", j.getString("k")); assertEquals("lib", j.getString("t")); assertEquals("tok", j.getString("tok"))
         val e = j.getJSONArray("games").getJSONObject(0)
         assertEquals(setOf("core", "crc", "title", "sys"), e.keys().asSequence().toSet())
@@ -71,7 +71,7 @@ class LobbyTest {
     }
 
     @Test fun commonAndSuggestMessagesNameThemselves() {
-        assertEquals("common", Control.common(emptyList()).getString("t"))
+        assertEquals("common", Control.common(emptyList()).single().getString("t"))
         val s = Control.suggest("tok", "fceumm", "aaaa")
         assertEquals("suggest", s.getString("t")); assertEquals("fceumm", s.getString("core")); assertEquals("aaaa", s.getString("crc"))
         assertEquals("unsuggest", Control.unsuggest("tok").getString("t"))
@@ -158,7 +158,7 @@ class LobbyTest {
 
     @Test fun libIsAddressedToTheHostPeerOnly() {
         val (to, msg) = assertNotNull(Lobby.libEnvelope("tok", 7, listOf(g("fceumm", "aaaa"))))
-        assertEquals(7, to); assertEquals("lib", msg.getString("t"))
+        assertEquals(7, to); assertEquals(listOf("lib"), msg.map { it.getString("t") })
         assertNull(Lobby.libEnvelope("tok", -1, emptyList()))
     }
 

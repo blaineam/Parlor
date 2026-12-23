@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! A local stand-in for the Tether relay (`Tether/relay/src/index.js`), for tests: the same frames (welcome, join, rename, leave, msg),
-//! lowest-free peer ids, host = lowest id, `GET /api/new`. No rate limit and no size limit, which the real relay adds.
+//! lowest-free peer ids, host = lowest id, `GET /api/new`, and the same limits: a message over 16 KB, or more than 40 in a second from one
+//! peer, is dropped without a word.
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -14,6 +15,12 @@ struct Peer {
     name: String,
     tx: Sender<String>,
 }
+
+const MAX_MSG_BYTES: usize = 16 * 1024;
+const MAX_MSGS_PER_SEC: u32 = 40;
+
+/// Tests that point `PARLOR_RELAY` at their own local relay must not overlap.
+pub static ENV: Mutex<()> = Mutex::new(());
 
 type Rooms = Arc<Mutex<HashMap<String, Vec<Peer>>>>;
 
@@ -68,6 +75,7 @@ fn serve(mut s: TcpStream, rooms: Rooms, n: usize) {
         id
     };
     let _ = ws.get_mut().set_read_timeout(Some(Duration::from_millis(10)));
+    let mut bucket = (std::time::Instant::now(), 0u32);
     'conn: loop {
         while let Ok(out) = rx.try_recv() {
             if ws.send(Message::text(out)).is_err() {
@@ -76,6 +84,16 @@ fn serve(mut s: TcpStream, rooms: Rooms, n: usize) {
         }
         match ws.read() {
             Ok(Message::Text(t)) => {
+                if t.as_str().encode_utf16().count() > MAX_MSG_BYTES {
+                    continue;
+                }
+                if bucket.0.elapsed() >= Duration::from_secs(1) {
+                    bucket = (std::time::Instant::now(), 0);
+                }
+                bucket.1 += 1;
+                if bucket.1 > MAX_MSGS_PER_SEC {
+                    continue;
+                }
                 let Ok(v) = serde_json::from_str::<serde_json::Value>(t.as_str()) else { continue };
                 let mut g = rooms.lock().unwrap();
                 let room = g.get_mut(&code).unwrap();

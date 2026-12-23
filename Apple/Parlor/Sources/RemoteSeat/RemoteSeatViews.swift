@@ -292,6 +292,10 @@ struct RemoteSeatHUD: View {
                         Spacer()
                     }.padding(.horizontal, 12).padding(.top, 6).transition(.opacity)
                 }
+                // In a room the others are waiting to get in: say why they cannot.
+                if model.forRoom, !model.networkAdvice.acceptGuests, let w = model.networkAdvice.warning {
+                    ParlorToast(text: w, symbol: "antenna.radiowaves.left.and.right", tint: Palette.pink).frame(maxHeight: .infinity, alignment: .top).padding(.top, 56).transition(.opacity)
+                }
                 // A suggestion never covers the picture: it is a dot on the chip and a row in the table panel.
                 if let t = toast { ParlorToast(text: t, symbol: "gauge.with.dots.needle.33percent", tint: Palette.pink).frame(maxHeight: .infinity, alignment: .top).padding(.top, 56).transition(.opacity) }
                 chip

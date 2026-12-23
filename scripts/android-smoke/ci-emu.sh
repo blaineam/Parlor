@@ -52,6 +52,8 @@ for m in re.finditer(r'<node [^>]*>',x):
 }
 # An emulator "Pixel Launcher isn't responding" dialog covers the screen and the UI dump sees only it (a known flake of this runner): never show ANR dialogs.
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+# The system's "Viewing full screen" hint covers the first immersive screen (the seat) and the UI dump sees only the hint: mark it as already seen.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 install_apk() { adb uninstall $PKG >/dev/null 2>&1; adb install -r -g "$1" 2>&1 | tail -1; }
 
 case "$MODE" in
@@ -531,7 +533,7 @@ link)
   seat_ok=0; for i in 1 2 3 4 5 6 7 8; do dump > "$OUT/seat.xml"; if grep -q 'Ask to join' "$OUT/seat.xml"; then seat_ok=1; break; fi; sleep 3; done
   bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/seat-page.png"
   grep -q 'Seat in room ZX92' "$OUT/seat.xml" && echo "LINK PASS seat screen names room ZX92" || { echo "LINK FAIL seat screen header"; rc=1; }
-  [ $seat_ok = 1 ] && echo "LINK PASS the relay's seat page loaded in the app (Ask to join)" || { echo "LINK FAIL seat page did not load ($(grep -c 'seat-failed\|could not be opened' "$OUT/seat.xml") failure markers)"; rc=1; }
+  [ $seat_ok = 1 ] && echo "LINK PASS the relay's seat page loaded in the app (Ask to join)" || { echo "LINK FAIL seat page did not load ($(grep -c 'seat-failed\|could not be opened' "$OUT/seat.xml") failure markers)"; rc=1; echo "LINK screen shows: $(grep -oE '(text|content-desc|package)="[^"]+"' "$OUT/seat.xml" | sort -u | head -20 | tr '\n' ' ')"; }
   tap_desc "Leave"; sleep 2; dump > "$OUT/seat-left.xml"
   grep -q 'ZX92' "$OUT/seat-left.xml" && grep -q 'Play here as a controller' "$OUT/seat-left.xml" && echo "LINK PASS Leave returns to the join sheet" || { echo "LINK FAIL Leave did not return"; rc=1; }
   # the app scheme, and a link without a verified host must resolve to this app through the implicit intent too
@@ -549,7 +551,7 @@ link)
   adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
   grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link offers Parlor" || { echo "LINK FAIL https link does not offer Parlor"; rc=1; }
   ;;
-netplay)
+netplay|share)   # share: only part C
   # Remote play against the DEPLOYED Tether relay with a stand-in peer: the Parlor desktop build (Linux x86_64, original Bumper Bash core)
   # run headless as `--net-selftest`. A: this app hosts and the peer joins. B: the peer hosts and this app joins through a link.
   # Each side runs the real room, relay and rollback netcode; a peer exits 0 only when the match ran to the end with no desync.
@@ -573,6 +575,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   scroll_down() { inapp && adb shell input swipe 540 1900 540 600 300; sleep 1; }
   waitfor() { local i; for i in $(seq 1 "${2:-30}"); do has "$1" && return 0; sleep 2; done; return 1; }
   SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  if [ "$MODE" = netplay ]; then
   # ---- A: the app hosts ----
   adb logcat -c; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12
   long_desc "Bumper Bash, Parlor Arcade"; sleep 2; $SH "$OUT/a1-game-menu.png"
@@ -605,6 +608,67 @@ for m in re.finditer(r'<node [^>]*>',x):
     $SH "$OUT/b2-guest-lobby.png"; sleep 5; $SH "$OUT/b3-guest-playing.png"
     wait $HP; HR=$?; tail -5 "$OUT/peer-b.log"
     [ $HR -eq 0 ] && echo "NETPLAY PASS B: the app joined from a link and the match ran with no desync (host exit 0)" || { echo "NETPLAY FAIL B: host exit $HR"; rc=1; }
+  fi
+  fi
+  # ---- C: nothing in common. The stand-in opens a room with a game only it has; the app suggests it, readies up, and plays it from the stand-in's stream. ----
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
+  cp "$PEER/bumperbash_libretro.so" "$PEER/fceumm_libretro.so"   # the stand-in offers a game only for a core it has; which core really runs does not matter here
+  PARLOR_CORES="$PEER" "$PEER/parlor" --net-selftest share --core "$PEER/bumperbash_libretro.so" --frames 900 >"$OUT/peer-c.log" 2>&1 &
+  HP=$!
+  PC=""; for i in $(seq 1 60); do PC="$(sed -n 's/^ROOM //p' "$OUT/peer-c.log" | head -1)"; [ -n "$PC" ] && break; sleep 1; done
+  if [ -z "$PC" ]; then echo "NETPLAY FAIL C: the stand-in never got a room"; tail -3 "$OUT/peer-c.log"; rc=1; kill $HP 2>/dev/null; else
+    echo "NETPLAY room $PC (stand-in shares its own game)"
+    adb shell am start -W -a android.intent.action.VIEW -d "neonparlor://join?c=$PC" >/dev/null; sleep 3
+    tap_desc "Join"; sleep 6
+    seen=0; for i in 1 2 3 4 5 6 7 8; do has "Only the stand-in has this" && { seen=1; break; }; scroll_down; done
+    [ $seen = 1 ] && has "Stand-in(&apos;|')s library" && echo "NETPLAY PASS C: the room lists the stand-in's game and whose it is" || { echo "NETPLAY FAIL C: the stand-in's game is not on screen"; rc=1; dump | grep -oE '(text|content-desc)="[^"]+"|bounds="[^"]+"' | tail -90; }
+    # the Suggest button on the same row as that title
+    xy="$(dump | python3 -I -c "
+import re,sys
+x=sys.stdin.read(); rows=[]
+for m in re.finditer(r'<node [^>]*>',x):
+    t=m.group(0); w=re.search(r'text=\"([^\"]*)\"',t); b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',t)
+    if w and b: a=[int(v) for v in b.groups()]; rows.append((w.group(1),(a[0]+a[2])//2,(a[1]+a[3])//2))
+y=[r[2] for r in rows if r[0]=='Only the stand-in has this']; s=[r for r in rows if r[0]=='Suggest']
+if y and s: r=min(s,key=lambda r:abs(r[2]-y[-1])); print(r[1],r[2])
+")"
+    [ -n "$xy" ] && adb shell input tap $xy; sleep 3; $SH "$OUT/c1-shelf.png"
+    waitfor "I(&apos;|')m ready" 4 || { scroll_down; scroll_down; }
+    waitfor "I(&apos;|')m ready" 6 && tap_re "I(&apos;|')m ready"
+    for i in $(seq 1 40); do grep -q "SHARE the guest is in seat\|^FAIL" "$OUT/peer-c.log" && break; sleep 2; done
+    sleep 4; $SH "$OUT/c2-seat.png"
+    # what the seat page itself says about the picture (the emulator may have no H.264 decoder a web view accepts)
+    python3 "$ROOT/scripts/android-smoke/webview-eval.py" $PKG '(async () => { const v = document.getElementById("v"), codecs = RTCRtpReceiver.getCapabilities("video").codecs.map((c) => c.mimeType + " " + (c.sdpFmtpLine || "")); const st = []; (await S.pc.getStats()).forEach((r) => { if (r.type === "inbound-rtp") st.push({ kind: r.kind, bytes: r.bytesReceived, packets: r.packetsReceived, frames: r.framesReceived, decoded: r.framesDecoded, keys: r.keyFramesDecoded, dec: r.decoderImplementation, pli: r.pliCount }); }); return { size: [v.videoWidth, v.videoHeight], state: S.pc.connectionState, st, h264: codecs.filter((c) => /264/.test(c)), n: codecs.length }; })()' > "$OUT/c-page.json" 2>&1; echo "NETPLAY C: seat page: $(tail -1 "$OUT/c-page.json" | cut -c1-420)"
+    python3 -I -c 'import json,sys; r=json.loads(open(sys.argv[1]).read().splitlines()[-1]); sys.exit(0 if r["size"][0] and any((s.get("decoded") or 0) > 30 for s in r["st"]) else 1)' "$OUT/c-page.json" && echo "NETPLAY PASS C: the stand-in's picture is on the app's screen" || { echo "NETPLAY FAIL C: no picture on the seat page"; rc=1; }
+    # hold a finger on many spots of the lower half: some of them are buttons of the seat page's pad
+    for k in 1 2 3; do for y in 1500 1700 1900 2100; do for x in 160 300 440 640 780 920; do adb shell input swipe $x $y $x $y 120; done; done; grep -q "SHARE the guest pressed" "$OUT/peer-c.log" && break; done
+    adb exec-out screencap -p > "$OUT/c3-seat.png"; python3 -I - "$OUT/c3-seat.png" <<'PY' || true
+import struct,sys,zlib
+d=open(sys.argv[1],'rb').read(); i=8; z=b''
+while i<len(d):
+    n,=struct.unpack('>I',d[i:i+4]); t=d[i+4:i+8]
+    if t==b'IHDR': w,h,_,ct=struct.unpack('>IIBB',d[i+8:i+18])
+    if t==b'IDAT': z+=d[i+8:i+8+n]
+    i+=12+n
+bpp={2:3,6:4}[ct]; raw=zlib.decompress(z); st=w*bpp; prev=bytearray(st); seen=set()
+for y in range(h//2):
+    f=raw[y*(st+1)]; r=bytearray(raw[y*(st+1)+1:(y+1)*(st+1)])
+    for x in range(st):
+        a=r[x-bpp] if x>=bpp else 0; b=prev[x]; c=prev[x-bpp] if x>=bpp else 0
+        if f==1: r[x]=(r[x]+a)&255
+        elif f==2: r[x]=(r[x]+b)&255
+        elif f==3: r[x]=(r[x]+(a+b)//2)&255
+        elif f==4:
+            p=a+b-c; pa,pb,pc=abs(p-a),abs(p-b),abs(p-c); r[x]=(r[x]+(a if pa<=pb and pa<=pc else b if pb<=pc else c))&255
+    prev=r
+    if y%8==0: seen.update(bytes(r[x:x+3]) for x in range(0,st,bpp*8))
+print("NETPLAY C: distinct colours in the top half of the seat screen:",len(seen))
+PY
+    # the stand-in quits its game, keeps the room open for a few seconds, then leaves: the app must be back at picking in between
+    back=0; for i in $(seq 1 25); do has "Pick a game together" && { back=1; break; }; kill -0 $HP 2>/dev/null || break; sleep 1; done
+    [ $back = 1 ] && echo "NETPLAY PASS C: the app is back in the room" || { echo "NETPLAY FAIL C: the app is not back in the room"; rc=1; }
+    wait $HP; HR=$?; cat "$OUT/peer-c.log" | tail -12
+    [ $HR -eq 0 ] && echo "NETPLAY PASS C: played a game only the stand-in has, and the room went on after it" || { echo "NETPLAY FAIL C: stand-in exit $HR"; rc=1; dump | grep -oE '(text|content-desc)="[^"]+"' | sort -u | head -40; }
   fi
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"; cp "$OUT/logcat-parlor.txt" "$OUT/netplay-logcat.txt"
   ;;

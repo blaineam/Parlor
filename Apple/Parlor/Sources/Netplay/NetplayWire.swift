@@ -65,34 +65,91 @@ enum NetplayPlatform {
     }
 }
 
+/// What a device can do in a game that runs on one player's device and streams to the rest of the room (docs/NETPLAY.md, "Anyone's library").
+enum RoomCap {
+    /// It can play a game that streams from another player's device.
+    static let seat = "seat"
+    /// It can run its own games for the whole room.
+    static let stream = "stream"
+    /// This device. Apple TV has no web view for the seat page and is not a streaming host, so it says neither.
+    static var mine: [String] {
+        #if os(tvOS)
+        return []
+        #else
+        let share = UserDefaults.standard.object(forKey: "remoteSeat.shareLibrary") as? Bool ?? true
+        return RemoteSeatFlag.isEnabled && share ? [seat, stream] : [seat]
+        #endif
+    }
+}
+
+/// Whether the table may pick from anyone's library, or why not. `closed` while there are games in common.
+enum ShelfState: String {
+    case closed = "", open, old, tv, off
+}
+
 /// Lobby control messages (`k = "pl"`). Hosts own the roster; guests send hello/ready/couch.
 enum Control {
     static func hello(token: String, couch: Int, spectate: Bool, core: String, crc: String) -> JSONValue {
-        .object(["k": .string("pl"), "t": .string("hello"), "tok": .string(token), "couch": .int(Int64(couch)), "spec": .bool(spectate), "core": .string(core), "crc": .string(crc), "plat": .string(NetplayPlatform.current)])
+        .object(["k": .string("pl"), "t": .string("hello"), "tok": .string(token), "couch": .int(Int64(couch)), "spec": .bool(spectate), "core": .string(core), "crc": .string(crc), "plat": .string(NetplayPlatform.current), "cap": .array(RoomCap.mine.map { .string($0) })])
     }
     /// The host will not seat this player (for example a device kind the core is not proven identical on).
     static func refuse(token: String, why: String) -> JSONValue { .object(["k": .string("pl"), "t": .string("refuse"), "tok": .string(token), "why": .string(why)]) }
     static func ready(token: String, on: Bool) -> JSONValue { .object(["k": .string("pl"), "t": .string("ready"), "tok": .string(token), "on": .bool(on)]) }
     static func couch(token: String, n: Int) -> JSONValue { .object(["k": .string("pl"), "t": .string("couch"), "tok": .string(token), "n": .int(Int64(n))]) }
-    /// The player's own netplay-capable games (core id, crc, title, system id only), member to host. Spectators do not send it.
-    static func lib(token: String, games: [NetGame]) -> JSONValue {
-        .object(["k": .string("pl"), "t": .string("lib"), "tok": .string(token), "games": NetGame.encodeList(games)])
+    /// The relay drops a message over 16 KB without a word, so a longer list goes out in pages of at most this many bytes of games.
+    static let pageBytes = 12_000
+    /// A list of games: `lib` (a member's own netplay-capable games, to the host), `common` (the games everyone has, host to all) or `shelf`
+    /// (a member's streamable games, to all). One page is the message older builds know; more pages carry `o` (index of the first game) and
+    /// `n` (how many games in all).
+    static func pages(_ t: String, token: String? = nil, games: [NetGame], max: Int = NetGame.maxList) -> [JSONValue] {
+        let all = games.prefix(max).map(\.json)
+        var cuts: [[JSONValue]] = [[]]
+        var size = 0
+        for g in all {
+            let n = (g.text()?.utf8.count ?? 0) + 1
+            if size + n > pageBytes { cuts.append([]); size = 0 }
+            size += n
+            cuts[cuts.count - 1].append(g)
+        }
+        var at = 0
+        return cuts.map { c in
+            var o: [String: JSONValue] = ["k": .string("pl"), "t": .string(t), "games": .array(c)]
+            if let token { o["tok"] = .string(token) }
+            if cuts.count > 1 { o["o"] = .int(Int64(at)); o["n"] = .int(Int64(all.count)) }
+            at += c.count
+            return .object(o)
+        }
     }
-    /// Host to everyone: the games every seated player has.
-    static func common(_ games: [NetGame]) -> JSONValue { .object(["k": .string("pl"), "t": .string("common"), "games": NetGame.encodeList(games)]) }
+    /// The owner of a streamed game to one member: their own way in (the stream's room code and a secret only they have).
+    static func seat(code: String, secret: String) -> JSONValue { .object(["k": .string("pl"), "t": .string("seat"), "c": .string(code), "s": .string(secret)]) }
+    /// The owner of a streamed game to the host: it is over, pick again.
+    static func over(token: String) -> JSONValue { .object(["k": .string("pl"), "t": .string("over"), "tok": .string(token)]) }
     static func suggest(token: String, core: String, crc: String) -> JSONValue {
         .object(["k": .string("pl"), "t": .string("suggest"), "tok": .string(token), "core": .string(core), "crc": .string(crc)])
+    }
+    /// `suggest` for a game in someone's library. The title goes along because many games there have no crc.
+    static func suggest(token: String, from g: NetGame) -> JSONValue {
+        .object(["k": .string("pl"), "t": .string("suggest"), "tok": .string(token), "core": .string(g.core), "crc": .string(g.crc), "title": .string(g.title), "own": .string(g.owner)])
     }
     static func unsuggest(token: String) -> JSONValue { .object(["k": .string("pl"), "t": .string("unsuggest"), "tok": .string(token)]) }
     static func roster(_ r: Roster) -> JSONValue {
         var picks: [JSONValue] = []
         for p in r.picks.prefix(Roster.maxPicks) {
-            picks.append(.object(["tok": .string(p.token), "core": .string(p.game.core), "crc": .string(p.game.crc), "title": .string(p.game.title), "sys": .string(p.game.sys)]))
+            guard case .object(var o) = p.game.json else { continue }
+            o["tok"] = .string(p.token)
+            picks.append(.object(o))
         }
-        return .object(["k": .string("pl"), "t": .string("roster"), "pre": .bool(r.pre), "picks": .array(picks),
-                 "game": .object(["core": .string(r.core), "title": .string(r.title), "crc": .string(r.crc), "max": .int(Int64(r.maxPlayers))]),
-                 "started": .bool(r.started), "delay": .int(Int64(r.delay)), "pred": .int(Int64(r.maxPrediction)),
-                 "members": .array(r.members.map { m in .object(["tok": .string(m.token), "peer": .int(Int64(m.peerID)), "ready": .bool(m.ready), "spec": .bool(m.spectator), "plat": .string(m.platform), "slots": .array(m.slots.map { .int(Int64($0)) })]) })])
+        let members: [JSONValue] = r.members.map { m in
+            var o: [String: JSONValue] = ["tok": .string(m.token), "peer": .int(Int64(m.peerID)), "ready": .bool(m.ready), "spec": .bool(m.spectator), "plat": .string(m.platform), "slots": .array(m.slots.map { .int(Int64($0)) })]
+            if let c = m.caps { o["cap"] = .array(c.map { .string($0) }) }
+            return .object(o)
+        }
+        var game: [String: JSONValue] = ["core": .string(r.core), "title": .string(r.title), "crc": .string(r.crc), "max": .int(Int64(r.maxPlayers))]
+        if r.isStream { game["own"] = .string(r.owner) }
+        var o: [String: JSONValue] = ["k": .string("pl"), "t": .string("roster"), "pre": .bool(r.pre), "picks": .array(picks), "game": .object(game),
+                                      "started": .bool(r.started), "delay": .int(Int64(r.delay)), "pred": .int(Int64(r.maxPrediction)), "members": .array(members)]
+        if r.shelf != .closed { o["shelf"] = .string(r.shelf.rawValue) }
+        return .object(o)
     }
 }
 
@@ -100,10 +157,14 @@ enum Control {
 struct NetGame: Equatable, Hashable, Sendable {
     static let maxTitle = 60
     static let maxList = 300
+    /// The most games one player offers the table from their own library.
+    static let maxShelf = 1000
     var core: String
     var crc: String
     var title: String
     var sys: String
+    /// Token of the player whose library the game is from; empty for a game in common.
+    var owner = ""
 
     init(core: String, crc: String, title: String, sys: String) {
         self.core = String(core.prefix(64)); self.crc = String(crc.prefix(64)).lowercased()
@@ -114,14 +175,41 @@ struct NetGame: Equatable, Hashable, Sendable {
     func matches(_ o: NetGame) -> Bool { core == o.core && Self.crcMatches(crc, o.crc) }
     static func crcMatches(_ a: String, _ b: String) -> Bool { a.isEmpty || b.isEmpty || a.lowercased() == b.lowercased() }
     var key: String { core + "|" + crc }
+    /// The very entry of a player's library: many games there have no crc (discs, for one), so the title decides between them.
+    func isEntry(_ o: NetGame) -> Bool { core == o.core && crc == o.crc && title == o.title }
+    func owned(by token: String) -> NetGame { var g = self; g.owner = token; return g }
 
-    var json: JSONValue { .object(["core": .string(core), "crc": .string(crc), "title": .string(title), "sys": .string(sys)]) }
+    var json: JSONValue {
+        var o: [String: JSONValue] = ["core": .string(core), "crc": .string(crc), "title": .string(title), "sys": .string(sys)]
+        if !owner.isEmpty { o["own"] = .string(owner) }
+        return .object(o)
+    }
     static func decode(_ j: JSONValue) -> NetGame? {
         guard let core = j["core"]?.string, !core.isEmpty, core.count <= 64 else { return nil }
-        return NetGame(core: core, crc: j["crc"]?.string ?? "", title: j["title"]?.string ?? "", sys: j["sys"]?.string ?? "")
+        var g = NetGame(core: core, crc: j["crc"]?.string ?? "", title: j["title"]?.string ?? "", sys: j["sys"]?.string ?? "")
+        if let own = j["own"]?.string, own.count <= 64 { g.owner = own }
+        return g
     }
-    static func decodeList(_ j: JSONValue?) -> [NetGame] { (j?.array ?? []).prefix(maxList).compactMap { decode($0) } }
-    static func encodeList(_ games: [NetGame]) -> JSONValue { .array(games.prefix(maxList).map(\.json)) }
+    static func decodeList(_ j: JSONValue?, max: Int = maxList) -> [NetGame] { (j?.array ?? []).prefix(max).compactMap { decode($0) } }
+}
+
+/// Puts the pages of one sender's list back together. The relay keeps a sender's order, so a page out of place means a new list began.
+struct GamePages {
+    private(set) var got: [NetGame] = []
+
+    /// The whole list once the last page is in, else nil.
+    mutating func add(_ j: JSONValue, max: Int = NetGame.maxList) -> [NetGame]? {
+        let games = NetGame.decodeList(j["games"], max: max)
+        guard let n = j["n"]?.intValue else { got = []; return games }
+        let o = j["o"]?.intValue ?? 0
+        if o <= 0 { got = [] }
+        // `o` counts games as sent; an entry this side refused still counts, so the test is "not behind".
+        if o < got.count || (o > 0 && got.isEmpty) { got = []; return nil }
+        got = Array((got + games).prefix(max))
+        guard o + (j["games"]?.array?.count ?? 0) >= n else { return nil }
+        defer { got = [] }
+        return got
+    }
 }
 
 /// A suggestion: who proposed which game.
@@ -136,7 +224,10 @@ struct Member: Equatable, Identifiable {
     var slots: [Int] = []
     /// `NetplayPlatform.current` of this member's device; "" for an older build that did not say.
     var platform: String = ""
+    /// What the device can do in a streamed game (`RoomCap`); nil for an older build that did not say.
+    var caps: [String]?
     var id: String { token }
+    func can(_ cap: String) -> Bool { caps?.contains(cap) ?? false }
 }
 
 struct Roster: Equatable {
@@ -152,7 +243,12 @@ struct Roster: Equatable {
     var pre = false
     /// Suggestions, newest last, at most `maxPicks`.
     var picks: [Pick] = []
+    /// Token of the player whose device runs the chosen game and streams it to the others; empty when everyone runs their own copy.
+    var owner = ""
+    /// Whether the table may pick from anyone's library.
+    var shelf = ShelfState.closed
     static let maxPicks = 8
+    var isStream: Bool { !owner.isEmpty }
 
     var usedSlots: Int { members.reduce(0) { $0 + $1.slots.count } }
     var players: [Member] { members.filter { !$0.spectator } }
@@ -164,6 +260,8 @@ struct Roster: Equatable {
         var r = Roster(core: g["core"]?.string ?? "", title: g["title"]?.string ?? "", crc: g["crc"]?.string ?? "", maxPlayers: min(4, max(1, g["max"]?.intValue ?? 4)))
         r.pre = j["pre"]?.boolValue ?? false
         r.started = !r.pre && (j["started"]?.boolValue ?? false)
+        if !r.pre, let own = g["own"]?.string, own.count <= 64 { r.owner = own }
+        r.shelf = ShelfState(rawValue: j["shelf"]?.string ?? "") ?? .closed
         for p in (j["picks"]?.array ?? []).prefix(Roster.maxPicks) {
             guard let tok = p["tok"]?.string, tok.count <= 64, let g = NetGame.decode(p) else { continue }
             r.picks.append(Pick(token: tok, game: g))
@@ -176,9 +274,16 @@ struct Roster: Equatable {
             mem.ready = m["ready"]?.boolValue ?? false
             mem.spectator = m["spec"]?.boolValue ?? false
             mem.platform = String((m["plat"]?.string ?? "").prefix(24))
+            mem.caps = decodeCaps(m["cap"])
             mem.slots = (m["slots"]?.array ?? []).compactMap { $0.intValue }.filter { (0..<4).contains($0) }
             r.members.append(mem)
         }
         return r
+    }
+
+    /// A hello's or member's `cap` list; nil when the field is missing (an older build).
+    static func decodeCaps(_ j: JSONValue?) -> [String]? {
+        guard let a = j?.array else { return nil }
+        return a.prefix(8).compactMap(\.string).map { String($0.prefix(16)) }
     }
 }

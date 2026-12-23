@@ -22,6 +22,10 @@ struct PickRow: Identifiable {
     var by: String?
     /// This player's own suggestion.
     var mine = false
+    /// Whose library the game is from ("Sam's library"); nil for a game in common.
+    var from: String?
+    /// One player at a time: the rest of the room watches.
+    var solo = false
 }
 
 /// Everything the room screen shows, as plain values (so it renders without a network, and in previews and screenshots).
@@ -45,6 +49,15 @@ struct RoomState {
     var canGoBack = false
     var picks: [PickRow] = []
     var common: [PickRow] = []
+    /// Whether the room may pick from anyone's library, the rows on screen, and how many there are (found by the search, and in all).
+    var shelf = ShelfState.closed
+    var shelfRows: [PickRow] = []
+    var shelfFound = 0
+    var shelfTotal = 0
+    /// Where the chosen game comes from and runs, when it is one player's.
+    var source: String?
+    /// This device has one controller in the chosen game, whatever its couch count.
+    var oneSeat = false
 }
 
 /// The room: a neon OPEN sign over a diner booth. Four seats, a ticket with the table code and QR, and the ready/start buttons.
@@ -53,6 +66,7 @@ struct RoomView: View {
     let state: RoomState
     @Binding var name: String
     @Binding var couch: Int
+    var shelfQuery: Binding<String> = .constant("")
     var onRename: () -> Void = {}
     var onReady: (Bool) -> Void = { _ in }
     var onStart: () -> Void = {}
@@ -61,6 +75,7 @@ struct RoomView: View {
     var onUnsuggest: () -> Void = {}
     var onChoose: (NetGame) -> Void = { _ in }
     var onBack: () -> Void = {}
+    var onShowMore: () -> Void = {}
 
     var body: some View {
         GeometryReader { geo in
@@ -110,6 +125,7 @@ struct RoomView: View {
                 } else {
                     Text("Now playing").font(PFont.caption).foregroundStyle(Palette.textMuted)
                     Text(state.title).font(PFont.title).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+                    if let s = state.source { Text(s).font(PFont.caption).foregroundStyle(Palette.cyan).multilineTextAlignment(.center) }
                 }
             }
         }
@@ -117,7 +133,7 @@ struct RoomView: View {
         .background(RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous).fill(Palette.ink))
         .overlay(NeonTube(shape: RoundedRectangle(cornerRadius: Metrics.rSheet, style: .continuous), color: Palette.cyan, width: 2.5, glow: 10))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(word == "OPEN" ? "Room open" : word == "LIVE" ? "Match in progress" : "Reconnecting"). \(state.pre ? "Pick a game." : "Now playing \(state.title).")")
+        .accessibilityLabel("\(word == "OPEN" ? "Room open" : word == "LIVE" ? "Match in progress" : "Reconnecting"). \(state.pre ? "Pick a game." : "Now playing \(state.title). \(state.source ?? "")")")
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -162,10 +178,11 @@ struct RoomView: View {
                 }
                 Text("Games everyone has").font(PFont.caption).foregroundStyle(Palette.textMuted)
                 if state.common.isEmpty {
-                    Text("No game in common yet. Everyone needs the same game in their library.").font(PFont.caption).foregroundStyle(Palette.textFaint)
+                    Text(state.shelf == .open ? "Nothing in common yet." : "No game in common yet. Everyone needs the same game in their library.").font(PFont.caption).foregroundStyle(Palette.textFaint)
                 } else {
                     LazyVStack(spacing: 8 * ten) { ForEach(state.common) { pickRow($0, suggestion: false) } }
                 }
+                shelfSection
                 if !state.isHost {
                     Text("Suggest a game. The host chooses.").font(PFont.caption).foregroundStyle(Palette.textMuted)
                 }
@@ -174,11 +191,47 @@ struct RoomView: View {
         }
     }
 
+    /// Nothing in common: pick from anyone's library, or the reason this table cannot.
+    @ViewBuilder private var shelfSection: some View {
+        if state.shelf != .closed {
+            Divider().overlay(Palette.line)
+            Text("From anyone's library").font(PFont.headline).accessibilityAddTraits(.isHeader)
+            Text(shelfNote).font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
+            if state.shelfTotal > 10 {
+                TextField("Search \(state.shelfTotal) games", text: shelfQuery).parlorField(Palette.cyan)
+                    #if os(iOS)
+                    .submitLabel(.search).autocorrectionDisabled()
+                    #endif
+            }
+            if state.shelf == .open, state.shelfRows.isEmpty {
+                Text(state.shelfTotal == 0 ? "Getting everyone's games…" : "Nothing matches.").font(PFont.caption).foregroundStyle(Palette.textFaint)
+            }
+            LazyVStack(spacing: 8 * ten) { ForEach(state.shelfRows) { pickRow($0, suggestion: false) } }
+            if state.shelfFound > state.shelfRows.count {
+                Button("Show more (\(state.shelfFound - state.shelfRows.count) left)", action: onShowMore).buttonStyle(.parlor(.secondary, compact: true))
+            }
+        }
+    }
+
+    private var shelfNote: String {
+        switch state.shelf {
+        case .old: "To pick from anyone's library, everyone here needs the newest Parlor."
+        case .tv: "Apple TV can't join a game from someone else's library yet."
+        case .off: "Nobody at this table can stream a game. A player on iPhone, iPad, Mac, Windows or Linux can."
+        default: "Nothing else in common, so pick from anyone's library. Their device runs the game and streams it to everyone else. No game files are copied."
+        }
+    }
+
+    private func detail(_ r: PickRow, suggestion: Bool) -> String {
+        [r.system, r.solo ? "1 player, the rest watch" : nil, suggestion ? "suggested by \(r.by ?? "someone")" : nil].compactMap { $0 }.joined(separator: " · ")
+    }
+
     private func pickRow(_ r: PickRow, suggestion: Bool) -> some View {
         HStack(spacing: 10 * ten) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(r.game.title.isEmpty ? r.game.core : r.game.title).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(2)
-                Text(suggestion ? "\(r.system) · suggested by \(r.by ?? "someone")" : r.system).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(1)
+                if let from = r.from { Text(from).font(PFont.caption).foregroundStyle(Palette.cyan).lineLimit(1) }
+                Text(detail(r, suggestion: suggestion)).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(r.from == nil ? 1 : 2)
             }
             Spacer(minLength: 0)
             if r.mine {
@@ -225,7 +278,7 @@ struct RoomView: View {
                 .submitLabel(.done)
                 #endif
             #if !os(tvOS)
-            if !state.spectating {
+            if !state.spectating && !state.oneSeat {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Players on this device").font(PFont.caption).foregroundStyle(Palette.textMuted)
                     HStack(spacing: 8) { ForEach(1...4, id: \.self) { n in NeonChip(title: "\(n)", color: Palette.cyan, selected: couch == n) { couch = n } } }

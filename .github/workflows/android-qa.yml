@@ -121,6 +121,13 @@ jobs:
         run: |
           mkdir -p qa-peer
           cp target/release/parlor build/cores/linux/bumperbash_libretro.so qa-peer/
+      # The stand-in streams a game to the app (docs/NETPLAY.md, "Anyone's library"): Cisco's prebuilt encoder, checked against the hash the app accepts (as in desktop.yml).
+      - name: Cisco OpenH264 binary (tests only; the app never ships it)
+        run: |
+          curl -fsSL --retry 3 -o lib.bz2 http://ciscobinary.openh264.org/libopenh264-2.7.0-linux64.8.so.bz2
+          bunzip2 lib.bz2
+          echo "1522f873a482923c5ec018a4415e1866898197528828c50f90fd300c94620df3  lib" | sha256sum -c -
+          mv lib qa-peer/libopenh264-2.7.0-linux64.8.so
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: qa-peer, path: qa-peer/*, retention-days: 7 }
 
@@ -155,7 +162,7 @@ jobs:
           disk-size: 8192M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash scripts/android-smoke/ci-emu.sh netplay qa-out/phone-netplay
+          script: PARLOR_OPENH264="$PWD/qa-peer" bash scripts/android-smoke/ci-emu.sh netplay qa-out/phone-netplay
       - name: Summary
         if: always()
         run: |
