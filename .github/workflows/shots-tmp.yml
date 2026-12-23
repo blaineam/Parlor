@@ -44,8 +44,8 @@ jobs:
         run: |
           mkdir -p /tmp/out/mac/screen /tmp/root; defaults write -g AppleInterfaceStyle Dark || true
           APP="$DD/Build/Products/Debug/Parlor.app"; codesign --force --deep --sign - "$APP" || true
-          IDS=$(sed -n 's/^STARTER=(\(.*\))$/\1/p' tools/capture_screenshots.sh); echo "$IDS"
-          PARLOR_DATA_ROOT=/tmp/root "$APP/Contents/MacOS/Parlor" --snapshot /tmp/x.png --snapshot-after 20 --window-size 1400x875 $IDS --layout wall --hide-sidebar > /tmp/app.log 2>&1 &
+          eval "$(sed -n '20,32p' tools/capture_screenshots.sh | grep -E '^(IDS|STARTER)=')"; echo "${STARTER[@]}"
+          PARLOR_DATA_ROOT=/tmp/root "$APP/Contents/MacOS/Parlor" --snapshot /tmp/x.png --snapshot-after 20 --window-size 1400x875 "${STARTER[@]}" --layout wall --hide-sidebar > /tmp/app.log 2>&1 &
           for i in 1 2 3 4 5 6; do sleep 10; osascript -e 'tell application "Parlor" to activate' 2>/dev/null || true; screencapture -x /tmp/out/mac/screen/$i.png || true; done
           tail -5 /tmp/app.log; ls -la /tmp/out/mac/screen
       - name: Every screen
