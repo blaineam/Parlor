@@ -28,6 +28,16 @@ final class NetplayModel {
     var ready = false
     /// Games every seated player has (host computes it, guests receive it). Only meaningful while the room is picking.
     private(set) var common: [NetGame] = []
+    /// Every seated player's streamable games by token, while the room's shelves are open (docs/NETPLAY.md, "Anyone's library"). Ours is there too.
+    private(set) var shelves: [String: [NetGame]] = [:] { didSet { shelfGames = LobbyLogic.shelfRows(roster, shelves: shelves) } }
+    /// The open shelves as one list, sorted by title, each game marked with its owner.
+    private(set) var shelfGames: [NetGame] = []
+    /// The seat page of the streamed game this player is in: a friend's device runs it.
+    private(set) var seatURL: URL?
+    #if !os(tvOS)
+    /// This device runs the streamed game: the host side of everyone's seat.
+    private(set) var streamHost: RemoteSeatModel?
+    #endif
     /// This host opened the room with no game (so it can go back to picking until the match starts).
     private(set) var lobbyMode = false
 
@@ -53,6 +63,27 @@ final class NetplayModel {
     private var libWaiting: [String: Date] = [:]
     private var holdUntil: Date?
     private var commonGen = 0
+    /// Everything of this player's a stream can carry, and the keys of the free games that come with Parlor (everyone has those, so they do not
+    /// count as something in common).
+    private var ownShelf: [NetGame] = []
+    private var freeGames: Set<String> = []
+    /// Who already has our shelf, by relay peer id.
+    private var shelfSent: Set<Int> = []
+    /// Lists going out in pages, spaced so the relay's limit of 40 messages a second never drops one.
+    private var pageQueue: [(to: Int?, json: JSONValue)] = []
+    private var pagePump: Task<Void, Never>?
+    /// Pages coming in, by kind and sender.
+    private var pagesIn: [String: GamePages] = [:]
+    /// Owner of a streamed game: each member's own secret, and which member (on which connection) already has it.
+    private var seatSecrets: [String: String] = [:]
+    private var seatSent: Set<String> = []
+    /// We told the host our streamed game is over and its answer is still on the way: an older roster must not start it again.
+    private var streamDone = false
+    /// Host: since when the streamed game's owner has been away, and the seats everyone had before it.
+    private var ownerAway: Date?
+    private var couches: [String: Int] = [:]
+    /// How long a streamed game waits for its owner to come back (a phone switching apps, a short network drop) before the room picks again.
+    static let ownerGrace: TimeInterval = 45
     /// Host: players turned into watchers because the chosen core seats fewer people (token -> seats they had).
     private var demoted: [String: Int] = [:]
 
@@ -73,6 +104,11 @@ final class NetplayModel {
         UserDefaults.standard.set(t, forKey: "netplay.playerName")
         Task { await lobby.rename(t) }
     }
+
+    /// The chosen game runs on one player's device and streams to the rest.
+    var streaming: Bool { roster.isStream }
+    var ownsStream: Bool { streaming && roster.owner == token }
+    func isMe(_ t: String) -> Bool { t == token }
 
     // MARK: entry points
 
@@ -98,6 +134,7 @@ final class NetplayModel {
         guard await lobby.createLobby() != nil else { phase = .ended(lobby.lastError ?? "Couldn't reach the lobby"); return }
         roster = Roster(maxPlayers: 4, pre: true)
         roster.hello(token: token, peerID: lobby.myId ?? 0, couch: couch, spectate: false, platform: NetplayPlatform.current)
+        roster.setCaps(token: token, RoomCap.mine)
         begin()
         phase = .lobby
         recomputeCommon()
@@ -121,9 +158,18 @@ final class NetplayModel {
 
     func leave() {
         keepScreenAwake(false)
+        // The owner of a running streamed game tells the host, so the room does not wait for them to come back.
+        let bye = ownsStream && !isHost && phase == .playing ? Control.over(token: token) : nil
+        let line = channel, hostID = lobby.hostId
         tasks.forEach { $0.cancel() }; tasks = []
+        pagePump?.cancel(); pagePump = nil; pageQueue = []; pagesIn = [:]
+        closeStream()
+        ownerAway = nil; couches = [:]; streamDone = false; shelves = [:]; shelfSent = []
         driver = nil
-        Task { await lobby.leave() }
+        Task {
+            if let bye, let line, let hostID { _ = try? await line.send(WireMessage(bye), to: hostID) }
+            await lobby.leave()
+        }
         phase = .menu
         roster = Roster()
         common = []; libs = [:]; libWaiting = [:]; holdUntil = nil; demoted = [:]; lobbyMode = false
@@ -157,28 +203,44 @@ final class NetplayModel {
             guard let tok = j["tok"]?.string, tok.count <= 64 else { return }
             let plat = String((j["plat"]?.string ?? "").prefix(24))
             // A different kind of device is only seated when the core is proven identical there; otherwise say why instead of desyncing later.
-            if !roster.pre, !roster.members.contains(where: { $0.token == tok }), let why = platformProblem(core: roster.core, system: game?.systemID ?? "", adding: plat) {
+            if !roster.pre, !streaming, !roster.members.contains(where: { $0.token == tok }), let why = platformProblem(core: roster.core, system: game?.systemID ?? "", adding: plat) {
                 let r = Control.refuse(token: tok, why: why)
                 Task { try? await channel?.send(WireMessage(r), to: from) }
                 return
             }
             roster.hello(token: tok, peerID: from, couch: j["couch"]?.intValue ?? 1, spectate: j["spec"]?.boolValue ?? false, platform: plat)
+            roster.setCaps(token: tok, Roster.decodeCaps(j["cap"]))
             republish()
         case "lib" where isHost:
             // Only a seated player of this room, from the connection that owns the token, counts toward the common set.
             guard let tok = j["tok"]?.string, LobbyLogic.ownsToken(roster, token: tok, sender: from),
                   roster.members.contains(where: { $0.token == tok && !$0.spectator }) else { return }
-            libs[tok] = NetGame.decodeList(j["games"])
+            guard let games = pagesIn["lib\(from)", default: GamePages()].add(j) else { return }
+            libs[tok] = games
             if roster.pre { recomputeCommon() }
+        case "shelf":
+            // A player's library, from the connection that owns the seat, only while the table is open to it.
+            guard roster.pre, roster.shelf == .open, let tok = j["tok"]?.string, LobbyLogic.ownsToken(roster, token: tok, sender: from), roster.canStream(tok),
+                  let games = pagesIn["shelf\(from)", default: GamePages()].add(j, max: NetGame.maxShelf) else { return }
+            shelves[tok] = games
+        case "seat":
+            // Our way into the streamed game, only from the player the host's roster names as its owner. The page is always the relay's.
+            guard streaming, !ownsStream, LobbyLogic.ownsToken(roster, token: roster.owner, sender: from) else { return }
+            openSeat(code: j["c"]?.string ?? "", secret: j["s"]?.string ?? "")
+        case "over" where isHost:
+            guard streaming, j["tok"]?.string == roster.owner, LobbyLogic.ownsToken(roster, token: roster.owner, sender: from) else { return }
+            endStream()
         case "suggest" where isHost:
             guard let tok = j["tok"]?.string, LobbyLogic.ownsToken(roster, token: tok, sender: from) else { return }
-            if roster.suggest(token: tok, core: j["core"]?.string ?? "", crc: j["crc"]?.string ?? "", common: common) { publish() }
+            if let want = NetGame.decode(j), !want.owner.isEmpty {
+                if roster.suggest(token: tok, from: want, shelf: shelves[want.owner] ?? []) { publish() }
+            } else if roster.suggest(token: tok, core: j["core"]?.string ?? "", crc: j["crc"]?.string ?? "", common: common) { publish() }
         case "unsuggest" where isHost:
             guard let tok = j["tok"]?.string, LobbyLogic.ownsToken(roster, token: tok, sender: from) else { return }
             if roster.unsuggest(token: tok) { publish() }
         case "common" where !isHost:
             guard LobbyLogic.fromHost(from, hostID: lobby.hostId) else { return }
-            common = NetGame.decodeList(j["games"])
+            if let games = pagesIn["common\(from)", default: GamePages()].add(j) { common = games }
         case "refuse" where !isHost:
             guard LobbyLogic.fromHost(from, hostID: lobby.hostId) else { return }
             if j["tok"]?.string == token { phase = .ended(String((j["why"]?.string ?? "The host couldn't seat you.").prefix(300))) }
@@ -190,11 +252,17 @@ final class NetplayModel {
             guard LobbyLogic.fromHost(from, hostID: lobby.hostId), let r = Roster.decode(j) else { return }
             if roster.members.isEmpty && r.started { joinedAfterStart = true }
             let changedGame = roster.pre != r.pre || roster.core != r.core
+            // The streamed game we were in is over: back to the room.
+            let ended = streaming && !r.isStream && phase == .playing ? ownerName : nil
+            if ended != nil { leaveStream() }
+            if !r.isStream { streamDone = false }
             roster = r
+            if let ended { notice = "\(ended)'s game ended. Pick another." }
             if changedGame { ready = false }
             if r.pre { game = nil; errorText = nil }
             guestResolveGame()
             sendLibIfNeeded()
+            shareShelf()
             if r.started, phase == .lobby, driver == nil, myMember != nil { launch() }
         default: break
         }
@@ -227,23 +295,68 @@ final class NetplayModel {
     /// Guest: the game list goes only to the host of the room this player joined, only while that room is still picking, only once the host
     /// has seated this player as a player, and once per connection (again after a reconnect or when the library changes).
     private func sendLibIfNeeded() {
-        guard !isHost, libraryReady, roster.pre, let me = myMember, !me.spectator, let ch = channel,
+        guard !isHost, libraryReady, roster.pre, let me = myMember, !me.spectator, channel != nil,
               let myID = lobby.myId, let hostID = lobby.hostId, hostID != myID else { return }
         guard libDirty || libSentForID != myID else { return }
         libDirty = false; libSentForID = myID
-        let j = Control.lib(token: token, games: ownLibrary)
-        Task { _ = try? await ch.send(WireMessage(j), to: hostID) }
+        sendPages("lib", token: token, games: ownLibrary, max: NetGame.maxList, to: hostID)
+    }
+
+    /// Queues a list for the relay, replacing an older version of the same list that is still waiting to go to the same place.
+    private func sendPages(_ t: String, token: String?, games: [NetGame], max: Int, to: Int?) {
+        pageQueue.removeAll { $0.to == to && $0.json["t"]?.string == t }
+        pageQueue += Control.pages(t, token: token, games: games, max: max).map { (to: to, json: $0) }
+        guard pagePump == nil else { return }
+        pagePump = Task { [weak self] in
+            while !Task.isCancelled, await self?.sendNextPage() == true { try? await Task.sleep(nanoseconds: 40_000_000) }
+            if !Task.isCancelled { self?.pagePump = nil }
+        }
+    }
+
+    private func sendNextPage() async -> Bool {
+        guard !pageQueue.isEmpty, let ch = channel else { return false }
+        let p = pageQueue.removeFirst()
+        _ = try? await ch.send(WireMessage(p.json), to: p.to)
+        return !pageQueue.isEmpty
+    }
+
+    /// While the shelves are open each seated player tells everyone what is on theirs: once, and again to whoever comes in later.
+    private func shareShelf() {
+        guard roster.pre, roster.shelf == .open else {
+            if !shelves.isEmpty || !shelfSent.isEmpty {
+                shelves = [:]; shelfSent = []
+                pageQueue.removeAll { $0.json["t"]?.string == "shelf" }
+            }
+            return
+        }
+        for k in shelves.keys where !roster.members.contains(where: { $0.token == k }) { shelves[k] = nil }
+        guard libraryReady, roster.canStream(token) else { return }
+        if shelves[token] != ownShelf { shelves[token] = ownShelf }
+        let others = roster.members.filter { $0.token != token && $0.peerID >= 0 }.map(\.peerID)
+        let missing = others.filter { !shelfSent.contains($0) }
+        guard !missing.isEmpty else { return }
+        shelfSent.formUnion(missing)
+        if missing.count > 1, missing.count == others.count { sendPages("shelf", token: token, games: ownShelf, max: NetGame.maxShelf, to: nil) }
+        else { for p in missing { sendPages("shelf", token: token, games: ownShelf, max: NetGame.maxShelf, to: p) } }
     }
 
     // MARK: library
 
     /// What the view hands over for each game; copied on the main thread (cheap), checked off it.
-    struct LibraryEntry: Sendable { var core: String; var sys: String; var crc: String; var title: String; var path: String? }
+    struct LibraryEntry: Sendable {
+        var core: String; var sys: String; var crc: String; var title: String; var path: String?
+        /// One of the free games that come with Parlor.
+        var free = false
+        /// Its core is in this build and gives us pictures and sound to stream (Flash runs in a web view and does not).
+        var streams = false
+    }
+    struct OwnGames: Sendable { var library: [NetGame] = []; var shelf: [NetGame] = []; var free: Set<String> = [] }
 
     /// This player's offer: games whose core is allowed for remote play and whose file is on this device (cloud-only games are left out).
-    nonisolated static func buildLibrary(_ entries: [LibraryEntry]) -> [NetGame] {
+    /// The shelf is wider: a streamed game runs on this device alone, so any core will do.
+    nonisolated static func buildLibrary(_ entries: [LibraryEntry]) -> OwnGames {
         var verdict: [String: Bool] = [:]
-        var out: [NetGame] = []
+        var out = OwnGames()
         for e in entries where !e.core.isEmpty {
             let k = e.core + "|" + e.sys
             let ok: Bool
@@ -252,9 +365,12 @@ final class NetplayModel {
                 ok = pn_check_content(e.core, e.sys, 0, &buf, buf.count) == 0
                 verdict[k] = ok
             }
-            guard ok else { continue }
+            guard ok || e.streams else { continue }
             if let p = e.path, !FileManager.default.fileExists(atPath: p) { continue }
-            out.append(NetGame(core: e.core, crc: e.crc, title: e.title, sys: e.sys))
+            let g = NetGame(core: e.core, crc: e.crc, title: e.title, sys: e.sys)
+            if ok { out.library.append(g) }
+            if e.streams { out.shelf.append(g) }
+            if e.free { out.free.insert(g.key) }
         }
         return out
     }
@@ -265,8 +381,11 @@ final class NetplayModel {
         let gen = libraryGen
         Task { [weak self] in
             let list = await Task.detached(priority: .utility) { Self.buildLibrary(entries) }.value
-            guard let self, gen == self.libraryGen, list != self.ownLibrary || !self.libraryReady else { return }
-            self.ownLibrary = list
+            guard let self, gen == self.libraryGen else { return }
+            if list.shelf != self.ownShelf || !self.libraryReady { self.ownShelf = list.shelf; self.shelfSent = [] }
+            guard list.library != self.ownLibrary || list.free != self.freeGames || !self.libraryReady else { return }
+            self.ownLibrary = list.library
+            self.freeGames = list.free
             self.libraryReady = true
             self.libDirty = true
             if self.isHost { if self.roster.pre { self.recomputeCommon() } } else { self.sendLibIfNeeded() }
@@ -318,9 +437,12 @@ final class NetplayModel {
     private func applyCommon(_ c: [NetGame], gen: Int, missing: Bool) {
         guard isHost, gen == commonGen, roster.pre else { return }
         common = c
+        // Nothing in common but the free games everyone has: open every player's library to the table.
+        roster.shelf = LobbyLogic.shelf(roster.members, shared: c.filter { !freeGames.contains($0.key) }.count)
         roster.prunePicks(common: c, checkCommon: !missing)
-        if let ch = channel { let j = Control.common(c); Task { try? await ch.send(WireMessage(j)) } }
+        sendPages("common", token: nil, games: c, max: NetGame.maxList, to: nil)
         publish()
+        shareShelf()
     }
 
     /// This player's current suggestion.
@@ -329,6 +451,11 @@ final class NetplayModel {
 
     func suggest(_ g: NetGame) {
         guard roster.pre else { return }
+        if !g.owner.isEmpty {
+            if isHost { if roster.suggest(token: token, from: g, shelf: shelves[g.owner] ?? []) { publish() } }
+            else if let ch = channel { let j = Control.suggest(token: token, from: g); Task { try? await ch.send(WireMessage(j)) } }
+            return
+        }
         if isHost { if roster.suggest(token: token, core: g.core, crc: g.crc, common: common) { publish() } }
         else if let ch = channel { let j = Control.suggest(token: token, core: g.core, crc: g.crc); Task { try? await ch.send(WireMessage(j)) } }
     }
@@ -341,6 +468,7 @@ final class NetplayModel {
     /// Host: play this game (any entry of the common list, which includes every suggestion that is still valid).
     func choose(_ g: NetGame) {
         guard isHost, roster.pre else { return }
+        if !g.owner.isEmpty { chooseStream(g); return }
         let before = roster
         let seats = Int(pn_core_max_players(g.core))
         var out = demoted
@@ -357,7 +485,8 @@ final class NetplayModel {
 
     /// Host: undo the choice and pick again, until the match has started.
     func backToPicking() {
-        guard isHost, lobbyMode, roster.backToPicking() else { return }
+        guard isHost, lobbyMode, roster.backToPicking(couches: couches) else { return }
+        couches = [:]
         game = nil; ready = false; errorText = nil
         recomputeCommon()
     }
@@ -382,6 +511,11 @@ final class NetplayModel {
 
     private func guestResolveGame() {
         guard !isHost, !roster.pre else { return }
+        if streaming {   // one player's copy is enough: only the owner looks theirs up
+            errorText = nil
+            game = ownsStream ? findGame(roster.core, roster.crc, roster.title) : nil
+            return
+        }
         if game == nil || game?.coreID != roster.core {
             game = findGame(roster.core, roster.crc, roster.title)
             errorText = nil
@@ -404,6 +538,8 @@ final class NetplayModel {
         }
         sendLibIfNeeded()
         if isHost, roster.pre, let h = holdUntil, Date() >= h { recomputeCommon() }
+        shareShelf()
+        streamHousekeeping()
         if !isHost, myMember == nil, lobby.isConnected, Date().timeIntervalSince(lastHello) > 1.5 { sendHello() }
         if isHost {
             let alive = Set(lobby.peers.map(\.id))
@@ -436,18 +572,14 @@ final class NetplayModel {
 
     func start() {
         guard isHost, canStart else { return }
-        // Compact seats so slot numbers are contiguous from 0 (an unowned slot would never confirm).
-        var next = 0
-        for i in roster.members.indices where !roster.members[i].spectator {
-            let n = roster.members[i].slots.count
-            roster.members[i].slots = Array(next..<next + n); next += n
-        }
+        roster.compactSeats()
         roster.started = true
         publish()
         launch()
     }
 
     private func launch() {
+        if streaming { launchStream(); return }
         guard let me = myMember, driver == nil else { return }
         let numSlots = max(1, roster.members.reduce(0) { $0 + $1.slots.count })
         guard let d = NetplayDriver(slots: numSlots, localSlots: me.slots, hostSlot: 0, spectator: me.spectator,
@@ -466,5 +598,122 @@ final class NetplayModel {
     private func sendEngine(to: Int?, text: String) {
         guard let ch = channel, let j = JSONValue.parse(text) else { return }
         Task { try? await ch.send(WireMessage(j), to: to) }
+    }
+
+    // MARK: one player's game for the whole table
+
+    /// Host: the table plays a game from someone's library, on their device, streamed to everyone else.
+    private func chooseStream(_ g: NetGame) {
+        #if !os(tvOS)
+        var out = demoted
+        guard roster.chooseStream(g, maxPlayers: RemoteSeatPolicy.ports(forSystem: g.sys), shelf: shelves[g.owner] ?? [], demoted: &out, couches: &couches) else { return }
+        demoted = out
+        errorText = nil
+        ready = false
+        game = ownsStream ? findGame(roster.core, roster.crc, roster.title) : nil
+        publish()
+        #endif
+    }
+
+    private func launchStream() {
+        guard phase != .playing, !streamDone, let me = myMember else { return }
+        phase = .playing
+        #if !os(tvOS)
+        guard ownsStream else { keepScreenAwake(true); return }   // the owner's `seat` message brings the way in
+        guard let g = game else { streamOver(); return }
+        let host = RemoteSeatModel(forRoom: true)
+        host.passes = passes()
+        streamHost = host
+        let couch = max(1, me.slots.count)
+        Task { [weak self] in
+            await host.start(game: g, corePorts: RemoteSeatPorts.count(for: g), hostPlayers: couch)
+            guard let self, self.streamHost === host else { host.stop(); return }
+            if case .failed(let why) = host.phase { self.streamOver(); self.notice = why; return }
+            self.handOutSeats()
+        }
+        #else
+        _ = me
+        #endif
+    }
+
+    #if !os(tvOS)
+    /// The ways in for everyone else at the table.
+    private func passes() -> [RemotePass] {
+        roster.members.filter { $0.token != token }.map { m in
+            let secret = seatSecrets[m.token] ?? RemoteSeatPolicy.makeSecret()
+            seatSecrets[m.token] = secret
+            return RemotePass(member: m.token, secret: secret, seat: m.slots.first)
+        }
+    }
+
+    /// Owner: keeps the stream's guest list in step with the room, and tells each member how to get in (again after they reconnect).
+    private func handOutSeats() {
+        guard ownsStream, let host = streamHost, host.phase == .ready, let code = host.code, let ch = channel else { return }
+        let list = passes()
+        if host.passes != list { host.passes = list }
+        for p in list {
+            guard let peer = roster.members.first(where: { $0.token == p.member })?.peerID, peer >= 0, seatSent.insert("\(p.member)|\(peer)").inserted else { continue }
+            let j = Control.seat(code: code, secret: p.secret)
+            Task { _ = try? await ch.send(WireMessage(j), to: peer) }
+        }
+    }
+    #endif
+
+    private func openSeat(code: String, secret: String) {
+        #if !os(tvOS)
+        var link = URLComponents()
+        link.scheme = RemoteSeatPolicy.appScheme; link.host = "seat"
+        link.queryItems = [URLQueryItem(name: "c", value: code), URLQueryItem(name: "s", value: secret)]
+        if let l = link.url, let page = RemoteSeatPolicy.seatURL(fromAppLink: l, relay: Self.relayURL) { seatURL = page }
+        #endif
+    }
+
+    /// The game this device was running for the room has stopped (its player quit it, or it could not start): the room picks again.
+    func streamOver() {
+        guard ownsStream, phase == .playing else { return }
+        if isHost { endStream(); return }
+        if let ch = channel, let hostID = lobby.hostId { let j = Control.over(token: token); Task { _ = try? await ch.send(WireMessage(j), to: hostID) } }
+        streamDone = true
+        leaveStream()
+    }
+
+    /// Host: the streamed game is over; everyone is back at "Pick a game". The host may also call it while someone else's game runs.
+    func endStream() {
+        guard isHost, streaming else { return }
+        let who = ownsStream ? nil : ownerName
+        guard roster.endStream(couches: couches) else { return }
+        couches = [:]; ownerAway = nil
+        game = nil; ready = false
+        if phase == .playing { leaveStream() }
+        if let who { notice = "\(who)'s game ended. Pick another." }
+        recomputeCommon()
+    }
+
+    var ownerName: String { name(ofToken: roster.owner) }
+
+    /// This device is out of the streamed game and back in the room.
+    private func leaveStream() {
+        keepScreenAwake(false)
+        closeStream()
+        phase = .lobby
+        shelfSent = []; libDirty = true
+    }
+
+    private func closeStream() {
+        #if !os(tvOS)
+        streamHost?.stop(); streamHost = nil
+        #endif
+        seatURL = nil; seatSecrets = [:]; seatSent = []
+    }
+
+    private func streamHousekeeping() {
+        guard streaming else { return }
+        #if !os(tvOS)
+        handOutSeats()
+        #endif
+        guard isHost, !ownsStream else { return }
+        guard let o = roster.members.first(where: { $0.token == roster.owner }) else { endStream(); return }   // left before the start: their game went with them
+        if o.peerID >= 0 { ownerAway = nil; return }
+        if let t = ownerAway { if Date().timeIntervalSince(t) > Self.ownerGrace { endStream() } } else { ownerAway = Date() }
     }
 }

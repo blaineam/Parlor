@@ -436,4 +436,19 @@ final class RemoteSeatTests: XCTestCase {
         for _ in 0..<80 { _ = l.step(lossPercent: 0, queueMS: 0, sentKbps: l.kbps, ceiling: RemoteSeatPolicy.linkCeiling(.auto)) }
         XCTAssertEqual(l.kbps, RemoteSeatPolicy.autoCeilingKbps)
     }
+
+    // MARK: a netplay room's members (docs/NETPLAY.md, "Anyone's library")
+
+    func testAMembersPassOpensTheirOwnSeatAndHoldsItForThem() {
+        let passes = [RemotePass(member: "ann", secret: "ANNSECRET1234567", seat: 2), RemotePass(member: "bob", secret: "BOBSECRET1234567", seat: 1), RemotePass(member: "wes", secret: "WESSECRET1234567")]
+        XCTAssertEqual(RemoteSeatPolicy.pass(for: "ANNSECRET1234567", in: passes)?.member, "ann")
+        XCTAssertNil(RemoteSeatPolicy.pass(for: "", in: passes)); XCTAssertNil(RemoteSeatPolicy.pass(for: "ANNSECRET123456", in: passes))
+        // Someone with the plain invite link never gets a seat that is held for a member.
+        XCTAssertEqual(RemoteSeatPolicy.nextSeat(taken: RemoteSeatPolicy.taken([], passes: passes), hostPlayers: 1, corePorts: 4), 3)
+        var ann = RemoteGuest(id: 1, relayPeer: 1, name: "Ann"); ann.seat = 2
+        XCTAssertFalse(RemoteSeatPolicy.seatOpen(2, guests: [ann], hostPlayers: 1, corePorts: 4))
+        XCTAssertTrue(RemoteSeatPolicy.seatOpen(1, guests: [ann], hostPlayers: 1, corePorts: 4))
+        XCTAssertFalse(RemoteSeatPolicy.seatOpen(0, guests: [], hostPlayers: 1, corePorts: 4), "the owner's own seat")
+        XCTAssertFalse(RemoteSeatPolicy.seatOpen(4, guests: [], hostPlayers: 1, corePorts: 4))
+    }
 }

@@ -26,7 +26,8 @@ struct NetplayFlow: View {
                 }
             case .lobby: LobbyScreen(model: model, onClose: close)
             case .playing:
-                if let g = model.game { PlayerView(game: g, netplay: model) } else { Text("Starting…") }
+                if model.streaming { RoomStreamView(model: model, onClose: close) }
+                else if let g = model.game { PlayerView(game: g, netplay: model) } else { Text("Starting…") }
             case .ended(let why):
                 EmptyState(glyph: "glyph-empty-friends", title: "The booth closed", message: why, tint: Palette.pink, actionTitle: "Close", action: close)
             }
@@ -54,7 +55,11 @@ struct NetplayFlow: View {
 
     private func findGame() -> (String, String, String) -> Game? {
         let g = games
-        return { core, crc, _ in g.first { $0.coreID == core && NetGame.crcMatches($0.crc32, crc) } }
+        return { core, crc, title in
+            let same = g.filter { $0.coreID == core && NetGame.crcMatches($0.crc32, crc) }
+            // Without a crc (discs, for one) the title tells two games of a system apart.
+            return same.first { !crc.isEmpty && !$0.crc32.isEmpty } ?? same.first { String($0.title.prefix(NetGame.maxTitle)) == title } ?? same.first
+        }
     }
 
     /// Changes whenever a game is added, removed, identified or its file arrives, so the offered list stays current.
@@ -66,10 +71,14 @@ struct NetplayFlow: View {
 
     /// A plain copy of what the lobby needs from each game; the heavy checks run off the main thread.
     private var libraryEntries: [NetplayModel.LibraryEntry] {
-        games.map { g in
+        var ready: [String: Bool] = [:]   // whether the core is in this build; the same few cores over and over
+        return games.map { g in
+            let core = g.coreID
+            let ok = ready[core] ?? (CoreInfo.byID(core).map { $0.isAvailable && !$0.isWebRuntime } ?? false)
+            ready[core] = ok
             // A synced row can name a file another device wrote: only a game whose file is here is offered. Native games have no file.
             let path = g.fileName.isEmpty ? nil : (g.romFolder.isEmpty ? g.romURL : g.romStorageURL)?.path
-            return NetplayModel.LibraryEntry(core: g.coreID, sys: g.systemID, crc: g.crc32, title: g.title, path: path)
+            return NetplayModel.LibraryEntry(core: core, sys: g.systemID, crc: g.crc32, title: g.title, path: path, free: !g.starterID.isEmpty, streams: ok)
         }
     }
 
@@ -116,15 +125,35 @@ private struct LobbyScreen: View {
     @Bindable var model: NetplayModel
     let onClose: () -> Void
     @State private var name = UserDefaults.standard.string(forKey: "netplay.playerName") ?? "Player"
+    @State private var query = ""
+    @State private var shown = LobbyScreen.page
+    /// Rows of the open shelves shown at first, and added by each Show more: the seats and the ready button sit below them.
+    private static let page = 10
 
     var body: some View {
-        RoomView(state: state, name: $name, couch: $model.couch,
+        RoomView(state: state, name: $name, couch: $model.couch, shelfQuery: $query,
                  onRename: { model.rename(name) }, onReady: { model.setReady($0) }, onStart: { model.start() }, onLeave: onClose,
-                 onSuggest: { model.suggest($0) }, onUnsuggest: { model.unsuggest() }, onChoose: { model.choose($0) }, onBack: { model.backToPicking() })
+                 onSuggest: { model.suggest($0) }, onUnsuggest: { model.unsuggest() }, onChoose: { model.choose($0) }, onBack: { model.backToPicking() }, onShowMore: { shown += 30 })
+            .onChange(of: query) { _, _ in shown = Self.page }
+            .overlay(alignment: .top) {
+                if let n = model.notice {
+                    ParlorToast(text: n, symbol: "info.circle", tint: Palette.cyan).padding(.top, 60).allowsHitTesting(false)
+                        .task(id: n) { try? await Task.sleep(nanoseconds: 4_000_000_000); if model.notice == n { model.notice = nil } }
+                }
+            }
     }
 
     private func row(_ g: NetGame, by: String? = nil, mine: Bool = false, id: String) -> PickRow {
-        PickRow(id: id, game: g, system: SystemRegistry.system(g.sys)?.name ?? g.sys, by: by, mine: mine)
+        PickRow(id: id, game: g, system: SystemRegistry.system(g.sys)?.name ?? g.sys, by: by, mine: mine, from: g.owner.isEmpty ? nil : library(g.owner),
+                solo: !g.owner.isEmpty && RemoteSeatPolicy.ports(forSystem: g.sys) == 1)
+    }
+
+    /// "Sam's library", or "Your library".
+    private func library(_ owner: String) -> String { model.isMe(owner) ? "Your library" : "\(model.name(ofToken: owner))'s library" }
+
+    private var source: String? {
+        guard model.streaming else { return nil }
+        return model.ownsStream ? "From your library. It runs on this device." : "From \(model.ownerName)'s library. It runs on their device."
     }
 
     private var state: RoomState {
@@ -139,11 +168,51 @@ private struct LobbyScreen: View {
         let watchers = model.roster.members.filter(\.spectator).map { model.name(of: $0) + ($0.token == me?.token ? " (you)" : "") }
         let mine = model.myPick
         let picks = model.roster.picks.map { p in row(p.game, by: p.token == me?.token ? "you" : model.name(ofToken: p.token), mine: p.token == me?.token, id: "pick-" + p.token) }
-        let common = model.common.map { g in row(g, mine: mine.map { $0.game.matches(g) } ?? false, id: "common-" + g.key) }
+        let common = model.common.map { g in row(g, mine: mine.map { $0.game.owner.isEmpty && $0.game.matches(g) } ?? false, id: "common-" + g.key) }
+        let found = LobbyLogic.search(model.shelfGames, query)
+        let shelf = found.prefix(shown).enumerated().map { i, g in row(g, mine: mine.map { $0.game.owner == g.owner && $0.game.isEntry(g) } ?? false, id: "shelf-\(i)-" + g.owner + g.key) }
         return RoomState(title: model.roster.pre ? "Pick a game" : model.roster.title.isEmpty ? "Room" : model.roster.title, code: model.lobby.code, qr: model.lobby.inviteQR(scale: 6), inviteURL: model.lobby.inviteURL,
                          seats: seats, watchers: watchers, isHost: model.isHost, connected: model.lobby.isConnected, canStart: model.canStart,
                          started: model.roster.started, spectating: me?.spectator ?? false, myReady: model.ready, error: model.errorText,
-                         pre: model.roster.pre, canGoBack: model.isHost && model.lobbyMode && !model.roster.pre && !model.roster.started, picks: picks, common: common)
+                         pre: model.roster.pre, canGoBack: model.isHost && model.lobbyMode && !model.roster.pre && !model.roster.started, picks: picks, common: common,
+                         shelf: model.roster.shelf, shelfRows: shelf, shelfFound: found.count, shelfTotal: model.shelfGames.count, source: source, oneSeat: model.streaming && !model.ownsStream)
+    }
+}
+
+/// A game that runs on one player's device while the rest of the room plays it from there: the player and the table's seats on the owner's
+/// device, the seat page everywhere else.
+private struct RoomStreamView: View {
+    let model: NetplayModel
+    let onClose: () -> Void
+    @State private var asking = false
+
+    var body: some View {
+        ZStack {
+            #if os(tvOS)
+            wait("\(model.ownerName)'s game is streaming. Apple TV can't show it yet.")
+            #else
+            if model.ownsStream {
+                if let host = model.streamHost, host.phase == .ready, let g = model.game {
+                    PlayerView(game: g, remoteSeat: host).environment(\.playerClose, { model.streamOver() })
+                } else { wait("Setting up your game for the room…") }
+            } else if let url = model.seatURL {
+                RemoteSeatGuestView(invite: RemoteInvite(url: url), inRoom: true, onLeave: { asking = true })
+            } else { wait("Setting up \(model.ownerName)'s game…") }
+            #endif
+        }
+        .confirmationDialog("Leave the game?", isPresented: $asking, titleVisibility: .visible) {
+            if model.isHost { Button("Pick another game") { model.endStream() } }
+            Button("Leave the room", role: .destructive, action: onClose)
+            Button("Keep playing", role: .cancel) {}
+        }
+    }
+
+    private func wait(_ text: String) -> some View {
+        VStack(spacing: 18) {
+            ProgressView().tint(Palette.cyan)
+            Text(text).font(PFont.body).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center)
+            Button("Leave") { asking = true }.buttonStyle(.parlor(.secondary, compact: true))
+        }.padding(24)
     }
 }
 

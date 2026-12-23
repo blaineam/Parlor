@@ -55,6 +55,17 @@ struct RemoteGuest: Identifiable, Equatable, Sendable {
     var joinedAt = Date()
     /// Its first keyframe request after joining is granted at once (see `RemoteKeyframeLimiter.requestFirst`).
     var firstKeyDone = false
+    /// The room member this guest is (see `RemotePass`); empty for a guest who came with the invite link.
+    var member = ""
+}
+
+/// A way in for one member of a netplay room whose game runs here: their own secret, let in without asking, into their own seat. The room
+/// already knows them, so nobody has to approve them again; a page that is reloaded takes its old place back.
+struct RemotePass: Equatable, Sendable {
+    var member: String
+    var secret: String
+    /// Player index, nil = watching.
+    var seat: Int?
 }
 
 /// How much the slowest connection takes, learned from what actually happens to the stream: it starts sharp and only
@@ -223,6 +234,17 @@ enum RemoteSeatPolicy {
 
     /// Bits per second of upload one guest costs, with headroom for retransmits and audio.
     static func uplinkKbps(guests: Int, videoKbps: Int, audioKbps: Int = 96) -> Int { guests * Int(Double(videoKbps + audioKbps) * 1.12) }
+
+    /// The pass a join request's secret belongs to, if any.
+    static func pass(for secret: String, in passes: [RemotePass]) -> RemotePass? { passes.first { secretMatches(secret, $0.secret) } }
+
+    /// Seats in use, plus the ones held for room members who are not in yet.
+    static func taken(_ guests: [RemoteGuest], passes: [RemotePass]) -> Set<Int> { Set(guests.compactMap(\.seat)).union(passes.compactMap(\.seat)) }
+
+    /// Whether a named seat can be given: a guest's seat in this game that nobody is in.
+    static func seatOpen(_ seat: Int, guests: [RemoteGuest], hostPlayers: Int, corePorts: Int) -> Bool {
+        (hostPlayers..<max(hostPlayers, corePorts)).contains(seat) && !guests.contains { $0.seat == seat }
+    }
 
     /// Next free seat for a new guest among the ports the host does not use. Seats are player indexes (0 = first player).
     static func nextSeat(taken: Set<Int>, hostPlayers: Int, corePorts: Int) -> Int? {

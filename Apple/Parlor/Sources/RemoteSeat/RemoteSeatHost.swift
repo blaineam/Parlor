@@ -25,6 +25,8 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         /// False while the host is on metered data with Wi-Fi only, offline, or short of memory: joins are refused with `joinBlockedReason`.
         var acceptJoins = true
         var joinBlockedReason = "The host isn't taking guests right now."
+        /// Members of the netplay room this game runs for (empty outside a room).
+        var passes: [RemotePass] = []
         var loopback = false
         var debugTelemetry = false
         var stun = ["stun.l.google.com:19302", "stun.cloudflare.com:3478"]
@@ -38,6 +40,8 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     private var guests: [UInt32: RemoteGuest] = [:]
     private var offers: [UInt32: String] = [:]
     private var kicked: Set<String> = []
+    /// Room members removed from the game: their pass is not taken back into the list.
+    private var revoked: Set<String> = []
     private var nextID: UInt32 = 1
     private var masks: [Int: (mask: UInt16, analog: [Int16], at: Double)] = [:]
     private var timeline = RemoteTimeline()
@@ -116,6 +120,9 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     }
 
     func updateConfig(_ f: (inout Config) -> Void) { lock.lock(); f(&config); lock.unlock() }
+
+    /// The room's members and their seats. A member no longer listed loses their way in, not a game they are already in.
+    func setPasses(_ list: [RemotePass]) { lock.lock(); config.passes = list.filter { !revoked.contains($0.member) }; lock.unlock() }
 
     // MARK: host paused / resumed
 
@@ -260,18 +267,25 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
         if banned { return reply("deny", "You were removed from this game.") }
         guard cfg.acceptJoins else { return reply("deny", cfg.joinBlockedReason) }
         guard let sdp = d["sdp"] as? String, sdp.utf8.count <= 14_000, (d["v"] as? Int) == 1 else { return reply("deny", "That page is out of date. Reload and try again.") }
-        guard RemoteSeatPolicy.secretMatches((d["s"] as? String) ?? "", cfg.secret) else { return reply("deny", "That invite link isn't valid any more. Ask for a new one.") }
+        let given = (d["s"] as? String) ?? ""
+        let pass = RemoteSeatPolicy.pass(for: given, in: cfg.passes)
+        guard pass != nil || RemoteSeatPolicy.secretMatches(given, cfg.secret) else { return reply("deny", "That invite link isn't valid any more. Ask for a new one.") }
         if dup != nil { return }                  // a second join while one is open is ignored, not queued
-        if pendingCount >= 4 { return reply("deny", "Too many people are asking at once. Try again in a moment.") }
-        if live >= cfg.maxGuests { return reply("full", nil) }
+        var seatedNow = live
+        if let pass {
+            // The same member again (a reloaded page, a dropped connection): the new page replaces the old one.
+            lock.lock(); let old = guests.values.first { $0.member == pass.member }?.id; lock.unlock()
+            if let old { drop(old, notify: false); seatedNow -= 1 }
+        } else if pendingCount >= 4 { return reply("deny", "Too many people are asking at once. Try again in a moment.") }
+        if seatedNow >= cfg.maxGuests { return reply("full", nil) }
         let name = String(((d["n"] as? String) ?? "Guest").filter { !$0.isNewline }.prefix(20))
         lock.lock()
         let id = nextID; nextID += 1
-        guests[id] = RemoteGuest(id: id, relayPeer: from, gid: gid, name: name.isEmpty ? "Guest" : name)
+        guests[id] = RemoteGuest(id: id, relayPeer: from, gid: gid, name: name.isEmpty ? "Guest" : name, member: pass?.member ?? "")
         offers[id] = sdp
         lock.unlock()
         onChange?()
-        if cfg.autoApprove { approve(id) }
+        if let pass { approve(id, seat: pass.seat, watch: pass.seat == nil) } else if cfg.autoApprove { approve(id) }
     }
 
     // MARK: host actions
@@ -280,9 +294,12 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     func approve(_ id: UInt32, seat: Int? = nil, watch: Bool = false) {
         lock.lock()
         guard var g = guests[id], g.state == .pending, let sdp = offers.removeValue(forKey: id), let r = remote else { lock.unlock(); return }
-        let taken = Set(guests.values.compactMap(\.seat))
-        let want = watch ? nil : (seat ?? RemoteSeatPolicy.nextSeat(taken: taken, hostPlayers: config.hostPlayers, corePorts: config.corePorts))
-        g.seat = want; g.state = .connecting; g.watchOnly = watch
+        let others = guests.values.filter { $0.id != id }
+        // A named seat is given only if this game has it and nobody is in it.
+        let watching = watch || (seat.map { !RemoteSeatPolicy.seatOpen($0, guests: others, hostPlayers: config.hostPlayers, corePorts: config.corePorts) } ?? false)
+        let taken = RemoteSeatPolicy.taken(others, passes: config.passes)
+        let want = watching ? nil : (seat ?? RemoteSeatPolicy.nextSeat(taken: taken, hostPlayers: config.hostPlayers, corePorts: config.corePorts))
+        g.seat = want; g.state = .connecting; g.watchOnly = watching
         guests[id] = g
         lock.unlock()
         var err = [CChar](repeating: 0, count: 256)
@@ -302,7 +319,11 @@ final class RemoteSeatHost: @unchecked Sendable, RemoteMediaSink {
     }
 
     func kick(_ id: UInt32) {
-        lock.lock(); let g = guests[id]; if let g, !g.gid.isEmpty { kicked.insert(g.gid) }; lock.unlock()
+        lock.lock()
+        let g = guests[id]
+        if let g, !g.gid.isEmpty { kicked.insert(g.gid) }
+        if let g, !g.member.isEmpty { revoked.insert(g.member); config.passes.removeAll { $0.member == g.member } }   // a removed member's own link stops working too
+        lock.unlock()
         if let g { sendCtl(id, ["t": "kick"]); sendSignal?(g.relayPeer, ["k": "rs", "t": "kick"]) }
         drop(id, notify: true, removeAfter: 0.4)   // let the "removed" message reach the browser before the connection is torn down
     }
