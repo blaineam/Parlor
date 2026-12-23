@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iphone, ipad, tv, mac]
+        device: [mac]
     env:
       DD: /tmp/parlor-shots-dd
     steps:
@@ -31,6 +31,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with: { targets: "aarch64-apple-ios-sim,aarch64-apple-tvos-sim,aarch64-apple-darwin" }
       - run: scripts/build-host.sh ${{ matrix.device == 'tv' && 'appletvsimulator' || matrix.device == 'mac' && 'macosx' || 'iphonesimulator' }}
+      - name: Leave the sized window up long enough to photograph it
+        run: sed -i '' 's/deadline: .now() + 1.5) { attempt() }/deadline: .now() + 60) { attempt() }/' Apple/Parlor/Sources/Design/DebugScreens.swift
       - name: Build
         working-directory: Apple/Parlor
         run: |
@@ -38,17 +40,14 @@ jobs:
           if [ "${{ matrix.device }}" = tv ]; then S=ParlorTV; K=appletvsimulator; P='tvOS Simulator'; elif [ "${{ matrix.device }}" = mac ]; then S=ParlorMac; K=macosx; P=macOS; else S=Parlor; K=iphonesimulator; P='iOS Simulator'; fi
           PARLOR_SKIP_HOST=1 xcodebuild -project Parlor.xcodeproj -scheme $S -configuration Debug -sdk $K -destination "generic/platform=$P" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD " | tail -30
-      - name: Store captures
+      - name: Mac window
         run: |
-          mkdir -p /tmp/shim
-          cat > /tmp/shim/timeout <<'S'
-          #!/bin/bash
-          exec perl -e 'alarm shift; exec @ARGV' "$@"
-          S
-          chmod +x /tmp/shim/timeout; export PATH=/tmp/shim:$PATH; rm -f docs/assets/ux/*.png
-          timeout 5 echo shim works
-          sed -i '' 's/xcrun simctl launch "$U" $BID $args >\/dev\/null/xcrun simctl launch "$U" $BID $args/' tools/capture_screenshots.sh
-          for s in library covers friends controllers settings; do ONLY=$s SKIP_BUILD=1 tools/capture_screenshots.sh ${{ matrix.device }} || true; done
+          mkdir -p /tmp/out/mac/screen /tmp/root; defaults write -g AppleInterfaceStyle Dark || true
+          APP="$DD/Build/Products/Debug/Parlor.app"; codesign --force --deep --sign - "$APP" || true
+          IDS=$(sed -n 's/^STARTER=(\(.*\))$/\1/p' tools/capture_screenshots.sh); echo "$IDS"
+          PARLOR_DATA_ROOT=/tmp/root "$APP/Contents/MacOS/Parlor" --snapshot /tmp/x.png --snapshot-after 20 --window-size 1400x875 $IDS --layout wall --hide-sidebar > /tmp/app.log 2>&1 &
+          for i in 1 2 3 4 5 6; do sleep 10; osascript -e 'tell application "Parlor" to activate' 2>/dev/null || true; screencapture -x /tmp/out/mac/screen/$i.png || true; done
+          tail -5 /tmp/app.log; ls -la /tmp/out/mac/screen
       - name: Every screen
         if: matrix.device == 'iphone' || matrix.device == 'ipad'
         run: |
