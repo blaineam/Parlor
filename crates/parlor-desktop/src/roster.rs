@@ -109,10 +109,14 @@ impl LibEntry {
     pub fn same_game(&self, other: &LibEntry) -> bool {
         self.core == other.core && (self.crc.is_empty() || other.crc.is_empty() || self.crc.eq_ignore_ascii_case(&other.crc))
     }
+    /// The very entry of a player's library: many games there have no crc (discs, for one), so the title decides between them.
+    pub fn same_entry(&self, other: &LibEntry) -> bool {
+        self.core == other.core && self.crc.eq_ignore_ascii_case(&other.crc) && self.title == other.title
+    }
     fn to_json(&self) -> Value {
         json!({"core": self.core, "crc": self.crc, "title": self.title, "sys": self.sys})
     }
-    fn from_json(v: &Value) -> Option<LibEntry> {
+    pub fn from_json(v: &Value) -> Option<LibEntry> {
         let core: String = v["core"].as_str()?.chars().take(64).collect();
         if core.is_empty() {
             return None;
@@ -262,8 +266,9 @@ impl Roster {
     }
 
     /// `suggest` for a game in `own`'s library (`shelf` is that library).
-    pub fn suggest_from(&mut self, tok: &str, own: &str, core: &str, crc: &str, shelf: &[LibEntry]) -> bool {
-        if self.shelf != SHELF_OPEN || !self.me(own).is_some_and(|m| !m.spectator && m.can(CAP_STREAM)) || !self.suggest(tok, core, crc, shelf) {
+    pub fn suggest_from(&mut self, tok: &str, own: &str, want: &LibEntry, shelf: &[LibEntry]) -> bool {
+        let Some(e) = shelf.iter().find(|e| e.same_entry(want)) else { return false };
+        if self.shelf != SHELF_OPEN || !self.me(own).is_some_and(|m| !m.spectator && m.can(CAP_STREAM)) || !self.suggest(tok, &e.core, &e.crc, std::slice::from_ref(e)) {
             return false;
         }
         if let Some(p) = self.picks.last_mut() {
@@ -583,8 +588,8 @@ pub fn suggest(token: &str, core: &str, crc: &str) -> Value {
     json!({"k": "pl", "t": "suggest", "tok": token, "core": core, "crc": crc})
 }
 /// `suggest` for a game in `own`'s library.
-pub fn suggest_from(token: &str, own: &str, core: &str, crc: &str) -> Value {
-    json!({"k": "pl", "t": "suggest", "tok": token, "core": core, "crc": crc, "own": own})
+pub fn suggest_from(token: &str, own: &str, g: &LibEntry) -> Value {
+    json!({"k": "pl", "t": "suggest", "tok": token, "core": g.core, "crc": g.crc, "title": g.title, "own": own})
 }
 pub fn unsuggest(token: &str) -> Value {
     json!({"k": "pl", "t": "unsuggest", "tok": token})

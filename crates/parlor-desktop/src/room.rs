@@ -143,7 +143,7 @@ const READY_GRACE: Duration = Duration::from_millis(1000);
 /// can therefore always be resolved here.
 pub fn find_game(games: &[GameInfo], core: &str, crc: &str, title: &str) -> Option<GameInfo> {
     let same: Vec<&GameInfo> = games.iter().filter(|g| g.core_id == core && (crc.is_empty() || g.crc.is_empty() || g.crc.eq_ignore_ascii_case(crc))).collect();
-    same.iter().find(|g| !crc.is_empty() && g.crc.eq_ignore_ascii_case(crc)).or_else(|| same.iter().find(|g| g.title == title)).or_else(|| same.first()).map(|g| (*g).clone())
+    same.iter().find(|g| !crc.is_empty() && g.crc.eq_ignore_ascii_case(crc)).or_else(|| same.iter().find(|g| g.title == title || (title.chars().count() == roster::MAX_LIB_TITLE && g.title.starts_with(title)))).or_else(|| same.first()).map(|g| (*g).clone())
 }
 
 /// Whether a game's picture and sound can be streamed from here: any libretro core (Flash runs in its own player and has no shared frames).
@@ -412,13 +412,12 @@ impl Room {
         true
     }
 
-    /// Host: the table plays `core`/`crc` from `own`'s library, on their device, streamed to everyone else.
-    pub fn choose_from(&mut self, own: &str, core: &str, crc: &str) -> bool {
+    /// Host: the table plays this game from `own`'s library, on their device, streamed to everyone else.
+    pub fn choose_from(&mut self, own: &str, want: &LibEntry) -> bool {
         if !self.is_host || !self.roster.pre || self.phase != Phase::Lobby || self.roster.shelf != roster::SHELF_OPEN {
             return false;
         }
-        let want = LibEntry { core: core.into(), crc: crc.into(), title: String::new(), sys: String::new() };
-        let Some(entry) = self.shelves.get(own).and_then(|s| s.iter().find(|e| e.same_game(&want))).cloned() else { return false };
+        let Some(entry) = self.shelves.get(own).and_then(|s| s.iter().find(|e| e.same_entry(want))).cloned() else { return false };
         let max = crate::seat_policy::ports_for_system(&entry.sys).clamp(1, 4) as u8;
         if !self.roster.choose_stream(&entry, own, max) {
             return false;
@@ -522,15 +521,15 @@ impl Room {
     }
 
     /// Anyone: "let's play this one of `own`'s".
-    pub fn suggest_from(&mut self, own: &str, core: &str, crc: &str) {
+    pub fn suggest_from(&mut self, own: &str, want: &LibEntry) {
         if self.is_host {
             let tok = self.token.clone();
             let shelf = self.shelves.get(own).cloned().unwrap_or_default();
-            if self.roster.suggest_from(&tok, own, core, crc, &shelf) {
+            if self.roster.suggest_from(&tok, own, want, &shelf) {
                 self.publish();
             }
         } else {
-            self.send_control(roster::suggest_from(&self.token, own, core, crc), None);
+            self.send_control(roster::suggest_from(&self.token, own, want), None);
         }
     }
 
@@ -817,7 +816,7 @@ impl Room {
                     let took = match j["own"].as_str() {
                         Some(own) => {
                             let shelf = self.shelves.get(own).cloned().unwrap_or_default();
-                            self.roster.suggest_from(&t, own, &core, &crc, &shelf)
+                            LibEntry::from_json(j).is_some_and(|want| self.roster.suggest_from(&t, own, &want, &shelf))
                         }
                         None => {
                             let common = self.common.clone();
@@ -1244,6 +1243,10 @@ mod tests {
         GameInfo { id: String::new(), core_id: core.into(), system_id: String::new(), title: title.into(), crc: crc.into(), starter: false }
     }
 
+    fn le(core: &str, crc: &str, title: &str) -> LibEntry {
+        LibEntry { core: core.into(), crc: crc.into(), title: title.into(), sys: String::new() }
+    }
+
     fn msg(v: Value) -> Value {
         v
     }
@@ -1537,12 +1540,12 @@ mod tests {
         assert!(!h.shelves.contains_key("g1"), "another connection cannot speak for g1");
         h.control(5, &shelf_json("g1", &[("bsnes", "22222222", "Theirs")]), &nofind);
         assert_eq!(h.shelf().iter().map(|(o, g)| (o.as_str(), g.title.as_str())).collect::<Vec<_>>(), vec![("host", "Mine"), ("g1", "Theirs")]);
-        assert!(!h.choose_from("g1", "bsnes", "33333333") && !h.choose_from("host", "bsnes", "22222222") && !h.choose_from("nobody", "bsnes", "22222222"));
-        h.control(5, &roster::suggest_from("g1", "host", "fceumm", "11111111"), &nofind);
+        assert!(!h.choose_from("g1", &le("bsnes", "33333333", "Theirs")) && !h.choose_from("host", &le("bsnes", "22222222", "Mine")) && !h.choose_from("nobody", &le("bsnes", "22222222", "Theirs")));
+        h.control(5, &roster::suggest_from("g1", "host", &le("fceumm", "11111111", "Mine")), &nofind);
         assert_eq!(h.roster.picks[0].own, "host");
-        h.control(5, &roster::suggest_from("g1", "g1", "fceumm", "11111111"), &nofind);
+        h.control(5, &roster::suggest_from("g1", "g1", &le("fceumm", "11111111", "Mine")), &nofind);
         assert_eq!(h.roster.picks[0].own, "host", "g1 does not have that one");
-        assert!(h.choose_from("g1", "bsnes", "22222222"));
+        assert!(h.choose_from("g1", &le("bsnes", "22222222", "Theirs")));
         assert_eq!((h.roster.own.as_str(), h.roster.max_players), ("g1", 2));
         assert_eq!((h.roster.me("g1").unwrap().slots.clone(), h.roster.me("host").unwrap().slots.clone()), (vec![0, 1], vec![]), "the owner's couch of two fills a two-player game");
         assert!(h.game.is_none() && h.error.is_none() && h.roster.me("host").unwrap().spectator);
@@ -1550,11 +1553,23 @@ mod tests {
         assert!(h.roster.own.is_empty() && h.roster.pre);
     }
 
+    /// Disc games have no crc: the one that was picked is the one that starts, not the first of its system.
+    #[test]
+    fn games_without_a_crc_are_told_apart_by_title() {
+        let mut h = apart(Some(roster::my_caps(true)));
+        h.set_library(&[gi("pcsx_rearmed", "", "Disc one"), gi("pcsx_rearmed", "", "Disc two")]);
+        h.housekeeping();
+        h.suggest_from("host", &le("pcsx_rearmed", "", "Disc two"));
+        assert_eq!(h.roster.picks[0].title, "Disc two");
+        assert!(h.choose_from("host", &le("pcsx_rearmed", "", "Disc two")));
+        assert_eq!((h.roster.title.as_str(), h.game.as_ref().unwrap().title.as_str()), ("Disc two", "Disc two"));
+    }
+
     #[test]
     fn an_owner_who_drops_out_gets_time_to_return_and_then_the_table_picks_again() {
         let mut h = apart(Some(roster::my_caps(true)));
         h.control(5, &shelf_json("g1", &[("mupen64plus_next", "22222222", "Theirs")]), &nofind);
-        assert!(h.choose_from("g1", "mupen64plus_next", "22222222") || h.roster.max_players > 0);
+        assert!(h.choose_from("g1", &le("mupen64plus_next", "22222222", "Theirs")) || h.roster.max_players > 0);
         h.roster.set_ready("host", true);
         h.roster.set_ready("g1", true);
         assert!(h.can_start(), "no copy needed here");

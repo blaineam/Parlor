@@ -1382,12 +1382,13 @@ mod tests {
         let (h_tok, g_tok) = (host.token.clone(), guest.token.clone());
         assert!(host.shelf().iter().any(|(own, g)| *own == h_tok && g.title == "Only the host has this"));
         assert!(!host.choose("bsnes", "00000010"), "not a game in common");
-        guest.suggest_from(&g_tok, "bsnes", "00000010");
+        let pick = crate::roster::LibEntry { core: "bsnes".into(), crc: "00000010".into(), title: "Cartridge number 016 with a long title".into(), sys: "snes".into() };
+        guest.suggest_from(&g_tok, &pick);
         while host.roster.picks.is_empty() {
             step(&mut host, &mut guest);
         }
         assert_eq!(host.roster.picks[0].own, g_tok);
-        assert!(host.choose_from(&g_tok, "bsnes", "00000010"));
+        assert!(host.choose_from(&g_tok, &pick));
         while guest.game.is_none() {
             step(&mut host, &mut guest);
         }

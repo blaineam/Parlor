@@ -4,7 +4,7 @@
 use crate::app::{App, Sheet};
 use crate::i18n::{fill, tr};
 use crate::room::{Action, GameInfo, Phase, Room};
-use crate::roster;
+use crate::roster::{self, LibEntry};
 use crate::theme::*;
 use eframe::egui::{self, vec2, Align2, CornerRadius, RichText, Stroke};
 use std::time::Duration;
@@ -231,8 +231,8 @@ impl App {
             Lobby,
             Choose(String, String),
             Suggest(String, String),
-            ChooseFrom(String, String, String),
-            SuggestFrom(String, String, String),
+            ChooseFrom(String, LibEntry),
+            SuggestFrom(String, LibEntry),
             OpenSeat(String),
             Unsuggest,
             Back,
@@ -359,7 +359,7 @@ impl App {
                                         ui.label(RichText::new(whose(room, &p.own)).small().color(TEXT_MUTED));
                                     }
                                     if room.is_host && ui.button(tr("Play this")).clicked() {
-                                        todo = if p.own.is_empty() { Do::Choose(p.core.clone(), p.crc.clone()) } else { Do::ChooseFrom(p.own.clone(), p.core.clone(), p.crc.clone()) };
+                                        todo = if p.own.is_empty() { Do::Choose(p.core.clone(), p.crc.clone()) } else { Do::ChooseFrom(p.own.clone(), LibEntry { core: p.core.clone(), crc: p.crc.clone(), title: p.title.clone(), sys: p.sys.clone() }) };
                                     }
                                     if p.token == room.token && ui.button(tr("Withdraw")).clicked() {
                                         todo = Do::Unsuggest;
@@ -418,14 +418,14 @@ impl App {
                                             ui.label(RichText::new(tr("one player, the rest watch")).small().color(TEXT_FAINT));
                                         }
                                         if room.is_host && ui.button(tr("Play this")).clicked() {
-                                            todo = Do::ChooseFrom(own.clone(), g.core.clone(), g.crc.clone());
+                                            todo = Do::ChooseFrom(own.clone(), g.clone());
                                         }
-                                        if mine.as_ref().is_some_and(|p| &p.own == own && p.core == g.core && p.crc == g.crc) {
+                                        if mine.as_ref().is_some_and(|p| &p.own == own && p.core == g.core && p.crc == g.crc && p.title == g.title) {
                                             if ui.button(tr("Withdraw")).clicked() {
                                                 todo = Do::Unsuggest;
                                             }
                                         } else if ui.button(tr("Suggest")).clicked() {
-                                            todo = Do::SuggestFrom(own.clone(), g.core.clone(), g.crc.clone());
+                                            todo = Do::SuggestFrom(own.clone(), g.clone());
                                         }
                                     });
                                 }
@@ -502,14 +502,14 @@ impl App {
                     r.suggest(&core, &crc);
                 }
             }
-            Do::ChooseFrom(own, core, crc) => {
+            Do::ChooseFrom(own, g) => {
                 if let Some(r) = &mut self.room {
-                    r.choose_from(&own, &core, &crc);
+                    r.choose_from(&own, &g);
                 }
             }
-            Do::SuggestFrom(own, core, crc) => {
+            Do::SuggestFrom(own, g) => {
                 if let Some(r) = &mut self.room {
-                    r.suggest_from(&own, &core, &crc);
+                    r.suggest_from(&own, &g);
                 }
             }
             Do::OpenSeat(url) => crate::link::open_in_browser(&url),
