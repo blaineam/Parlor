@@ -464,6 +464,25 @@
     <string name="np_lobby_back">Back to picking</string>
     <string name="np_lobby_pick_first">Pick a game to start</string>
     <string name="np_lobby_host_picks">The host chooses the game. Suggest one you like.</string>
+    <string name="np_shelf_title">From anyone\'s library</string>
+    <string name="np_shelf_note">Nothing else in common, so pick from anyone\'s library. Their device runs the game and streams it to the others. No game files are copied.</string>
+    <string name="np_shelf_tv">Apple TV can\'t join a game from someone else\'s library yet.</string>
+    <string name="np_shelf_off">Nobody at this table can stream a game. A player on iPhone, iPad, Mac, Windows or Linux can.</string>
+    <string name="np_shelf_old">To pick from anyone\'s library, everyone here needs the newest Parlor.</string>
+    <string name="np_shelf_search">Search these games</string>
+    <string name="np_shelf_more">Show more</string>
+    <string name="np_shelf_solo">one player, the rest watch</string>
+    <string name="np_shelf_from">%1$s\'s library</string>
+    <string name="np_shelf_runs">From %1$s\'s library. It runs on their device.</string>
+    <string name="np_stream_setup">Setting up %1$s\'s game…</string>
+    <string name="np_stream_ended">The game ended. Pick another.</string>
+    <string name="np_stream_ended_by">%1$s\'s game ended. Pick another.</string>
+    <string name="np_shelf_loading">Getting everyone\'s games…</string>
+    <string name="np_shelf_nomatch">Nothing matches.</string>
+    <string name="np_stream_leave_title">Leave the game?</string>
+    <string name="np_stream_another">Pick another game</string>
+    <string name="np_stream_leave_room">Leave the room</string>
+    <string name="np_stream_keep">Keep playing</string>
     <string name="np_share_msg_lobby">Join my lobby on Parlor and pick a game together: %1$s</string>
     <!-- Flash movies (Ruffle web player, docs/FLASH-ANDROID.md) -->
     <string name="flash_restart">Restart</string>

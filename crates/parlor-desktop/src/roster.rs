@@ -183,6 +183,9 @@ impl Roster {
             let mut m = Member::new(token, peer, platform);
             m.spectator = true;
             m.ready = true;
+            // A streamed game goes back to picking when it ends: whoever came to play gets a seat then.
+            m.demoted = !spectate && !self.own.is_empty();
+            m.couch = couch.clamp(1, 4) as u8;
             self.members.push(m);
             return;
         }
@@ -355,13 +358,21 @@ impl Roster {
         self.max_players = 4;
         self.pre = true;
         self.picks.clear();
-        // A streamed game gave everyone but its owner one seat: hand the couches their seats back.
+        // A streamed game gave everyone but its owner one seat, and a game for fewer players left some watching: hand everyone their seats
+        // back, so the table is whole again for the next pick (a lone player left seated would close the shelves).
         if !self.own.is_empty() {
             self.own.clear();
             let mut next = 0u8;
-            for m in self.members.iter_mut().filter(|m| !m.spectator) {
-                let n = m.couch.clamp(1, 4).min(4 - next.min(4)).max(1);
-                m.slots = (next..(next + n).min(4)).collect();
+            let mut left = self.members.iter().filter(|m| !m.spectator || m.demoted).count().min(4) as u8;
+            for m in self.members.iter_mut().filter(|m| !m.spectator || m.demoted) {
+                if next >= 4 {
+                    break; // a demoted member the table has no room for keeps watching
+                }
+                left = left.saturating_sub(1);
+                let n = m.couch.clamp(1, 4).min((4 - next).saturating_sub(left)).max(1);
+                m.spectator = false;
+                m.demoted = false;
+                m.slots = (next..next + n).collect();
                 next += n;
             }
         }
@@ -956,6 +967,25 @@ mod tests {
         assert!(r.pre && !r.started && r.own.is_empty() && r.me("p1").is_none(), "someone who dropped out is not held a seat");
         assert_eq!(r.me("p0").unwrap().slots.len(), 2, "p0's couch of two is back");
         assert!(!r.end_stream(), "nothing to end");
+
+        // A one-player game leaves the rest watching; afterwards they are players again, or the table would have nothing to pick from.
+        r.shelf = SHELF_OPEN.into();
+        let own = r.members[0].token.clone();
+        assert!(r.choose_stream(&e("mgba", "9", "Solo"), &own, 1));
+        assert_eq!(r.players().len(), 1);
+        r.started = true;
+        r.hello("late", 7, 1, false, "");
+        r.hello("fan", 8, 1, true, "");
+        for t in ["late", "fan"] {
+            r.set_caps(t, Some(my_caps(false)));
+        }
+        assert!(r.me("late").unwrap().spectator, "mid-game newcomers watch");
+        assert!(r.end_stream());
+        assert!(!r.me("late").unwrap().spectator && r.me("fan").unwrap().spectator, "and play the next one, unless they came to watch");
+        r.members.retain(|m| m.token != "late" && m.token != "fan");
+        assert_eq!(r.players().len(), r.members.len());
+        assert!(r.members.iter().all(|m| !m.slots.is_empty()));
+        assert_eq!(shelf_state(&r.members, 0), SHELF_OPEN);
         // One player at a time: everyone but the owner watches.
         assert!(r.choose_stream(&e("mgba", "2", "Solo"), "p2", 1));
         assert_eq!(r.members.iter().map(|m| (m.token.as_str(), m.spectator)).collect::<Vec<_>>(), vec![("p0", true), ("p2", false)]);

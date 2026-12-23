@@ -208,6 +208,8 @@ final class NetplayModel {
                 Task { try? await channel?.send(WireMessage(r), to: from) }
                 return
             }
+            // Came to play while a streamed game runs: they watch it, and get a seat when the room picks again.
+            if streaming, roster.started, j["spec"]?.boolValue != true, !roster.members.contains(where: { $0.token == tok }) { couches[tok] = min(4, max(1, j["couch"]?.intValue ?? 1)) }
             roster.hello(token: tok, peerID: from, couch: j["couch"]?.intValue ?? 1, spectate: j["spec"]?.boolValue ?? false, platform: plat)
             roster.setCaps(token: tok, Roster.decodeCaps(j["cap"]))
             republish()

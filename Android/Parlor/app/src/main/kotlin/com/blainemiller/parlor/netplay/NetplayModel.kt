@@ -67,6 +67,12 @@ class NetplayModel(
     var ready by mutableStateOf(false); private set
     /** Pre-game lobby: the games every seated player has (the host computes it; guests receive it). */
     var common by mutableStateOf<List<LibEntry>>(emptyList()); private set
+    /** Every seated player's streamable games by token, while the room's shelves are open (docs/NETPLAY.md, "Anyone's library"). */
+    private val shelves = HashMap<String, List<LibEntry>>()
+    /** The open shelves as one list, sorted by title, each game with its owner. */
+    var shelfGames by mutableStateOf<List<ShelfRow>>(emptyList()); private set
+    /** The way into the streamed game this player is in: a friend's device runs it. */
+    var seat by mutableStateOf<Invite?>(null); private set
     /** True in a room this device opened without a game (so the host may go back to picking). */
     var lobbyRoom by mutableStateOf(false); private set
     var playerName by mutableStateOf(prefs.getString("netplay.playerName", null) ?: "Player"); private set
@@ -94,6 +100,15 @@ class NetplayModel(
     /** Host: when it started waiting for a seated player's `lib` (0 = not waiting), and whether it has given up and published without it. */
     private var commonWaitSince = 0L
     private var commonGaveUp = false
+    /** The free games that come with Parlor, as [LibEntry] keys: everyone has those, so they do not count as something in common. */
+    private var freeGames: Set<String> = emptySet()
+    /** Lists going out in pages, one every [Lobby.PAGE_GAP_MS]. */
+    private val pageQueue = ArrayDeque<Pair<Int?, JSONObject>>()
+    private var pumping = false
+    /** Pages coming in, by kind and sender. */
+    private val pagesIn = HashMap<String, GamePages>()
+    /** Host: since when a streamed game's owner has been away (0 = here). */
+    private var ownerAway = 0L
     /** Allow-list answers per (core, system, device kinds): the table rarely changes, so the JNI call is not repeated for every game on every publish. */
     private val peerMemo = HashMap<String, Boolean>()
     private val relay = RelayClient(relayBase) { onRelay(it) }
@@ -101,6 +116,8 @@ class NetplayModel(
     val myMember: Member? get() = roster.members.firstOrNull { it.token == token }
     val inviteUrl: String? get() = code?.let { "$BASE/parlor/?c=$it" }
     val canStart: Boolean get() = isHost && !roster.pre && roster.allReady && roster.players.any { it.slots.isNotEmpty() }
+    /** The name of whoever runs the streamed game, or of any member by token. */
+    fun nameOfToken(t: String): String? = roster.members.firstOrNull { it.token == t }?.let { nameOf(it) }
     fun nameOf(m: Member): String? = peers.firstOrNull { it.id == m.peerId }?.name
     val connected: Boolean get() = conn == Conn.Connected
 
@@ -162,6 +179,7 @@ class NetplayModel(
         if (phase != Phase.Playing) d?.close()
         phase = Phase.Menu; roster = Roster(); code = null; peers = emptyList(); game = null; ready = false; error = null; endedWhy = null
         common = emptyList(); libs.clear(); lobbyRoom = false; resetLibState(); libGen++
+        shelves.clear(); shelfGames = emptyList(); seat = null; ownerAway = 0; pageQueue.clear(); pumping = false; pagesIn.clear()
         conn = Conn.Idle; myId = -1; hostId = -1; lastMyId = -2; joinedAfterStart = false; notice = null; waiting = false; rttMs = 0
     }
 
@@ -177,7 +195,7 @@ class NetplayModel(
                 myId = e.me; hostId = e.host; peers = e.peers
                 if (phase == Phase.Connecting) { phase = Phase.Lobby; startHousekeeping() }
                 if (isHost) {
-                    roster = if (myMember == null) roster.hello(token, myId, couch, false, PLATFORM)
+                    roster = if (myMember == null) roster.hello(token, myId, couch, false, PLATFORM).setCaps(token, MY_CAPS)
                     else roster.copy(members = roster.members.map { if (it.token == token) it.copy(peerId = myId) else it })
                     if (roster.pre) publishCommon()
                     publish()
@@ -186,6 +204,7 @@ class NetplayModel(
             is RelayEvent.Joined -> peers = (peers.filter { it.id != e.peer.id } + e.peer).sortedBy { it.id }
             is RelayEvent.Renamed -> peers = peers.map { if (it.id == e.id) it.copy(name = e.name) else it }
             is RelayEvent.Left -> {
+                pagesIn.keys.removeAll { it.endsWith("|${e.id}") }
                 peers = peers.filter { it.id != e.id }; hostId = e.host
                 if (isHost) { roster = roster.disconnected(e.id); pruneLibs(); if (roster.pre) publishCommon(); publish() }
                 else if (roster.members.firstOrNull()?.peerId == e.id && (phase == Phase.Lobby || phase == Phase.Playing)) end(UiMsg(R.string.np_host_left))
@@ -219,23 +238,33 @@ class NetplayModel(
             "hello" -> if (isHost && tok.isNotEmpty() && tok.length <= 64) {
                 val plat = j.optString("plat", "").take(24)
                 // A different kind of device is only seated when the core is proven identical there; otherwise say why instead of desyncing later.
-                if (!roster.pre && roster.members.none { it.token == tok }) {
+                // (A streamed game runs on its owner's device alone, so any kind of device may come in.)
+                if (!roster.pre && !roster.streaming && roster.members.none { it.token == tok }) {
                     NetplayDriver.peerProblem(roster.core, game?.systemId ?: "", roster.platforms + plat)?.let { why ->
                         dbg("refusing $plat: $why")
                         send(Control.refuse(tok, why), from); return
                     }
                 }
-                roster = roster.hello(tok, from, j.optInt("couch", 1), j.optBoolean("spec"), plat); publish()
+                roster = roster.hello(tok, from, j.optInt("couch", 1), j.optBoolean("spec"), plat).setCaps(tok, Roster.decodeCaps(j.optJSONArray("cap"))); publish()
                 if (roster.pre) publishCommon()
             }
             // Only the relay peer that holds the seat may speak for its token; a host's list and roster are trusted only from the host's relay peer.
             "lib" -> if (isHost && roster.pre && roster.owns(tok, from) && roster.members.any { it.token == tok && !it.spectator }) {
-                libs[tok] = Lobby.decodeGames(j.optJSONArray("games"))
-                publishCommon()
+                pagesIn.getOrPut("lib|$from") { GamePages() }.add(j, Lobby.MAX_LIB)?.let { libs[tok] = it; publishCommon() }
             }
-            "common" -> if (!isHost && from == hostId) common = Lobby.decodeGames(j.optJSONArray("games"))
+            "common" -> if (!isHost && from == hostId) pagesIn.getOrPut("common|$from") { GamePages() }.add(j, Lobby.MAX_LIB)?.let { common = it }
+            // A player's library, from the connection that owns the seat, only while the table is open to it.
+            "shelf" -> if (roster.pre && roster.shelf == Shelf.Open && roster.owns(tok, from) && roster.canStream(tok))
+                pagesIn.getOrPut("shelf|$from") { GamePages() }.add(j, Lobby.MAX_SHELF)?.let { shelves[tok] = it; shelfChanged() }
+            // Our way into the streamed game, only from the player the host's roster names as its owner. The page is always the relay's.
+            "seat" -> if (roster.streaming && roster.owns(roster.own, from)) Lobby.seatInvite(j.optString("c", ""), j.optString("s", ""))?.let { seat = it }
+            "over" -> if (isHost && roster.streaming && tok == roster.own && roster.owns(tok, from)) endStream()
             "suggest" -> if (isHost && roster.pre && roster.owns(tok, from)) {   // any member, spectators included
-                Lobby.validateSuggest(common, j.optString("core", ""), j.optString("crc", ""))?.let { roster = roster.suggest(tok, it); publish() }
+                val own = j.optString("own", "")
+                if (own.isNotEmpty()) {
+                    val want = Lobby.clean(LibEntry(j.optString("core", ""), j.optString("crc", ""), j.optString("title", ""), "")) ?: return
+                    roster = roster.suggestFrom(tok, own, want, shelves[own].orEmpty()); publish()
+                } else Lobby.validateSuggest(common, j.optString("core", ""), j.optString("crc", ""))?.let { roster = roster.suggest(tok, it); publish() }
             }
             "unsuggest" -> if (isHost && roster.owns(tok, from)) { roster = roster.unsuggest(tok); publish() }
             "refuse" -> if (!isHost && tok == token) end(UiMsg(raw = j.optString("why", "").take(300).ifEmpty { null }, res = R.string.np_refused))
@@ -245,8 +274,12 @@ class NetplayModel(
                 val r = Roster.decode(j) ?: return
                 if (r.pre && !roster.pre) libSent = false   // a new pre-game spell (the host went back to picking)
                 if (roster.members.isEmpty() && r.started) joinedAfterStart = true
-                val changed = r.core != roster.core || r.crc != roster.crc || r.pre != roster.pre
+                val changed = r.core != roster.core || r.crc != roster.crc || r.title != roster.title || r.own != roster.own || r.pre != roster.pre
+                val ended = roster.streaming && roster.started && !(r.streaming && r.started)
+                val owner = nameOfToken(roster.own)
                 roster = r
+                if (ended) leaveStream(owner)
+                shelfChanged()
                 if (changed) {
                     // The host picked a game, or went back to picking: the old match-up no longer applies, and ready was cleared.
                     game = null; error = null
@@ -254,12 +287,28 @@ class NetplayModel(
                 }
                 resolveGame()
                 maybeSendLib()
-                if (r.started && phase == Phase.Lobby && driver == null && myMember != null && game != null) launch()
+                if (r.streaming) { if (r.started && phase == Phase.Lobby && myMember != null) phase = Phase.Playing }   // the owner's `seat` message brings the way in
+                else if (r.started && phase == Phase.Lobby && driver == null && myMember != null && game != null) launch()
             }
         }
     }
 
     private fun send(j: JSONObject, to: Int? = null) { relay.send(j.toString(), to) }
+
+    /** Queues a list for the relay, replacing an older version of the same list still waiting to go to the same place. */
+    private fun sendPages(pages: List<JSONObject>, to: Int?) {
+        val t = pages.firstOrNull()?.optString("t") ?: return
+        pageQueue.removeAll { it.first == to && it.second.optString("t") == t }
+        pages.forEach { pageQueue.addLast(to to it) }
+        if (!pumping) { pumping = true; pump() }
+    }
+
+    private fun pump() {
+        val (to, j) = pageQueue.removeFirstOrNull() ?: run { pumping = false; return }
+        send(j, to)
+        main.postDelayed({ pump() }, Lobby.PAGE_GAP_MS)
+    }
+
     private fun publish() { if (isHost) send(roster.toJson()) }
 
     private fun sendHello() {
@@ -285,11 +334,14 @@ class NetplayModel(
         val gen = ++libGen
         val snapshot = library().toList()
         lastLibSig = libSignature()
+        freeGames = snapshot.filter { it.starter }.map { freeKey(coreOf(it), it.crc32) }.toSet()
         thread {
             val own = computeOwnLib(snapshot)
             main.post { if (gen == libGen) { ownLibCache = own; ownLibChanged() } }
         }
     }
+
+    private fun freeKey(core: String, crc: String) = core + "|" + crc.lowercase()
 
     private fun ownLibChanged() {
         if (isHost) { if (roster.pre) publishCommon() }
@@ -300,9 +352,9 @@ class NetplayModel(
     private fun maybeSendLib() {
         val own = ownLibCache ?: return
         if (myId < 0 || !Lobby.shouldSendLib(isHost, roster.pre, myMember != null, spectate || myMember?.spectator == true, libSent)) return
-        val (to, msg) = Lobby.libEnvelope(token, hostId, own) ?: return
+        val (to, pages) = Lobby.libEnvelope(token, hostId, own) ?: return
         libSent = true
-        send(msg, to)
+        sendPages(pages, to)
     }
 
     private fun pruneLibs() { val toks = roster.members.map { it.token }.toSet(); libs.keys.retainAll(toks) }
@@ -325,7 +377,57 @@ class NetplayModel(
         val list = Lobby.commonIfReady(mine, seated, libs, if (commonWaitSince == 0L) 0L else now - commonWaitSince) { e -> peerAllowed(e, platforms) } ?: return
         if (missing) commonGaveUp = true
         common = list
-        send(Control.common(common))
+        sendPages(Control.common(common), null)
+        // Nothing in common but the free games everyone has: open every player's library to the table.
+        val shelf = Lobby.shelf(roster.members, list.count { freeKey(it.core, it.crc) !in freeGames })
+        if (shelf != roster.shelf) {
+            // Suggestions from someone's library go away with the shelves.
+            roster = roster.copy(shelf = shelf, picks = if (shelf == Shelf.Open) roster.picks else roster.picks.filter { it.own.isEmpty() }); publish()
+        }
+        shelfChanged()
+    }
+
+    // ---- one player's game for the whole table (docs/NETPLAY.md, "Anyone's library") ------------------------------------------------
+
+    /** The shelves or who is seated changed: rebuild the list (and empty it when the shelves close). */
+    private fun shelfChanged() {
+        if (!roster.pre || roster.shelf != Shelf.Open) shelves.clear() else shelves.keys.retainAll(roster.members.map { it.token }.toSet())
+        val rows = Lobby.shelfRows(roster, shelves)
+        if (rows != shelfGames) shelfGames = rows
+    }
+
+    fun suggestFrom(row: ShelfRow) {
+        if (!roster.pre) return
+        if (isHost) { roster = roster.suggestFrom(token, row.own, row.game, shelves[row.own].orEmpty()); publish() }
+        else send(Control.suggestFrom(token, row.own, row.game))
+    }
+
+    /** Host: the table plays a game from someone's library, on their device, streamed to everyone else. */
+    fun chooseFrom(row: ShelfRow) {
+        if (!isHost || !roster.pre) return
+        val next = roster.chooseStream(row.own, row.game, Lobby.ports(row.game.sys), shelves[row.own].orEmpty())
+        if (!next.streaming) return
+        error = null; game = null; ready = false
+        roster = next; publish(); shelfChanged()
+    }
+
+    /** Host: the streamed game is over (its owner stopped it, is gone, or the host wants another one): everyone picks again. */
+    fun endStream() {
+        if (!isHost || !roster.streaming) return
+        val who = nameOfToken(roster.own)
+        roster = roster.endStream()
+        ownerAway = 0; ready = false; game = null
+        leaveStream(who)
+        publishCommon(); publish()
+    }
+
+    /** This device is out of the streamed game and back in the room. */
+    private fun leaveStream(who: String?) {
+        seat = null; libSent = false
+        if (phase != Phase.Playing) return
+        phase = Phase.Lobby
+        val n = if (who != null) UiMsg(R.string.np_stream_ended_by, listOf(who)) else UiMsg(R.string.np_stream_ended)
+        notice = n; main.postDelayed({ if (notice === n) notice = null }, 4000)
     }
 
     /** "Let's play this": a member's suggestion (the host applies it to its own roster; a guest asks the host). */
@@ -354,6 +456,7 @@ class NetplayModel(
     fun backToPicking() {
         if (!isHost || !lobbyRoom || roster.started || roster.pre) return
         game = null; ready = false; error = null
+        ownerAway = 0
         roster = roster.backToPicking(); publishCommon(); publish()
     }
 
@@ -371,6 +474,7 @@ class NetplayModel(
     private fun resolveGame() {
         if (isHost) return
         if (roster.pre || roster.core.isEmpty()) { game = null; error = null; return }   // nothing chosen yet
+        if (roster.streaming) { game = null; error = null; return }   // one player's copy is enough
         if (game == null || coreOf(game!!) != roster.core) {
             game = findGame(roster.core, roster.crc, roster.title); error = null
             val g = game
@@ -401,6 +505,14 @@ class NetplayModel(
             val gone = roster.members.filter { it.peerId >= 0 && it.peerId !in alive && it.token != token }
             if (gone.isNotEmpty()) { gone.forEach { roster = roster.disconnected(it.peerId) }; pruneLibs(); if (roster.pre) publishCommon(); publish() }
         }
+        if (isHost && roster.streaming) {
+            val o = roster.members.firstOrNull { it.token == roster.own }
+            val now = System.currentTimeMillis()
+            if (o == null) endStream()                                       // left before the start: their game went with them
+            else if (o.peerId >= 0) ownerAway = 0
+            else if (ownerAway == 0L) ownerAway = now
+            else if (now - ownerAway > Lobby.OWNER_GRACE_MS) endStream()     // a phone switching apps or a short network drop gets this long
+        }
         val d = driver
         if (d != null) {
             val st = d.status()
@@ -420,7 +532,8 @@ class NetplayModel(
 
     fun start() {
         if (!isHost || !canStart) return
-        roster = roster.started(); publish(); launch()
+        roster = roster.started(); publish()
+        if (roster.streaming) phase = Phase.Playing else launch()   // a streamed game's owner sends our `seat` as soon as it runs
     }
 
     private fun launch() {

@@ -4,6 +4,7 @@ package com.blainemiller.parlor.netplay
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -68,7 +70,7 @@ fun NetplayFlow(model: NetplayModel, initial: Invite?, onClose: () -> Unit) {
                 Spacer(Modifier.height(18.dp))
                 Pill(stringResource(R.string.join_cancel), Palette.panel, Modifier.testTag("np-cancel")) { onClose() }
             }
-            NetplayModel.Phase.Lobby, NetplayModel.Phase.Playing -> RoomScreen(model, onClose)
+            NetplayModel.Phase.Lobby, NetplayModel.Phase.Playing -> if (model.phase == NetplayModel.Phase.Playing && model.roster.streaming) StreamScreen(model, onClose) else RoomScreen(model, onClose)
             NetplayModel.Phase.Ended -> Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(stringResource(R.string.np_closed_title), color = Palette.cream, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
                 Spacer(Modifier.height(10.dp))
@@ -78,6 +80,29 @@ fun NetplayFlow(model: NetplayModel, initial: Invite?, onClose: () -> Unit) {
             }
         }
     }
+}
+
+/** The room is playing a game that runs on one player's device: this phone is a controller with a picture, on the relay's seat page. */
+@Composable
+private fun StreamScreen(model: NetplayModel, onLeave: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    val seat = model.seat
+    BackHandler(seat == null) { asking = true }
+    if (seat != null) key(seat) { SeatScreen(seat, joinAs = model.playerName) { asking = true } }
+    else Column(Modifier.fillMaxSize().padding(28.dp).testTag("np-stream-wait"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        androidx.compose.material3.CircularProgressIndicator(color = Palette.cyan)
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.np_stream_setup, model.nameOfToken(model.roster.own) ?: stringResource(R.string.np_player)), color = Palette.dim, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(18.dp))
+        Pill(stringResource(R.string.np_leave), Palette.panel, Modifier.testTag("np-stream-leave")) { asking = true }
+    }
+    if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = Palette.panel, modifier = Modifier.testTag("np-stream-ask"),
+        title = { Text(stringResource(R.string.np_stream_leave_title), color = Palette.cream) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (model.isHost) Pill(stringResource(R.string.np_stream_another), Palette.violet, Modifier.fillMaxWidth().testTag("np-stream-another")) { asking = false; model.endStream() }
+            Pill(stringResource(R.string.np_stream_leave_room), Palette.boothHi, Modifier.fillMaxWidth().testTag("np-stream-out")) { asking = false; onLeave() }
+            Pill(stringResource(R.string.np_stream_keep), Palette.boothHi, Modifier.fillMaxWidth().testTag("np-stream-keep")) { asking = false }
+        } }, confirmButton = {})
 }
 
 @Composable
@@ -174,6 +199,7 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     if (!r.pre) Text(stringResource(R.string.np_now_playing), color = Palette.dim, fontSize = 12.sp)
                     Text(title, color = Palette.cream, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+                    if (r.streaming) Text(stringResource(R.string.np_shelf_runs, model.nameOfToken(r.own) ?: stringResource(R.string.np_player)), color = Palette.cyan, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp).testTag("np-stream-from"))
                 }
                 @Composable fun ticket() { model.code?.let { code ->
                     Card(Modifier.testTag("np-ticket")) {
@@ -219,7 +245,7 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
                     OutlinedTextField(name, { name = it.take(20); model.rename(it) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag("np-name"), singleLine = true,
                         label = { Text(stringResource(R.string.join_name), color = Palette.dim) }, textStyle = TextStyle(color = Palette.cream, fontSize = 16.sp),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Palette.cyan, unfocusedBorderColor = Palette.line))
-                    if (!spectating) {
+                    if (!spectating && !r.streaming) {   // a streamed seat is one controller per device
                         Spacer(Modifier.height(10.dp))
                         Text(stringResource(R.string.np_players_here), color = Palette.dim, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
@@ -249,7 +275,10 @@ private fun RoomScreen(model: NetplayModel, onLeave: () -> Unit) {
                     else Text(stringResource(if (r.started) R.string.np_joining else R.string.np_host_starts), color = Palette.dim, fontSize = 12.sp, textAlign = TextAlign.Center)
                     }
                 }
-                @Composable fun picker() { if (r.pre) LobbyPicker(model) }
+                @Composable fun picker() {
+                    model.notice?.let { Text(it.text(), color = Palette.cyan, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }.testTag("np-notice")) }
+                    if (r.pre) LobbyPicker(model)
+                }
                 if (wide) Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { sign(); ticket() }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { picker(); booth(); yourSeat(); actions() }
@@ -265,16 +294,22 @@ private fun LobbyPicker(model: NetplayModel) {
     val r = model.roster
     val myTok = model.myMember?.token
     val mine = r.picks.firstOrNull { it.token == myTok }
-    @Composable fun row(e: LibEntry, by: String?, tag: String) {
-        val suggested = mine != null && Lobby.same(mine.entry, e)
+    @Composable fun row(e: LibEntry, by: String?, tag: String, own: String = "") {
+        val suggested = mine != null && mine.own == own && if (own.isEmpty()) Lobby.same(mine.entry, e) else Lobby.sameEntry(mine.entry, e)
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(e.title.ifEmpty { e.core }, color = Palette.cream, fontSize = 15.sp, maxLines = 2)
+                if (own.isNotEmpty()) {
+                    Text(stringResource(R.string.np_shelf_from, model.nameOfToken(own) ?: stringResource(R.string.np_player)), color = Palette.cyan, fontSize = 12.sp, maxLines = 1)
+                    val sys = com.blainemiller.parlor.library.Systems.byId(e.sys)?.name
+                    val solo = if (Lobby.ports(e.sys) == 1) stringResource(R.string.np_shelf_solo) else null
+                    listOfNotNull(sys, solo).joinToString(" · ").let { if (it.isNotEmpty()) Text(it, color = Palette.dim, fontSize = 11.sp) }
+                }
                 if (by != null) Text(stringResource(R.string.np_lobby_by, by), color = Palette.dim, fontSize = 11.sp)
             }
-            if (model.isHost) Pill(stringResource(R.string.np_lobby_play), Palette.violet, Modifier.testTag("np-play-$tag")) { model.choose(e) }
+            if (model.isHost) Pill(stringResource(R.string.np_lobby_play), Palette.violet, Modifier.testTag("np-play-$tag")) { if (own.isEmpty()) model.choose(e) else model.chooseFrom(ShelfRow(e, own)) }
             if (suggested) Pill(stringResource(R.string.np_lobby_withdraw), Palette.boothHi, Modifier.testTag("np-withdraw-$tag")) { model.withdraw() }
-            else Pill(stringResource(R.string.np_lobby_suggest), Palette.boothHi, Modifier.testTag("np-suggest-$tag")) { model.suggest(e) }
+            else Pill(stringResource(R.string.np_lobby_suggest), Palette.boothHi, Modifier.testTag("np-suggest-$tag")) { if (own.isEmpty()) model.suggest(e) else model.suggestFrom(ShelfRow(e, own)) }
         }
     }
     Card(Modifier.testTag("np-picker")) {
@@ -285,13 +320,30 @@ private fun LobbyPicker(model: NetplayModel) {
             Text(stringResource(R.string.np_lobby_suggestions), color = Palette.dim, fontSize = 12.sp)
             for ((i, p) in r.picks.reversed().withIndex()) {
                 val who = r.members.firstOrNull { it.token == p.token }?.let { m -> if (m.token == myTok) model.playerName else (model.nameOf(m) ?: stringResource(R.string.np_player)) } ?: stringResource(R.string.np_player)
-                row(p.entry, who, "pick-$i")
+                row(p.entry, who, "pick-$i", p.own)
             }
         }
         Spacer(Modifier.height(10.dp))
         Text(stringResource(R.string.np_lobby_common), color = Palette.dim, fontSize = 12.sp)
         if (model.common.isEmpty()) Text(stringResource(R.string.np_lobby_none), color = Palette.faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp).testTag("np-common-none"))
         else for ((i, e) in model.common.withIndex()) row(e, null, "common-$i")
+        if (r.shelf != Shelf.Closed) {
+            var query by remember { mutableStateOf("") }
+            var shown by remember(query) { mutableIntStateOf(10) }
+            Spacer(Modifier.height(14.dp))
+            Text(stringResource(R.string.np_shelf_title), color = Palette.cream, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() }.testTag("np-shelf"))
+            Text(stringResource(when (r.shelf) { Shelf.Old -> R.string.np_shelf_old; Shelf.Tv -> R.string.np_shelf_tv; Shelf.Off -> R.string.np_shelf_off; else -> R.string.np_shelf_note }),
+                color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp).testTag("np-shelf-note"))
+            if (r.shelf == Shelf.Open) {
+                if (model.shelfGames.size > 10) OutlinedTextField(query, { query = it.take(40) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag("np-shelf-search"), singleLine = true,
+                    label = { Text(stringResource(R.string.np_shelf_search), color = Palette.dim) }, textStyle = TextStyle(color = Palette.cream, fontSize = 16.sp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Palette.cyan, unfocusedBorderColor = Palette.line))
+                val found = remember(model.shelfGames, query) { Lobby.search(model.shelfGames, query) }
+                if (found.isEmpty()) Text(stringResource(if (model.shelfGames.isEmpty()) R.string.np_shelf_loading else R.string.np_shelf_nomatch), color = Palette.faint, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+                for ((i, s) in found.take(shown).withIndex()) row(s.game, null, "shelf-$i", s.own)
+                if (found.size > shown) Pill(stringResource(R.string.np_shelf_more), Palette.boothHi, Modifier.padding(top = 6.dp).testTag("np-shelf-more")) { shown += 30 }
+            }
+        }
     }
 }
 

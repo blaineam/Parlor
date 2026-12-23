@@ -219,12 +219,18 @@ extension Roster {
     @discardableResult
     mutating func backToPicking(couches: [String: Int] = [:]) -> Bool {
         guard !pre, !started else { return false }
-        if isStream {   // everyone but the owner had one seat: hand the couches theirs back
+        if isStream {
+            // Everyone but the owner had one seat, and a game for fewer players left some watching: hand everyone their seats back, so the
+            // table is whole again for the next pick (a lone player left seated would close the shelves). `couches` names who had a seat.
             owner = ""; maxPlayers = 4
-            let seated = members.indices.filter { !members[$0].spectator }
+            let seated = members.indices.filter { !members[$0].spectator || couches[members[$0].token] != nil }
             let wants = seated.map { couches[members[$0].token] ?? members[$0].slots.count }
             for i in seated { members[i].slots = [] }
-            for (n, i) in seated.enumerated() { members[i].slots = Array(freeSlots.prefix(Swift.max(1, wants[n]))) }
+            for (n, i) in seated.enumerated() {
+                let spare = Swift.max(1, freeSlots.count - (seated.count - n - 1))   // one stays free for each player still to come
+                let take = Array(freeSlots.prefix(Swift.min(Swift.max(1, wants[n]), spare)))
+                members[i].slots = take; members[i].spectator = take.isEmpty; members[i].ready = take.isEmpty
+            }
         }
         core = ""; title = ""; crc = ""; maxPlayers = 4
         pre = true

@@ -39,6 +39,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.blainemiller.parlor.R
 import com.blainemiller.parlor.library.Palette
 import com.blainemiller.parlor.library.Pill
+import org.json.JSONObject
 
 /** Whether the seat page may load [url]: only the fixed relay's `/seat/` page over https. Everything else is refused. */
 fun seatUrlAllowed(url: String?): Boolean {
@@ -74,10 +75,12 @@ private fun SeatFailed(failed: State<Boolean>) {
  * Shell rules that keep the picture still and the pad responsive: the WebView's size depends on nothing that changes during play (the top bar is
  * a fixed height, the spinner and the "failed" notice never take layout space), no Compose state is read in the part that wraps it, rotation does
  * not recreate the activity (the peer connection survives), the system bars are hidden, and the page's Full screen button works (custom view).
+ *
+ * [joinAs] is the player's name when a netplay room's streamed game brought them here: the room already let them in, so the page joins by itself.
  */
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
-fun SeatScreen(invite: Invite, onBack: () -> Unit) {
+fun SeatScreen(invite: Invite, joinAs: String? = null, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val prefs = remember { ctx.getSharedPreferences("ui", Context.MODE_PRIVATE) }
@@ -157,7 +160,11 @@ fun SeatScreen(invite: Invite, onBack: () -> Unit) {
                         webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !seatUrlAllowed(r.url.toString())   // refuse anything but the seat page (also the page's own "Open in Parlor" link)
                             override fun onPageStarted(v: WebView, url: String?, f: Bitmap?) { loading.value = true; failed.value = false }
-                            override fun onPageFinished(v: WebView, url: String?) { loading.value = false }
+                            override fun onPageFinished(v: WebView, url: String?) {
+                                loading.value = false
+                                if (joinAs != null && seatUrlAllowed(url))
+                                    v.evaluateJavascript("(function(){var n=document.getElementById('name');if(n&&!n.value)n.value=${JSONObject.quote(joinAs)};})();$JOIN_SCRIPT", null)
+                            }
                             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: android.webkit.WebResourceError) { if (r.isForMainFrame) { failed.value = true; loading.value = false } }
                         }
                         webChromeClient = object : WebChromeClient() {
@@ -184,5 +191,8 @@ fun SeatScreen(invite: Invite, onBack: () -> Unit) {
         }
     }
 }
+
+/** Presses the page's own Join button once the page has wired it up (also after its Try again, which reloads). */
+private const val JOIN_SCRIPT = "(function t(n){var b=document.getElementById('go');if(document.body.classList.contains('joined'))return;if(b&&b.onclick)b.click();else if(n<50)setTimeout(function(){t(n+1)},100)})(0)"
 
 private const val PREF_DETAILS = "seat_details"

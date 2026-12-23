@@ -347,6 +347,10 @@ final class RoomShelfTests: XCTestCase {
         XCTAssertTrue(r.chooseStream(solo.owned(by: "p2"), maxPlayers: 1, shelf: [solo], demoted: &demoted, couches: &couches))
         XCTAssertEqual(r.members.map(\.spectator), [true, false], "one player at a time: the rest watch")
         XCTAssertEqual(demoted, ["p0": 2])
+        XCTAssertTrue(r.endStream(couches: couches))
+        XCTAssertEqual(r.members.map(\.spectator), [false, false], "players again, or the shelves would close on a lone player")
+        XCTAssertEqual(r.members.map(\.slots.count), [2, 1])
+        XCTAssertEqual(LobbyLogic.shelf(r.members, shared: 0), .open)
     }
 
     /// The relay drops a message over 16 KB without a word: a big library used to vanish and leave the room with nothing in common.
