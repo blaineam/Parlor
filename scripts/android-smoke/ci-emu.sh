@@ -639,6 +639,8 @@ if y and s: r=min(s,key=lambda r:abs(r[2]-y[-1])); print(r[1],r[2])
     for i in $(seq 1 40); do grep -q "SHARE the guest is in seat\|^FAIL" "$OUT/peer-c.log" && break; sleep 2; done
     sleep 4; $SH "$OUT/c2-seat.png"
     [ -n "${SHOW_SHOTS:-}" ] && bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c2-seat.png"
+    # what the seat page itself says about the picture (the emulator may have no H.264 decoder a web view accepts)
+    python3 "$ROOT/scripts/android-smoke/webview-eval.py" $PKG '(async () => { const v = document.getElementById("v"), codecs = RTCRtpReceiver.getCapabilities("video").codecs.map((c) => c.mimeType + " " + (c.sdpFmtpLine || "")); const st = []; (await S.pc.getStats()).forEach((r) => { if (r.type === "inbound-rtp") st.push({ kind: r.kind, bytes: r.bytesReceived, packets: r.packetsReceived, frames: r.framesReceived, decoded: r.framesDecoded, keys: r.keyFramesDecoded, dec: r.decoderImplementation, pli: r.pliCount }); }); return { size: [v.videoWidth, v.videoHeight], state: S.pc.connectionState, st, h264: codecs.filter((c) => /264/.test(c)), n: codecs.length }; })()' 2>&1 | tail -1 | sed 's/^/NETPLAY C: seat page: /'
     # hold a finger on many spots of the lower half: some of them are buttons of the seat page's pad
     for k in 1 2 3; do for y in 1500 1700 1900 2100; do for x in 160 300 440 640 780 920; do adb shell input swipe $x $y $x $y 120; done; done; grep -q "SHARE the guest pressed" "$OUT/peer-c.log" && break; done
     adb exec-out screencap -p > "$OUT/c3-seat.png"; python3 -I - "$OUT/c3-seat.png" <<'PY' || true
