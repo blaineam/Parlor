@@ -638,6 +638,7 @@ if y and s: r=min(s,key=lambda r:abs(r[2]-y[-1])); print(r[1],r[2])
     waitfor "I(&apos;|')m ready" 6 && tap_re "I(&apos;|')m ready"
     for i in $(seq 1 40); do grep -q "SHARE the guest is in seat\|^FAIL" "$OUT/peer-c.log" && break; sleep 2; done
     sleep 4; $SH "$OUT/c2-seat.png"
+    [ -n "${SHOW_SHOTS:-}" ] && bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c2-seat.png"
     # hold a finger on many spots of the lower half: some of them are buttons of the seat page's pad
     for k in 1 2 3; do for y in 1500 1700 1900 2100; do for x in 160 300 440 640 780 920; do adb shell input swipe $x $y $x $y 120; done; done; grep -q "SHARE the guest pressed" "$OUT/peer-c.log" && break; done
     adb exec-out screencap -p > "$OUT/c3-seat.png"; python3 -I - "$OUT/c3-seat.png" <<'PY' || true
@@ -662,7 +663,6 @@ for y in range(h//2):
     if y%8==0: seen.update(bytes(r[x:x+3]) for x in range(0,st,bpp*8))
 print("NETPLAY C: distinct colours in the top half of the seat screen:",len(seen))
 PY
-    [ -n "${SHOW_SHOTS:-}" ] && bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c3-seat.png"
     # the stand-in quits its game, keeps the room open for a few seconds, then leaves: the app must be back at picking in between
     back=0; for i in $(seq 1 25); do has "Pick a game together" && { back=1; break; }; kill -0 $HP 2>/dev/null || break; sleep 1; done
     [ $back = 1 ] && echo "NETPLAY PASS C: the app is back in the room" || { echo "NETPLAY FAIL C: the app is not back in the room"; rc=1; }
