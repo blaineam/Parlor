@@ -663,9 +663,12 @@ for y in range(h//2):
 print("NETPLAY C: distinct colours in the top half of the seat screen:",len(seen))
 PY
     [ -n "${SHOW_SHOTS:-}" ] && bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c3-seat.png"
+    # the stand-in quits its game, keeps the room open for a few seconds, then leaves: the app must be back at picking in between
+    back=0; for i in $(seq 1 25); do has "Pick a game together" && { back=1; break; }; kill -0 $HP 2>/dev/null || break; sleep 1; done
+    [ $back = 1 ] && echo "NETPLAY PASS C: the app is back in the room" || { echo "NETPLAY FAIL C: the app is not back in the room"; rc=1; }
+    [ -n "${SHOW_SHOTS:-}" ] && { $SH "$OUT/c4-back.png"; bash "$ROOT/scripts/android-smoke/show-shot.sh" "$OUT/c4-back.png"; }
     wait $HP; HR=$?; cat "$OUT/peer-c.log" | tail -12
     [ $HR -eq 0 ] && echo "NETPLAY PASS C: played a game only the stand-in has, and the room went on after it" || { echo "NETPLAY FAIL C: stand-in exit $HR"; rc=1; dump | grep -oE '(text|content-desc)="[^"]+"' | sort -u | head -40; }
-    has "game ended|Pick a game together|anyone(&apos;|')s library" && echo "NETPLAY PASS C: the app is back in the room" || { echo "NETPLAY FAIL C: the app is not back in the room"; rc=1; }
   fi
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"; cp "$OUT/logcat-parlor.txt" "$OUT/netplay-logcat.txt"
   ;;

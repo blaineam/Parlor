@@ -1,5 +1,5 @@
 name: tmp-share
-# Temporary, run 2 (claude/room-any-library): only part C of the Android netplay check, on the APKs of an earlier android-qa run. Delete when done.
+# Temporary, run 3 (claude/room-any-library): only part C of the Android netplay check, on the APKs of an earlier android-qa run. Delete when done.
 on:
   push:
     branches: ["claude/room-any-library"]
