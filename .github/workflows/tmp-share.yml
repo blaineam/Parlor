@@ -1,5 +1,5 @@
 name: tmp-share
-# Temporary, run 5 (claude/room-any-library): only part C of the Android netplay check, on the APKs of an earlier android-qa run. Delete when done.
+# Temporary, run 6 (claude/room-any-library): only part C of the Android netplay check, on the APKs of an earlier android-qa run. Delete when done.
 on:
   push:
     branches: ["claude/room-any-library"]
@@ -9,6 +9,7 @@ permissions:
   actions: read
 env:
   QA_RUN: "51213256878"
+  QA_PEER: "51217098157"
 jobs:
   share:
     runs-on: ubuntu-latest
@@ -18,7 +19,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: qa-apks, path: qa-apks, run-id: "${{ env.QA_RUN }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with: { name: qa-peer, path: qa-peer, run-id: "${{ env.QA_RUN }}", github-token: "${{ github.token }}" }
+        with: { name: qa-peer, path: qa-peer, run-id: "${{ env.QA_PEER }}", github-token: "${{ github.token }}" }
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libasound2t64 libudev1 >/dev/null
