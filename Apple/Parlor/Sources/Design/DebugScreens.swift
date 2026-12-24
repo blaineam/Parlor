@@ -4,11 +4,12 @@ import SwiftData
 import SwiftUI
 
 /// Launch arguments used by `scripts/ux-shots.sh` to open any screen directly with demo data:
-///   --screen onboarding|room|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause|frames
+///   --screen onboarding|room|roompick|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause|frames
 ///   --virtual-pad (iPhone and iPad, debug builds): connect the system's on-screen virtual controller, for checks without hardware
+///   --club-plans (debug builds): the Neon Club screen shows three stand-in plans, for simulators without StoreKit products
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture, frames
+    case onboarding, room, roompick, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture, frames
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -38,6 +39,17 @@ enum DebugSeed {
 }
 
 #if DEBUG
+/// `--club-plans`: stand-in plans for checks and screenshots (a simulator run from the command line has no StoreKit products). Not real prices.
+enum DebugClub {
+    @MainActor static func applyIfRequested() {
+        guard ProcessInfo.processInfo.arguments.contains("--club-plans") else { return }
+        ClubStore.shared.captureOpen = false
+        ClubStore.shared.capturePlans = [ClubPlan(id: ClubProductID.monthly, price: Decimal(string: "4.99")!, displayPrice: "$4.99"),
+                                         ClubPlan(id: ClubProductID.yearly, price: Decimal(string: "39.99")!, displayPrice: "$39.99"),
+                                         ClubPlan(id: ClubProductID.lifetime, price: Decimal(string: "79.99")!, displayPrice: "$79.99")]
+    }
+}
+
 /// `--scroll-y <points>`: the library opens scrolled down by that much (store screenshots of long shelves).
 struct DebugScrollOffset: ViewModifier {
     func body(content: Content) -> some View {
@@ -116,6 +128,7 @@ private struct DebugHost: View {
         switch screen {
         case .onboarding: OnboardingView { }
         case .room: RoomView(state: .demo(), name: $name, couch: $couch).parlorScreen()
+        case .roompick: RoomView(state: .demoPicking(), name: $name, couch: $couch).parlorScreen()
         case .settings: SettingsView()
         case .controllers: NavigationStack { ControllersView(systemID: nil, gameID: nil) }
         case .remap: DebugRemap()

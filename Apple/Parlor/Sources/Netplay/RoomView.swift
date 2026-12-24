@@ -341,6 +341,16 @@ extension RoomState {
                   seats: [RoomSeat(slot: 0, name: "Alex", you: true, ready: true), RoomSeat(slot: 1, name: "Player 2", ready: true), RoomSeat(slot: 2, name: "Player 3", ready: false), RoomSeat(slot: 3)],
                   watchers: ["Viewer"], isHost: true, canStart: false, myReady: true)
     }
+    /// The room before a game is chosen, seen by the host.
+    static func demoPicking() -> RoomState {
+        func row(_ title: String, _ sys: String, _ name: String) -> PickRow { PickRow(id: title, game: NetGame(core: sys, crc: title, title: title, sys: sys), system: name) }
+        var s = demo()
+        s.title = "Pick a game"; s.pre = true; s.myReady = false; s.watchers = []
+        s.seats = [RoomSeat(slot: 0, name: "Alex", you: true), RoomSeat(slot: 1, name: "Sam"), RoomSeat(slot: 2), RoomSeat(slot: 3)]
+        s.common = [row("Bumper Bash", "parlor", "Parlor Arcade"), row("Harbor Lights and the Long Way Home", "genesis", "Mega Drive / Genesis"), row("Pizza Puck", "parlor", "Parlor Arcade"),
+                    row("Slice Showdown", "parlor", "Parlor Arcade"), row("Topping Panic", "parlor", "Parlor Arcade")]
+        return s
+    }
     static func qr(_ s: String) -> CGImage? {
         let f = CIFilter.qrCodeGenerator(); f.message = Data(s.utf8); f.correctionLevel = "M"
         guard let out = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 6, y: 6)) else { return nil }
