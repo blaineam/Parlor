@@ -153,7 +153,7 @@ struct ProfileSettingsSection: View {
     @State private var confirm = false
     @State private var cleared: Int64?
 
-    init(model: ProfileModel = ProfileRuntime.model) { self.model = model }
+    @MainActor init(model: ProfileModel? = nil) { self.model = model ?? ProfileRuntime.model }
 
     var body: some View {
         ParlorSection("Apple TV profiles", tint: Palette.cyan) {
