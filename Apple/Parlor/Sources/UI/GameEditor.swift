@@ -67,7 +67,7 @@ struct GameEditor: View {
                     if !game.crc32.isEmpty { ParlorRow(title: "CRC32", value: game.crc32) }
                     ParlorRow(title: "Identified", value: game.identified ? "Yes" : (game.identityPinned ? "Not in the list" : "No"))
                     if !game.region.isEmpty { ParlorRow(title: "Region", value: game.region) }
-                    ParlorRow(title: "Played", value: Self.format(game.playSeconds))
+                    ParlorRow(title: "Played", value: Self.format(game.playSeconds)).parlorReadable(radius: Metrics.rSmall)
                 }
             }
             .parlorList()

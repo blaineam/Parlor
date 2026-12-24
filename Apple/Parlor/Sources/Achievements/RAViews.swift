@@ -159,7 +159,7 @@ struct AchievementsView: View {
             }
             if tab == 0 {
                 ParlorSection("Achievements", tint: Palette.pink) {
-                    ForEach(items) { a in AchievementRow(a: a) }
+                    ForEach(items) { a in AchievementRow(a: a).parlorReadable(radius: Metrics.rSmall) }
                     if items.isEmpty { EmptyState(glyph: "glyph-empty-achievements", title: "No achievements yet", message: emptyText, tint: Palette.mint) }
                 }
             } else {
@@ -167,7 +167,7 @@ struct AchievementsView: View {
                     ForEach(boards) { b in NavigationLink { LeaderboardView(board: b) } label: { ParlorRow(title: b.title, subtitle: b.detail, symbol: "list.number", tint: Palette.cyan) } }
                 }
             }
-            ParlorSection("Credits", tint: Palette.violet) { Text("Achievement data and artwork © RetroAchievements.org and the game's set authors.").font(PFont.caption).foregroundStyle(Palette.textMuted) }
+            ParlorSection("Credits", tint: Palette.violet) { Text("Achievement data and artwork © RetroAchievements.org and the game's set authors.").font(PFont.caption).foregroundStyle(Palette.textMuted).parlorReadable(radius: Metrics.rSmall) }
         }
         .parlorList().toggleStyle(.parlor)
         .parlorScreen(tint: Palette.mint, floor: false)
@@ -246,7 +246,7 @@ private struct LeaderboardView: View {
         List {
             ParlorSection("Rules", tint: Palette.violet) { Text(board.detail).font(PFont.caption).foregroundStyle(Palette.textMuted) }
             ParlorSection("Top 10", tint: Palette.cyan) {
-                ForEach(ra.leaderboardEntries) { e in HStack { Text("#\(e.rank)").font(PFont.label(9)).foregroundStyle(Palette.cyan).frame(width: 52, alignment: .leading); Text(e.user).font(PFont.body); Spacer(); Text(e.score).font(PFont.mono) } }
+                ForEach(ra.leaderboardEntries) { e in HStack { Text("#\(e.rank)").font(PFont.label(9)).foregroundStyle(Palette.cyan).frame(width: 52, alignment: .leading); Text(e.user).font(PFont.body); Spacer(); Text(e.score).font(PFont.mono) }.parlorReadable(radius: Metrics.rSmall) }
                 if ra.leaderboardEntries.isEmpty { Text("Loading… (needs a connection)").font(PFont.body).foregroundStyle(Palette.textMuted) }
             }
         }

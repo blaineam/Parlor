@@ -16,11 +16,15 @@ struct PicturePreview: View {
         let sample = PictureSample.make(system: system, game: game)
         PreviewMetalView(settings: settings, sample: sample, systemID: system?.id)
             .aspectRatio(CGFloat(sample.aspect), contentMode: .fit)
+            #if os(tvOS)
+            .frame(maxHeight: 430)   // at full width it filled the screen, and with the first control below the fold the page could not be moved
+            #endif
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
             .accessibilityLabel("Picture preview")
             .accessibilityHint("Shows how the game will look with these settings")
+            .parlorReadable(radius: Metrics.rSmall)
     }
 }
 

@@ -24,7 +24,7 @@ struct SystemsView: View {
                         #endif
                     } else if let gs = GameSystem.byID(s.id) {
                         NavigationLink { SystemPictureView(system: gs) } label: { row(s, core) }
-                    } else { row(s, core) }
+                    } else { row(s, core).parlorReadable(radius: Metrics.rSmall) }
                 }
             } footer: { Text("Each core is a separate open source emulator with its own license. Parlor ships no games or BIOS files. Open a system to set its picture (scaling, filter, CRT or LCD look) and its core's own settings.") }
             ParlorSection("Cores", tint: Palette.pink) {
@@ -36,7 +36,7 @@ struct SystemsView: View {
                         #else
                         NavigationLink { CoreSettingsView(core: info) } label: { row }
                         #endif
-                    } else { row }
+                    } else { row.parlorReadable(radius: Metrics.rSmall) }
                 }
             }
         }

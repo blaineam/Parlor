@@ -51,7 +51,7 @@ class TVWalkTestCase: TVUITestCase {
             print("WALK \(name) \(b == .down ? "down" : "up") \(n): \(f)") }
         note(); still = 0
         shot("\(name)-\(b == .down ? "d" : "u")00")
-        while n < limit, still < 2 {
+        while n < limit, still < 4 {   // rows that look alike (Player 6, 7, 8) can scroll by without any visible change
             press(b); n += 1; note()
             if n % every == 0, still == 0 { shot("\(name)-\(b == .down ? "d" : "u")\(String(format: "%02d", n))") }
         }
@@ -66,11 +66,13 @@ class TVWalkTestCase: TVUITestCase {
         walk(.down, name, root: root, into: &w)
         walk(.up, name, root: root, into: &w)
         let back = look(root)
+        // A section's small heading above the first row may stay under the screen title.
+        let lost = top.visible.subtracting(back.visible).map(\.label).filter { $0 != $0.uppercased() }
         let missing = w.unseen.filter { l in !ignoring.contains { l.contains($0) } }
         print("WALK \(name) stops=\(w.stops.count) unseen=\(missing)")
         XCTAssertNotNil(top.focus, "\(name): nothing has focus when the screen opens", file: file, line: line)
         XCTAssertTrue(missing.isEmpty, "\(name): the remote never brings these into view: \(missing)", file: file, line: line)
-        XCTAssertTrue(top.visible.subtracting(back.visible).isEmpty, "\(name): moving back up does not bring back \(top.visible.subtracting(back.visible).map(\.label))", file: file, line: line)
+        XCTAssertTrue(lost.isEmpty, "\(name): moving back up does not bring back \(lost)", file: file, line: line)
     }
 }
 
@@ -181,11 +183,14 @@ final class TVLibrarySheetUITests: TVWalkTestCase {
         press(.select); sleep(2)
         check("starter")
     }
-    func testSystemSheet() throws {
+}
+final class TVSystemPageUITests: TVWalkTestCase {
+    override var extraArguments: [String] { ["--starter-ids", "annalog,gothicvania,tobu"] }
+    override func setUpWithError() throws { try super.setUpWithError(); continueAfterFailure = true }
+    func testSystemPage() throws {
         waitFor("header.settings"); sleep(3)
-        move(.down, until: { $0.isTile }); press(.down)
-        move(.up, until: { !$0.isTile }); press(.right, times: 8)
-        move(.down, until: { $0.id == "shelf.info" }, limit: 4)
+        move(.down, until: { $0.isTile }); move(.up, until: { !$0.isTile }); press(.right, times: 6)
+        move(.down, until: { $0.id == "shelf.info" }, limit: 3)
         press(.select); sleep(3)
         check("system")
     }

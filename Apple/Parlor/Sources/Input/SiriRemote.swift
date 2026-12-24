@@ -49,7 +49,7 @@ struct SiriRemoteHintSection: View {
     var body: some View {
         if hub.remoteActsAsController {
             ParlorSection("Siri Remote", tint: Palette.cyan) {
-                ParlorRow(title: "The Siri Remote is your controller", subtitle: "No game controller is paired, so the remote plays for you: swipe or click its edges to move, click the middle for A, Play/Pause for Start, Menu to pause. A game controller takes over as soon as it connects.", symbol: "appletvremote.gen4", tint: Palette.cyan)
+                ParlorRow(title: "The Siri Remote is your controller", subtitle: "No game controller is paired, so the remote plays for you: swipe or click its edges to move, click the middle for A, Play/Pause for Start, Menu to pause. A game controller takes over as soon as it connects.", symbol: "appletvremote.gen4", tint: Palette.cyan).parlorReadable(radius: Metrics.rSmall)
             }
         }
     }

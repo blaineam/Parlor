@@ -76,7 +76,7 @@ struct SettingsView: View {
                 if ScreenScraperConfig.current != nil { MediaScanSettingsSection(games: games) }
                 ParlorSection("About", tint: Palette.violet) {
                     Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.callout).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
-                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Wordmark lettering: Yellowtail (Apache-2.0).").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
+                    Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Wordmark lettering: Yellowtail (Apache-2.0).").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true).parlorReadable(radius: Metrics.rSmall)
                 }
             }
             .parlorList()
@@ -103,6 +103,7 @@ struct LibraryProblemsView: View {
                 Text(r.title).font(PFont.body).foregroundStyle(Palette.text)
                 Text("\(r.system): \(r.reason)").font(PFont.caption).foregroundStyle(Palette.textMuted)
             }
+            .frame(maxWidth: .infinity, alignment: .leading).parlorReadable(radius: Metrics.rSmall)
         }
         .parlorList()
         .navigationTitle("Skipped games")

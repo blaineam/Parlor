@@ -75,7 +75,7 @@ struct OnlinePlayView: View {
             if session != nil && model.changedWhileRunning && model.live { restartSection }
             ParlorSection("Good to know", tint: Palette.cyan) {
                 Text("These servers are run by volunteers and are not affiliated with Parlor, Nintendo or Sony. They can change their rules or go offline at any time. Server lists last checked \(OnlineCatalog.reviewed). Parlor never sends your games, your library or your device name.")
-                    .font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
+                    .font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true).parlorReadable(radius: Metrics.rSmall)
             }
         }
         .parlorList().parlorRows()
