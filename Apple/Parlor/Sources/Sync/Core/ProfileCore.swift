@@ -11,23 +11,41 @@ public struct ProfileIdentity: Equatable, Sendable {
     public enum Kind: Equatable, Sendable { case account, signedOut }
     public var kind: Kind
     /// Stable, non-reversible fingerprint of the iCloud identity ("" when signed out).
+    /// Never shown to people: what the screen calls this person is `ProfileName`.
     public var fingerprint: String
-    public var displayName: String
 
-    public init(kind: Kind, fingerprint: String, displayName: String) {
-        self.kind = kind; self.fingerprint = fingerprint; self.displayName = displayName
+    public init(kind: Kind, fingerprint: String) {
+        self.kind = kind; self.fingerprint = fingerprint
     }
-    public static func account(fingerprint: String, displayName: String? = nil) -> ProfileIdentity {
-        ProfileIdentity(kind: .account, fingerprint: fingerprint, displayName: displayName ?? "Profile \(fingerprint.prefix(4).uppercased())")
-    }
-    public static let signedOut = ProfileIdentity(kind: .signedOut, fingerprint: "", displayName: "Guest")
+    public static func account(fingerprint: String) -> ProfileIdentity { ProfileIdentity(kind: .account, fingerprint: fingerprint) }
+    public static let signedOut = ProfileIdentity(kind: .signedOut, fingerprint: "")
 
-    /// Directory / key namespace for this profile.
+    /// Directory / key namespace for this profile (files and settings only, never on screen).
     public var namespace: String { kind == .account ? "u-" + fingerprint.prefix(16) : "guest" }
     public var isAccount: Bool { kind == .account }
 
     public static func fingerprint(of tokenData: Data) -> String {
         SHA256.hash(data: tokenData).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// What to call the person using this profile. tvOS never tells an app the name of the Apple TV profile (or of its iCloud account),
+/// so the only readable name is the one the person typed in Parlor: "Your name", which friends see in a room and which follows
+/// them between their own devices (`SettingsSyncPolicy`). Without one the wording leaves the name out; it never falls back to an identifier.
+public enum ProfileName {
+    public static let key = "netplay.playerName"
+    public static let limit = 20
+    /// Stand-ins the room screens save when nobody typed a name.
+    static let placeholders: Set<String> = ["player", "host"]
+
+    /// The name to show, or nil when the person has not given one.
+    public static func readable(_ stored: String?) -> String? {
+        let t = (stored ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty || placeholders.contains(t.lowercased()) ? nil : String(t.prefix(limit))
+    }
+    /// What to store for typed text: nil (forget the name) when it is blank. Inner and trailing spaces stay, so a second name can be typed.
+    public static func storable(_ typed: String) -> String? {
+        typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : String(typed.prefix(limit))
     }
 }
 
@@ -156,6 +174,12 @@ public final class ProfileModel {
     public var isDataSafe: Bool { if case .changed = phase { return false } else { return true } }
     public func markFirstLoadDone() { firstLoadDone = true }
 
-    public var title: String { phase == .signedOut ? "Guest" : launch.displayName }
-    public var loadingMessage: String { launch.isAccount ? "Loading \(launch.displayName)’s games" : "Loading" }
+    /// `name` is the stored "Your name" (see `ProfileName`).
+    public func title(name: String?) -> String { launch.isAccount ? ProfileName.readable(name) ?? "This profile" : "Guest" }
+    public func loadingMessage(name: String?) -> String {
+        guard launch.isAccount else { return "Loading" }
+        return ProfileName.readable(name).map { "Loading \($0)’s games" } ?? "Loading your games"
+    }
+    /// The profile that took over has its own settings, so its name is not known here.
+    public static func switchingMessage(to id: ProfileIdentity) -> String { id.isAccount ? "Switching profiles" : "Switching to a guest" }
 }
