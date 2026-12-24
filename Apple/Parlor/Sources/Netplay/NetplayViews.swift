@@ -110,7 +110,7 @@ struct NetplayFlow: View {
                         .buttonStyle(.parlor()).disabled(code.count < 4)
                 }
             }
-            .padding(24).frame(maxWidth: 520).frame(maxWidth: .infinity)
+            .padding(24).frame(maxWidth: 520 * ten).frame(maxWidth: .infinity)
         }
     }
 }

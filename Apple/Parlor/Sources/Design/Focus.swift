@@ -70,6 +70,32 @@ extension View {
     }
 }
 
+// MARK: - Text the remote can reach (Apple TV)
+
+/// On Apple TV a page scrolls only to follow focus, so text with nothing to press near it can never be read. `parlorReadable()` lets such a
+/// card take focus (cyan outline, no lift: it is not a button). No-op elsewhere.
+#if os(tvOS)
+private struct ReadableModifier: ViewModifier {
+    let radius: CGFloat
+    func body(content: Content) -> some View { Outline(radius: radius) { content }.focusable().parlorNoSystemFocus() }
+    private struct Outline<C: View>: View {
+        let radius: CGFloat
+        @ViewBuilder var content: C
+        @Environment(\.isFocused) private var focused
+        var body: some View { content.parlorFocusEffect(focused, in: RoundedRectangle(cornerRadius: radius, style: .continuous), lift: 1.0, ringInset: 3) }
+    }
+}
+#endif
+extension View {
+    func parlorReadable(radius: CGFloat = Metrics.rCard) -> some View {
+        #if os(tvOS)
+        return modifier(ReadableModifier(radius: radius))
+        #else
+        return self
+        #endif
+    }
+}
+
 // MARK: - Remembering the last focused tile (Apple TV)
 
 /// The library hands its `@FocusState` down here so every tile (shelf, wall, grid, list, continue row) reports focus to one place.

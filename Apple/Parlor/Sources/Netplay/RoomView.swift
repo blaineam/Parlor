@@ -61,7 +61,7 @@ struct RoomState {
 }
 
 /// The room: a neon OPEN sign over a diner booth. Four seats, a ticket with the table code and QR, and the ready/start buttons.
-/// Wide layouts (iPad, Mac, Apple TV) put the sign and ticket beside the booth.
+/// Wide layouts (iPad, Mac) put the sign and ticket beside the booth. Apple TV has its own full-width layout that never scrolls as a page.
 struct RoomView: View {
     let state: RoomState
     @Binding var name: String
@@ -77,6 +77,30 @@ struct RoomView: View {
     var onBack: () -> Void = {}
     var onShowMore: () -> Void = {}
 
+    #if os(tvOS)
+    private enum Spot: Hashable { case main, row(String) }
+    @FocusState private var focus: Spot?
+
+    /// Apple TV: the room is one fixed page. A page there scrolls only to follow focus, and the sign, the ticket and the booth cannot take
+    /// focus, so a scrolling page could not be moved back up to them. Only the list of games scrolls, inside its own card.
+    var body: some View {
+        VStack(spacing: 24) {
+            topBar.focusSection()
+            HStack(alignment: .top, spacing: 28) {
+                if state.pre {
+                    VStack(spacing: 28) { sign; ticket }.frame(width: 440)
+                    pickSection.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).focusSection()
+                    VStack(spacing: 28) { booth; yourSeat; actions }.frame(width: 440).frame(maxHeight: .infinity, alignment: .top).focusSection()
+                } else {
+                    VStack(spacing: 28) { sign; ticket; yourSeat }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).focusSection()
+                    VStack(spacing: 28) { booth; actions }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).focusSection()
+                }
+            }
+        }
+        .frame(maxWidth: 1760, maxHeight: .infinity, alignment: .top).frame(maxWidth: .infinity)
+        .defaultFocus($focus, .main)
+    }
+    #else
     var body: some View {
         GeometryReader { geo in
             ScrollView {
@@ -97,6 +121,7 @@ struct RoomView: View {
             }
         }
     }
+    #endif
 
     // MARK: pieces
 
@@ -105,7 +130,7 @@ struct RoomView: View {
             Image("glyph-netplay").renderingMode(.template).resizable().scaledToFit().frame(width: 22 * ten, height: 22 * ten).foregroundStyle(Palette.cyan).accessibilityHidden(true)
             Text(state.isHost ? "You're hosting" : "Waiting for the host").font(PFont.caption).foregroundStyle(Palette.textMuted)
             Spacer()
-            Button("Leave", action: onLeave).buttonStyle(.parlor(.secondary, compact: true))
+            Button("Leave", action: onLeave).buttonStyle(.parlor(.secondary, compact: true)).accessibilityIdentifier("RoomLeave")
         }
     }
 
@@ -139,6 +164,23 @@ struct RoomView: View {
 
     @ViewBuilder private var ticket: some View {
         if let code = state.code {
+            #if os(tvOS)
+            let row = state.pre ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 32))   // the narrow column stacks it
+            row {
+                if let qr = state.qr {
+                    Image(decorative: qr, scale: 1).interpolation(.none).resizable().scaledToFit()
+                        .padding(12).frame(width: 220, height: 220)
+                        .background(Palette.cream, in: RoundedRectangle(cornerRadius: Metrics.rSmall, style: .continuous))
+                        .accessibilityLabel("Invite QR code")
+                }
+                VStack(spacing: 4) {
+                    Text("Room code").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    Text(code).font(.system(size: 60, weight: .bold, design: .monospaced)).tracking(6).foregroundStyle(Palette.cream)
+                        .lineLimit(1).minimumScaleFactor(0.5).accessibilityLabel("Room code \(code.map(String.init).joined(separator: " "))")
+                }
+            }
+            .frame(maxWidth: .infinity).parlorCard(padding: 14)
+            #else
             HStack(spacing: 16 * ten) {
                 if let qr = state.qr {
                     Image(decorative: qr, scale: 1).interpolation(.none).resizable().scaledToFit()
@@ -160,9 +202,41 @@ struct RoomView: View {
                 Spacer(minLength: 0)
             }
             .parlorCard(padding: 16)
+            #endif
         }
     }
 
+    #if os(tvOS)
+    /// The games: heading and hint stay put, the rows scroll under them. The first row's button takes focus when the room opens.
+    private var pickSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Games in common").font(PFont.headline).fixedSize()
+                Spacer()
+                Text("\(state.common.count) in common").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize()
+            }
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+            if !state.isHost { Text("Suggest a game. The host chooses.").font(PFont.caption).foregroundStyle(Palette.textMuted) }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    if !state.picks.isEmpty {
+                        Text("Suggestions").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                        ForEach(state.picks) { pickRow($0, suggestion: true) }
+                    }
+                    Text("Games everyone has").font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    if state.common.isEmpty {
+                        Text(state.shelf == .open ? "Nothing in common yet." : "No game in common yet. Everyone needs the same game in their library.").font(PFont.caption).foregroundStyle(Palette.textFaint)
+                    }
+                    ForEach(state.common) { pickRow($0, suggestion: false) }
+                    shelfSection
+                }
+                .padding(.horizontal, 14).padding(.vertical, 12)   // room for the focus ring and glow inside the clip
+            }
+            .padding(.horizontal, -14)
+        }
+        .parlorCard(padding: 16)
+    }
+    #else
     @ViewBuilder private var pickSection: some View {
         if state.pre {
             VStack(alignment: .leading, spacing: 12 * ten) {
@@ -190,6 +264,7 @@ struct RoomView: View {
             .parlorCard(padding: 16)
         }
     }
+    #endif
 
     /// Nothing in common: pick from anyone's library, or the reason this table cannot.
     @ViewBuilder private var shelfSection: some View {
@@ -234,19 +309,31 @@ struct RoomView: View {
                 Text(detail(r, suggestion: suggestion)).font(PFont.caption).foregroundStyle(Palette.textMuted).lineLimit(r.from == nil ? 1 : 2)
             }
             Spacer(minLength: 0)
-            if r.mine {
-                Button("Withdraw", action: onUnsuggest).buttonStyle(.parlor(.secondary, compact: true))
-            } else if !suggestion {
-                Button("Suggest") { onSuggest(r.game) }.buttonStyle(.parlor(.secondary, compact: true))
+            HStack(spacing: 10 * ten) {
+                if r.mine {
+                    Button("Withdraw", action: onUnsuggest).buttonStyle(.parlor(.secondary, compact: true))
+                } else if !suggestion {
+                    Button("Suggest") { onSuggest(r.game) }.buttonStyle(.parlor(.secondary, compact: true))
+                }
+                if state.isHost {
+                    Button("Play this") { onChoose(r.game) }.buttonStyle(.parlor(.primary, compact: true))
+                        #if os(tvOS)
+                        .focused($focus, equals: isFirst(r) ? .main : .row(r.id))
+                        #endif
+                }
             }
-            if state.isHost {
-                Button("Play this") { onChoose(r.game) }.buttonStyle(.parlor(.primary, compact: true))
-            }
+            #if os(tvOS)
+            .fixedSize()   // the title wraps; a button never loses its words
+            #endif
         }
         .padding(.vertical, 10 * ten).padding(.horizontal, 12 * ten)
         .background(RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous).fill(Palette.ink.opacity(0.8)))
         .overlay(RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous).strokeBorder(r.mine ? Palette.cyan : Palette.line.opacity(0.6), lineWidth: r.mine ? 2 : 1))
     }
+
+    #if os(tvOS)
+    private func isFirst(_ r: PickRow) -> Bool { r.id == (state.picks.first ?? state.common.first ?? state.shelfRows.first)?.id }
+    #endif
 
     private var booth: some View {
         VStack(spacing: 12 * ten) {
@@ -256,9 +343,13 @@ struct RoomView: View {
                 Text("\(state.seats.filter { !$0.isEmpty }.count) of \(state.seats.count) seats").font(PFont.caption).foregroundStyle(Palette.textMuted)
             }
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+            #if os(tvOS)
+            VStack(spacing: 12) { ForEach(state.seats) { SeatRow(seat: $0) } }
+            #else
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10 * ten), GridItem(.flexible(), spacing: 10 * ten)], spacing: 10 * ten) {
                 ForEach(state.seats) { SeatCard(seat: $0) }
             }
+            #endif
             if !state.watchers.isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("Watching").font(PFont.caption).foregroundStyle(Palette.textMuted)
@@ -296,6 +387,9 @@ struct RoomView: View {
                 Button { onReady(!state.myReady) } label: { Text(state.myReady ? "Not ready" : "I'm ready").frame(maxWidth: .infinity) }
                     .buttonStyle(.parlor(state.myReady ? .secondary : .primary))
                     .disabled(state.error != nil && !state.isHost)
+                    #if os(tvOS)
+                    .focused($focus, equals: .main)
+                    #endif
             }
             if state.isHost {
                 Button(action: onStart) { Text(state.canStart ? "Start the game" : state.pre ? "Pick a game to start" : "Waiting for everyone to be ready").frame(maxWidth: .infinity) }
@@ -310,6 +404,35 @@ struct RoomView: View {
     }
 }
 
+#if os(tvOS)
+/// One seat as a row: avatar, name, state.
+private struct SeatRow: View {
+    let seat: RoomSeat
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous)
+        HStack(spacing: 16) {
+            if seat.isEmpty {
+                Circle().strokeBorder(Palette.line, style: StrokeStyle(lineWidth: 2, dash: [5, 5])).frame(width: 48, height: 48)
+                Text("Open seat").font(PFont.callout).foregroundStyle(Palette.textMuted)
+                Spacer(minLength: 0)
+                Text("P\(seat.slot + 1)").font(PFont.caption).foregroundStyle(Palette.textFaint)
+            } else {
+                Avatar(name: seat.name, slot: seat.slot, size: 48)
+                Text(seat.name + (seat.you ? " (you)" : "")).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+                if seat.away { Image(systemName: "moon.fill").foregroundStyle(Palette.textMuted) }
+                else if seat.ready { Text("Ready").font(PFont.caption.weight(.bold)).foregroundStyle(Palette.mint).fixedSize() }
+                else { Text("Waiting").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize() }
+            }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 12)
+        .background(shape.fill(Palette.ink.opacity(seat.isEmpty ? 0.4 : 0.8)))
+        .overlay(shape.strokeBorder(seat.you ? Palette.cyan : Palette.line.opacity(0.6), lineWidth: seat.you ? 2 : 1))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(seat.isEmpty ? "Seat \(seat.slot + 1), open" : "Seat \(seat.slot + 1), \(seat.name)\(seat.you ? ", you" : ""), \(seat.away ? "away" : seat.ready ? "ready" : "not ready")")
+    }
+}
+#else
 private struct SeatCard: View {
     let seat: RoomSeat
     var body: some View {
@@ -333,6 +456,7 @@ private struct SeatCard: View {
         .accessibilityLabel(seat.isEmpty ? "Seat \(seat.slot + 1), open" : "Seat \(seat.slot + 1), \(seat.name)\(seat.you ? ", you" : ""), \(seat.away ? "away" : seat.ready ? "ready" : "not ready")")
     }
 }
+#endif
 
 extension RoomState {
     /// Fixed data for screenshots and previews.
@@ -340,6 +464,16 @@ extension RoomState {
         RoomState(title: "Bumper Bash", code: "K7QM", qr: Self.qr("https://example.invalid/parlor/?c=K7QM"), inviteURL: URL(string: "https://example.invalid/parlor/?c=K7QM"),
                   seats: [RoomSeat(slot: 0, name: "Alex", you: true, ready: true), RoomSeat(slot: 1, name: "Player 2", ready: true), RoomSeat(slot: 2, name: "Player 3", ready: false), RoomSeat(slot: 3)],
                   watchers: ["Viewer"], isHost: true, canStart: false, myReady: true)
+    }
+    /// The room before a game is chosen, seen by the host.
+    static func demoPicking() -> RoomState {
+        func row(_ title: String, _ sys: String, _ name: String) -> PickRow { PickRow(id: title, game: NetGame(core: sys, crc: title, title: title, sys: sys), system: name) }
+        var s = demo()
+        s.title = "Pick a game"; s.pre = true; s.myReady = false; s.watchers = []
+        s.seats = [RoomSeat(slot: 0, name: "Alex", you: true), RoomSeat(slot: 1, name: "Sam"), RoomSeat(slot: 2), RoomSeat(slot: 3)]
+        s.common = [row("Bumper Bash", "parlor", "Parlor Arcade"), row("Harbor Lights and the Long Way Home", "genesis", "Mega Drive / Genesis"), row("Pizza Puck", "parlor", "Parlor Arcade"),
+                    row("Slice Showdown", "parlor", "Parlor Arcade"), row("Topping Panic", "parlor", "Parlor Arcade")]
+        return s
     }
     static func qr(_ s: String) -> CGImage? {
         let f = CIFilter.qrCodeGenerator(); f.message = Data(s.utf8); f.correctionLevel = "M"

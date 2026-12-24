@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import XCTest
+
+/// Walks whole Apple TV screens with the Siri Remote and checks that everything on them can be brought into view.
+/// On Apple TV a page only scrolls to follow focus: text with nothing focusable near it can never be read, and a page whose first button is
+/// far below the fold does not move at all. Each check notes every piece of content that was fully inside its scroll view at some point.
+class TVWalkTestCase: TVUITestCase {
+    struct Piece: Hashable { var label: String; var id: String }
+    struct Look { var visible = Set<Piece>(); var all: [Piece] = []; var focus: (label: String, id: String, frame: CGRect)?; var clipped: [Piece] = [] }
+
+    /// One picture of the accessibility tree: what is on screen, what is not, and where focus is. `root` limits it to one screen.
+    func look(_ root: String? = nil) -> Look {
+        var out = Look()
+        guard let top = try? app.snapshot() else { return out }
+        let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        var start: XCUIElementSnapshot = top
+        if let root { func find(_ s: XCUIElementSnapshot) -> XCUIElementSnapshot? { if s.identifier == root { return s }; for c in s.children { if let f = find(c) { return f } }; return nil }
+            if let f = find(top) { start = f } else { return out } }
+        func walk(_ s: XCUIElementSnapshot, _ clip: CGRect) {
+            var clip = clip
+            if [.scrollView, .table, .collectionView].contains(s.elementType) { clip = clip.intersection(s.frame) }
+            if s.hasFocus { out.focus = (s.label, s.identifier, s.frame) }
+            if s.children.isEmpty || s.elementType == .button || s.elementType == .staticText, !s.label.isEmpty, s.frame.width > 1 {
+                let p = Piece(label: s.label, id: s.identifier)
+                if !out.all.contains(p) { out.all.append(p) }
+                if clip.insetBy(dx: -4, dy: -4).contains(s.frame) { out.visible.insert(p) }
+                if s.hasFocus { out.focus = (s.label, s.identifier, s.frame) }
+                if s.elementType == .button { for c in s.children { walkFocus(c, s) } ; return }
+            }
+            for c in s.children { walk(c, clip) }
+        }
+        func walkFocus(_ c: XCUIElementSnapshot, _ button: XCUIElementSnapshot) {
+            if c.hasFocus { out.focus = (button.label, button.identifier, button.frame) }
+            for d in c.children { walkFocus(d, button) }
+        }
+        walk(start, screen)
+        return out
+    }
+
+    struct Walk { var seen = Set<Piece>(); var all: [Piece] = []; var stops: [String] = []
+        var unseen: [String] { all.filter { !seen.contains($0) }.map(\.label) } }
+
+    /// Presses `b` until focus stops moving, taking a picture on the way.
+    @discardableResult
+    func walk(_ b: XCUIRemote.Button = .down, _ name: String, root: String? = nil, into w: inout Walk, limit: Int = 60, every: Int = 3) -> Int {
+        var still = 0, n = 0, last = ""
+        func note() { let l = look(root); w.seen.formUnion(l.visible); for p in l.all where !w.all.contains(p) { w.all.append(p) }
+            let f = l.focus.map { "\($0.id)|\($0.label.prefix(60))|\(Int($0.frame.minX)),\(Int($0.frame.minY)) \(Int($0.frame.width))x\(Int($0.frame.height))" } ?? "NO FOCUS"
+            if f == last { still += 1 } else { still = 0; w.stops.append(f) }
+            last = f
+            print("WALK \(name) \(b == .down ? "down" : "up") \(n): \(f)") }
+        note(); still = 0
+        shot("\(name)-\(b == .down ? "d" : "u")00")
+        while n < limit, still < 2 {
+            press(b); n += 1; note()
+            if n % every == 0, still == 0 { shot("\(name)-\(b == .down ? "d" : "u")\(String(format: "%02d", n))") }
+        }
+        shot("\(name)-\(b == .down ? "d" : "u")end")
+        return n
+    }
+
+    /// Down to the end and back up: everything must have been in view, and the top must come back.
+    func check(_ name: String, root: String? = nil, ignoring: [String] = [], file: StaticString = #filePath, line: UInt = #line) {
+        var w = Walk()
+        let top = look(root)
+        walk(.down, name, root: root, into: &w)
+        walk(.up, name, root: root, into: &w)
+        let back = look(root)
+        let missing = w.unseen.filter { l in !ignoring.contains { l.contains($0) } }
+        print("WALK \(name) stops=\(w.stops.count) unseen=\(missing)")
+        XCTAssertNotNil(top.focus, "\(name): nothing has focus when the screen opens", file: file, line: line)
+        XCTAssertTrue(missing.isEmpty, "\(name): the remote never brings these into view: \(missing)", file: file, line: line)
+        XCTAssertTrue(top.visible.subtracting(back.visible).isEmpty, "\(name): moving back up does not bring back \(top.visible.subtracting(back.visible).map(\.label))", file: file, line: line)
+    }
+}
+
+final class TVClubScreenUITests: TVWalkTestCase {
+    override var extraArguments: [String] { ["--club-plans"] }
+    override func setUpWithError() throws { try super.setUpWithError(); continueAfterFailure = true }
+
+    func testClubFromSettings() throws {
+        waitFor("header.settings"); sleep(3)
+        move(.up, until: { $0.isHeader })
+        move(.right, until: { $0.id == "header.settings" })
+        press(.select); sleep(2)
+        for _ in 0..<6 { if look().focus?.label.contains("Neon Club") == true { break }; press(.down) }
+        shot("club-0settings")
+        press(.select); sleep(2)
+        check("club")
+    }
+}
+
+final class TVLobbyUITests: TVWalkTestCase {
+    override func setUpWithError() throws { try super.setUpWithError(); continueAfterFailure = true }
+    /// The real thing, over the relay: "Start a lobby" from the library.
+    func testStartALobby() throws {
+        waitFor("header.lobby"); sleep(3)
+        move(.up, until: { $0.isHeader })
+        move(.right, until: { $0.id == "header.lobby" })
+        press(.select); sleep(12)
+        check("lobby")
+    }
+}
+
+/// Every other screen, opened directly with demo data.
+class TVDirectScreenTestCase: TVWalkTestCase {
+    func open(_ screen: String, _ more: [String] = []) {
+        app.terminate()
+        app.launchArguments = ["--screen", screen, "--club-plans"] + more
+        app.launch(); sleep(4)
+    }
+    override func setUpWithError() throws { continueAfterFailure = true; app = XCUIApplication() }
+}
+final class TVEveryScreenUITests: TVDirectScreenTestCase {
+    func testRoomPicking() { open("roompick"); check("roompick") }
+    func testRoomReady() { open("room"); check("room") }
+    func testOnboarding() { open("onboarding"); check("onboarding") }
+    func testSettings() { open("settings"); check("settings") }
+    func testControllers() { open("controllers"); check("controllers") }
+    func testCheats() { open("cheats"); check("cheats") }
+    func testAchievements() { open("achievements"); check("achievements") }
+    func testSystems() { open("systems"); check("systems") }
+    func testEditor() { open("editor"); check("editor") }
+    func testJoin() { open("join"); check("join") }
+    func testPicture() { open("picture"); check("picture") }
+    func testCapture() { open("capture"); check("capture") }
+    func testPause() { open("pause"); check("pause") }
+}
+final class TVLibrarySheetUITests: TVWalkTestCase {
+    override func setUpWithError() throws { try super.setUpWithError(); continueAfterFailure = true }
+    func testStarterSheet() throws {
+        waitFor("header.starter"); sleep(3)
+        move(.up, until: { $0.isHeader }); move(.right, until: { $0.id == "header.starter" })
+        press(.select); sleep(2)
+        check("starter")
+    }
+    func testSystemSheet() throws {
+        waitFor("header.settings"); sleep(3)
+        move(.down, until: { $0.isTile }); press(.down)
+        move(.up, until: { !$0.isTile }); press(.right, times: 8)
+        move(.down, until: { $0.id == "shelf.info" }, limit: 4)
+        press(.select); sleep(3)
+        check("system")
+    }
+}

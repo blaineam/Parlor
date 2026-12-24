@@ -28,6 +28,7 @@
 		0808FFAA7F60D568F6BCE675 /* TopShelfModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033B5C0AB97B3C67285CFFD5 /* TopShelfModel.swift */; };
 		08352B3EF08AEB8F9F9A097C /* MakerSystems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23D83915DA948A28995B551D /* MakerSystems.swift */; };
 		084A358957EE777D646BA05B /* ClubGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E6782CA8F0E1A3ECE6CCBF /* ClubGate.swift */; };
+		D4E0F6A2B8C4D5E6F7A8B9C0 /* ClubViewTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D9E5F1A7B3C4D5E6F7A8B9 /* ClubViewTV.swift */; };
 		0874714BFFEAE9AE53FA0C79 /* OnlineProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = CECE668828D34520A5BC003D /* OnlineProbe.swift */; };
 		096C3795FB1EA7BD4B71B91D /* CoreSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AFBE843523FF7188CD9404 /* CoreSettingsView.swift */; };
 		0A41AB6EFABF8C404C462A69 /* SyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 023056D2F79CAA0988741D8C /* SyncService.swift */; };
@@ -189,6 +190,7 @@
 		33A84A4232413D1FD68290E2 /* GameEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDF77C17F6521B1459A2728 /* GameEditor.swift */; };
 		344B85D244E8A96845908AEC /* SystemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DCA130877EAC2CDE8A07CE /* SystemsView.swift */; };
 		34E1BD28BDFB2015A7FDC3E5 /* ClubGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E6782CA8F0E1A3ECE6CCBF /* ClubGate.swift */; };
+		E5F1A7B3C9D5E6F7A8B9C0D1 /* ClubViewTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D9E5F1A7B3C4D5E6F7A8B9 /* ClubViewTV.swift */; };
 		35129CC1BFCAA65A8C926CDD /* ClubPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7CFACEFE4D4474005826296 /* ClubPolicyTests.swift */; };
 		358CDB2F9C483A7060B1CD1D /* SystemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DCA130877EAC2CDE8A07CE /* SystemsView.swift */; };
 		35EC30467E23AE8D405F0728 /* SyncConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA8D36BDCE653816281C5BE8 /* SyncConfig.swift */; };
@@ -480,6 +482,7 @@
 		8FC4F6572793984CBF32CD90 /* SystemComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96309732456F55920B6ACB3F /* SystemComponents.swift */; };
 		8FE8776464908B881B12415C /* MakerCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28591E1ED3B790F446671B8F /* MakerCanvas.swift */; };
 		90032D96CDE0B59A0800CBDF /* ClubGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E6782CA8F0E1A3ECE6CCBF /* ClubGate.swift */; };
+		F6A2B8C4D0E6F7A8B9C0D1E2 /* ClubViewTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D9E5F1A7B3C4D5E6F7A8B9 /* ClubViewTV.swift */; };
 		90B33DAF6D21CCE9ED92EC82 /* StarterPackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACAFC10792A21DA09A44ECC /* StarterPackView.swift */; };
 		9112234FB3AC28ABC119E18C /* MediaObject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89021B950F2624EAC08A802C /* MediaObject.swift */; };
 		9181B3E153E234758F07AD89 /* SkinEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94436CAC467430EF81519BAB /* SkinEditing.swift */; };
@@ -876,6 +879,7 @@
 		FE884F7BB18E3935255C0AB8 /* OnlinePlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F5584190D736BA6A03A0E81 /* OnlinePlay.swift */; };
 		FED2CE8F8693E0CE72ADADEE /* CoreCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26063DF770F350C87C373F91 /* CoreCatalog.swift */; };
 		FF23C870EE6959FDAFEE80DC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 76BED74B325164061BA94892 /* Localizable.xcstrings */; };
+		B2C8D4E0F6A2B3C4D5E6F7A8 /* TVScreensUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B7C3D9E5F1A2B3C4D5E6F7 /* TVScreensUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1064,6 +1068,7 @@
 		6F11A7714608673D9B2F9BB0 /* RommSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RommSearch.swift; sourceTree = "<group>"; };
 		7287E917ABCA74F2AFC33720 /* FlashViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashViews.swift; sourceTree = "<group>"; };
 		72E6782CA8F0E1A3ECE6CCBF /* ClubGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubGate.swift; sourceTree = "<group>"; };
+		C3D9E5F1A7B3C4D5E6F7A8B9 /* ClubViewTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubViewTV.swift; sourceTree = "<group>"; };
 		74D7DC5D4E75EBC752970C51 /* GIFExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GIFExport.swift; sourceTree = "<group>"; };
 		761CB0C5CC9B77140FBF6C93 /* ControllerRoster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerRoster.swift; sourceTree = "<group>"; };
 		76BED74B325164061BA94892 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -1237,6 +1242,7 @@
 		FE1997765C08F76F410E9339 /* CaptureHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureHostTests.swift; sourceTree = "<group>"; };
 		FED8F6ED6E08B7CD8AEE77BF /* SkinOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinOverlay.swift; sourceTree = "<group>"; };
 		FF4D72DE9DBE57E37204CFF3 /* FlashQAProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlashQAProbe.swift; sourceTree = "<group>"; };
+		A1B7C3D9E5F1A2B3C4D5E6F7 /* TVScreensUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVScreensUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1518,6 +1524,7 @@
 			isa = PBXGroup;
 			children = (
 				72E6782CA8F0E1A3ECE6CCBF /* ClubGate.swift */,
+				C3D9E5F1A7B3C4D5E6F7A8B9 /* ClubViewTV.swift */,
 				E2DE8B9F693E4C5F235E8FD0 /* ClubStore.swift */,
 				77B326E817D88312C18065B8 /* ClubView.swift */,
 				3DA8F20EFA4B11B7122CFECD /* PackStore.swift */,
@@ -1533,6 +1540,7 @@
 			isa = PBXGroup;
 			children = (
 				3204D4CDF095AB7FAF8FD321 /* TVFocusUITests.swift */,
+				A1B7C3D9E5F1A2B3C4D5E6F7 /* TVScreensUITests.swift */,
 				DC56C8F2F3CDC0EE5B3427B2 /* TVUITestCase.swift */,
 			);
 			name = TVUI;
@@ -2472,6 +2480,7 @@
 				B583A374BC973AB5A1EE1F3F /* CleanRender.swift in Sources */,
 				0AB4E972D8D5B5A0DD0CF2C2 /* ClipWriter.swift in Sources */,
 				084A358957EE777D646BA05B /* ClubGate.swift in Sources */,
+				D4E0F6A2B8C4D5E6F7A8B9C0 /* ClubViewTV.swift in Sources */,
 				DD69DE0C495962757818BEC1 /* ClubPolicy.swift in Sources */,
 				59909CDBD8A21BE60F3171DD /* ClubStore.swift in Sources */,
 				99ECFB37B68ABD3C3E97F721 /* ClubView.swift in Sources */,
@@ -2716,6 +2725,7 @@
 				161C7BF9E1E3E91C89DD13EF /* CleanRender.swift in Sources */,
 				4F268BD1CD0DCA86D6E3CD53 /* ClipWriter.swift in Sources */,
 				34E1BD28BDFB2015A7FDC3E5 /* ClubGate.swift in Sources */,
+				E5F1A7B3C9D5E6F7A8B9C0D1 /* ClubViewTV.swift in Sources */,
 				6F2F1F4476C3A5DE8BECB130 /* ClubPolicy.swift in Sources */,
 				EA4124FD1BB54DA1BA4B40A1 /* ClubStore.swift in Sources */,
 				665DF36FEB33BA633C17C5D2 /* ClubView.swift in Sources */,
@@ -2978,6 +2988,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C41CA14C5B5930D5C8C96280 /* TVFocusUITests.swift in Sources */,
+				B2C8D4E0F6A2B3C4D5E6F7A8 /* TVScreensUITests.swift in Sources */,
 				59E4C50FF82973D70024A890 /* TVUITestCase.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3013,6 +3024,7 @@
 				3BA5C44914791B8DFB42F360 /* CleanRender.swift in Sources */,
 				3F0F2EB7D284189A4A666232 /* ClipWriter.swift in Sources */,
 				90032D96CDE0B59A0800CBDF /* ClubGate.swift in Sources */,
+				F6A2B8C4D0E6F7A8B9C0D1E2 /* ClubViewTV.swift in Sources */,
 				99A0B9784350331EF7790492 /* ClubPolicy.swift in Sources */,
 				A47411317A59A52C92166AE9 /* ClubStore.swift in Sources */,
 				E13F33665673A888671BBCA6 /* ClubView.swift in Sources */,

@@ -19,6 +19,16 @@ struct ClubView: View {
     private static func rank(_ p: ClubPlan) -> Int { ClubProductID.all.firstIndex(of: p.id) ?? 9 }
 
     var body: some View {
+        page
+            .task { await store.refresh() }
+            .onAppear { PlansOffer.center.plansOpened() }
+            .accessibilityIdentifier("ClubView")
+    }
+
+    #if os(tvOS)
+    private var page: some View { ClubTVView(store: store, chosen: $chosen, ordered: ordered, current: current) }
+    #else
+    private var page: some View {
         ScrollView {
             VStack(spacing: 24 * ten) {
                 ClubSign()
@@ -32,9 +42,6 @@ struct ClubView: View {
             .padding(.horizontal, Metrics.gutter * ten).padding(.vertical, 12 * ten)
             .frame(maxWidth: 900 * ten).frame(maxWidth: .infinity)
         }
-        .task { await store.refresh() }
-        .onAppear { PlansOffer.center.plansOpened() }
-        .accessibilityIdentifier("ClubView")
     }
 
     @ViewBuilder private var status: some View {
@@ -68,7 +75,7 @@ struct ClubView: View {
             }
             ForEach(ordered, id: \.id) { product in plan(product) }
             if let product = current {
-                Button { Task { await store.buy(planID: product.id) } } label: { Text(cta(product)).frame(maxWidth: .infinity) }
+                Button { Task { await store.buy(planID: product.id) } } label: { Text(Self.cta(product)).frame(maxWidth: .infinity) }
                     .buttonStyle(.parlor(.primary)).disabled(store.isWorking)
                     .accessibilityIdentifier("ClubJoin")
             }
@@ -97,23 +104,9 @@ struct ClubView: View {
             .background(isOn ? Palette.pink.opacity(0.16) : Palette.boothHi.opacity(0.5), in: RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Metrics.rCard, style: .continuous).strokeBorder(isOn ? Palette.pink : Palette.line, lineWidth: isOn ? 2 : 1))
         }
-        #if os(tvOS)
-        .buttonStyle(FocusLiftStyle())
-        #else
         .buttonStyle(.plain)
-        #endif
         .accessibilityAddTraits(isOn ? [.isSelected] : [])
         .accessibilityIdentifier("ClubPlan.\(product.id.split(separator: ".").last ?? "")")
-    }
-
-    private static func name(_ p: ClubPlan) -> String {
-        switch p.id { case ClubProductID.monthly: "Monthly"; case ClubProductID.yearly: "Yearly"; case ClubProductID.lifetime: "Lifetime"; default: "Plan" }
-    }
-    private static func priceLine(_ p: ClubPlan) -> String {
-        switch p.id { case ClubProductID.monthly: "\(p.displayPrice) / month"; case ClubProductID.yearly: "\(p.displayPrice) / year"; default: p.displayPrice }
-    }
-    private func cta(_ p: ClubPlan) -> String {
-        p.id == ClubProductID.lifetime ? "Get the club for good, \(p.displayPrice)" : "Join the Neon Club, \(Self.priceLine(p))"
     }
 
     private var footer: some View {
@@ -123,24 +116,34 @@ struct ClubView: View {
             Button { Task { await store.restore() } } label: { Label("Restore purchases", systemImage: "arrow.clockwise") }
                 .buttonStyle(.parlor(.secondary, compact: true)).disabled(store.isWorking).accessibilityIdentifier("ClubRestore")
             if let message = store.message { Text(message).font(PFont.caption).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center) }
-            Text("Subscriptions renew automatically until cancelled in your Apple Account settings, at least 24 hours before the period ends. Payment is charged to your Apple Account. The lifetime option is a one-time purchase.")
+            Text(Self.renewalNote)
                 .font(PFont.caption).foregroundStyle(Palette.textFaint).multilineTextAlignment(.center).frame(maxWidth: 560 * ten)
-            #if !os(tvOS)
             HStack(spacing: 18) {
                 Link("Privacy Policy", destination: PackCopy.privacyURL)
                 Link("Terms of Use", destination: PackCopy.termsURL)
             }
             .font(PFont.caption).foregroundStyle(Palette.cyan)
-            #else
-            Text("Privacy Policy: wemiller.com/privacy\nTerms of Use: apple.com/legal/internet-services/itunes/dev/stdeula").font(PFont.caption).foregroundStyle(Palette.textFaint).multilineTextAlignment(.center)
-            #endif
         }
         .padding(.bottom, 24 * ten)
     }
+    #endif
+
+    // MARK: words both layouts share
+
+    static func name(_ p: ClubPlan) -> String {
+        switch p.id { case ClubProductID.monthly: "Monthly"; case ClubProductID.yearly: "Yearly"; case ClubProductID.lifetime: "Lifetime"; default: "Plan" }
+    }
+    static func priceLine(_ p: ClubPlan) -> String {
+        switch p.id { case ClubProductID.monthly: "\(p.displayPrice) / month"; case ClubProductID.yearly: "\(p.displayPrice) / year"; default: p.displayPrice }
+    }
+    static func cta(_ p: ClubPlan) -> String {
+        p.id == ClubProductID.lifetime ? "Get the club for good, \(p.displayPrice)" : "Join the Neon Club, \(priceLine(p))"
+    }
+    static let renewalNote = "Subscriptions renew automatically until cancelled in your Apple Account settings, at least 24 hours before the period ends. Payment is charged to your Apple Account. The lifetime option is a one-time purchase."
 }
 
 /// The sign: the Yellowtail wordmark in neon with a tube underline. The slow pulse stops with Reduce Motion.
-private struct ClubSign: View {
+struct ClubSign: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bright = false
 
@@ -156,8 +159,15 @@ private struct ClubSign: View {
                 Capsule().fill(Palette.cyan).frame(width: 36, height: 3).shadow(color: Palette.cyan, radius: 6)
             }
         }
+        #if os(tvOS)
+        // The halo fades out inside its own box, and the box takes no layout space of its own: no rectangle shows behind the lettering.
+        .frame(maxWidth: .infinity).padding(.vertical, 12)
+        .background(EllipticalGradient(colors: [Palette.pink.opacity(0.30), Palette.violet.opacity(0.12), .clear], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+            .frame(width: 1300, height: 420))
+        #else
         .frame(maxWidth: .infinity).padding(.vertical, 28 * ten)
         .background(EllipticalGradient(colors: [Palette.pink.opacity(0.22), Palette.violet.opacity(0.10), .clear], center: .center, startRadiusFraction: 0, endRadiusFraction: 1))
+        #endif
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Neon Club")
         .accessibilityAddTraits(.isHeader)
@@ -185,6 +195,7 @@ struct ClubFeatureCopy: Identifiable {
     ]
 }
 
+#if !os(tvOS)
 private struct ClubFeatureRow: View {
     let copy: ClubFeatureCopy
 
@@ -204,9 +215,10 @@ private struct ClubFeatureRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+#endif
 
 /// A small drawn picture of each club feature. No yellow, no gold.
-private struct ClubFeatureArt: View {
+struct ClubFeatureArt: View {
     let feature: ClubFeature
 
     var body: some View {

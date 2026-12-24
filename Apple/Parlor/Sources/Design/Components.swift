@@ -27,17 +27,27 @@ struct ParlorButtonStyle: ButtonStyle {
         @Environment(\.isFocused) private var focused
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+        /// Apple TV, a button that cannot be pressed yet: its words are often the hint ("Pick a game to start"), so they stay readable from the
+        /// couch as light text on a quiet pill, not dark text on a faded cream one.
+        private var off: ParlorFocus.Pair? {
+            #if os(tvOS)
+            enabled ? nil : .init(fill: Palette.booth, text: Palette.textMuted)
+            #else
+            nil
+            #endif
+        }
+
         var body: some View {
             let shape = Capsule()
-            let lit = focused ? (kind == .danger ? ParlorFocus.litDanger : ParlorFocus.lit) : nil
+            let lit = focused ? (kind == .danger ? ParlorFocus.litDanger : ParlorFocus.lit) : off
             configuration.label
                 .font(PFont.callout.weight(.semibold))
                 .foregroundStyle(lit?.text ?? (kind == .primary ? Palette.ink : (kind == .danger ? Palette.red : Palette.text)))
                 .padding(.horizontal, (compact ? 16 : 24) * ten).padding(.vertical, (compact ? 8 : 13) * ten)
                 .frame(minHeight: (compact ? 36 : 48) * ten)
                 .background(lit?.fill ?? (kind == .primary ? Palette.cream : (kind == .quiet ? Color.clear : Palette.boothHi.opacity(0.6))), in: shape)
-                .overlay(shape.strokeBorder(kind == .secondary || kind == .danger ? Palette.line : .clear, lineWidth: 1))
-                .opacity(enabled ? 1 : 0.4)
+                .overlay(shape.strokeBorder(kind == .secondary || kind == .danger || off != nil ? Palette.line : .clear, lineWidth: 1))
+                .opacity(enabled || off != nil ? 1 : 0.4)
                 .scaleEffect(configuration.isPressed ? 0.96 : 1)
                 .parlorFocusEffect(focused, in: shape, ringInset: 4)
                 .animation(reduceMotion ? .easeOut(duration: 0.12) : Motion.press, value: configuration.isPressed)

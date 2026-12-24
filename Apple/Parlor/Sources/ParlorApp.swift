@@ -49,6 +49,7 @@ struct ParlorApp: App {
             .onContinueUserActivity(SyncService.activityType) { SyncService.shared.handleHandoff($0) }
             #if DEBUG
             .task { await DebugImport.runIfRequested(container.mainContext) }
+            .onAppear { DebugClub.applyIfRequested() }
             #endif
             .preferredColorScheme(.dark)
         }
