@@ -26,5 +26,5 @@
     <string name="club_refresh_nokey">没有可刷新的许可证。</string>
     <string name="club_remove">移除许可证</string>
     <string name="club_removed">已从此设备移除许可证</string>
-    <string name="club_support_note">付费功能完全是可选的。你的支持将用于开发新功能，以及每一款新设备或系统更新所需的修复。Parlor 由一个人在业余时间开发和维护，同时还维护着另外二十四个以上的应用，收入不足以维持生计。如果你觉得它有用，感谢你的支持。 免费应用无论如何都保持免费。 Scripture Alone 保持免费。</string>
+    <string name="club_support_note">付费功能完全是可选的。你的支持将用于开发新功能，以及每一款新设备或系统更新所需的修复。Parlor 由一个人作为业余爱好（而非全职工作）开发和维护，同时还维护着另外二十四个以上的应用。如果你觉得它有用，感谢你的支持。 免费应用无论如何都保持免费。 Scripture Alone 保持免费。</string>
 </resources>
