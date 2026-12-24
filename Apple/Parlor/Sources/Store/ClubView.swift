@@ -154,7 +154,7 @@ struct ClubSign: View {
                 .shadow(color: Palette.pink.opacity(0.55), radius: 4)
             HStack(spacing: 10) {
                 Capsule().fill(Palette.cyan).frame(width: 36, height: 3).shadow(color: Palette.cyan, radius: 6)
-                Text("PARLOR MEMBERS").font(PFont.label()).tracking(4).foregroundStyle(Palette.cyan)
+                Text("PARLOR MEMBERS").font(PFont.label(ten > 1 ? 18 : 11)).tracking(4).foregroundStyle(Palette.cyan)
                     .shadow(color: Palette.cyan.opacity(bright ? 0.9 : 0.5), radius: bright ? 10 : 4)
                 Capsule().fill(Palette.cyan).frame(width: 36, height: 3).shadow(color: Palette.cyan, radius: 6)
             }

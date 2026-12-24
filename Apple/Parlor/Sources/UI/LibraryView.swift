@@ -184,8 +184,8 @@ struct LibraryView: View {
             if let i = a.firstIndex(of: "--era"), i + 1 < a.count, let e = Era(rawValue: a[i + 1]) { era = e }
         }
         #endif
-        .sheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }
-        .sheet(item: $identifyingGame) { g in IdentifySheet(game: g) { flash($0) }.parlorSheetStyle() }
+        .parlorSheet(item: $editing) { GameEditor(game: $0).parlorSheetStyle() }
+        .parlorSheet(item: $identifyingGame) { g in IdentifySheet(game: g) { flash($0) }.parlorSheetStyle() }
         // A cover chosen on another device arrives with the library row; write its file here.
         // A starter game's cover (or any cover file) missing on this device is restored from the bundle / the synced bytes.
         .task(id: games.map(\.coverFileName)) {
@@ -209,7 +209,7 @@ struct LibraryView: View {
                 try? await Task.sleep(for: .seconds(300))
             }
         }
-        .sheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
+        .parlorSheet(isPresented: $showStarter) { StarterPackView().parlorSheetStyle() }
         .task {
             // First launch with an empty library: offer the starter pack once. Opt-in; dismissing it changes nothing.
             // A profile whose library is still arriving from iCloud is not "empty": wait for its first load (tvOS profiles).
@@ -243,9 +243,9 @@ struct LibraryView: View {
             while !ProfileRuntime.model.firstLoadDone { try? await Task.sleep(for: .milliseconds(500)) }
             if games.isEmpty && !starterOffered && !ProcessInfo.processInfo.arguments.contains("--seed-demo") { starterOffered = true; showStarter = true }
         }
-        .sheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
-        .sheet(isPresented: $showRomm) { RommLibraryView(onPlay: { g in showRomm = false; Task { try? await Task.sleep(nanoseconds: 600_000_000); play(g) } }).parlorSheetStyle() }
-        .sheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
+        .parlorSheet(isPresented: $showSettings) { SettingsView().parlorSheetStyle() }
+        .parlorSheet(isPresented: $showRomm) { RommLibraryView(onPlay: { g in showRomm = false; Task { try? await Task.sleep(nanoseconds: 600_000_000); play(g) } }).parlorSheetStyle() }
+        .parlorSheet(item: $detailSystem) { s in SystemDetailView(system: s, gameCount: games.filter { $0.systemID == s.id }.count).parlorSheetStyle() }
         .modifier(PlayerPresenter(game: $playing))
         .modifier(PlansOfferHost(playing: playing?.id))
         .overlay { HandoffProgressCard() }

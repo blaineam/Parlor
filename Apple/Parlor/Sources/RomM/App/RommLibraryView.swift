@@ -42,7 +42,7 @@ struct RommLibraryView: View {
             .toolbar(.hidden, for: .navigationBar)
             #endif
             .overlay(alignment: .bottom) { if let message { ParlorToast(text: message).padding(.bottom, 20).transition(.opacity) } }
-            .sheet(item: $detail) { rom in
+            .parlorSheet(item: $detail) { rom in
                 RommDetailSheet(rom: rom, onDevice: service.localGame(for: rom, in: games) != nil, progress: service.progress[rom.id]) { detail = nil; open(rom) }
                     .parlorSheetStyle()
             }

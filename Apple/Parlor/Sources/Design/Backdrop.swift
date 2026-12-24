@@ -56,6 +56,23 @@ extension View {
         #endif
     }
 
+    /// A screen over this one: the whole TV on Apple TV, a sheet elsewhere. On Apple TV a sheet is a narrow box in the middle of the picture,
+    /// too small for a page made for the couch.
+    @ViewBuilder func parlorSheet<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
+        #if os(tvOS)
+        fullScreenCover(isPresented: isPresented, content: content)
+        #else
+        sheet(isPresented: isPresented, content: content)
+        #endif
+    }
+    @ViewBuilder func parlorSheet<I: Identifiable, C: View>(item: Binding<I?>, @ViewBuilder content: @escaping (I) -> C) -> some View {
+        #if os(tvOS)
+        fullScreenCover(item: item, content: content)
+        #else
+        sheet(item: item, content: content)
+        #endif
+    }
+
     /// Dark sheet.
     func parlorSheetStyle() -> some View {
         #if os(tvOS)

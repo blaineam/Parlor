@@ -92,13 +92,13 @@ struct NetplayFlow: View {
                     Text("Ask your friend for the room code, or open their invite link.").font(PFont.body).foregroundStyle(Palette.textMuted).multilineTextAlignment(.center)
                 }.padding(.top, 30)
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("ROOM CODE").font(PFont.label(9)).tracking(0.8).foregroundStyle(Palette.textMuted)
+                    Text("ROOM CODE").font(PFont.label(ten > 1 ? 18 : 9)).tracking(0.8).foregroundStyle(Palette.textMuted)
                     TextField("ABCD", text: $code).parlorField(Palette.cyan)
                         .font(.system(size: 28 * ten, weight: .heavy, design: .monospaced))
                         #if os(iOS)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                         #endif
-                    Text("YOUR NAME").font(PFont.label(9)).tracking(0.8).foregroundStyle(Palette.textMuted)
+                    Text("YOUR NAME").font(PFont.label(ten > 1 ? 18 : 9)).tracking(0.8).foregroundStyle(Palette.textMuted)
                     TextField("Your name", text: $name).parlorField(Palette.pink)
                     Toggle("Just watch", isOn: $model.spectate).toggleStyle(.parlor)
                     if let e = model.errorText { Label(e, systemImage: "exclamationmark.triangle.fill").font(PFont.caption).foregroundStyle(Palette.pink) }
@@ -144,7 +144,7 @@ private struct LobbyScreen: View {
     }
 
     private func row(_ g: NetGame, by: String? = nil, mine: Bool = false, id: String) -> PickRow {
-        PickRow(id: id, game: g, system: SystemRegistry.system(g.sys)?.name ?? g.sys, by: by, mine: mine, from: g.owner.isEmpty ? nil : library(g.owner),
+        PickRow(id: id, game: g, system: SystemRegistry.system(g.sys)?.name ?? (NativeRuntime.isNative(g.sys) ? GameCollection.arcadeTitle : g.sys), by: by, mine: mine, from: g.owner.isEmpty ? nil : library(g.owner),
                 solo: !g.owner.isEmpty && RemoteSeatPolicy.ports(forSystem: g.sys) == 1)
     }
 

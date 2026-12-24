@@ -78,7 +78,7 @@ struct GameEditor: View {
             #endif
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { try? context.save(); dismiss() } } }
             .onAppear { year = game.releaseYear.map(String.init) ?? ""; coverOverride = UserDefaults.standard.string(forKey: LastFrame.overrideKey(game)) ?? "" }
-            .sheet(isPresented: $identifying) {
+            .parlorSheet(isPresented: $identifying) {
                 IdentifySheet(game: game) { msg in status = msg; year = game.releaseYear.map(String.init) ?? "" }.parlorSheetStyle()
             }
             #if !os(tvOS)

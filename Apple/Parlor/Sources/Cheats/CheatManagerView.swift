@@ -63,11 +63,11 @@ struct CheatManagerView: View {
                 Button { editing = Cheat(desc: "", code: "") } label: { Label("Add code", systemImage: "plus") }.disabled(game.system?.cheatSystemID == nil)
             }
         }
-        .sheet(item: $editing) { c in CheatEditor(game: game, cheat: c, isNew: !store.cheats.contains { $0.id == c.id }) { saved in
+        .parlorSheet(item: $editing) { c in CheatEditor(game: game, cheat: c, isNew: !store.cheats.contains { $0.id == c.id }) { saved in
             if store.cheats.contains(where: { $0.id == saved.id }) { store.update(saved) } else { store.add(saved) }
             reapply()
         } }
-        .sheet(isPresented: $showDownload) { CheatDownloadView(game: game, store: store) { reapply() } }
+        .parlorSheet(isPresented: $showDownload) { CheatDownloadView(game: game, store: store) { reapply() } }
         .onAppear { reapply() }
     }
 

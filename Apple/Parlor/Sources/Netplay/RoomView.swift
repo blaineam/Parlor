@@ -418,7 +418,7 @@ private struct SeatRow: View {
                 Text("P\(seat.slot + 1)").font(PFont.caption).foregroundStyle(Palette.textFaint)
             } else {
                 Avatar(name: seat.name, slot: seat.slot, size: 48)
-                Text(seat.name + (seat.you ? " (you)" : "")).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                Text(seat.name + (seat.you ? " (you)" : "")).font(PFont.callout).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
                 Spacer(minLength: 0)
                 if seat.away { Image(systemName: "moon.fill").foregroundStyle(Palette.textMuted) }
                 else if seat.ready { Text("Ready").font(PFont.caption.weight(.bold)).foregroundStyle(Palette.mint).fixedSize() }

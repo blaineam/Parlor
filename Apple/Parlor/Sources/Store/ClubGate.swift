@@ -41,7 +41,7 @@ private struct ClubLock: ViewModifier {
                         .accessibilityHint("Opens the Neon Club")
                         .accessibilityAddTraits(.isButton)
                 }
-                .sheet(isPresented: $show) { ClubSheet() }
+                .parlorSheet(isPresented: $show) { ClubSheet() }
         }
     }
 }

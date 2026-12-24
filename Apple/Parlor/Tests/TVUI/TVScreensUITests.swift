@@ -43,11 +43,11 @@ class TVWalkTestCase: TVUITestCase {
     /// Presses `b` until focus stops moving, taking a picture on the way.
     @discardableResult
     func walk(_ b: XCUIRemote.Button = .down, _ name: String, root: String? = nil, into w: inout Walk, limit: Int = 60, every: Int = 3) -> Int {
-        var still = 0, n = 0, last = ""
+        var still = 0, n = 0, last = "", lastSeen = Set<Piece>()
         func note() { let l = look(root); w.seen.formUnion(l.visible); for p in l.all where !w.all.contains(p) { w.all.append(p) }
             let f = l.focus.map { "\($0.id)|\($0.label.prefix(60))|\(Int($0.frame.minX)),\(Int($0.frame.minY)) \(Int($0.frame.width))x\(Int($0.frame.height))" } ?? "NO FOCUS"
-            if f == last { still += 1 } else { still = 0; w.stops.append(f) }
-            last = f
+            if f == last, l.visible == lastSeen { still += 1 }   // rows that look alike: the page moves under a focus that seems to stay else { still = 0; w.stops.append(f) }
+            last = f; lastSeen = l.visible
             print("WALK \(name) \(b == .down ? "down" : "up") \(n): \(f)") }
         note(); still = 0
         shot("\(name)-\(b == .down ? "d" : "u")00")
@@ -87,6 +87,53 @@ final class TVClubScreenUITests: TVWalkTestCase {
         shot("club-0settings")
         press(.select); sleep(2)
         check("club")
+
+        // Every plan, the join button, restore and both legal pages take focus.
+        onto("ClubPlan.yearly", .up); press(.left); expect("ClubPlan.monthly")
+        press(.right, times: 2); expect("ClubPlan.lifetime")
+        press(.select); shot("club-lifetime-chosen")
+        XCTAssertTrue(el("ClubJoin").label.contains("for good"), "choosing a plan changes the button: \(el("ClubJoin").label)")
+        press(.down); expect("ClubJoin"); shot("club-join")
+        onto("ClubRestore", .down, or: ["ClubPrivacy", "ClubTerms"])
+        press(.left, times: 2); expect("ClubRestore")
+        press(.right); expect("ClubPrivacy"); press(.select); sleep(2)
+        XCTAssertTrue(el("LegalDone").exists, "Privacy Policy opens"); shot("club-privacy"); press(.menu); sleep(2)
+        expect("ClubPrivacy")
+        press(.right); expect("ClubTerms"); press(.select); sleep(2)
+        XCTAssertTrue(el("LegalDone").exists, "Terms of Use opens"); shot("club-terms"); press(.select); sleep(2)
+        expect("ClubTerms")
+        press(.menu); sleep(2)
+        XCTAssertFalse(el("ClubJoin").exists, "Back leaves the club"); shot("club-back")
+    }
+    private func expect(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let f = look().focus
+        print("FOCUS want \(id) have \(f?.id ?? "-")|\(f?.label ?? "-")")
+        XCTAssertEqual(f?.id, id, "focus is on '\(f?.label ?? "nothing")'", file: file, line: line)
+    }
+    private func onto(_ id: String, _ b: XCUIRemote.Button, or others: [String] = []) {
+        for _ in 0..<20 { if let f = look().focus?.id, f == id || others.contains(f) { return }; press(b) }
+    }
+}
+
+/// The club opened from a locked row in the pause menu, over a running game: closing it all goes back to the same game, still running.
+final class TVClubOverAGameUITests: TVWalkTestCase {
+    override var extraArguments: [String] { ["--club-plans", "--autoplay", "Bumper Bash"] }
+    func testClubFromThePauseMenu() throws {
+        sleep(12); shot("game-running")
+        press(.menu); sleep(3); shot("game-paused")
+        var found = false
+        for _ in 0..<30 { if look().focus?.label.contains("a Neon Club feature") == true { found = true; break }; press(.down) }
+        XCTAssertTrue(found, "a locked row takes focus"); shot("game-locked-row")
+        press(.select); sleep(3); shot("game-club")
+        XCTAssertTrue(el("ClubJoin").exists)
+        press(.menu); sleep(3); shot("game-club-closed")
+        XCTAssertFalse(el("ClubJoin").exists)
+        press(.menu); sleep(4)
+        let a = XCUIScreen.main.screenshot().pngRepresentation; sleep(2)
+        let b = XCUIScreen.main.screenshot().pngRepresentation; shot("game-resumed")
+        XCTAssertNotEqual(a, b, "the game runs on")
+        press(.menu); sleep(3)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Resume'")).firstMatch.exists, "the pause menu opens again"); shot("game-paused-again")
     }
 }
 
