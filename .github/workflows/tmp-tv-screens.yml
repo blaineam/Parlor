@@ -1,0 +1,60 @@
+# Temporary, on tmp/tv-screens* only: walks the Apple TV screens in the simulator and prints the pictures into the log.
+name: tmp-tv-screens
+on:
+  push:
+    branches: ["tmp/tv-screens*"]
+permissions:
+  contents: read
+concurrency:
+  group: tmp-tv-screens-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tv:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: club, tests: "TVClubScreenUITests TVClubOverAGameUITests TVLibrarySheetUITests TVSystemPageUITests" }
+          - { name: rooms, tests: "TVLobbyUITests TVEveryScreenUITests/testRoomPicking TVEveryScreenUITests/testRoomReady TVEveryScreenUITests/testJoin TVFocusUITests" }
+          - { name: lists, tests: "TVEveryScreenUITests/testOnboarding TVEveryScreenUITests/testSettings TVEveryScreenUITests/testControllers TVEveryScreenUITests/testCheats TVEveryScreenUITests/testAchievements TVEveryScreenUITests/testSystems TVEveryScreenUITests/testEditor TVEveryScreenUITests/testPicture TVEveryScreenUITests/testCapture TVEveryScreenUITests/testPause" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: |
+          best="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"; sudo xcode-select -s "$best/Contents/Developer"; xcodebuild -version
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"; mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+          echo '{}' > Apple/Parlor/Resources/miller-suite-registry.json
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with: { targets: aarch64-apple-tvos-sim }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with: { key: tvos-sim }
+      - run: scripts/build-host.sh appletvsimulator
+      - name: Apple TV simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          if ! xcrun simctl list devices available | grep -qi "apple tv"; then xcodebuild -downloadPlatform tvOS; fi
+          xcrun simctl list devices available | grep -iE "tvOS|apple tv" || true
+          udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          devs=[(r,d) for r,l in json.load(sys.stdin)['devices'].items() for d in l if d['name'].startswith('Apple TV') and d['isAvailable']]
+          devs.sort(key=lambda x:x[0]); print(devs[-1][1]['udid'])")
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Walk the screens
+        working-directory: Apple/Parlor
+        env: { TEST_RUNNER_PARLOR_SHOT_DIR: /tmp/tvshots }
+        run: |
+          set -o pipefail
+          only=""; for t in ${{ matrix.tests }}; do only="$only -only-testing:ParlorTVUITests/$t"; done
+          xcodebuild test -project Parlor.xcodeproj -scheme ParlorTV -configuration Debug -destination "id=${{ steps.sim.outputs.udid }}" $only \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E "error:|BUILD |TEST |^WALK|Test Case" | cut -c1-900
+      - name: Pictures
+        if: ${{ always() }}
+        run: |
+          cd /tmp/tvshots || exit 0; ls | wc -l
+          for f in *.png; do
+            sips -Z 1280 -s format jpeg -s formatOptions 60 "$f" --out /tmp/x.jpg >/dev/null
+            echo "IMG-BEGIN ${f%.png}"; base64 -i /tmp/x.jpg | fold -w 4000; echo "IMG-END"
+          done
