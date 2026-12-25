@@ -160,7 +160,7 @@ struct ProfileSettingsSection: View {
             ParlorRow(title: model.title(name: name), subtitle: model.launch.isAccount ? "Active profile · its own iCloud" : "Not signed in to iCloud", symbol: "person.crop.circle", tint: Palette.cyan)
             if model.launch.isAccount {
                 TextField("Your name", text: Binding(get: { name ?? "" }, set: { name = ProfileName.storable($0) }))
-                    .font(PFont.body).autocorrectionDisabled().textContentType(.name)
+                    .parlorField().autocorrectionDisabled().textContentType(.name)
                 Text("Apple TV doesn’t tell apps the name of a profile, so type the one Parlor should use. Friends see it when you play together, and it follows you to your other devices.").font(PFont.caption).foregroundStyle(Palette.textMuted)
             }
             ParlorRow(title: "This profile’s games, saves and settings", subtitle: "Library, save states, skins, achievements sign-in and Continue playing all come from this profile’s iCloud and stay separate from everyone else on this Apple TV.", symbol: "lock.shield", tint: Palette.mint)
