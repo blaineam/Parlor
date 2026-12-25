@@ -1,0 +1,56 @@
+# Temporary, on tmp/tv-screens* only: walks the Apple TV screens in the simulator and prints the pictures into the log.
+name: tmp-tv-screens
+on:
+  push:
+    branches: ["tmp/tv-screens*"]
+permissions:
+  contents: read
+concurrency:
+  group: tmp-tv-screens-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  phone:
+    runs-on: macos-26
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: |
+          best="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"; sudo xcode-select -s "$best/Contents/Developer"
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"; mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+          echo '{}' > Apple/Parlor/Resources/miller-suite-registry.json
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with: { targets: aarch64-apple-ios-sim }
+      - run: scripts/build-host.sh iphonesimulator
+      - run: for c in bumperbash fceumm; do scripts/build-core.sh $c iphonesimulator; done
+      - name: Build
+        working-directory: Apple/Parlor
+        run: |
+          set -o pipefail
+          xcodebuild build -project Parlor.xcodeproj -scheme Parlor -configuration Debug -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | grep -E "error:|BUILD " | tail -20
+      - name: Play
+        run: |
+          app="$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/Parlor.app)"; ls "$app/Frameworks"; mkdir -p /tmp/shots
+          for kind in iPhone; do
+            udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          print([d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('$kind')][-1])")
+            xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null; xcrun simctl install "$udid" "$app"
+            for k in $(seq 1 30); do
+              g="Annalog"; [ $((k%2)) = 0 ] && g="Bumper Bash"
+              n="$kind-$k"; t0=$(date "+%Y-%m-%d %H:%M:%S")
+              xcrun simctl launch --terminate-running-process "$udid" com.blainemiller.parlor --install-starter --autoplay "$g" >/dev/null; sleep 14
+              xcrun simctl io "$udid" screenshot "/tmp/shots/$n.png" 2>/dev/null
+              echo "PLAY $n $g bytes $(stat -f %z /tmp/shots/$n.png)"
+              xcrun simctl spawn "$udid" log show --start "$t0" --style compact --predicate 'eventMessage CONTAINS "PDBG"' 2>/dev/null | grep -o "PDBG.*" | cut -c1-300 | tail -12 | sed "s/^/PLAY   /"
+            done
+            xcrun simctl shutdown "$udid"
+          done
+      - name: Pictures
+        if: ${{ always() }}
+        run: |
+          cd /tmp/shots || exit 0
+          for f in *.png; do
+            sips -Z 400 -s format jpeg -s formatOptions 60 "$f" --out /tmp/x.jpg >/dev/null
+            echo "IMG-BEGIN ${f%.png}"; base64 -i /tmp/x.jpg | fold -w 4000; echo "IMG-END"
+          done

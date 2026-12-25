@@ -235,8 +235,10 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         return true
     }
 
+    var dbgDraws = 0
     func draw(in view: MTKView) {
         let newFrame = flushPending()
+        dbgDraws += 1; if dbgDraws % 240 == 1 { NSLog("PDBG draw %d frames %d tex %@", dbgDraws, presentedFrames, texture == nil ? "nil" : "yes") }
         lock.lock(); let s = settings; let aspect = aspect; let split = regions; let crop = texture.map { effectiveCrop(width: $0.width, height: $0.height) } ?? .zero; lock.unlock()
         defer { if let tap = captureTap, let t = texture { tap.afterDraw(renderer: self, texture: t, newFrame: newFrame) } }
         setSeeThrough(split != nil, view: view)
