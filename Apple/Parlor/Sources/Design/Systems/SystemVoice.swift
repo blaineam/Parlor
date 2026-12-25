@@ -140,6 +140,7 @@ struct BootPlayer: View {
         .aspectRatio(aspect * 1.08, contentMode: .fit)
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 1))
         .contentShape(Rectangle())
+        .parlorReadable(radius: 10)   // Apple TV: it takes focus, so the remote can press it
         .onTapGesture { run += 1 }
         .task(id: run) { await play() }
         .accessibilityLabel("\(look.id) boot screen preview")

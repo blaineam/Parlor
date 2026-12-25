@@ -242,7 +242,7 @@ struct ClubFeatureArt: View {
         case .saveSlots:
             HStack(spacing: 4) {
                 ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 3).fill(Palette.mint.opacity(0.8)) }
-                Text("12").font(.system(.headline, design: .rounded).weight(.black)).foregroundStyle(Palette.pink).minimumScaleFactor(0.5).lineLimit(1)
+                Text("12").font(.system(.headline, design: .rounded).weight(.black)).foregroundStyle(Palette.pink).minimumScaleFactor(0.5).lineLimit(1).layoutPriority(1)
             }
         case .longRewind:
             VStack(spacing: 4) {

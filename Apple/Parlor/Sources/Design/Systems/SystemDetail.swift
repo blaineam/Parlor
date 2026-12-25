@@ -54,7 +54,7 @@ struct SystemDetailView: View {
                     Text(system.info?.summary ?? "").font(PFont.body).foregroundStyle(Palette.textMuted)
                 }
                 #if os(tvOS)
-                VStack(spacing: 24) { hero(look); mediaCard(look) }
+                HStack(alignment: .center, spacing: 60) { hero(look); mediaCard(look).frame(width: 420) }
                 #else
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .center, spacing: 20) { hero(look); mediaCard(look).frame(width: 190) }
@@ -68,6 +68,7 @@ struct SystemDetailView: View {
                             Text(fact.text).font(PFont.callout).foregroundStyle(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .padding(.vertical, 11 * ten).accessibilityElement(children: .combine)
+                        .parlorReadable(radius: 12)
                         Rectangle().fill(Palette.line.opacity(0.6)).frame(height: 1)
                     }
                 }
@@ -79,10 +80,10 @@ struct SystemDetailView: View {
                     }
                 }.tint(Palette.pink)
                 if gameCount > 0 { Text("\(gameCount) in your library").font(PFont.caption).foregroundStyle(Palette.textMuted) }
-                Text(SystemArt.footer).font(PFont.caption).foregroundStyle(Palette.textFaint)
+                Text(SystemArt.footer).font(PFont.caption).foregroundStyle(Palette.textFaint).parlorReadable(radius: 8)
             }
             .padding(Metrics.gutter * ten)
-            .frame(maxWidth: 760)
+            .frame(maxWidth: Self.pageWidth)
             .frame(maxWidth: .infinity)
         }
         .parlorScreen()
@@ -91,9 +92,15 @@ struct SystemDetailView: View {
         #endif
     }
 
+    #if os(tvOS)
+    private static let pageWidth: CGFloat = 1400
+    #else
+    private static let pageWidth: CGFloat = 760
+    #endif
+
     private func hero(_ look: SystemLook) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            BootPlayer(look: look, label: system.short).frame(maxWidth: 420)
+            BootPlayer(look: look, label: system.short).frame(maxWidth: 420 * ten)
             Text("Tap the screen to replay its boot. Original art, not a copy of any console's start-up.").font(PFont.caption).foregroundStyle(Palette.textFaint)
         }
     }

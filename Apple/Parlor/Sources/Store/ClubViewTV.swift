@@ -152,9 +152,9 @@ struct ClubTVView: View {
             HStack(spacing: 28) {
                 Button { Task { await store.restore() } } label: { Label("Restore purchases", systemImage: "arrow.clockwise") }
                     .buttonStyle(.parlor(.secondary, compact: true)).disabled(store.isWorking).accessibilityIdentifier("ClubRestore")
-                NavigationLink { LegalPageTV(title: "Privacy Policy", url: PackCopy.privacyURL) } label: { Text("Privacy Policy") }
+                NavigationLink { LegalPageTV(title: "Privacy Policy", url: PackCopy.privacyURL) } label: { Text("Privacy Policy").fixedSize() }
                     .buttonStyle(.parlor(.secondary, compact: true)).accessibilityIdentifier("ClubPrivacy")
-                NavigationLink { LegalPageTV(title: "Terms of Use", url: PackCopy.termsURL) } label: { Text("Terms of Use") }
+                NavigationLink { LegalPageTV(title: "Terms of Use", url: PackCopy.termsURL) } label: { Text("Terms of Use").fixedSize() }
                     .buttonStyle(.parlor(.secondary, compact: true)).accessibilityIdentifier("ClubTerms")
             }
             .frame(maxWidth: .infinity).focusSection()

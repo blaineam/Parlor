@@ -46,7 +46,8 @@ class TVWalkTestCase: TVUITestCase {
         var still = 0, n = 0, last = "", lastSeen = Set<Piece>()
         func note() { let l = look(root); w.seen.formUnion(l.visible); for p in l.all where !w.all.contains(p) { w.all.append(p) }
             let f = l.focus.map { "\($0.id)|\($0.label.prefix(60))|\(Int($0.frame.minX)),\(Int($0.frame.minY)) \(Int($0.frame.width))x\(Int($0.frame.height))" } ?? "NO FOCUS"
-            if f == last, l.visible == lastSeen { still += 1 }   // rows that look alike: the page moves under a focus that seems to stay else { still = 0; w.stops.append(f) }
+            // Rows can look alike, so the page moves under a focus that seems to stay: four such steps in a row mean the end.
+            if f == last, l.visible == lastSeen { still += 1 } else { still = 0; w.stops.append(f) }
             last = f; lastSeen = l.visible
             print("WALK \(name) \(b == .down ? "down" : "up") \(n): \(f)") }
         note(); still = 0
@@ -67,7 +68,7 @@ class TVWalkTestCase: TVUITestCase {
         walk(.up, name, root: root, into: &w)
         let back = look(root)
         // A section's small heading above the first row may stay under the screen title.
-        let lost = top.visible.subtracting(back.visible).map(\.label).filter { $0 != $0.uppercased() }
+        let lost = top.visible.subtracting(back.visible).map(\.label).filter { l in l != l.uppercased() && !ignoring.contains { l.contains($0) } }
         let missing = w.unseen.filter { l in !ignoring.contains { l.contains($0) } }
         print("WALK \(name) stops=\(w.stops.count) unseen=\(missing)")
         XCTAssertNotNil(top.focus, "\(name): nothing has focus when the screen opens", file: file, line: line)
@@ -117,25 +118,20 @@ final class TVClubScreenUITests: TVWalkTestCase {
     }
 }
 
-/// The club opened from a locked row in the pause menu, over a running game: closing it all goes back to the same game, still running.
-final class TVClubOverAGameUITests: TVWalkTestCase {
-    override var extraArguments: [String] { ["--club-plans", "--autoplay", "Bumper Bash"] }
-    func testClubFromThePauseMenu() throws {
-        sleep(12); shot("game-running")
-        press(.menu); sleep(3); shot("game-paused")
+/// The club opened from a locked row in the pause menu. The player ends its game when it disappears, so the club must not take it off screen.
+final class TVClubOverAGameUITests: TVDirectScreenTestCase {
+    func testClubFromThePauseMenu() {
+        open("pauseover")
         var found = false
         for _ in 0..<30 { if look().focus?.label.contains("a Neon Club feature") == true { found = true; break }; press(.down) }
         XCTAssertTrue(found, "a locked row takes focus"); shot("game-locked-row")
         press(.select); sleep(3); shot("game-club")
-        XCTAssertTrue(el("ClubJoin").exists)
+        XCTAssertTrue(el("ClubJoin").exists, "the club opens")
         press(.menu); sleep(3); shot("game-club-closed")
-        XCTAssertFalse(el("ClubJoin").exists)
-        press(.menu); sleep(4)
-        let a = XCUIScreen.main.screenshot().pngRepresentation; sleep(2)
-        let b = XCUIScreen.main.screenshot().pngRepresentation; shot("game-resumed")
-        XCTAssertNotEqual(a, b, "the game runs on")
-        press(.menu); sleep(3)
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Resume'")).firstMatch.exists, "the pause menu opens again"); shot("game-paused-again")
+        XCTAssertFalse(el("ClubJoin").exists, "Back closes the club")
+        XCTAssertTrue(look().focus?.label.contains("a Neon Club feature") == true, "and returns to the row it came from")
+        press(.menu); sleep(3); shot("game-resumed")
+        XCTAssertEqual(el("PlayerState").label, "Player still here")
     }
 }
 
@@ -181,7 +177,7 @@ final class TVLibrarySheetUITests: TVWalkTestCase {
         waitFor("header.starter"); sleep(3)
         move(.up, until: { $0.isHeader }); move(.right, until: { $0.id == "header.starter" })
         press(.select); sleep(2)
-        check("starter")
+        check("starter", ignoring: ["Parlor Arcade", "Free games you can keep"])   // heading and intro, shown when the page opens
     }
 }
 final class TVSystemPageUITests: TVWalkTestCase {

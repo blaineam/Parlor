@@ -4,12 +4,12 @@ import SwiftData
 import SwiftUI
 
 /// Launch arguments used by `scripts/ux-shots.sh` to open any screen directly with demo data:
-///   --screen onboarding|room|roompick|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause|frames
+///   --screen onboarding|room|roompick|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause|pauseover|frames
 ///   --virtual-pad (iPhone and iPad, debug builds): connect the system's on-screen virtual controller, for checks without hardware
 ///   --club-plans (debug builds): the Neon Club screen shows three stand-in plans, for simulators without StoreKit products
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, roompick, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture, frames, profile, profileLoading
+    case onboarding, room, roompick, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, pauseover, picture, capture, frames, profile, profileLoading
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -152,6 +152,7 @@ private struct DebugHost: View {
         case .picture: pictureDebug()
         case .capture: NavigationStack { CaptureSettingsView(capture: CaptureController()) }
         case .frames: ScrollView { FramesGallery() }.parlorScreen()
+        case .pauseover: DebugPauseOver(game: game)
         case .pause: PauseMenu(session: PlayerSession(game: game), onQuit: {})
         case .profile, .profileLoading:
             #if os(tvOS)
@@ -183,6 +184,20 @@ private struct DebugProfile: View {
     }
 }
 #endif
+
+/// The pause menu presented the way the player presents it. The player ends its game when it disappears, so nothing opened from the menu may
+/// take it off screen: the line underneath says whether that happened.
+private struct DebugPauseOver: View {
+    let game: Game
+    @State private var open = true
+    @State private var gone = 0
+    var body: some View {
+        Button(gone == 0 ? "Player still here" : "Player disappeared") { open = true }.buttonStyle(.parlor()).accessibilityIdentifier("PlayerState")
+            .frame(maxWidth: .infinity, maxHeight: .infinity).parlorScreen()
+            .sheet(isPresented: $open) { PauseMenu(session: PlayerSession(game: game), onQuit: { open = false }).parlorSheetStyle() }
+            .onDisappear { gone += 1 }
+    }
+}
 
 /// The first connected controller's own screen.
 private struct DebugRemap: View {
