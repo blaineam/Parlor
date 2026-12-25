@@ -135,6 +135,25 @@ final class TVClubOverAGameUITests: TVDirectScreenTestCase {
     }
 }
 
+/// A real game, in the core that ships in the app: the picture moves, Menu pauses it and Resume carries on. Skipped where no cores were built.
+final class TVGameRunsUITests: TVWalkTestCase {
+    override var extraArguments: [String] { ["--club-plans", "--autoplay", "Bumper Bash"] }
+    private func moves() -> Bool {
+        let a = XCUIScreen.main.screenshot().pngRepresentation; sleep(2)
+        return a != XCUIScreen.main.screenshot().pngRepresentation
+    }
+    func testAGameRuns() throws {
+        sleep(12); shot("game-running")
+        let missing = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'not available on this device yet'")).firstMatch.exists
+        try XCTSkipIf(missing, "this build has no cores")
+        XCTAssertTrue(moves(), "the picture moves")
+        press(.menu); sleep(3); shot("game-paused")
+        XCTAssertTrue(look().all.contains { $0.label.contains("Resume") }, "Menu opens the pause menu")
+        press(.menu); sleep(3); shot("game-resumed")
+        XCTAssertTrue(moves(), "and closing it carries on")
+    }
+}
+
 final class TVLobbyUITests: TVWalkTestCase {
     override func setUpWithError() throws { try super.setUpWithError(); continueAfterFailure = true }
     /// The real thing, over the relay: "Start a lobby" from the library.

@@ -1,6 +1,8 @@
 #!/bin/bash
 # Xcode build phase: wrap every built core dylib for this SDK in a signed .framework inside the app bundle.
-# Cores ship in the bundle (App Review 2.5.2), never downloaded. Missing cores are simply not installed.
+# Cores ship in the bundle (App Review 2.5.2), never downloaded. In everyday builds missing cores are
+# simply not installed; an archive (what goes to TestFlight and App Review) stops when any shippable core is missing, because such an app
+# opens fine and cannot run a single emulated game (1.1.2 build 27 was made like that, in a worktree with no build/cores).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${PLATFORM_NAME:-iphonesimulator}"
@@ -48,3 +50,13 @@ PL
   xattr -cr "$FW" 2>/dev/null || true   # iCloud/Finder xattrs break codesign
   codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --timestamp=none "$FW"
 done
+if [ "${ACTION:-build}" = install ]; then
+  MISSING=""
+  for CORE in $(grep -v '^#' "$ROOT/scripts/shippable-cores.txt" | awk '{print $1}'); do
+    [ -d "$DEST/${CORE}_libretro.framework" ] || MISSING="$MISSING $CORE"
+  done
+  if [ -n "$MISSING" ]; then
+    echo "error: this archive has no core for:$MISSING. Build them into $ROOT/build/cores/$SDK (scripts/build-all-cores.sh) and archive again." >&2
+    exit 1
+  fi
+fi
