@@ -18,12 +18,15 @@ struct Avatar: View {
     }
 }
 
-/// Text field: flat inset surface, cyan edge only while editing.
+/// Text field: flat inset surface, cyan edge only while editing. On Apple TV the system paints the focused field white, so its text turns dark.
 struct ParlorFieldStyle: ViewModifier {
     var tint: Color = Palette.cyan
+    #if os(tvOS)
+    @FocusState private var focused: Bool
+    #endif
     func body(content: Content) -> some View {
         #if os(tvOS)
-        content.font(PFont.body)
+        content.font(PFont.body).focused($focused).foregroundStyle(focused ? Palette.ink : Palette.text)
         #else
         content.textFieldStyle(.plain).font(PFont.body)
             .padding(.horizontal, 14).padding(.vertical, 12)
