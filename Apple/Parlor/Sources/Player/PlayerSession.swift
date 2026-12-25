@@ -103,7 +103,7 @@ final class PlayerSession: @unchecked Sendable {
     var srmURL: URL { LibraryPaths.saves.appendingPathComponent("\(gameID.uuidString).srm") }
 
     func attach(view: MTKView) {
-        renderer = GameRenderer(view: view)
+        if let renderer { renderer.adopt(view) } else { renderer = GameRenderer(view: view) }
         #if DEBUG && os(macOS)
         if let r = renderer { DebugMetalViews.register(view, r) }
         #endif

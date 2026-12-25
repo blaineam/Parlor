@@ -69,8 +69,8 @@ jobs:
           set -euo pipefail
           xcodebuild test -project Parlor.xcodeproj -scheme Parlor -destination "id=${{ steps.sims.outputs.iphone }}" \
             CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 120 -only-testing:ParlorLogicTests -only-testing:ParlorTests/NetplayPlatformTests -only-testing:ParlorTests/PregameLobbyTests -only-testing:ParlorTests/RoomShelfTests -resultBundlePath "$RUNNER_TEMP/tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E "Test Case|error:|TEST |Executed" | tail -80
-          grep -E "Test Case.*(NetplayPlatformTests|PregameLobbyTests|RoomShelfTests)" "$RUNNER_TEMP/test.log" | grep -v started || true   # the room tests run first, so the tail above has cut them off
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 120 -only-testing:ParlorLogicTests -only-testing:ParlorTests/NetplayPlatformTests -only-testing:ParlorTests/PregameLobbyTests -only-testing:ParlorTests/RoomShelfTests -only-testing:ParlorTests/GameViewTests -resultBundlePath "$RUNNER_TEMP/tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E "Test Case|error:|TEST |Executed" | tail -80
+          grep -E "Test Case.*(NetplayPlatformTests|PregameLobbyTests|RoomShelfTests|GameViewTests)" "$RUNNER_TEMP/test.log" | grep -v started || true   # the room tests run first, so the tail above has cut them off
           grep -q "TEST SUCCEEDED" "$RUNNER_TEMP/test.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ always() }}

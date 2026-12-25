@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import MetalKit
 import XCTest
 @testable import Parlor
 
@@ -386,4 +387,19 @@ final class RoomShelfTests: XCTestCase {
 
 private extension JSONValue {
     var objectKeys: [String]? { if case .object(let o) = self { return Array(o.keys) }; return nil }
+}
+
+/// iPhone and iPad make a second game view when a controller is noticed as a game opens, and either view can be the one that stays.
+@MainActor
+final class GameViewTests: XCTestCase {
+    func testEveryGameViewOfASessionKeepsItsPicture() throws {
+        try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "no Metal here")
+        let session = PlayerSession(game: Game(title: "Bumper Bash", systemID: "gba", fileName: "a.gba"))
+        let first = MTKView(), second = MTKView()
+        session.attach(view: first)
+        session.attach(view: second)
+        XCTAssertNotNil(first.delegate, "the first view still draws")
+        XCTAssertNotNil(second.delegate)
+        XCTAssertTrue(first.delegate === second.delegate, "both draw the same picture")
+    }
 }

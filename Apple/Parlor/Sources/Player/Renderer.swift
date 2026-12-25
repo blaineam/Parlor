@@ -109,11 +109,7 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
         self.device = device
         self.queue = queue
-        view.device = device
-        view.colorPixelFormat = .bgra8Unorm
-        view.clearColor = Self.surround
-        view.preferredFramesPerSecond = 60
-        view.framebufferOnly = true
+        Self.prepare(view, device: device)
         do {
             let lib = try device.makeLibrary(source: GameRenderer.shaderSource, options: nil)
             let d = MTLRenderPipelineDescriptor()
@@ -129,6 +125,22 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         }
         linear = sampler(.linear); nearest = sampler(.nearest)
         super.init()
+        view.delegate = self
+    }
+
+    private static func prepare(_ view: MTKView, device: MTLDevice) {
+        view.device = device
+        view.colorPixelFormat = .bgra8Unorm
+        view.clearColor = surround
+        view.preferredFramesPerSecond = 60
+        view.framebufferOnly = true
+    }
+
+    /// Draws into this view too. SwiftUI can make a second game view (a controller is noticed while the skin's view is up) and keep either one
+    /// on screen, in either order, so every view of a session shares the session's one renderer. A view does not keep its delegate alive:
+    /// with a renderer per view, the one left on screen could lose its own and stay empty for the whole game.
+    func adopt(_ view: MTKView) {
+        Self.prepare(view, device: device)
         view.delegate = self
     }
 
