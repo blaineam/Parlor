@@ -62,10 +62,9 @@ jobs:
           shot() { n="$1"; shift; xcrun simctl terminate "$U" $B 2>/dev/null || true; xcrun simctl launch "$U" $B --seed-demo "$@"; sleep "${WAIT:-12}"; xcrun simctl io "$U" screenshot "$O/$n.png"; }
           WAIT=40 shot warmup --screen profileLoading
           shot loading-named --screen profileLoading -netplay.playerName Blaine
-          shot loading-noname --screen profileLoading
-          shot loading-player --screen profileLoading -netplay.playerName Player
           shot settings-named --screen profile -netplay.playerName Blaine
           shot settings-noname --screen profile
+          shot join --screen join -netplay.playerName Blaine
           ls -la "$O"
       - name: Keep the pictures on this throwaway branch
         run: |
