@@ -13,8 +13,8 @@ final class FakeProfileProvider: ProfileProvider, @unchecked Sendable {
 
 @MainActor
 final class ProfileTests: XCTestCase {
-    let anne = ProfileIdentity.account(fingerprint: String(repeating: "a1", count: 16), displayName: "Anne")
-    let mei = ProfileIdentity.account(fingerprint: String(repeating: "b2", count: 16), displayName: "Mei")
+    let anne = ProfileIdentity.account(fingerprint: String(repeating: "a1", count: 16))
+    let mei = ProfileIdentity.account(fingerprint: String(repeating: "b2", count: 16))
 
     private func tmp() -> URL {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("prof-\(UUID().uuidString)", isDirectory: true)
@@ -64,7 +64,32 @@ final class ProfileTests: XCTestCase {
         m.start()
         XCTAssertEqual(m.phase, .signedOut); XCTAssertEqual(m.decision, .ephemeral)
         XCTAssertNil(d.string(forKey: ProfileGate.ownerKey)); XCTAssertTrue(m.firstLoadDone)
-        XCTAssertEqual(m.title, "Guest")
+        XCTAssertEqual(m.title(name: "Anne"), "Guest"); XCTAssertEqual(m.loadingMessage(name: "Anne"), "Loading")
+    }
+
+    func testScreensUseTheTypedName() {
+        let m = ProfileModel(provider: FakeProfileProvider(anne), defaults: defaults()) { }
+        XCTAssertEqual(m.loadingMessage(name: "Blaine"), "Loading Blaine’s games")
+        XCTAssertEqual(m.title(name: " Blaine "), "Blaine")
+    }
+
+    /// Owner report: the Apple TV said "Loading Profile CA01’s games". Without a name the words leave it out.
+    func testNoNameNeverShowsAnIdentifier() {
+        let id = ProfileIdentity.account(fingerprint: "ca01" + String(repeating: "9f", count: 30))
+        let m = ProfileModel(provider: FakeProfileProvider(id), defaults: defaults()) { }
+        for stored in [nil, "", "   ", "Player", "host"] as [String?] {
+            XCTAssertEqual(m.loadingMessage(name: stored), "Loading your games")
+            XCTAssertEqual(m.title(name: stored), "This profile")
+        }
+        XCTAssertEqual(ProfileModel.switchingMessage(to: id), "Switching profiles")
+        XCTAssertEqual(ProfileModel.switchingMessage(to: .signedOut), "Switching to a guest")
+    }
+
+    func testTypedNameIsKeptWhileTypingAndForgottenWhenCleared() {
+        XCTAssertEqual(ProfileName.storable("Mary "), "Mary ")
+        XCTAssertNil(ProfileName.storable("")); XCTAssertNil(ProfileName.storable("  "))
+        XCTAssertEqual(ProfileName.storable(String(repeating: "a", count: 40))?.count, ProfileName.limit)
+        XCTAssertTrue(SettingsSyncPolicy.isSynced(ProfileName.key), "a name typed on the iPhone reaches the Apple TV")
     }
 
     func testSwitchMidSessionFreezesDataThenRecovers() async {

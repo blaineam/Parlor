@@ -105,14 +105,15 @@ enum ProfileRuntime {
 /// Full-screen state for "Loading <name>'s games" and the profile-changed freeze.
 struct ProfileOverlay: View {
     @State private var model = ProfileRuntime.model
+    @AppStorage(ProfileName.key) private var name: String?   // can arrive from iCloud while the card is up
     @State private var sync = SyncService.shared
 
     var body: some View {
         Group {
             if case .changed(let id) = model.phase {
-                card(title: "Switching to \(id.isAccount ? id.displayName : "a guest")", message: "This Apple TV profile changed. Press the TV button to go Home, then open Parlor again to load their games.", progress: false)
+                ProfileCard(title: ProfileModel.switchingMessage(to: id), message: "This Apple TV profile changed. Press the TV button to go Home, then open Parlor again to load their games.", progress: false, dim: 0.85)
             } else if !model.firstLoadDone && model.launch.isAccount && (sync.status == .idle || sync.status == .syncing) && sync.lastSync == nil {
-                card(title: model.loadingMessage, message: "Fetching this profile’s library from iCloud. You can wait or keep browsing.", progress: true)
+                ProfileCard(title: model.loadingMessage(name: name), message: "Fetching this profile’s library from iCloud. You can wait or keep browsing.", progress: true)
                     .allowsHitTesting(false)
             }
         }
@@ -121,8 +122,15 @@ struct ProfileOverlay: View {
         .onChange(of: sync.status) { _, s in if s == .offline || s == .notSignedIn || s == .off { model.markFirstLoadDone() } }
         .task { try? await Task.sleep(for: .seconds(20)); model.markFirstLoadDone() }   // never trap the user behind a slow network
     }
+}
 
-    private func card(title: String, message: String, progress: Bool) -> some View {
+struct ProfileCard: View {
+    let title: String
+    let message: String
+    let progress: Bool
+    var dim = 0.55
+
+    var body: some View {
         VStack(spacing: 18) {
             if progress { ProgressView() }
             Text(title).font(PFont.headline).foregroundStyle(Palette.text)
@@ -131,22 +139,30 @@ struct ProfileOverlay: View {
         .padding(40)
         .background(RoundedRectangle(cornerRadius: 24).fill(Palette.navy).overlay(RoundedRectangle(cornerRadius: 24).fill(Palette.violet.opacity(0.18))))   // opaque: it sits over cover art
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(model.phase == .ready ? Color.black.opacity(0.55) : Color.black.opacity(0.85))
+        .background(Color.black.opacity(dim))
     }
 }
 
 /// Settings > Apple TV profiles.
 struct ProfileSettingsSection: View {
-    @State private var model = ProfileRuntime.model
+    private let model: ProfileModel
+    @AppStorage(ProfileName.key) private var name: String?
     @State private var sync = SyncService.shared
     @State private var bytes: Int64 = 0
     @State private var others: [(namespace: String, bytes: Int64)] = []
     @State private var confirm = false
     @State private var cleared: Int64?
 
+    @MainActor init(model: ProfileModel? = nil) { self.model = model ?? ProfileRuntime.model }
+
     var body: some View {
         ParlorSection("Apple TV profiles", tint: Palette.cyan) {
-            ParlorRow(title: model.title, subtitle: model.launch.isAccount ? "Active profile · its own iCloud" : "Not signed in to iCloud", symbol: "person.crop.circle", tint: Palette.cyan)
+            ParlorRow(title: model.title(name: name), subtitle: model.launch.isAccount ? "Active profile · its own iCloud" : "Not signed in to iCloud", symbol: "person.crop.circle", tint: Palette.cyan)
+            if model.launch.isAccount {
+                TextField("Your name", text: Binding(get: { name ?? "" }, set: { name = ProfileName.storable($0) }))
+                    .font(PFont.body).autocorrectionDisabled().textContentType(.name)
+                Text("Apple TV doesn’t tell apps the name of a profile, so type the one Parlor should use. Friends see it when you play together, and it follows you to your other devices.").font(PFont.caption).foregroundStyle(Palette.textMuted)
+            }
             ParlorRow(title: "This profile’s games, saves and settings", subtitle: "Library, save states, skins, achievements sign-in and Continue playing all come from this profile’s iCloud and stay separate from everyone else on this Apple TV.", symbol: "lock.shield", tint: Palette.mint)
             ParlorRow(title: "Stored on this Apple TV", symbol: "internaldrive", tint: Palette.sky, value: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
             if !others.isEmpty {

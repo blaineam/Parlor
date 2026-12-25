@@ -9,7 +9,7 @@ import SwiftUI
 ///   --club-plans (debug builds): the Neon Club screen shows three stand-in plans, for simulators without StoreKit products
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, roompick, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture, frames
+    case onboarding, room, roompick, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, picture, capture, frames, profile, profileLoading
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -153,9 +153,36 @@ private struct DebugHost: View {
         case .capture: NavigationStack { CaptureSettingsView(capture: CaptureController()) }
         case .frames: ScrollView { FramesGallery() }.parlorScreen()
         case .pause: PauseMenu(session: PlayerSession(game: game), onQuit: {})
+        case .profile, .profileLoading:
+            #if os(tvOS)
+            DebugProfile(loading: screen == .profileLoading)
+            #else
+            Text("Apple TV only")
+            #endif
         }
     }
 }
+
+#if os(tvOS)
+/// A signed-in Apple TV profile, which the simulator cannot have. `-netplay.playerName Blaine` gives it a name.
+private struct DebugProfile: View {
+    let loading: Bool
+    @AppStorage(ProfileName.key) private var name: String?
+    @State private var model = ProfileModel(provider: SignedIn()) { }
+
+    var body: some View {
+        if loading {
+            ProfileCard(title: model.loadingMessage(name: name), message: "Fetching this profile’s library from iCloud. You can wait or keep browsing.", progress: true)
+        } else {
+            NavigationStack { List { ProfileSettingsSection(model: model) }.parlorList().navigationTitle("Settings") }.parlorScreen(tint: Palette.violet, floor: false)
+        }
+    }
+    private struct SignedIn: ProfileProvider {
+        func current() -> ProfileIdentity { .account(fingerprint: ProfileIdentity.fingerprint(of: Data("demo".utf8))) }
+        func changes() -> AsyncStream<ProfileIdentity> { AsyncStream { $0.finish() } }
+    }
+}
+#endif
 
 /// The first connected controller's own screen.
 private struct DebugRemap: View {
