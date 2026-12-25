@@ -78,7 +78,12 @@ struct SystemDetailView: View {
                         Text("Boot chime").font(PFont.callout)
                         Text("A short original tone when the boot screen plays. Follows the silent switch.").font(PFont.caption).foregroundStyle(Palette.textMuted)
                     }
-                }.tint(Palette.pink)
+                }
+                #if os(tvOS)
+                .toggleStyle(.parlor)
+                #else
+                .tint(Palette.pink)
+                #endif
                 if gameCount > 0 { Text("\(gameCount) in your library").font(PFont.caption).foregroundStyle(Palette.textMuted) }
                 Text(SystemArt.footer).font(PFont.caption).foregroundStyle(Palette.textFaint).parlorReadable(radius: 8)
             }

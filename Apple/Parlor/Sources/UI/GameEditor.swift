@@ -34,7 +34,7 @@ struct GameEditor: View {
                     field("Publisher", text: $game.publisher)
                     field("Genre", text: $game.genre)
                     field("Year", text: $year).onChange(of: year) { _, v in game.releaseYear = Int(v) }
-                    TextField("Notes", text: $game.notes, axis: .vertical).lineLimit(2...6).font(PFont.body)
+                    TextField("Notes", text: $game.notes, axis: .vertical).parlorFieldText().lineLimit(2...6).font(PFont.body)
                     if canIdentify {
                         Button { identifying = true } label: {
                             ParlorRow(title: "Identify…", subtitle: game.identified ? "Matched: \(game.databaseTitle)" : "Pick the right game from the database lists", symbol: "magnifyingglass", tint: Palette.cyan)
@@ -167,7 +167,7 @@ struct GameEditor: View {
     }
 
     private func field(_ title: String, text: Binding<String>) -> some View {
-        HStack { Text(title).font(PFont.caption).foregroundStyle(Palette.textMuted).frame(width: 78 * ten, alignment: .leading); TextField(title, text: text).font(PFont.body) }
+        HStack { Text(title).font(PFont.caption).foregroundStyle(Palette.textMuted).frame(width: 78 * ten, alignment: .leading); TextField(title, text: text).parlorFieldText().font(PFont.body) }
     }
 
     private func fetch() async {

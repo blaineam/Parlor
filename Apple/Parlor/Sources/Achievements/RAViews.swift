@@ -307,12 +307,12 @@ struct RALoginView: View {
         Group {
             List {
                 ParlorSection(title: "Account", tint: Palette.mint) {
-                    TextField("Username", text: $user).font(PFont.body)
+                    TextField("Username", text: $user).parlorFieldText().font(PFont.body)
                         #if os(iOS)
                         .textInputAutocapitalization(.never).textContentType(.username)
                         #endif
                         .autocorrectionDisabled()
-                    SecureField("Password", text: $password).font(PFont.body)
+                    SecureField("Password", text: $password).parlorFieldText().font(PFont.body)
                         #if os(iOS)
                         .textContentType(.password)
                         #endif

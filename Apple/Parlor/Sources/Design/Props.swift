@@ -35,4 +35,20 @@ struct ParlorFieldStyle: ViewModifier {
         #endif
     }
 }
+/// Plain fields in a list row: only the Apple TV text colour from `ParlorFieldStyle`. No-op elsewhere.
+#if os(tvOS)
+private struct FieldTextModifier: ViewModifier {
+    @FocusState private var focused: Bool
+    func body(content: Content) -> some View { content.focused($focused).foregroundStyle(focused ? Palette.ink : Palette.text) }
+}
+#endif
+extension View {
+    func parlorFieldText() -> some View {
+        #if os(tvOS)
+        return modifier(FieldTextModifier())
+        #else
+        return self
+        #endif
+    }
+}
 extension View { func parlorField(_ tint: Color = Palette.cyan) -> some View { modifier(ParlorFieldStyle(tint: tint)) } }

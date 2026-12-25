@@ -22,16 +22,16 @@ struct RommSettingsSection: View {
     }
 
     @ViewBuilder private var formRows: some View {
-        TextField("Server address (https://romm.example.com)", text: $address)
+        TextField("Server address (https://romm.example.com)", text: $address).parlorFieldText()
             .autocorrectionDisabled()
             #if os(iOS)
             .textContentType(.URL).textInputAutocapitalization(.never).keyboardType(.URL)
             #endif
-        TextField("User name", text: $username).autocorrectionDisabled().textContentType(.username)
+        TextField("User name", text: $username).parlorFieldText().autocorrectionDisabled().textContentType(.username)
             #if os(iOS)
             .textInputAutocapitalization(.never)
             #endif
-        SecureField("Password", text: $password).textContentType(.password)
+        SecureField("Password", text: $password).parlorFieldText().textContentType(.password)
         Button { Task { await connect() } } label: {
             HStack { ParlorRow(title: busy ? String(localized: "Connecting…") : String(localized: "Connect"), symbol: "link"); if busy { ProgressView() } }
         }.disabled(busy || address.isEmpty || username.isEmpty || password.isEmpty)

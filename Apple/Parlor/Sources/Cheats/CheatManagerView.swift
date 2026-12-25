@@ -85,9 +85,9 @@ private struct CheatEditor: View {
         let a = game.system.map { CheatCodec.analyze(system: $0, code: cheat.code) }
         NavigationStack {
             List {
-                ParlorSection("Name", tint: Palette.cyan) { TextField("Name (e.g. Infinite lives)", text: $cheat.desc).font(PFont.body) }
+                ParlorSection("Name", tint: Palette.cyan) { TextField("Name (e.g. Infinite lives)", text: $cheat.desc).parlorFieldText().font(PFont.body) }
                 ParlorSection(title: "Code", tint: Palette.pink) {
-                    TextField("Code", text: $cheat.code, axis: .vertical).font(.system(.body, design: .monospaced)).lineLimit(1...6)
+                    TextField("Code", text: $cheat.code, axis: .vertical).parlorFieldText().font(.system(.body, design: .monospaced)).lineLimit(1...6)
                         .autocorrectionDisabled()
                         #if os(iOS)
                         .textInputAutocapitalization(.characters)

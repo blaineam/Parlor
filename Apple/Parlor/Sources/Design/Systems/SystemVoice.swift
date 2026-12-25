@@ -110,9 +110,26 @@ struct BootPlayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        #if os(tvOS)
+        // A button, so the remote can land on it (with Parlor's focus look) and press it.
+        Button { run += 1 } label: { screen }.buttonStyle(FocusLiftStyle(lift: 1.02, radius: 10))
+            .task(id: run) { await play() }
+            .accessibilityLabel("\(look.id) boot screen preview")
+            .accessibilityHint("Replays the boot animation")
+        #else
+        screen.contentShape(Rectangle())
+            .onTapGesture { run += 1 }
+            .task(id: run) { await play() }
+            .accessibilityLabel("\(look.id) boot screen preview")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Replays the boot animation")
+        #endif
+    }
+
+    private var screen: some View {
         let n = look.native
         let aspect = CGFloat(n.width) / CGFloat(n.height * n.screens)
-        ZStack {
+        return ZStack {
             RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.black)
             GeometryReader { g in
                 ZStack {
@@ -139,13 +156,6 @@ struct BootPlayer: View {
         }
         .aspectRatio(aspect * 1.08, contentMode: .fit)
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 1))
-        .contentShape(Rectangle())
-        .parlorReadable(radius: 10)   // Apple TV: it takes focus, so the remote can press it
-        .onTapGesture { run += 1 }
-        .task(id: run) { await play() }
-        .accessibilityLabel("\(look.id) boot screen preview")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Replays the boot animation")
     }
 
     private var cardOpacity: Double {

@@ -192,12 +192,12 @@ struct StreamSetupSheet: View {
                 ParlorSection("Where to") {
                     Picker("Service", selection: $service) { ForEach(StreamTarget.presets) { Text($0.name).tag($0.name) } }
                         .onChange(of: service) { _, n in if let p = StreamTarget.presets.first(where: { $0.name == n }), !p.url.isEmpty { capture.target.serverURL = p.url } }
-                    TextField("Server address (rtmp:// or rtmps://)", text: $capture.target.serverURL)
+                    TextField("Server address (rtmp:// or rtmps://)", text: $capture.target.serverURL).parlorFieldText()
                         .autocorrectionDisabled()
                         #if os(iOS)
                         .textInputAutocapitalization(.never).keyboardType(.URL)
                         #endif
-                    SecureField("Stream key", text: $key)
+                    SecureField("Stream key", text: $key).parlorFieldText()
                 } footer: { Text("Your key stays in this device's Keychain. Parlor sends video straight to the service you pick; there is no Parlor server in between.") }
                 ParlorSection("Quality") {
                     Picker("Preset", selection: $capture.target.presetID) { ForEach(StreamPreset.all) { Text($0.title).tag($0.id) } }

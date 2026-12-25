@@ -115,7 +115,7 @@ struct IdentifySheet: View {
                 ParlorSection("Search the game lists", tint: Palette.cyan) {
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(Palette.textMuted).accessibilityHidden(true)
-                        TextField("Game title", text: $model.query)
+                        TextField("Game title", text: $model.query).parlorFieldText()
                             .font(PFont.body)
                             .focused($searchFocused)
                             .submitLabel(.search)

@@ -34,7 +34,7 @@ struct MirrorSettingsSection: View {
             Text("Apple TV cannot pick a folder. Turn on iCloud sync, and a Mac, iPhone or iPad that has a mirror folder will carry your data across.").font(PFont.caption).foregroundStyle(Palette.textMuted)
         }
         HStack {
-            SecureField("Passphrase", text: $passphrase).textContentType(.password).autocorrectionDisabled()
+            SecureField("Passphrase", text: $passphrase).parlorFieldText().textContentType(.password).autocorrectionDisabled()
             Button("Save") { mirror.setPassphrase(passphrase); passphrase = "" }.disabled(passphrase.isEmpty)
         }
         Text(mirror.encrypted ? "Encrypted with a passphrase kept in this device's Keychain." : "No passphrase set: this folder would be readable by anyone with access to the storage.")

@@ -120,7 +120,7 @@ struct OnlinePlayView: View {
                 row(title: "Custom address", subtitle: model.system == .nds ? "A DNS server you trust, four numbers like 178.62.43.212." : "A server's name or IPv4 address, like play.example.org.", selected: model.isCustom)
             }.parlorRows()
             if model.isCustom {
-                TextField(model.system == .nds ? "DNS server address" : "Server address", text: Binding(get: { model.profile.customHost }, set: { model.setCustom($0) }))
+                TextField(model.system == .nds ? "DNS server address" : "Server address", text: Binding(get: { model.profile.customHost }, set: { model.setCustom($0) })).parlorFieldText()
                     .font(PFont.body)
                     #if !os(macOS)
                     .textInputAutocapitalization(.never)
@@ -159,7 +159,7 @@ struct OnlinePlayView: View {
 
     private var nicknameSection: some View {
         ParlorSection("Nickname", tint: Palette.pink) {
-            TextField("Nickname", text: Binding(get: { model.nickname }, set: { model.setNickname($0) }))
+            TextField("Nickname", text: Binding(get: { model.nickname }, set: { model.setNickname($0) })).parlorFieldText()
                 .font(PFont.body)
                 #if !os(macOS)
                 .textInputAutocapitalization(.never)
