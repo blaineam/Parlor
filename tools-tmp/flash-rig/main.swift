@@ -9,7 +9,8 @@ typealias Img = NSImage
 #endif
 
 let root = Bundle.main.resourceURL!.appendingPathComponent("rig")
-func say(_ s: String) { print(s); fflush(stdout) }
+let logFile: FileHandle? = ProcessInfo.processInfo.environment["RIGLOG"].flatMap { FileManager.default.createFile(atPath: $0, contents: nil); return FileHandle(forWritingAtPath: $0) }
+func say(_ s: String) { print(s); fflush(stdout); logFile?.write(Data((s + "\n").utf8)) }
 
 struct Case: Decodable { var name: String; var runtime: String; var page: String; var renderer: String?; var quality: String?; var game: String; var seconds: Double?; var script: String?; var inject: String? }
 

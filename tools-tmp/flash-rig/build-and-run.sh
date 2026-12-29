@@ -26,6 +26,7 @@ for x in json.load(sys.stdin)['runtimes']:
         print(x['identifier']+'|'+sorted(t,key=lambda d:int(''.join(c for c in d['name'] if c.isdigit()) or 0))[-1]['identifier'])" > /tmp/rts
   tail -${RUNTIMES:-1} /tmp/rts | while IFS='|' read -r rt dt; do
     echo "== $rt $dt"; u=$(xcrun simctl create rig "$dt" "$rt"); xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b >/dev/null; xcrun simctl install "$u" "$app"
-    perl -e 'alarm 1500; exec @ARGV' xcrun simctl launch --console-pty "$u" com.parlor.flashrig </dev/null; xcrun simctl shutdown "$u"
+    rm -f /tmp/rig.log; SIMCTL_CHILD_RIGLOG=/tmp/rig.log xcrun simctl launch "$u" com.parlor.flashrig </dev/null
+    for k in $(seq 1 100); do sleep 5; grep -q RIG-DONE /tmp/rig.log 2>/dev/null && break; done; cat /tmp/rig.log; xcrun simctl shutdown "$u"
   done
 fi

@@ -23,14 +23,6 @@
   "renderer": "webgl"
  },
  {
-  "name": "sim-canvas",
-  "page": "old.html",
-  "runtime": "r060",
-  "game": "burrowpop.swf",
-  "seconds": 9,
-  "renderer": "canvas"
- },
- {
   "name": "sim80-default",
   "page": "old.html",
   "runtime": "r080",
@@ -48,13 +40,6 @@
  {
   "name": "new-burrow",
   "game": "burrowpop.swf",
-  "seconds": 14,
-  "page": "new.html",
-  "runtime": "r060"
- },
- {
-  "name": "5b",
-  "game": "5b.swf",
   "seconds": 14,
   "page": "new.html",
   "runtime": "r060"

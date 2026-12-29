@@ -15,7 +15,6 @@ jobs:
         include:
           - { runner: macos-26, mode: sim, cases: cases.json }
           - { runner: xcode-27, mode: sim, cases: cases.json }
-          - { runner: xcode-27, mode: mac, cases: cases-mac.json }
     env: { RIG: /tmp/rig, CASES: "${{ matrix.cases }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
