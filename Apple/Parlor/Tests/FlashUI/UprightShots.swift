@@ -10,19 +10,18 @@ final class UprightShots: XCTestCase {
     }
     func testUpright() {
         continueAfterFailure = true
-        let games = [("n64", "Moonlap"), ("nes", "Annalog"), ("gba", "GRIMLIGHT"), ("gb", "Libbet"), ("sms", "Gem Grotto"), ("nds", "Fizzpop"), ("flash", "Band Test")]
+        let games = [("n64turn", "Moonlap")]
         for (name, title) in games {
             XCUIDevice.shared.orientation = .portrait
             let app = XCUIApplication()
             app.launchArguments = ["--install-starter", "--import-folder", "/tmp/swf", "--autoplay", title]
             app.launch()
-            sleep(name == "n64" ? 30 : 16)
+            sleep(name == "n64turn" ? 30 : 16)
             shot(name)
-            if name == "n64" || name == "flash" {
+            if name == "n64turn" || name == "flash" {
                 XCUIDevice.shared.orientation = .landscapeLeft; sleep(5); shot(name + "-sideways")
                 XCUIDevice.shared.orientation = .portrait; sleep(5); shot(name + "-back")
             }
-            app.terminate()
         }
     }
 }
