@@ -56,7 +56,7 @@ struct FlashPlayerView: View {
             Color(red: 0.03, green: 0.02, blue: 0.08).ignoresSafeArea()
             #if os(iOS)
             if let skin = activeSkin {
-                SkinStage(skin: skin.withoutCoreActions(), settings: touchSettings, input: session.input, suspended: showMenu, attach: { _ in }, display: session.display, customPicture: picture)
+                SkinStage(skin: skin.withoutCoreActions(), settings: touchSettings, input: session.input, suspended: showMenu, attach: { _ in }, display: session.display, customPicture: picture, customAspect: session.keptAspect)
             } else {
                 plainPicture.modifier(KeepsAboveFold())
                     .overlay {

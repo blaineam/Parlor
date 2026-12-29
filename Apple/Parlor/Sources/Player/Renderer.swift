@@ -39,6 +39,10 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     /// Set while the two DS screens are drawn apart (a half-open foldable). Capture keeps the whole frame.
     private var regions: [ScreenRegion]?
     func setRegions(_ r: [ScreenRegion]?) { lock.lock(); regions = r; lock.unlock() }
+    /// Set while a skin's shell lies behind the game view: whatever the picture leaves free stays see-through, so the shell
+    /// reaches the picture instead of a dark band.
+    private var onShell = false
+    func setOnShell(_ on: Bool) { lock.lock(); onShell = on; lock.unlock() }
 
     /// Clean capture / external output (Sources/Capture). Taps the finished game texture; never sees any UI.
     var captureTap: CaptureRenderTap?
@@ -225,9 +229,9 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
 
     func draw(in view: MTKView) {
         let newFrame = flushPending()
-        lock.lock(); let s = settings; let aspect = aspect; let split = regions; let crop = texture.map { effectiveCrop(width: $0.width, height: $0.height) } ?? .zero; lock.unlock()
+        lock.lock(); let s = settings; let aspect = aspect; let split = regions; let shell = onShell; let crop = texture.map { effectiveCrop(width: $0.width, height: $0.height) } ?? .zero; lock.unlock()
         defer { if let tap = captureTap, let t = texture { tap.afterDraw(renderer: self, texture: t, newFrame: newFrame) } }
-        setSeeThrough(split != nil, view: view)
+        setSeeThrough(split != nil || shell, view: view)
         guard let tex = texture, let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
               let cb = queue.makeCommandBuffer(), let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
         let target = (Float(view.drawableSize.width), Float(view.drawableSize.height))
@@ -244,7 +248,8 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     }
 
     /// With the two screens placed apart the view spans both and whatever lies between them (the skin's shell, its buttons),
-    /// so everything outside the screens has to stay transparent. The stage draws the dark boxes behind the screens.
+    /// so everything outside the screens has to stay transparent. The stage draws the dark boxes behind the screens. A single
+    /// picture on a skin's shell does the same with the room it does not fill.
     private func setSeeThrough(_ seeThrough: Bool, view: MTKView) {
         let alpha: Double = seeThrough ? 0 : 1
         guard view.clearColor.alpha != alpha else { return }
@@ -323,8 +328,10 @@ struct MetalGameView: NSViewRepresentable {
 }
 #else
 struct MetalGameView: UIViewRepresentable {
+    /// A skin's shell is behind this view and shows wherever the picture does not reach.
+    var onShell = false
     let make: (MTKView) -> Void
     func makeUIView(context: Context) -> MTKView { let v = MTKView(); make(v); return v }
-    func updateUIView(_ uiView: MTKView, context: Context) {}
+    func updateUIView(_ uiView: MTKView, context: Context) { (uiView.delegate as? GameRenderer)?.setOnShell(onShell) }
 }
 #endif

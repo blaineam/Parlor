@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import CoreGraphics
 import Foundation
 
 /// Pure rules for the remote seat: quality presets, how many guests a device may carry, and what to give up first when the
@@ -126,6 +127,13 @@ struct RemotePlan: Equatable, Sendable {
 
 enum RemoteSeatPolicy {
     static let floorKbps = 250
+
+    /// Where the host's guest chip rests (`corner`: 0 top left, 1 top right, 2 bottom left, 3 bottom right). An upright touch skin has
+    /// Menu and Fast in the top corners, so there the chip sits just inside them.
+    static func chipCentre(corner: Int, in size: CGSize, clearsTopButtons: Bool) -> CGPoint {
+        let inset: CGFloat = clearsTopButtons && corner < 2 && size.height > size.width ? size.width * 0.38 : 40
+        return CGPoint(x: corner % 2 == 1 ? size.width - inset : inset, y: corner >= 2 ? size.height - 28 : 28)
+    }
 
     static let slowLinkNote = "A slow connection at the table lowered the picture quality"
 

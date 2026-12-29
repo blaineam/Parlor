@@ -122,7 +122,7 @@ struct PlayerView: View {
             CaptureOverlay(capture: session.capture)
             if let netplay { NetplayHUD(model: netplay) }
             #if !os(tvOS)
-            if let remoteSeat { RemoteSeatHUD(model: remoteSeat) }
+            if let remoteSeat { RemoteSeatHUD(model: remoteSeat, clearsTopButtons: skinHasTopButtons) }
             #endif
             if session.isLoading { LoadingCover(game: game).transition(.opacity).zIndex(10) }
             HandoverOverlay(gameID: game.id.uuidString, onClose: { close() }, onPlayHere: { session.resumeAfterClaim() }).zIndex(20)
@@ -178,6 +178,15 @@ struct PlayerView: View {
         }
         #if os(macOS)
         .onExitCommand { openMenu() }
+        #endif
+    }
+
+    /// An on-screen skin is up, with its Menu and Fast buttons in the top corners when the phone is upright.
+    private var skinHasTopButtons: Bool {
+        #if os(iOS)
+        activeSkin != nil
+        #else
+        false
         #endif
     }
 

@@ -34,4 +34,13 @@ enum SkinPictureRegion {
         guard bottom - top > 40 else { return skinScreen }
         return CGRect(x: whole.minX, y: max(top, whole.minY), width: whole.width, height: bottom - max(top, whole.minY))
     }
+
+    /// Whether the skin's shell shows in the part of `region` the picture leaves free. A picture is rarely the shape of the room above
+    /// the pad (a 4:3 game on a tall phone leaves a strip below it); without this the strip is a dark band across the controller.
+    /// Not when the picture has the whole screen (the controls float over it and there is no shell to show), and not over
+    /// background art, which may have anything drawn where the picture goes.
+    static func showsShell(layout: SkinLayout, region: CGRect, container: CGSize, safe: SkinInsets) -> Bool {
+        guard layout.background.asset == nil else { return false }
+        return region.height < container.height - safe.top - safe.bottom - 1 || region.width < container.width - safe.left - safe.right - 1
+    }
 }

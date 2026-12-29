@@ -50,6 +50,8 @@ final class FlashSession {
     private(set) var menuRequests = 0
     /// The movie's own stage size, once it is known.
     private(set) var movieSize: CGSize?
+    /// The shape the movie is shown in, while the scaling keeps the whole of it in its own shape.
+    var keptAspect: CGFloat? { scaling == .fit ? movieSize.map { $0.width / $0.height } : nil }
     private(set) var isRecording = false
     private(set) var lastClip: URL?
 
