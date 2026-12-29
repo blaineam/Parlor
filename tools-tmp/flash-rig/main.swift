@@ -23,7 +23,7 @@ struct Case: Decodable { var name: String; var runtime: String; var page: String
         let c = cases[i]; log = []; started = Date()
         say("CASE \(c.name) runtime=\(c.runtime) page=\(c.page) renderer=\(c.renderer ?? "default") quality=\(c.quality ?? "high") game=\(c.game)")
         var html = try! String(contentsOf: root.appendingPathComponent(c.page), encoding: .utf8)
-        if let r = c.renderer { html = html.replacingOccurrences(of: "await attempt(null)", with: "await attempt(\"\(r)\")") }
+        if let r = c.renderer { html = html.replacingOccurrences(of: "await attempt(null)", with: "await attempt(\"\(r)\")").replacingOccurrences(of: "const RENDERERS = [null, ", with: "const RENDERERS = [\"\(r)\", ") }
         html = html.replacingOccurrences(of: "logLevel: \"warn\"", with: "logLevel: \"info\"")
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()
