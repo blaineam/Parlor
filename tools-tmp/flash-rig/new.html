@@ -200,7 +200,8 @@ function takeRetry() {
   try {
     const text = sessionStorage.getItem(RETRY_KEY);
     sessionStorage.removeItem(RETRY_KEY);
-    return text ? JSON.parse(text) : null;
+    const kept = text ? JSON.parse(text) : null;
+    return kept && Date.now() - kept.at < 10000 ? kept : null;   // an old one belongs to a page that was closed
   } catch (error) { return null; }
 }
 
@@ -226,10 +227,14 @@ function startOver(reason, sameRenderer) {
   const next = Object.assign({}, run, {
     step: sameRenderer ? run.step : run.step + 1,
     starts: run.starts + 1,
+    at: Date.now(),
     reasons: run.reasons.concat((RENDERERS[run.step] || "default") + ": " + reason),
   });
   next.config = Object.assign({}, run.config, { settings, muted: !window.parlorAudio.speakersOn });
-  const giveUp = () => fail("The Flash player could not draw this game.\n" + next.reasons.slice(-RENDERERS.length).join("\n"));
+  const giveUp = () => {
+    try { sessionStorage.removeItem(RETRY_KEY); } catch (error) { /* ignored */ }
+    fail("The Flash player could not draw this game.\n" + next.reasons.slice(-RENDERERS.length).join("\n"));
+  };
   if (next.step >= RENDERERS.length || next.starts >= MAX_STARTS) { giveUp(); return; }
   flushSaves(false);
   try { sessionStorage.setItem(RETRY_KEY, JSON.stringify(next)); } catch (error) { giveUp(); return; }

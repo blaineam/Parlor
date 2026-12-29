@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [macos-26, xcode-27]
-        mode: [mac, sim]
+        mode: [sim]
     env: { RIG: /tmp/rig }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

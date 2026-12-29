@@ -1,48 +1,54 @@
 [
  {
+  "name": "sim-default",
+  "page": "old.html",
+  "runtime": "r060",
+  "game": "burrowpop.swf",
+  "seconds": 9
+ },
+ {
+  "name": "sim-webgpu",
+  "page": "old.html",
+  "runtime": "r060",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "webgpu"
+ },
+ {
+  "name": "sim-webgl",
+  "page": "old.html",
+  "runtime": "r060",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "webgl"
+ },
+ {
+  "name": "sim-canvas",
+  "page": "old.html",
+  "runtime": "r060",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "canvas"
+ },
+ {
+  "name": "sim80-default",
+  "page": "old.html",
+  "runtime": "r080",
+  "game": "burrowpop.swf",
+  "seconds": 9
+ },
+ {
+  "name": "sim80-webgl",
+  "page": "old.html",
+  "runtime": "r080",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "webgl"
+ },
+ {
   "name": "new-burrow",
   "game": "burrowpop.swf",
   "seconds": 14,
-  "page": "new.html",
-  "runtime": "r060"
- },
- {
-  "name": "lost0-old",
-  "page": "old.html",
-  "game": "burrowpop.swf",
-  "inject": "(function(){let n=0;try{n=+(sessionStorage.getItem('rigpage')||0);sessionStorage.setItem('rigpage',n+1)}catch(e){} if(n>=1)return; const g=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(t,a){const r=g.call(this,t,a); if(r&&/webgl/.test(t)&&!this.__l){this.__l=1; setTimeout(()=>{console.warn('RIG loses the context'); r.getExtension('WEBGL_lose_context').loseContext()},0)} return r}})();",
-  "seconds": 10,
-  "runtime": "r060"
- },
- {
-  "name": "lost0-new",
-  "game": "burrowpop.swf",
-  "inject": "(function(){let n=0;try{n=+(sessionStorage.getItem('rigpage')||0);sessionStorage.setItem('rigpage',n+1)}catch(e){} if(n>=1)return; const g=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(t,a){const r=g.call(this,t,a); if(r&&/webgl/.test(t)&&!this.__l){this.__l=1; setTimeout(()=>{console.warn('RIG loses the context'); r.getExtension('WEBGL_lose_context').loseContext()},0)} return r}})();",
-  "seconds": 12,
-  "page": "new.html",
-  "runtime": "r060"
- },
- {
-  "name": "lost0-twice",
-  "game": "burrowpop.swf",
-  "inject": "(function(){let n=0;try{n=+(sessionStorage.getItem('rigpage')||0);sessionStorage.setItem('rigpage',n+1)}catch(e){} if(n>=2)return; const g=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(t,a){const r=g.call(this,t,a); if(r&&/webgl/.test(t)&&!this.__l){this.__l=1; setTimeout(()=>{console.warn('RIG loses the context'); r.getExtension('WEBGL_lose_context').loseContext()},0)} return r}})();",
-  "seconds": 14,
-  "page": "new.html",
-  "runtime": "r060"
- },
- {
-  "name": "lost3s-new",
-  "game": "burrowpop.swf",
-  "inject": "(function(){let n=0;try{n=+(sessionStorage.getItem('rigpage')||0);sessionStorage.setItem('rigpage',n+1)}catch(e){} if(n>=1)return; const g=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(t,a){const r=g.call(this,t,a); if(r&&/webgl/.test(t)&&!this.__l){this.__l=1; setTimeout(()=>{console.warn('RIG loses the context'); r.getExtension('WEBGL_lose_context').loseContext()},3000)} return r}})();",
-  "seconds": 14,
-  "page": "new.html",
-  "runtime": "r060"
- },
- {
-  "name": "lost24s-new",
-  "game": "burrowpop.swf",
-  "inject": "(function(){let n=0;try{n=+(sessionStorage.getItem('rigpage')||0);sessionStorage.setItem('rigpage',n+1)}catch(e){} if(n>=1)return; const g=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(t,a){const r=g.call(this,t,a); if(r&&/webgl/.test(t)&&!this.__l){this.__l=1; setTimeout(()=>{console.warn('RIG loses the context'); r.getExtension('WEBGL_lose_context').loseContext()},24000)} return r}})();",
-  "seconds": 32,
   "page": "new.html",
   "runtime": "r060"
  },

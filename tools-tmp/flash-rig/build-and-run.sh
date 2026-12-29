@@ -16,14 +16,14 @@ if [ "$mode" = mac ]; then
   perl -e 'alarm 1500; exec @ARGV' "$app/Contents/MacOS/Rig" 2>/dev/null
 else
   mkdir -p "$app"; plist > "$app/Info.plist"; cp -R "$RIG" "$app/rig"
-  swiftc -parse-as-library -swift-version 5 -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios17.0-simulator "${src[@]}" -o "$app/Rig" 2>&1 | grep error: ; codesign -s - -f "$app"
+  xcrun -sdk iphonesimulator swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios17.0-simulator "${src[@]}" -o "$app/Rig" 2>&1 | grep -v warning: | tail -25; [ -x "$app/Rig" ] || exit 1; codesign -s - -f "$app"
   xcrun simctl list runtimes | grep iOS
   xcrun simctl list runtimes -j | python3 -c "
 import json,sys
 for x in json.load(sys.stdin)['runtimes']:
     if x['platform']=='iOS' and x['isAvailable']:
         t=[d for d in x['supportedDeviceTypes'] if 'Pro Max' in d['name']]
-        print(x['identifier']+'|'+t[-1]['identifier'])" > /tmp/rts
+        print(x['identifier']+'|'+sorted(t,key=lambda d:int(''.join(c for c in d['name'] if c.isdigit()) or 0))[-1]['identifier'])" > /tmp/rts
   tail -${RUNTIMES:-1} /tmp/rts | while IFS='|' read -r rt dt; do
     echo "== $rt $dt"; u=$(xcrun simctl create rig "$dt" "$rt"); xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b >/dev/null; xcrun simctl install "$u" "$app"
     perl -e 'alarm 1500; exec @ARGV' xcrun simctl launch --console-pty "$u" com.parlor.flashrig </dev/null; xcrun simctl shutdown "$u"
