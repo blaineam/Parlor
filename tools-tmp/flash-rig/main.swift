@@ -91,6 +91,7 @@ struct Case: Decodable { var name: String; var runtime: String; var page: String
             if let d = jpeg(small) { say("IMG-BEGIN screen-\(c.name)"); say(d.base64EncodedString(options: .lineLength76Characters)); say("IMG-END") }
         }
         #endif
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
         let img: Img? = await withCheckedContinuation { k in let sc = WKSnapshotConfiguration(); sc.snapshotWidth = 360; web!.takeSnapshot(with: sc) { i, _ in k.resume(returning: i) } }
         if let img, let d = jpeg(img) { say("IMG-BEGIN \(c.name)"); say(d.base64EncodedString(options: .lineLength76Characters)); say("IMG-END") } else { say("  no snapshot") }
         i += 1; next()

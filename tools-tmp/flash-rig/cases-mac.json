@@ -1,24 +1,73 @@
 [
  {
-  "name": "control",
+  "name": "omsf-default",
   "runtime": "r060",
-  "page": "control.html",
-  "game": "burrowpop.swf",
-  "seconds": 5
+  "page": "new.html",
+  "game": "omsf.swf",
+  "seconds": 7,
+  "script": "parlorPlayer.pointerMove(0.5,0.9,true);parlorPlayer.pointerButton(true);setTimeout(()=>parlorPlayer.pointerButton(false),150)"
  },
  {
-  "name": "nokeep",
+  "name": "omsf-webgl",
   "runtime": "r060",
-  "page": "nokeep.html",
-  "game": "burrowpop.swf",
-  "seconds": 8
+  "page": "new.html",
+  "game": "omsf.swf",
+  "seconds": 7,
+  "script": "parlorPlayer.pointerMove(0.5,0.9,true);parlorPlayer.pointerButton(true);setTimeout(()=>parlorPlayer.pointerButton(false),150)",
+  "renderer": "webgl"
  },
  {
-  "name": "nokeep-webgl",
+  "name": "omsf-canvas",
   "runtime": "r060",
-  "renderer": "webgl",
-  "page": "nokeep.html",
-  "game": "burrowpop.swf",
-  "seconds": 8
+  "page": "new.html",
+  "game": "omsf.swf",
+  "seconds": 7,
+  "script": "parlorPlayer.pointerMove(0.5,0.9,true);parlorPlayer.pointerButton(true);setTimeout(()=>parlorPlayer.pointerButton(false),150)",
+  "renderer": "canvas"
+ },
+ {
+  "name": "omsf-webgl",
+  "runtime": "r080",
+  "page": "new.html",
+  "game": "omsf.swf",
+  "seconds": 7,
+  "script": "parlorPlayer.pointerMove(0.5,0.9,true);parlorPlayer.pointerButton(true);setTimeout(()=>parlorPlayer.pointerButton(false),150)",
+  "renderer": "webgl"
+ },
+ {
+  "name": "pixel-webgl",
+  "runtime": "r060",
+  "page": "new.html",
+  "game": "pixel.swf",
+  "seconds": 7,
+  "script": "parlorPlayer.pointerMove(0.48,0.82,true);parlorPlayer.pointerButton(true);setTimeout(()=>parlorPlayer.pointerButton(false),150)",
+  "renderer": "webgl"
+ },
+ {
+  "name": "pixel-canvas",
+  "runtime": "r060",
+  "page": "new.html",
+  "game": "pixel.swf",
+  "seconds": 7,
+  "script": "parlorPlayer.pointerMove(0.48,0.82,true);parlorPlayer.pointerButton(true);setTimeout(()=>parlorPlayer.pointerButton(false),150)",
+  "renderer": "canvas"
+ },
+ {
+  "name": "gun-webgl",
+  "runtime": "r060",
+  "page": "new.html",
+  "game": "gun.swf",
+  "seconds": 7,
+  "script": "parlorPlayer.pointerMove(0.5,0.3,true);parlorPlayer.pointerButton(true);setTimeout(()=>parlorPlayer.pointerButton(false),150)",
+  "renderer": "webgl"
+ },
+ {
+  "name": "5b-webgl",
+  "runtime": "r060",
+  "page": "new.html",
+  "game": "5b.swf",
+  "seconds": 7,
+  "script": "parlorPlayer.pointerMove(0.5,0.5,true);parlorPlayer.pointerButton(true);setTimeout(()=>parlorPlayer.pointerButton(false),150)",
+  "renderer": "webgl"
  }
 ]

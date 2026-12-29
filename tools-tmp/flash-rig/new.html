@@ -34,6 +34,23 @@ function fail(message) {
   post({ type: "error", message: String(message && message.message ? message.message : message) });
 }
 
+// Ruffle's crashes. One in the middle of a start leaves no crash screen and no rejected promise, only the panic's line in
+// the console and the trap after it, so both are listened for.
+let crash = null;
+(function listenForCrashes() {
+  const log = console.error;
+  console.error = function (...parts) {
+    const text = parts.map(String).join(" ");
+    if (!crash && text.includes("panicked at")) crash = text;
+    return log.apply(this, parts);
+  };
+  const trap = (error) => {
+    if (!crash && typeof WebAssembly !== "undefined" && error instanceof WebAssembly.RuntimeError) crash = "Error: " + error.message;
+  };
+  window.addEventListener("error", (event) => trap(event.error));
+  window.addEventListener("unhandledrejection", (event) => trap(event.reason));
+})();
+
 // ## Frames
 //
 // A WebGL canvas keeps its picture only until the frame that drew it ends. Kept, so a screenshot or a cover can read it.
@@ -210,9 +227,9 @@ function takeRetry() {
 function failure() {
   const root = player && player.shadowRoot;
   const panic = root && root.querySelector("#panic");
-  if (panic) {
-    const details = Array.from(panic.querySelectorAll("textarea, pre")).map((e) => e.value || e.textContent).join("\n") || panic.textContent || "";
-    const line = /Error message: ([^\n]*)\n?([^\n]*)/.exec(details) || /Error: ([^\n]*)/.exec(details);
+  if (panic || crash) {
+    const details = crash || Array.from(panic.querySelectorAll("textarea, pre")).map((e) => e.value || e.textContent).join("\n") || panic.textContent || "";
+    const line = /(?:Error message: |^(?=panicked at))([^\n]*)\n?((?!Error stack)[^\n]*)/.exec(details) || /Error: ([^\n]*)/.exec(details);
     const text = line ? line.slice(1).filter(Boolean).join(" ") : details;
     return text.replace(/\S*\/([\w.-]+\/src\/)/g, "$1").replace(/\s+/g, " ").trim().slice(0, 200) || "the player crashed";
   }
