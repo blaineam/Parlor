@@ -1,0 +1,72 @@
+[
+ {
+  "name": "r060-default",
+  "runtime": "r060",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "seconds": 9
+ },
+ {
+  "name": "r060-webgpu",
+  "runtime": "r060",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "webgpu"
+ },
+ {
+  "name": "r060-webgl",
+  "runtime": "r060",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "webgl"
+ },
+ {
+  "name": "r060-canvas",
+  "runtime": "r060",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "canvas"
+ },
+ {
+  "name": "r080-default",
+  "runtime": "r080",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "seconds": 9
+ },
+ {
+  "name": "r080-webgpu",
+  "runtime": "r080",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "webgpu"
+ },
+ {
+  "name": "r080-webgl",
+  "runtime": "r080",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "webgl"
+ },
+ {
+  "name": "r080-canvas",
+  "runtime": "r080",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "seconds": 9,
+  "renderer": "canvas"
+ },
+ {
+  "name": "r060-default-low",
+  "runtime": "r060",
+  "page": "old.html",
+  "game": "burrowpop.swf",
+  "quality": "low",
+  "seconds": 9
+ }
+]

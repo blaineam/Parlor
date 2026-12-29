@@ -1,0 +1,22 @@
+# Temporary, on tmp/flash-rig* only: the Flash page and Ruffle in a bare web view, one drawing mode at a time.
+name: tmp-flash-rig
+on:
+  push:
+    branches: ["tmp/flash-rig*"]
+permissions:
+  contents: read
+jobs:
+  rig:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+        mode: [mac, sim]
+    env: { RIG: /tmp/rig }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: tools-tmp/flash-rig/prepare.sh
+      - run: tools-tmp/flash-rig/build-and-run.sh ${{ matrix.mode }}
