@@ -7,9 +7,17 @@
   "seconds": 5
  },
  {
-  "name": "d-burrowpop-default",
+  "name": "nokeep",
   "runtime": "r060",
-  "page": "new.html",
+  "page": "nokeep.html",
+  "game": "burrowpop.swf",
+  "seconds": 8
+ },
+ {
+  "name": "nokeep-webgl",
+  "runtime": "r060",
+  "renderer": "webgl",
+  "page": "nokeep.html",
   "game": "burrowpop.swf",
   "seconds": 8
  }

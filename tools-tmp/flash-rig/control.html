@@ -1,11 +1,11 @@
-<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#224}canvas{width:180px;height:180px;margin:6px}</style></head><body>
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#224}canvas{width:120px;height:120px;margin:4px}</style></head><body>
 <p style="color:#fff;font:20px sans-serif">text</p><div id="host"></div>
 <script>
 const say=(...a)=>console.log("CONTROL",...a);
 function try_(n,f){ try{ say(n,f()) }catch(e){ say(n,"THREW "+e) } }
 function two(parent,color,w){ const c=document.createElement("canvas"); c.width=c.height=w; parent.append(c); const x=c.getContext("2d"); x.fillStyle=color; x.fillRect(0,0,w,w); return "pixel "+Array.from(x.getImageData(3,3,1,1).data); }
 function gl(parent,t){ const c=document.createElement("canvas"); c.width=c.height=400; parent.append(c); const g=c.getContext(t,{preserveDrawingBuffer:true}); if(!g) return "null"; g.clearColor(1,.5,0,1); g.clear(g.COLOR_BUFFER_BIT); const p=new Uint8Array(4); g.readPixels(1,1,1,1,g.RGBA,g.UNSIGNED_BYTE,p); const d=g.getExtension("WEBGL_debug_renderer_info"); return "pixel "+Array.from(p)+" lost="+g.isContextLost()+" err="+g.getError()+" "+(d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):""); }
-try_("2d small",()=>two(document.body,"red",40)); try_("2d big",()=>two(document.body,"lime",900)); try_("webgl2",()=>gl(document.body,"webgl2"));
+try_("webgl2 keep",()=>gl(document.body,"webgl2")); try_("webgl2 loop",()=>{ const c=document.createElement("canvas"); c.width=c.height=400; document.body.append(c); const g=c.getContext("webgl2"); let n=0; const f=()=>{n++; g.clearColor(0,(n%60)/60,1,1); g.clear(g.COLOR_BUFFER_BIT); requestAnimationFrame(f)}; f(); return "ok" }); try_("2d small",()=>two(document.body,"red",40)); try_("2d big",()=>two(document.body,"lime",900)); try_("webgl2",()=>gl(document.body,"webgl2"));
 const s=document.getElementById("host").attachShadow({mode:"open"}); try_("shadow 2d",()=>two(s,"yellow",400));
 window.parlorPlayer={load(){}}; webkit.messageHandlers.parlor.postMessage({type:"page"});
 </script></body></html>
