@@ -49,21 +49,33 @@ pub struct Config {
 }
 
 /// A simulated link for tests and measurements: every datagram in either direction is held for `delay_ms` (one way) and
-/// dropped with probability `loss`. Deterministic for a given `seed`. STUN lookups and ICE over it behave like a real path.
+/// dropped with probability `loss`. With `gap_ms`, the link also goes dead for that long every `every_ms` (Wi-Fi scanning, a phone
+/// changing cells). Deterministic for a given `seed`, apart from when the gaps fall. STUN lookups and ICE over it behave like a real path.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Impair {
     pub delay_ms: u64,
     pub loss: f64,
     pub seed: u64,
+    pub gap_ms: u64,
+    pub every_ms: u64,
 }
 
+/// How much of what goes to a guest in a second may be resends before the engine drops the rest. str0m's own default is 15 %: past it
+/// every queued resend is thrown away for the rest of that second. A quarter-second dropout, or most of one keyframe, is already more, so
+/// resending stopped just when it was needed and the picture stood still until the next keyframe. Half still bounds what a link that is
+/// simply too slow has to carry on top of the video (the app lowers the bitrate for that one).
+const RESEND_SHARE: f32 = 0.5;
+/// How far back a lost packet can still be resent (str0m's defaults).
+const RESEND_PACKETS: usize = 2000;
+const RESEND_AGE: Duration = Duration::from_secs(3);
+
 impl Impair {
-    /// `delay=45,loss=0.02,seed=7` (any subset).
+    /// `delay=45,loss=0.02,seed=7,gap=250,every=6000` (any subset).
     pub fn parse(s: &str) -> Option<Impair> {
-        let mut i = Impair { delay_ms: 0, loss: 0.0, seed: 1 };
+        let mut i = Impair { delay_ms: 0, loss: 0.0, seed: 1, gap_ms: 0, every_ms: 5000 };
         for kv in s.split(',').filter(|x| !x.trim().is_empty()) {
             let (k, v) = kv.split_once('=')?;
-            match k.trim() { "delay" => i.delay_ms = v.trim().parse().ok()?, "loss" => i.loss = v.trim().parse().ok()?, "seed" => i.seed = v.trim().parse().ok()?, _ => return None }
+            match k.trim() { "delay" => i.delay_ms = v.trim().parse().ok()?, "loss" => i.loss = v.trim().parse().ok()?, "seed" => i.seed = v.trim().parse().ok()?, "gap" => i.gap_ms = v.trim().parse().ok()?, "every" => i.every_ms = v.trim().parse().ok()?, _ => return None }
         }
         Some(i)
     }
@@ -73,14 +85,18 @@ impl Impair {
 struct Link {
     cfg: Impair,
     rng: u64,
+    since: Instant,
     out: VecDeque<(Instant, Vec<u8>, SocketAddr)>,
     inb: VecDeque<(Instant, Vec<u8>, SocketAddr)>,
 }
 
 impl Link {
-    fn new(cfg: Impair) -> Link { Link { cfg, rng: cfg.seed | 1, out: VecDeque::new(), inb: VecDeque::new() } }
+    fn new(cfg: Impair) -> Link { Link { cfg, rng: cfg.seed | 1, since: Instant::now(), out: VecDeque::new(), inb: VecDeque::new() } }
     /// True when this datagram is lost (xorshift64*, so a seed replays the same losses).
     fn lost(&mut self) -> bool {
+        // The first gap comes after a full period, so a guest can connect.
+        let t = self.since.elapsed().as_millis() as u64;
+        if self.cfg.gap_ms > 0 && t >= self.cfg.every_ms && t % self.cfg.every_ms.max(1) < self.cfg.gap_ms { return true; }
         self.rng ^= self.rng >> 12; self.rng ^= self.rng << 25; self.rng ^= self.rng >> 27;
         let r = (self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64;
         r < self.cfg.loss
@@ -408,7 +424,7 @@ impl Engine {
                             if s == IceConnectionState::Disconnected { c.rtc.disconnect(); }
                             events.push(format!(r#"{{"e":"state","g":{},"s":"{}"}}"#, c.id, name));
                         }
-                        Event::MediaAdded(m) => match m.kind { MediaKind::Video => c.vmid = Some(m.mid), MediaKind::Audio => c.amid = Some(m.mid) },
+                        Event::MediaAdded(m) => match m.kind { MediaKind::Video => { c.vmid = Some(m.mid); if let Some(s) = c.rtc.direct_api().stream_tx_by_mid(m.mid, None) { s.set_rtx_cache(RESEND_PACKETS, RESEND_AGE, Some(RESEND_SHARE)); } }, MediaKind::Audio => c.amid = Some(m.mid) },
                         Event::ChannelOpen(cid, label) => { c.chans.push((cid, label.clone())); events.push(format!(r#"{{"e":"channel","g":{},"label":{}}}"#, c.id, json_str(&label))); }
                         Event::ChannelData(d) => {
                             if !d.binary && d.data.len() <= MAX_INPUT_BYTES {

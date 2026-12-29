@@ -130,6 +130,19 @@ The engine can simulate a link (`Config::impair`, or `PARLOR_REMOTE_IMPAIR=delay
 
 (The spike's picture always moves, so "idle" there is already the bad case; with no loss the same link shows 29.6 fps.) `cargo test -p parlor-remote --test lossy` holds the engine's side of it without a browser: a str0m guest with a decoder model, 12 s of five-packet frames over the same link with input at 30 Hz, shows 30.0 fps with RTX offered (longest gap about 230 ms) and under 60 % of the frames, in freezes of seconds, without.
 
+### Short dropouts (2026-12-29)
+
+A friend's Android phone showed 0 fps with 0.6 Mbps still arriving, seconds apart, upright, with resending offered. str0m stops resending once resends are more than 15 % of a second's bytes and throws away everything still queued. A dropout of a quarter second uses that share up on its own, so anything lost in the next second was never sent again and the picture stood still although video kept arriving. The engine now allows half (`RESEND_SHARE`). Real desktop Chrome against the engine, live seat page, buttons pressed, 640x480 at 30 fps and 1.2 Mbps, 92 ms round trip, about 35 s a run:
+
+| Link | 15 % (before) | 50 % |
+|---|---|---|
+| 200 ms gone every 1.1 s, 3 % loss | 20.9 fps, 29.7 s frozen, longest 2.7 s | 29.3 fps, 6.0 s, longest 0.46 s |
+| 20 % loss | 5.5 fps, 30.6 s frozen, longest 4.7 s | 28.9 fps, 12.2 s, longest 0.67 s |
+| 1500 kbps link, 300 ms gone every 4 s, 2 % loss | 29.7 fps, 11.5 s frozen, longest 1.4 s | 29.4 fps, 9.2 s, longest 0.85 s |
+| 1500 kbps link, 1 % loss | no freeze | no freeze |
+
+A link slower than the video itself (1150 kbps) is unusable either way until the app lowers the bitrate. The 15 % rule was there all along, so this explains freezes on a link that drops out, not why it was fine on 2026-12-18. Not measured on a phone, and the friend's own link was not measured. `a_short_dropout_is_repaired_and_does_not_stop_the_resending` holds the engine's side.
+
 Looked at and left alone, because the measurements did not ask for them: forward error correction (retransmission already repairs every loss inside the buffer at this loss rate; FEC would add bitrate to every guest), pacing of keyframe bursts (the simulated link has no queue to overflow, so it cannot show a burst being dropped; a real router can, see "Not proven"), reference-frame invalidation or intra refresh in place of keyframes (with RTX the browser asked for a keyframe once in six runs), and a history of masks in each input message (a press whose packet is lost and that is released within 16 ms can still be missed).
 
 ## Capacity and degradation
