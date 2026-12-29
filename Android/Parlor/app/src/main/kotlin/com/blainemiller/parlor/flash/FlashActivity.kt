@@ -172,8 +172,8 @@ class FlashActivity : Activity() {
         w.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String?) { if (url == "about:blank") blankLoaded?.invoke() }
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse = answer(request)
-            // The page never navigates: a movie that tries (getURL, a link, a redirect) goes nowhere.
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+            // The page never navigates: a movie that tries (getURL, a link, a redirect) goes nowhere. It may load itself again, which is how it tries another way to draw.
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = request.url.toString() != FlashAssets.PAGE_URL
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { fail(getString(R.string.flash_stopped)); return true }
         }
         w.webChromeClient = object : WebChromeClient() {

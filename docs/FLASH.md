@@ -64,6 +64,11 @@ control layout), Capture (screenshot, record, share) and Privacy (network, erase
 rows and no fast-forward: they cannot apply to a web runtime, so they are not shown (rather than shown dead). Netplay is
 unavailable for Flash.
 
+- Drawing modes: Ruffle's own first choice (wgpu over WebGL), then its older WebGL renderer, then canvas (`RENDERERS` in `player.html`).
+  A player counts as failed on Ruffle's panic screen, an error, or a `webglcontextlost` on its canvas, at the start or later. After a panic
+  Ruffle refuses every new player in the same page, so the next mode gets a fresh page (`location.reload()`, state in `sessionStorage`).
+  A loss after 20 seconds starts the same mode again. GitHub's iOS simulators always lose the WebGL context, so they end up on canvas;
+  a run there says nothing about a real phone's first choice. The mode in use and the reasons are in the log (category `flash`).
 - Scale modes map to Ruffle's `showAll`, `noBorder` and `exactFit`.
 - Mute drops the gain on the page's audio taps to zero; recording taps the audio before the mute, so a muted game can still be recorded with sound.
 - Pause calls Ruffle's `pause()` and suspends the page's audio contexts; the app resigning active opens the pause menu.

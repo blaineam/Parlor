@@ -33,20 +33,23 @@ function post(message) {
 function fail(message) {
   post({ type: "error", message: String(message && message.message ? message.message : message) });
 }
-window.addEventListener("error", (event) => {
-  if (String(event.message || "").includes("panicked")) fail(event.message);
-});
 
 // ## Frames
 //
 // A WebGL canvas keeps its picture only until the frame that drew it ends. Kept, so a screenshot or a cover can read it.
 // Android's page has no screenshots or covers to read frames for, and keeping the buffer costs GPU time there, so it is Apple-only (window.ParlorFlash is Android's bridge).
-(function preserveDrawingBuffers() {
-  if (window.ParlorFlash) return;
+// A canvas whose GPU context the system took away stays black for good, so those are remembered (`lostCanvases`) and the player starts over.
+const lostCanvases = new WeakSet();
+(function patchContexts() {
+  const watched = new WeakSet();
   const getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (type, attributes) {
     if (type === "webgl" || type === "webgl2" || type === "experimental-webgl") {
-      attributes = Object.assign({}, attributes, { preserveDrawingBuffer: true });
+      if (!window.ParlorFlash) attributes = Object.assign({}, attributes, { preserveDrawingBuffer: true });
+      if (!watched.has(this)) {
+        watched.add(this);
+        this.addEventListener("webglcontextlost", () => lostCanvases.add(this));
+      }
     }
     return getContext.call(this, type, attributes);
   };
@@ -177,9 +180,71 @@ function canvas() {
   return player && player.shadowRoot ? player.shadowRoot.querySelector("canvas") : null;
 }
 
-// One attempt with one renderer. Resolves once a canvas exists and has been drawn into for a moment, or with the
-// reason it never was. A GPU renderer that cannot compile its shaders panics on its first draw (the iOS Simulator
-// does); the caller then tries Ruffle's canvas renderer.
+// ## Drawing modes
+//
+// Ruffle has several ways to draw. Its first choice (WebGL through wgpu) can crash on its first frames where the system's
+// GPU refuses it, and after a crash Ruffle refuses every further player in the same page ("Ruffle is panicking!"), so
+// trying the next way takes a fresh page. What the next page needs is kept in `sessionStorage`; the app sees nothing of
+// it but a slightly longer start. `null` is Ruffle's own choice.
+const RENDERERS = [null, "webgl", "canvas"];
+const RETRY_KEY = "parlor.flash.retry";
+// A movie that has drawn for this long was started fine by its renderer: a later crash (the system took the GPU away)
+// starts the same one again, a few times at most, instead of moving on to a slower one.
+const SETTLED_MS = 20000;
+const MAX_STARTS = 8;
+
+let run = null;        // { config, step, starts, reasons, paused } of this page
+let watchTimer = null;
+
+function takeRetry() {
+  try {
+    const text = sessionStorage.getItem(RETRY_KEY);
+    sessionStorage.removeItem(RETRY_KEY);
+    const kept = text ? JSON.parse(text) : null;
+    return kept && Date.now() - kept.at < 10000 ? kept : null;   // an old one belongs to a page that was closed
+  } catch (error) { return null; }
+}
+
+// Why the player is dead, in one line, or null while it is well.
+function failure() {
+  const root = player && player.shadowRoot;
+  const panic = root && root.querySelector("#panic");
+  if (panic) {
+    const details = Array.from(panic.querySelectorAll("textarea, pre")).map((e) => e.value || e.textContent).join("\n") || panic.textContent || "";
+    const line = /Error message: ([^\n]*)\n?([^\n]*)/.exec(details) || /Error: ([^\n]*)/.exec(details);
+    const text = line ? line.slice(1).filter(Boolean).join(" ") : details;
+    return text.replace(/\S*\/([\w.-]+\/src\/)/g, "$1").replace(/\s+/g, " ").trim().slice(0, 200) || "the player crashed";
+  }
+  const picture = canvas();
+  if (picture && lostCanvases.has(picture)) return "the system took the graphics away";
+  return null;
+}
+
+// The next way to draw, in a fresh page; or, when none is left, the reasons, to the app.
+function startOver(reason, sameRenderer) {
+  clearInterval(watchTimer);
+  stage.style.visibility = "hidden";   // not Ruffle's own crash screen
+  const next = Object.assign({}, run, {
+    step: sameRenderer ? run.step : run.step + 1,
+    starts: run.starts + 1,
+    at: Date.now(),
+    reasons: run.reasons.concat((RENDERERS[run.step] || "default") + ": " + reason),
+  });
+  next.config = Object.assign({}, run.config, { settings, muted: !window.parlorAudio.speakersOn });
+  const giveUp = () => {
+    try { sessionStorage.removeItem(RETRY_KEY); } catch (error) { /* ignored */ }
+    fail("The Flash player could not draw this game.\n" + next.reasons.slice(-RENDERERS.length).join("\n"));
+  };
+  if (next.step >= RENDERERS.length || next.starts >= MAX_STARTS) { giveUp(); return; }
+  flushSaves(false);
+  try { sessionStorage.setItem(RETRY_KEY, JSON.stringify(next)); } catch (error) { giveUp(); return; }
+  location.reload();
+  // A host that refuses the reload would leave a hidden stage forever.
+  setTimeout(giveUp, 5000);
+}
+
+// One start with one renderer. Resolves with null once a canvas exists and has been drawn into for a moment, or with
+// the reason it never was.
 function attempt(renderer) {
   return new Promise((resolve) => {
     window.RufflePlayer.config = Object.assign({}, window.RufflePlayer.config, options(renderer));
@@ -188,31 +253,63 @@ function attempt(renderer) {
     player = candidate;
 
     let done = false;
-    const finish = (outcome) => {
+    const finish = (reason) => {
       if (done) return;
       done = true;
       clearInterval(watch);
-      resolve(outcome);
+      resolve(reason);
     };
-    const panic = () => {
-      const screen = candidate.shadowRoot && candidate.shadowRoot.querySelector("#panic");
-      return screen ? (screen.textContent || "").trim().slice(0, 300) : null;
-    };
-
-    candidate.addEventListener("error", (event) => {
-      finish({ ok: false, reason: panic() || String((event && event.error) || "the movie could not be played") });
-    });
+    candidate.addEventListener("error", (event) => finish(failure() || String((event && event.error) || "the movie could not be played")));
     candidate.ruffle().load(Object.assign({ url: "movie.swf" }, options(renderer)))
-      .catch((error) => finish({ ok: false, reason: panic() || String(error) }));
+      .catch((error) => finish(failure() || String(error)));
 
     let seen = 0;
     const watch = setInterval(() => {
-      const reason = panic();
-      if (reason) { finish({ ok: false, reason, panicked: true }); return; }
+      const reason = failure();
+      if (reason) { finish(reason); return; }
       if (canvas()) seen += 1;
-      if (seen >= 8) finish({ ok: true });
+      if (seen >= 8) finish(null);
     }, 50);
   });
+}
+
+// After the start: a crash or a lost picture is noticed and the player starts over.
+function keepWatch() {
+  const began = performance.now();
+  watchTimer = setInterval(() => {
+    const reason = failure();
+    if (reason) startOver(reason, performance.now() - began > SETTLED_MS);
+  }, 100);
+}
+
+async function begin(next) {
+  run = next;
+  settings = Object.assign(settings, run.config.settings || {});
+  window.parlorAudio.speakersOn = run.config.muted !== true;
+  window.RufflePlayer = window.RufflePlayer || {};
+  window.RufflePlayer.config = options(RENDERERS[run.step]);
+  try {
+    await loadScript();
+  } catch (error) {
+    fail(error);
+    return;
+  }
+
+  const reason = await attempt(RENDERERS[run.step]);
+  if (reason) { startOver(reason, false); return; }
+
+  try { metadata = Object.assign({}, player.ruffle().metadata || {}); } catch (error) { /* keep the default */ }
+  player.setAttribute("tabindex", "0");
+  player.focus();
+  post({
+    type: "ready", width: metadata.width || 550, height: metadata.height || 400,
+    frameRate: metadata.frameRate || 0, swfVersion: metadata.swfVersion || 0,
+    hasAudio: window.parlorAudio.taps.length > 0,
+    renderer: RENDERERS[run.step] || "default", reasons: run.reasons,
+  });
+  window.parlorSaves.timer = setInterval(() => flushSaves(false), 3000);
+  keepWatch();
+  if (run.paused) window.parlorPlayer.pause();
 }
 
 // ## Input from the app
@@ -266,32 +363,11 @@ function placePointer(type) {
 window.parlorPlayer = {
   // Called once by the app with the saves it kept and the playback settings.
   async load(config) {
-    settings = Object.assign(settings, config.settings || {});
     if (config.reset === true) { try { localStorage.clear(); } catch (error) { /* ignored */ } }   // after Erase saves: nothing an earlier page left may survive
     restoreSaves(config.saves);
-    window.parlorAudio.speakersOn = config.muted !== true;
-    window.RufflePlayer = window.RufflePlayer || {};
-    window.RufflePlayer.config = options(null);
-    try {
-      await loadScript();
-    } catch (error) {
-      fail(error);
-      return;
-    }
-
-    let outcome = config.forceCanvas ? { ok: false, panicked: true } : await attempt(null);
-    if (!outcome.ok && outcome.panicked) outcome = await attempt("canvas");
-    if (!outcome.ok) { fail(outcome.reason); return; }
-
-    try { metadata = Object.assign({}, player.ruffle().metadata || {}); } catch (error) { /* keep the default */ }
-    player.setAttribute("tabindex", "0");
-    player.focus();
-    post({
-      type: "ready", width: metadata.width || 550, height: metadata.height || 400,
-      frameRate: metadata.frameRate || 0, swfVersion: metadata.swfVersion || 0,
-      hasAudio: window.parlorAudio.taps.length > 0,
-    });
-    window.parlorSaves.timer = setInterval(() => flushSaves(false), 3000);
+    // The saves live in `localStorage` from here on, a fresh page included.
+    const kept = Object.assign({}, config, { saves: {}, reset: false });
+    await begin({ config: kept, step: config.forceCanvas ? RENDERERS.indexOf("canvas") : 0, starts: 0, reasons: [], paused: false });
   },
 
   setMuted(muted) {
@@ -300,6 +376,7 @@ window.parlorPlayer = {
   },
 
   pause() {
+    if (run) run.paused = true;
     releaseKeys();
     try { player.ruffle().pause(); } catch (error) { /* not ready */ }
     for (const tap of window.parlorAudio.taps) { try { tap.context.suspend(); } catch (error) { /* ignored */ } }
@@ -307,6 +384,7 @@ window.parlorPlayer = {
   },
 
   resume() {
+    if (run) run.paused = false;
     for (const tap of window.parlorAudio.taps) { try { tap.context.resume(); } catch (error) { /* ignored */ } }
     try { player.ruffle().play(); } catch (error) { /* not ready */ }
     if (player) player.focus();
@@ -339,7 +417,7 @@ window.parlorPlayer = {
 
   restart() {
     releaseKeys();
-    if (player) player.ruffle().load(Object.assign({ url: "movie.swf" }, options(null)));
+    if (player) player.ruffle().load(Object.assign({ url: "movie.swf" }, options(run && RENDERERS[run.step])));
   },
 
   flush() { flushSaves(true); },
@@ -436,7 +514,8 @@ function base64(bytes) {
   return btoa(text);
 }
 
-post({ type: "page" });
+const retry = takeRetry();
+if (retry) begin(retry); else post({ type: "page" });
 </script>
 </body>
 </html>

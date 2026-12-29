@@ -116,5 +116,81 @@ final class FlashRuntimeTests: XCTestCase {
         XCTAssertFalse(UserDefaults.standard.bool(forKey: key))
         XCTAssertFalse(FlashSession(game: game).muted)
     }
+
+    /// A real movie of three frames: a 550 x 400 stage in one colour.
+    private func realMovie() throws -> URL {
+        func bits(_ v: Int, _ n: Int) -> String { let b = String(v, radix: 2); return String(repeating: "0", count: n - b.count) + b }
+        var rect = bits(15, 5) + [0, 550 * 20, 0, 400 * 20].map { bits($0, 15) }.joined()
+        while rect.count % 8 != 0 { rect += "0" }
+        var body = Data(stride(from: 0, to: rect.count, by: 8).map { UInt8(rect.dropFirst($0).prefix(8), radix: 2)! })
+        body.append(contentsOf: [0, 12, 3, 0, 0x43, 0x02, 30, 140, 90, 0x40, 0, 0x40, 0, 0x40, 0, 0, 0])   // 12 fps, 3 frames; background; ShowFrame x 3; End
+        var file = Data("FWS".utf8); file.append(8)
+        withUnsafeBytes(of: UInt32(8 + body.count).littleEndian) { file.append(contentsOf: $0) }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("flash-start-\(UUID().uuidString).swf")
+        try (file + body).write(to: url)
+        return url
+    }
+
+    @MainActor private func start(takingTheGraphicsAway pages: Int) async throws -> FlashHost.Ready {
+        let movie = try realMovie()
+        defer { try? FileManager.default.removeItem(at: movie) }
+        let host = try XCTUnwrap(FlashHost(movie: movie, saves: nil, network: .blocked, muted: true, scale: "showAll", rules: nil))
+        // The first pages lose their WebGL picture as soon as they have one, the way a phone's GPU process takes it away.
+        host.webView.configuration.userContentController.addUserScript(WKUserScript(source: """
+        (() => { const n = +(sessionStorage.getItem("test.page") || 0); sessionStorage.setItem("test.page", n + 1); if (n >= \(pages)) return;
+          const get = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (type, a) { const c = get.call(this, type, a);
+            if (c && /webgl/.test(type)) setTimeout(() => { const x = c.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }, 0); return c; }; })();
+        """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let window = UIOrNSWindow.showing(host.webView)
+        defer { host.shutdown(); withExtendedLifetime(window) {} }
+        let done = expectation(description: "the movie starts"); done.assertForOverFulfill = false
+        var ready: FlashHost.Ready?, failure: String?
+        host.onReady = { ready = $0; done.fulfill() }
+        host.onError = { failure = $0; done.fulfill() }
+        await fulfillment(of: [done], timeout: 80)
+        XCTAssertNil(failure)
+        return try XCTUnwrap(ready)
+    }
+
+    /// Ruffle refuses every new player in a page where one crashed, so the next way to draw needs a fresh page: before this
+    /// was so, one lost WebGL context meant "Can't start this game" for good.
+    @MainActor func testAMovieStartsWhenTheGraphicsAreTakenAwayFromTheFirstPlayers() async throws {
+        let ready = try await start(takingTheGraphicsAway: 2)
+        XCTAssertEqual(ready.width, 550)
+        XCTAssertEqual(ready.renderer, "canvas")
+        XCTAssertEqual(ready.reasons.count, 2, "\(ready.reasons)")
+    }
+
+    @MainActor func testAMovieStarts() async throws {
+        let ready = try await start(takingTheGraphicsAway: 0)
+        XCTAssertEqual(ready.height, 400)
+        print("flash start: \(ready)")
+    }
+}
+
+/// The web view on screen: a page that is not in a window gets no animation frames.
+@MainActor private enum UIOrNSWindow {
+    #if os(iOS)
+    static func showing(_ view: UIView) -> UIWindow {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = scene.map(UIWindow.init(windowScene:)) ?? UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = UIViewController()
+        window.windowLevel = .alert
+        window.isHidden = false
+        view.frame = CGRect(x: 0, y: 100, width: 390, height: 300)
+        window.addSubview(view)
+        return window
+    }
+    #else
+    static func showing(_ view: NSView) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 550, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        view.frame = window.contentView!.bounds
+        window.contentView!.addSubview(view)
+        window.orderFront(nil)
+        return window
+    }
+    #endif
 }
 #endif

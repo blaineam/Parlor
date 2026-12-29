@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #if !os(tvOS)
 import Foundation
+import OSLog
 import WebKit
+
+private let flashLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Parlor", category: "flash")
 
 /// One web view running Ruffle on one movie: the page, its message channel, and a small typed API over the page's own.
 ///
@@ -11,9 +14,14 @@ import WebKit
 /// allowed the network for this game.
 @MainActor
 final class FlashHost: NSObject {
-    struct Ready: Equatable { var width: Int, height: Int, frameRate: Double, swfVersion: Int, hasAudio: Bool }
+    struct Ready: Equatable {
+        var width: Int, height: Int, frameRate: Double, swfVersion: Int, hasAudio: Bool
+        /// Which of Ruffle's ways to draw is playing the movie, and why the ones before it did not (player.html, "Drawing modes").
+        var renderer = "default", reasons: [String] = []
+    }
 
     let webView: WKWebView
+    /// The movie is on screen. Comes again if the page had to start the movie over (the system took its graphics away).
     var onReady: ((Ready) -> Void)?
     var onError: ((String) -> Void)?
     /// The movie's saves as a JSON object of key to value, whenever they change and when the page is told to flush.
@@ -133,9 +141,15 @@ extension FlashHost: WKScriptMessageHandler {
         switch type {
         case "page": start()
         case "ready":
-            onReady?(Ready(width: body["width"] as? Int ?? 550, height: body["height"] as? Int ?? 400,
-                           frameRate: body["frameRate"] as? Double ?? 0, swfVersion: body["swfVersion"] as? Int ?? 0, hasAudio: body["hasAudio"] as? Bool ?? false))
-        case "error": onError?(body["message"] as? String ?? "The movie could not be played.")
+            let ready = Ready(width: body["width"] as? Int ?? 550, height: body["height"] as? Int ?? 400,
+                              frameRate: body["frameRate"] as? Double ?? 0, swfVersion: body["swfVersion"] as? Int ?? 0, hasAudio: body["hasAudio"] as? Bool ?? false,
+                              renderer: body["renderer"] as? String ?? "default", reasons: body["reasons"] as? [String] ?? [])
+            flashLog.notice("Flash is drawing with \(ready.renderer, privacy: .public); before it: \(ready.reasons.joined(separator: " | "), privacy: .public)")
+            onReady?(ready)
+        case "error":
+            let message = body["message"] as? String ?? "The movie could not be played."
+            flashLog.error("Flash failed: \(message, privacy: .public)")
+            onError?(message)
         case "saves": if let s = body["entries"] as? String { onSaves?(s) }
         case "screenshot":
             let tag = body["tag"] as? String ?? ""
