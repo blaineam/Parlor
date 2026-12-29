@@ -10,6 +10,14 @@ typealias Img = NSImage
 
 let root = Bundle.main.resourceURL!.appendingPathComponent("rig")
 let logFile: FileHandle? = ProcessInfo.processInfo.environment["RIGLOG"].flatMap { FileManager.default.createFile(atPath: $0, contents: nil); return FileHandle(forWritingAtPath: $0) }
+let diagScript = """
+(()=>{ const out=[]; const p=document.querySelector('ruffle-player'); if(!p) return 'no player'; const k=p.shadowRoot.querySelector('canvas');
+ out.push('vis='+document.visibilityState, 'playing='+(()=>{try{return p.ruffle().isPlaying}catch(e){return e}})(), 'audio='+(window.parlorAudio?window.parlorAudio.taps.map(t=>t.context.state).join():''));
+ if(k){ const t=document.createElement('canvas'); t.width=t.height=24; const x=t.getContext('2d'); x.drawImage(k,0,0,24,24); const d=x.getImageData(0,0,24,24).data; const s=new Set(); for(let i=0;i<d.length;i+=4) s.add(d[i]+','+d[i+1]+','+d[i+2]+','+d[i+3]); out.push('canvascolours='+s.size+' first='+[...s].slice(0,3).join(';'));
+  let e=k; while(e){ const c=e.nodeType===1?getComputedStyle(e):null; if(c){ const r=e.getBoundingClientRect(); out.push('<'+e.tagName+(e.id?'#'+e.id:'')+' '+[r.x,r.y,r.width,r.height].map(Math.round).join(',')+' '+c.display+' '+c.visibility+' o='+c.opacity+' z='+c.zIndex+' pos='+c.position+' bg='+c.backgroundColor+' ov='+c.overflow+' tf='+c.transform+' cv='+c.contentVisibility+'>'); } e=e.parentNode||e.host; if(e instanceof ShadowRoot) e=e.host; if(e===document) break; }
+  out.push('at centre: '+(p.shadowRoot.elementsFromPoint?p.shadowRoot.elementsFromPoint(200,150).map(e=>e.tagName+'#'+e.id).join('>'):'')+' doc: '+document.elementsFromPoint(200,150).map(e=>e.tagName+'#'+e.id).join('>')); }
+ return out.join(' | '); })()
+"""
 func say(_ s: String) { print(s); fflush(stdout); logFile?.write(Data((s + "\n").utf8)) }
 
 struct Case: Decodable { var name: String; var runtime: String; var page: String; var renderer: String?; var quality: String?; var game: String; var seconds: Double?; var script: String?; var inject: String? }
@@ -74,6 +82,15 @@ struct Case: Decodable { var name: String; var runtime: String; var page: String
         let b = Double(await js("window.__raf")) ?? 0
         say("  raf/s: \(String(format: "%.1f", (b - a) / 3))  canvas: \(await js("(()=>{const k=document.querySelector('ruffle-player')?.shadowRoot?.querySelector('canvas');return k?k.width+'x'+k.height:'none'})()"))")
         if let s = c.script { _ = await js(s); try? await Task.sleep(nanoseconds: 4_000_000_000) }
+        say("  diag: \(await js(diagScript))")
+        #if os(macOS)
+        let shotFile = "/tmp/shot-\(c.name).png"
+        let sc0 = Process(); sc0.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); sc0.arguments = ["-x", shotFile]; try? sc0.run(); sc0.waitUntilExit()
+        if let big = NSImage(contentsOfFile: shotFile) {
+            let small = NSImage(size: NSSize(width: 480, height: 480 * big.size.height / big.size.width)); small.lockFocus(); big.draw(in: NSRect(origin: .zero, size: small.size)); small.unlockFocus()
+            if let d = jpeg(small) { say("IMG-BEGIN screen-\(c.name)"); say(d.base64EncodedString(options: .lineLength76Characters)); say("IMG-END") }
+        }
+        #endif
         let img: Img? = await withCheckedContinuation { k in let sc = WKSnapshotConfiguration(); sc.snapshotWidth = 360; web!.takeSnapshot(with: sc) { i, _ in k.resume(returning: i) } }
         if let img, let d = jpeg(img) { say("IMG-BEGIN \(c.name)"); say(d.base64EncodedString(options: .lineLength76Characters)); say("IMG-END") } else { say("  no snapshot") }
         i += 1; next()
