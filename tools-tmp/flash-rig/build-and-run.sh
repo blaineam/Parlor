@@ -6,17 +6,17 @@ src=("$here/main.swift" "$repo/Apple/Parlor/Sources/Flash/FlashSchemeHandler.swi
 app="$RUNNER_TEMP/$mode/Rig.app"
 plist() { cat <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>com.parlor.flashrig</string><key>CFBundleExecutable</key><string>Rig</string><key>CFBundleName</key><string>Rig</string>
+<key>CFBundleIdentifier</key><string>com.parlor.flashrig</string><key>CFBundleExecutable</key><string>RigApp</string><key>CFBundleName</key><string>Rig</string>
 <key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>UILaunchScreen</key><dict/></dict></plist>
 P
 }
 if [ "$mode" = mac ]; then
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"; plist > "$app/Contents/Info.plist"; cp -R "$RIG" "$app/Contents/Resources/rig"
-  swiftc -parse-as-library -swift-version 5 -target arm64-apple-macos14.0 "${src[@]}" -o "$app/Contents/MacOS/Rig" 2>&1 | grep error: ; codesign -s - -f "$app"
-  perl -e 'alarm 1500; exec @ARGV' "$app/Contents/MacOS/Rig" 2>/dev/null
+  swiftc -parse-as-library -swift-version 5 -target arm64-apple-macos14.0 "${src[@]}" -o "$app/Contents/MacOS/RigApp" 2>&1 | grep error: ; codesign -s - -f "$app"
+  perl -e 'alarm 1500; exec @ARGV' "$app/Contents/MacOS/RigApp" 2>/dev/null
 else
   mkdir -p "$app"; plist > "$app/Info.plist"; cp -R "$RIG" "$app/rig"
-  xcrun -sdk iphonesimulator swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios17.0-simulator "${src[@]}" -o "$app/Rig" 2>&1 | grep -v warning: | tail -25; [ -x "$app/Rig" ] || exit 1; codesign -s - -f "$app"
+  xcrun -sdk iphonesimulator swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios17.0-simulator "${src[@]}" -o "$app/RigApp" 2>&1 | grep -v warning: | tail -25; [ -f "$app/RigApp" ] || exit 1; codesign -s - -f "$app"
   xcrun simctl list runtimes | grep iOS
   xcrun simctl list runtimes -j | python3 -c "
 import json,sys

@@ -192,6 +192,7 @@ const RETRY_KEY = "parlor.flash.retry";
 // starts the same one again, a few times at most, instead of moving on to a slower one.
 const SETTLED_MS = 20000;
 const MAX_STARTS = 8;
+const PATIENCE_MS = 30000;   // a start that shows nothing for this long is not coming
 
 let run = null;        // { config, step, starts, reasons, paused } of this page
 let watchTimer = null;
@@ -264,8 +265,9 @@ function attempt(renderer) {
       .catch((error) => finish(failure() || String(error)));
 
     let seen = 0;
+    const began = performance.now();
     const watch = setInterval(() => {
-      const reason = failure();
+      const reason = failure() || (performance.now() - began > PATIENCE_MS ? "nothing was drawn" : null);
       if (reason) { finish(reason); return; }
       if (canvas()) seen += 1;
       if (seen >= 8) finish(null);
