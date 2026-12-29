@@ -1,0 +1,78 @@
+# Temporary, on tmp/upright-shell* only: the player held upright, before and after, on three screens.
+name: tmp-upright-shell
+on:
+  push:
+    branches: ["tmp/upright-shell*"]
+permissions:
+  contents: read
+concurrency:
+  group: tmp-upright-shell-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { variant: [before, after] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - if: matrix.variant == 'before'
+        run: git checkout origin/claude/tv-screens -- Apple/Parlor/Sources Apple/Parlor/Tests/SkinSheetTests.swift Apple/Parlor/Tests/Logic Apple/Parlor/Tests/NetplayPlatformTests.swift
+      - run: |
+          best="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"; sudo xcode-select -s "$best/Contents/Developer"; xcodebuild -version
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"; mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+          echo '{}' > Apple/Parlor/Resources/miller-suite-registry.json
+          brew install xcodegen cmake || true
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with: { targets: aarch64-apple-ios-sim }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with: { key: ios-sim }
+      - run: scripts/build-host.sh iphonesimulator
+      - name: Cores
+        run: for c in mupen64plus_next fceumm mgba gearsystem melonds_ds bumperbash; do echo "== $c"; scripts/build-core.sh $c iphonesimulator 2>&1 | tail -3 || true; done; ls -l build/cores/iphonesimulator
+      - name: Build
+        working-directory: Apple/Parlor
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild build-for-testing -project Parlor.xcodeproj -scheme ParlorFlashUI -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD |warning: .*Parlor/Sources" | tail -40
+      - name: Shots
+        working-directory: Apple/Parlor
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/swf; python3 - <<'P'
+          import struct
+          w,h=550*20,400*20
+          def bits(v,n): return format(v,'0%db'%n)
+          s=bits(15,5)+''.join(bits(v,15) for v in (0,w,0,h)); s+='0'*(-len(s)%8)
+          rect=bytes(int(s[i:i+8],2) for i in range(0,len(s),8))
+          tag=lambda c,b: struct.pack('<H',c<<6|len(b))+b
+          body=rect+struct.pack('<HH',12<<8,2)+tag(9,bytes((30,140,90)))+tag(1,b'')+tag(1,b'')+tag(0,b'')
+          open('/tmp/swf/Band Test.swf','wb').write(b'FWS'+bytes([8])+struct.pack('<I',8+len(body))+body)
+          P
+          xcrun simctl list runtimes | tail -5
+          rt=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(r[-1]['identifier'])")
+          for pair in "max|iPhone 17 Pro Max" "se|iPhone SE (3rd generation)" "ipad|iPad (A16)"; do
+            tag="${pair%%|*}"; name="${pair#*|}"
+            udid=$(xcrun simctl create "shots-$tag" "$name" "$rt") || { echo "no $name"; continue; }
+            echo "${{ matrix.variant }}-$tag" > /tmp/shots-tag
+            xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
+            xcodebuild test-without-building -project Parlor.xcodeproj -scheme ParlorFlashUI -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:ParlorFlashUITests/UprightShots 2>&1 | grep -E "error:|TEST |Test Case" | tail -8
+            xcrun simctl shutdown "$udid"
+          done
+          ls -l /tmp/shots
+      - name: Every pad, drawn by the app's own code
+        if: ${{ !cancelled() }}
+        working-directory: Apple/Parlor
+        env: { TEST_RUNNER_PARLOR_SKIN_SHEETS: /tmp/sheets }
+        run: |
+          udid=$(xcrun simctl list devices available | grep -E "shots-max" | grep -oE "[0-9A-F-]{36}" | head -1)
+          xcodebuild test -project Parlor.xcodeproj -scheme Parlor -destination "id=$udid" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd2" -only-testing:ParlorTests/SkinSheetTests 2>&1 | grep -E "error:|TEST |Test Case" | tail -20
+          mkdir -p /tmp/shots; for f in /tmp/sheets/after-*.png; do cp "$f" "/tmp/shots/${{ matrix.variant }}-sheet-$(basename "$f")"; done; true
+      - if: ${{ !cancelled() }}
+        run: cd /tmp/shots && for f in *.png; do sips -Z 1800 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null; rm "$f"; done; ls -l
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with: { name: "shots-${{ matrix.variant }}", path: /tmp/shots, retention-days: 3 }
