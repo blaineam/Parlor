@@ -11,12 +11,12 @@ typealias Img = NSImage
 let root = Bundle.main.resourceURL!.appendingPathComponent("rig")
 let logFile: FileHandle? = ProcessInfo.processInfo.environment["RIGLOG"].flatMap { FileManager.default.createFile(atPath: $0, contents: nil); return FileHandle(forWritingAtPath: $0) }
 let diagScript = """
-(()=>{ const out=[]; const p=document.querySelector('ruffle-player'); if(!p) return 'no player'; const k=p.shadowRoot.querySelector('canvas');
+(()=>{ const out=[]; try { const p=document.querySelector('ruffle-player'); if(!p) return 'no player'; const k=p.shadowRoot.querySelector('canvas');
  out.push('vis='+document.visibilityState, 'playing='+(()=>{try{return p.ruffle().isPlaying}catch(e){return e}})(), 'audio='+(window.parlorAudio?window.parlorAudio.taps.map(t=>t.context.state).join():''));
  if(k){ const t=document.createElement('canvas'); t.width=t.height=24; const x=t.getContext('2d'); x.drawImage(k,0,0,24,24); const d=x.getImageData(0,0,24,24).data; const s=new Set(); for(let i=0;i<d.length;i+=4) s.add(d[i]+','+d[i+1]+','+d[i+2]+','+d[i+3]); out.push('canvascolours='+s.size+' first='+[...s].slice(0,3).join(';'));
   let e=k; while(e){ const c=e.nodeType===1?getComputedStyle(e):null; if(c){ const r=e.getBoundingClientRect(); out.push('<'+e.tagName+(e.id?'#'+e.id:'')+' '+[r.x,r.y,r.width,r.height].map(Math.round).join(',')+' '+c.display+' '+c.visibility+' o='+c.opacity+' z='+c.zIndex+' pos='+c.position+' bg='+c.backgroundColor+' ov='+c.overflow+' tf='+c.transform+' cv='+c.contentVisibility+'>'); } e=e.parentNode||e.host; if(e instanceof ShadowRoot) e=e.host; if(e===document) break; }
   out.push('at centre: '+(p.shadowRoot.elementsFromPoint?p.shadowRoot.elementsFromPoint(200,150).map(e=>e.tagName+'#'+e.id).join('>'):'')+' doc: '+document.elementsFromPoint(200,150).map(e=>e.tagName+'#'+e.id).join('>')); }
- return out.join(' | '); })()
+ } catch(e) { out.push('THREW '+e+' '+(e&&e.stack)) } return out.join(' | '); })()
 """
 func say(_ s: String) { print(s); fflush(stdout); logFile?.write(Data((s + "\n").utf8)) }
 

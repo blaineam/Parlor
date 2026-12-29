@@ -1,25 +1,16 @@
 [
  {
+  "name": "control",
+  "runtime": "r060",
+  "page": "control.html",
+  "game": "burrowpop.swf",
+  "seconds": 5
+ },
+ {
   "name": "d-burrowpop-default",
   "runtime": "r060",
   "page": "new.html",
   "game": "burrowpop.swf",
   "seconds": 8
- },
- {
-  "name": "d-burrowpop-canvas",
-  "runtime": "r060",
-  "page": "new.html",
-  "game": "burrowpop.swf",
-  "seconds": 8,
-  "renderer": "canvas"
- },
- {
-  "name": "d-copter-webgl",
-  "runtime": "r060",
-  "page": "new.html",
-  "game": "copter.swf",
-  "seconds": 8,
-  "renderer": "webgl"
  }
 ]
