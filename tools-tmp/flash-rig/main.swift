@@ -11,7 +11,7 @@ typealias Img = NSImage
 let root = Bundle.main.resourceURL!.appendingPathComponent("rig")
 func say(_ s: String) { print(s); fflush(stdout) }
 
-struct Case: Decodable { var name: String; var runtime: String; var page: String; var renderer: String?; var quality: String?; var game: String; var seconds: Double?; var script: String? }
+struct Case: Decodable { var name: String; var runtime: String; var page: String; var renderer: String?; var quality: String?; var game: String; var seconds: Double?; var script: String?; var inject: String? }
 
 @MainActor final class Runner: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     var cases: [Case] = [], web: WKWebView?, i = 0, started = Date(), log: [String] = []
@@ -40,7 +40,7 @@ struct Case: Decodable { var name: String; var runtime: String; var page: String
           window.__raf=0; const tick=()=>{window.__raf++; requestAnimationFrame(tick)}; requestAnimationFrame(tick);
         })();
         """
-        cfg.userContentController.addUserScript(WKUserScript(source: tap, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        cfg.userContentController.addUserScript(WKUserScript(source: tap + (c.inject ?? ""), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController.add(self, name: "parlor")
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.navigationDelegate = self
