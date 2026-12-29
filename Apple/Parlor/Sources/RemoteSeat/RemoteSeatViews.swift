@@ -269,6 +269,8 @@ struct RemoteSeatRoster: View {
 /// dragged to whichever corner covers the least of the picture (the corner is remembered). It never reserves layout space.
 struct RemoteSeatHUD: View {
     @Bindable var model: RemoteSeatModel
+    /// Upright touch skins keep Menu and Fast in the top corners: the chip rests just inside them instead of on top.
+    var clearsTopButtons = false
     @State private var showPanel = false
     @State private var dimmed = false
     @State private var dragging: CGPoint?
@@ -362,9 +364,7 @@ struct RemoteSeatHUD: View {
 
     private func chipPosition(in size: CGSize) -> CGPoint {
         if let d = dragging { return d }
-        let x: CGFloat = corner % 2 == 1 ? size.width - 40 : 40
-        let y: CGFloat = corner >= 2 ? size.height - 28 : 28
-        return CGPoint(x: x, y: y)
+        return RemoteSeatPolicy.chipCentre(corner: corner, in: size, clearsTopButtons: clearsTopButtons)
     }
 }
 #endif

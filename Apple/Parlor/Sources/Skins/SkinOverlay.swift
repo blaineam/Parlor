@@ -209,6 +209,8 @@ struct SkinStage: View {
     /// A picture that is not the Metal game view (Flash games draw in a web view). Touches that miss every control then
     /// reach it, as they reach the touch screen on a DS.
     var customPicture: AnyView?
+    /// The shape of that picture, when it keeps one. Its view cannot be see-through, so on a shell it is made that shape instead.
+    var customAspect: CGFloat?
 
     @Environment(\.displayScale) private var displayScale
     @State private var art: UIImage?
@@ -222,6 +224,7 @@ struct SkinStage: View {
                 let skinScreen = session != nil ? rects.dropFirst().reduce(rects.first ?? CGRect(origin: .zero, size: size)) { $0.union($1) } : (rects.first ?? CGRect(origin: .zero, size: size))
                 // The picture takes all the room the controls leave (or the whole screen under translucent controls).
                 let screen = SkinPictureRegion.rect(layout: layout, geometry: g, container: size, safe: safe, controls: controls, skinScreen: skinScreen, placement: display.controls)
+                let onShell = SkinPictureRegion.showsShell(layout: layout, region: screen, container: size, safe: safe)
                 let regions = session == nil ? nil : Self.regions(layout: layout, rects: rects, in: screen)
                 ZStack(alignment: .topLeading) {
                     SkinBackdrop(background: layout.background)
@@ -236,9 +239,10 @@ struct SkinStage: View {
                         }
                     }
                     if let customPicture {
-                        customPicture.frame(width: screen.width, height: screen.height).position(x: screen.midX, y: screen.midY)
+                        let box = onShell ? PictureGeometry.fitted(aspect: customAspect, in: screen.size) : screen.size
+                        customPicture.frame(width: box.width, height: box.height).position(x: screen.midX, y: screen.midY)
                     } else {
-                        MetalGameView { view in attach(view) }
+                        MetalGameView(onShell: onShell) { view in attach(view) }
                             .frame(width: screen.width, height: screen.height)
                             .position(x: screen.midX, y: screen.midY)
                             .accessibilityLabel("Game screen")

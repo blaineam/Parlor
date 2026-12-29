@@ -94,6 +94,13 @@ enum PictureGeometry {
         let y = scaling == .fillWidth ? 0 : (view.1 - h) / 2
         return CGRect(x: Double(x), y: Double(y), width: Double(w), height: Double(h))
     }
+
+    /// The largest box of this shape inside `room`; the whole room when the shape is unknown.
+    static func fitted(aspect: CGFloat?, in room: CGSize) -> CGSize {
+        guard let a = aspect, a > 0, room.width > 0, room.height > 0 else { return room }
+        let w = min(room.width, room.height * a)
+        return CGSize(width: w, height: w / a)
+    }
 }
 
 /// One part of the core's frame drawn into its own box of the view: a half-open foldable puts each DS screen on its own side

@@ -53,7 +53,9 @@ final class SkinSheetTests: XCTestCase {
             if let decor = layout.decor { SkinRenderer.draw(decor: decor, geometry: g, in: cg) }
             let split = ds ? SkinStage.regions(layout: layout, rects: rects, in: box) : nil
             UIColor(red: 0.03, green: 0.02, blue: 0.08, alpha: 1).setFill()
-            for surround in split == nil ? [box] : rects { cg.fill(surround) }
+            // As in the player: the shell shows around a single picture, and each of two separate screens keeps its dark surround.
+            let shell = SkinPictureRegion.showsShell(layout: layout, region: box, container: room.size, safe: room.safe)
+            for surround in split == nil ? (shell ? [] : [box]) : rects { cg.fill(surround) }
             let pictures: [CGRect]
             if let regions = split {
                 pictures = regions.map { $0.rect(frameWidth: 256, frameHeight: 384, view: box.size).offsetBy(dx: box.minX, dy: box.minY) }

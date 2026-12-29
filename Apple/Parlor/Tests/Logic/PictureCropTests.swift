@@ -271,4 +271,82 @@ final class PictureCropTests: XCTestCase {
         XCTAssertEqual(SkinPictureRegion.rect(layout: layout, geometry: g, container: size, safe: .zero, controls: controls, skinScreen: screen), screen)
         XCTAssertEqual(SkinPictureRegion.rect(layout: layout, geometry: g, container: size, safe: .zero, controls: controls, skinScreen: screen, placement: .overPicture), CGRect(origin: .zero, size: size))
     }
+
+    // MARK: the shell reaches the picture (no dark band above the pad)
+
+    private let uprightRooms: [(String, CGSize, SkinInsets, SkinDevice)] = [
+        ("SE", CGSize(width: 375, height: 667), SkinInsets(top: 20, left: 0, bottom: 0, right: 0), .phone),
+        ("mini", CGSize(width: 375, height: 812), SkinInsets(top: 50, left: 0, bottom: 34, right: 0), .phone),
+        ("6.1", CGSize(width: 390, height: 844), SkinInsets(top: 47, left: 0, bottom: 34, right: 0), .phone),
+        ("Pro", CGSize(width: 402, height: 874), SkinInsets(top: 62, left: 0, bottom: 34, right: 0), .phone),
+        ("Pro Max", CGSize(width: 440, height: 956), SkinInsets(top: 62, left: 0, bottom: 34, right: 0), .phone),
+        ("iPad", CGSize(width: 820, height: 1180), SkinInsets(top: 24, left: 0, bottom: 20, right: 0), .pad),
+    ]
+
+    func testShellShowsAroundThePictureUprightOnEveryPadAndSize() {
+        for (name, size, safe, device) in uprightRooms {
+            for skin in BuiltInSkins.all {
+                let l = skin.layout(device: device, orientation: .portrait)!
+                let g = SkinGeometry(layout: l, container: size, safeInsets: safe)
+                let controls = l.resolve(in: g)
+                let room = SkinPictureRegion.rect(layout: l, geometry: g, container: size, safe: safe, controls: controls, skinScreen: l.screenRects(in: g)[0].rect)
+                XCTAssertTrue(SkinPictureRegion.showsShell(layout: l, region: room, container: size, safe: safe), "\(name) \(skin.id)")
+            }
+        }
+    }
+
+    func testTheReportedN64ScreenLeavesAStripTheShellFills() {
+        // Pro Max, 4:3 picture, Fill width: the strip between the picture and the pad that used to be a dark band.
+        let (_, size, safe, _) = uprightRooms[4]
+        let l = BuiltInSkins.classic(.n64).layout(device: .phone, orientation: .portrait)!
+        let g = SkinGeometry(layout: l, container: size, safeInsets: safe)
+        let room = SkinPictureRegion.rect(layout: l, geometry: g, container: size, safe: safe, controls: l.resolve(in: g), skinScreen: l.screenRects(in: g)[0].rect)
+        let picture = PictureGeometry.place(view: (Float(room.width), Float(room.height)), texture: (640, 480), aspect: 4.0 / 3.0, scaling: .fillWidth)
+        XCTAssertEqual(picture.width, 440, accuracy: 0.5)                 // the game still has the full width
+        XCTAssertGreaterThan(room.height - picture.height, 60)            // and does not reach the pad
+        XCTAssertTrue(SkinPictureRegion.showsShell(layout: l, region: room, container: size, safe: safe))
+    }
+
+    func testSidewaysTheWholeScreenIsThePicturesSoItStaysOpaque() {
+        let size = CGSize(width: 956, height: 440), safe = SkinInsets(top: 0, left: 62, bottom: 21, right: 62)
+        for skin in BuiltInSkins.all {
+            for s in [safe, .zero] {
+                let l = skin.layout(device: .phone, orientation: .landscape)!
+                let g = SkinGeometry(layout: l, container: size, safeInsets: s)
+                let room = SkinPictureRegion.rect(layout: l, geometry: g, container: size, safe: s, controls: l.resolve(in: g), skinScreen: l.screenRects(in: g)[0].rect)
+                XCTAssertFalse(SkinPictureRegion.showsShell(layout: l, region: room, container: size, safe: s), skin.id)
+            }
+        }
+    }
+
+    func testBackgroundArtNeverShowsBesideThePicture() {
+        var l = BuiltInSkins.classic(.n64).layout(device: .phone, orientation: .portrait)!
+        l.background.asset = "bezel.pdf"
+        XCTAssertFalse(SkinPictureRegion.showsShell(layout: l, region: CGRect(x: 40, y: 60, width: 300, height: 200), container: CGSize(width: 390, height: 844), safe: .zero))
+    }
+
+    func testAMovieOnAShellIsMadeItsOwnShape() {
+        let box = PictureGeometry.fitted(aspect: 550.0 / 400.0, in: CGSize(width: 440, height: 410))
+        XCTAssertEqual(box.width, 440, accuracy: 0.01); XCTAssertEqual(box.height, 320, accuracy: 0.01)
+        XCTAssertEqual(PictureGeometry.fitted(aspect: 0.5, in: CGSize(width: 440, height: 400)), CGSize(width: 200, height: 400))
+        XCTAssertEqual(PictureGeometry.fitted(aspect: nil, in: CGSize(width: 440, height: 400)), CGSize(width: 440, height: 400))
+    }
+
+    func testGuestChipRestsBetweenMenuAndFast() {
+        for (name, size, safe, device) in uprightRooms {
+            let hud = CGSize(width: size.width, height: size.height - safe.top - safe.bottom)
+            for skin in BuiltInSkins.all {
+                let l = skin.layout(device: device, orientation: .portrait)!
+                let buttons = l.resolve(in: SkinGeometry(layout: l, container: size, safeInsets: safe)).filter { ["menu", "ff"].contains($0.control.id) }
+                for corner in 0..<2 {
+                    let c = RemoteSeatPolicy.chipCentre(corner: corner, in: hud, clearsTopButtons: true)
+                    let chip = CGRect(x: c.x - 34, y: c.y + safe.top - 12, width: 68, height: 24)
+                    for b in buttons { XCTAssertFalse(chip.intersects(b.frame), "\(name) \(skin.id) \(b.control.id)") }
+                }
+            }
+        }
+        // Without a skin, and in the bottom corners, it stays where it was.
+        XCTAssertEqual(RemoteSeatPolicy.chipCentre(corner: 1, in: CGSize(width: 440, height: 860), clearsTopButtons: false), CGPoint(x: 400, y: 28))
+        XCTAssertEqual(RemoteSeatPolicy.chipCentre(corner: 3, in: CGSize(width: 440, height: 860), clearsTopButtons: true), CGPoint(x: 400, y: 832))
+    }
 }

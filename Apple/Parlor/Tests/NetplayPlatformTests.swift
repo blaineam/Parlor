@@ -402,4 +402,18 @@ final class GameViewTests: XCTestCase {
         XCTAssertNotNil(second.delegate)
         XCTAssertTrue(first.delegate === second.delegate, "both draw the same picture")
     }
+
+    /// Upright on a skin the room beside the picture is see-through (the shell shows there, not a dark band); every other view stays opaque.
+    func testOnlyAViewOnAShellIsSeeThrough() throws {
+        try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "no Metal here")
+        let session = PlayerSession(game: Game(title: "Bumper Bash", systemID: "gba", fileName: "a.gba"))
+        let onShell = GameView(), plain = GameView()
+        onShell.onShell = true
+        for v in [onShell, plain] { session.attach(view: v); v.delegate?.draw(in: v) }
+        XCTAssertFalse(onShell.isOpaque); XCTAssertEqual(onShell.clearColor.alpha, 0)
+        XCTAssertTrue(plain.isOpaque); XCTAssertEqual(plain.clearColor.alpha, 1)
+        onShell.onShell = false   // turned sideways: the picture has the whole screen
+        onShell.delegate?.draw(in: onShell)
+        XCTAssertTrue(onShell.isOpaque); XCTAssertEqual(onShell.clearColor.alpha, 1)
+    }
 }

@@ -239,7 +239,11 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
         let newFrame = flushPending()
         lock.lock(); let s = settings; let aspect = aspect; let split = regions; let crop = texture.map { effectiveCrop(width: $0.width, height: $0.height) } ?? .zero; lock.unlock()
         defer { if let tap = captureTap, let t = texture { tap.afterDraw(renderer: self, texture: t, newFrame: newFrame) } }
+        #if os(macOS)
         setSeeThrough(split != nil, view: view)
+        #else
+        setSeeThrough(split != nil || (view as? GameView)?.onShell == true, view: view)
+        #endif
         guard let tex = texture, let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
               let cb = queue.makeCommandBuffer(), let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
         let target = (Float(view.drawableSize.width), Float(view.drawableSize.height))
@@ -256,7 +260,8 @@ final class GameRenderer: NSObject, MTKViewDelegate, @unchecked Sendable {
     }
 
     /// With the two screens placed apart the view spans both and whatever lies between them (the skin's shell, its buttons),
-    /// so everything outside the screens has to stay transparent. The stage draws the dark boxes behind the screens.
+    /// so everything outside the screens has to stay transparent. The stage draws the dark boxes behind the screens. A single
+    /// picture on a skin's shell does the same with the room it does not fill.
     private func setSeeThrough(_ seeThrough: Bool, view: MTKView) {
         let alpha: Double = seeThrough ? 0 : 1
         guard view.clearColor.alpha != alpha else { return }
@@ -334,9 +339,17 @@ struct MetalGameView: NSViewRepresentable {
     func updateNSView(_ nsView: MTKView, context: Context) {}
 }
 #else
+/// The view a game is drawn in. Views of one session share its renderer, so what lies behind each one is the view's own business.
+final class GameView: MTKView {
+    /// A skin's shell is behind this view: whatever the picture leaves free stays see-through, so the shell reaches the picture
+    /// instead of a dark band.
+    var onShell = false
+}
+
 struct MetalGameView: UIViewRepresentable {
+    var onShell = false
     let make: (MTKView) -> Void
-    func makeUIView(context: Context) -> MTKView { let v = MTKView(); make(v); return v }
-    func updateUIView(_ uiView: MTKView, context: Context) {}
+    func makeUIView(context: Context) -> GameView { let v = GameView(); v.onShell = onShell; make(v); return v }
+    func updateUIView(_ uiView: GameView, context: Context) { uiView.onShell = onShell }
 }
 #endif
