@@ -14,7 +14,7 @@ final class UprightShots: XCTestCase {
         for (name, title) in games {
             XCUIDevice.shared.orientation = .portrait
             let app = XCUIApplication()
-            app.launchArguments = ["--install-starter", "--import-folder", "/tmp/swf", "--autoplay", title]
+            app.launchArguments = ["--touch-always", "--install-starter", "--import-folder", "/tmp/swf", "--autoplay", title]
             app.launch()
             sleep(name == "n64turn" ? 30 : 16)
             shot(name)
