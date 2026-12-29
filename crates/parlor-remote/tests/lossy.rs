@@ -118,11 +118,14 @@ impl Guest {
     }
 }
 
+/// 90 ms round trip, 2 % loss.
+const LOSSY: Impair = Impair { delay_ms: 45, loss: 0.02, seed: 0x5EA7, gap_ms: 0, every_ms: 5000 };
+
 struct Outcome { sent: u64, shown: usize, longest_freeze: Duration, keyframes: u64, inputs: usize, input_seq: u64 }
 
 /// `seconds` of a moving picture to one guest over the simulated link.
-fn play(rtx: bool, seconds: u64) -> Outcome {
-    let host = Remote::new(Config { loopback: true, stun: vec![], impair: Some(Impair { delay_ms: 45, loss: 0.02, seed: 0x5EA7 }), ..Config::default() }).unwrap();
+fn play(rtx: bool, seconds: u64, link: Impair) -> Outcome {
+    let host = Remote::new(Config { loopback: true, stun: vec![], impair: Some(link), ..Config::default() }).unwrap();
     let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
     let addr = sock.local_addr().unwrap();
     let mut rtc = Rtc::builder().build(Instant::now());
@@ -164,8 +167,8 @@ fn play(rtx: bool, seconds: u64) -> Outcome {
 
 #[test]
 fn frame_rate_holds_over_a_lossy_90ms_link_while_input_flows() {
-    let with = play(true, 12);
-    let without = play(false, 12);
+    let with = play(true, 12, LOSSY);
+    let without = play(false, 12, LOSSY);
     let fps = |o: &Outcome| o.shown as f64 / (o.sent as f64 / FPS as f64);
     eprintln!("RTX offered:     {:.1} fps shown of {FPS}, longest freeze {} ms, {} keyframes, {} of {} inputs arrived", fps(&with), with.longest_freeze.as_millis(), with.keyframes, with.inputs, with.input_seq);
     eprintln!("RTX not offered: {:.1} fps shown of {FPS}, longest freeze {} ms, {} keyframes, {} of {} inputs arrived", fps(&without), without.longest_freeze.as_millis(), without.keyframes, without.inputs, without.input_seq);
@@ -177,12 +180,25 @@ fn frame_rate_holds_over_a_lossy_90ms_link_while_input_flows() {
     assert!(with.inputs as f64 >= with.input_seq as f64 * 0.9, "{} of {} inputs arrived", with.inputs, with.input_seq);
     // The old offer: no retransmission is possible, so the same link shows a fraction of the frames, in second-long freezes.
     assert!((without.shown as f64) < without.sent as f64 * 0.6, "without RTX {} of {} frames were shown: is str0m retransmitting without RTX now?", without.shown, without.sent);
-    assert!(without.longest_freeze > with.longest_freeze);
+    // No frame shown at all (the first keyframe was hit) leaves no gap to measure, and is the worst case of the same thing.
+    assert!(without.shown < 2 || without.longest_freeze > with.longest_freeze);
+}
+
+/// A link that drops out for a quarter of a second now and then and loses a few packets in between. All of it can be resent, but only if
+/// the engine keeps resending past str0m's default share (15 % of a second's bytes), which one such dropout already uses up.
+/// With that default the same link shows about a fifth of the frames.
+#[test]
+fn a_short_dropout_is_repaired_and_does_not_stop_the_resending() {
+    let o = play(true, 15, Impair { loss: 0.03, gap_ms: 250, every_ms: 1500, ..LOSSY });
+    eprintln!("dropouts: {} of {} frames shown, longest freeze {} ms, {} keyframes", o.shown, o.sent, o.longest_freeze.as_millis(), o.keyframes);
+    assert!(o.shown as f64 >= o.sent as f64 * 0.75, "only {} of {} frames shown", o.shown, o.sent);
+    assert!(o.longest_freeze < Duration::from_millis(1800), "a {} ms freeze", o.longest_freeze.as_millis());
 }
 
 #[test]
 fn impair_parses_its_settings() {
-    assert_eq!(Impair::parse("delay=45,loss=0.02"), Some(Impair { delay_ms: 45, loss: 0.02, seed: 1 }));
-    assert_eq!(Impair::parse("loss=0.1,seed=9"), Some(Impair { delay_ms: 0, loss: 0.1, seed: 9 }));
+    assert_eq!(Impair::parse("delay=45,loss=0.02"), Some(Impair { delay_ms: 45, loss: 0.02, seed: 1, gap_ms: 0, every_ms: 5000 }));
+    assert_eq!(Impair::parse("loss=0.1,seed=9"), Some(Impair { delay_ms: 0, loss: 0.1, seed: 9, gap_ms: 0, every_ms: 5000 }));
+    assert_eq!(Impair::parse("gap=250,every=1500"), Some(Impair { delay_ms: 0, loss: 0.0, seed: 1, gap_ms: 250, every_ms: 1500 }));
     assert_eq!(Impair::parse("speed=9"), None);
 }
