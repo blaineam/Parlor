@@ -65,7 +65,8 @@ rows and no fast-forward: they cannot apply to a web runtime, so they are not sh
 unavailable for Flash.
 
 - Drawing modes: Ruffle's own first choice (wgpu over WebGL), then its older WebGL renderer, then canvas (`RENDERERS` in `player.html`).
-  A player counts as failed on Ruffle's panic screen, an error, or a `webglcontextlost` on its canvas, at the start or later. After a panic
+  A player counts as failed on Ruffle's panic screen, a panic line in the console (a crash inside a start shows nothing else), an error, a
+  `webglcontextlost` on its canvas, at the start or later, or 30 seconds with nothing drawn. After a panic
   Ruffle refuses every new player in the same page, so the next mode gets a fresh page (`location.reload()`, state in `sessionStorage`).
   A loss after 20 seconds starts the same mode again. GitHub's iOS simulators always lose the WebGL context, so they end up on canvas;
   a run there says nothing about a real phone's first choice. The mode in use and the reasons are in the log (category `flash`).
