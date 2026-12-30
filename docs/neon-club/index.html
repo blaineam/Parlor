@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://licensed.wemiller.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Neon Club · Parlor</title><meta name="theme-color" content="#0b0720">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css"><link rel="stylesheet" href="club.css">
+</head><body>
+<header class="nav"><div class="wrap"><a class="brand" href="../"><img src="../assets/icon-app.png" alt="" width="34" height="34">PARLOR</a></div></header>
+<main class="wrap buy">
+<h1 id="title">Neon Club</h1>
+<noscript><p>This page needs JavaScript to show the plans and hand you your key.</p></noscript>
+<p id="status" role="status"></p>
+<section id="keybox" hidden>
+<h2 id="yourKey"></h2><p id="keyHelp"></p>
+<textarea id="key" readonly aria-labelledby="yourKey"></textarea>
+<button id="copy" class="btn" type="button"></button><p id="keyRefresh" class="fine"></p>
+</section>
+<section id="shop">
+<p id="lead" class="lede"></p>
+<h2 id="editionHead"></h2><div id="editions" class="choices" role="radiogroup" aria-labelledby="editionHead"></div><p id="editionNote" class="fine"></p>
+<div id="offer" hidden>
+<h2 id="getsHead"></h2><ul id="gets" class="gets"></ul>
+<h2 id="freeHead"></h2><p id="freeLine"></p>
+<h2 id="planHead"></h2><div id="plans" class="choices" role="radiogroup" aria-labelledby="planHead"></div>
+<button id="go" class="btn" type="button" disabled></button><p id="renews" class="fine"></p>
+</div>
+<p id="optional"></p>
+</section>
+<p id="stripe" class="fine"></p>
+</main>
+<script src="strings.js"></script><script src="club.js"></script></body></html>

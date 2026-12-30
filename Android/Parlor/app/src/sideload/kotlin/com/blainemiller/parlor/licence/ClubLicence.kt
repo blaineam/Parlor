@@ -17,7 +17,7 @@ object ClubConfig {
     const val TEST_BASE_URL = "https://licensed-test.wemiller.com"
     const val TEST_PUBLIC_KEY = "TGxAhmjlQ5D795-w0d1RqMVeQQ-PywzZf3SWma90D-k"
     /** The page where a licence is bought (Stripe-managed checkout); the owner publishes it. */
-    const val BUY_URL = "https://wemiller.com/parlor/neon-club/"
+    const val BUY_URL = "https://wemiller.com/apps/parlor/neon-club/"
     /** The part after # never leaves the browser; it only tells the page which edition the key is for (a licence names one app). */
     fun buyUrl(): String = "$BUY_URL#$APP_ID"
     /** Without a background refresh (there is none: refreshing is the owner's tap) a lapsed subscription keeps working this long past its expiry. */

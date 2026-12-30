@@ -57,7 +57,7 @@ fn debug_member() -> bool {
 
 /// The page where a membership is bought: the same page the Android app opens. Nothing is sent to it; the part after `#` never leaves the
 /// browser and only tells the page which edition the key is for (a licence names one app).
-pub const BUY_URL: &str = "https://wemiller.com/parlor/neon-club/";
+pub const BUY_URL: &str = "https://wemiller.com/apps/parlor/neon-club/";
 
 pub fn buy_url() -> String {
     format!("{BUY_URL}#{}", app_id())

@@ -20,7 +20,7 @@ class DirectEditionTest {
         for (f in ClubFeature.entries) { assertEquals(expected, ClubAccess.access(f)); assertFalse(ClubAccess.isMember(f)) }
     }
     @Test fun theBuyPageNamesTheEditionAndNothingElse() {
-        assertEquals("https://wemiller.com/parlor/neon-club/#parlor-android", ClubConfig.buyUrl())
+        assertEquals("https://wemiller.com/apps/parlor/neon-club/#parlor-android", ClubConfig.buyUrl())
     }
     @Test fun theSupportNoteIsTheOwnersAndPromisesNothingElse() {
         assertEquals("Paid features are completely optional. Parlor is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find Parlor useful, it is appreciated, and the app keeps working either way.",

@@ -41,6 +41,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: node crates/parlor-remote/web/seat-pure.mjs
+      # The Neon Club buy page: its words, its lock-down, and the way from a plan to a key (docs/NEON-CLUB.md).
+      - run: node scripts/test-club-page.mjs
 
   # Fast Swift lane: the pure sync logic and the Neon Club entitlement model (no Rust, no simulator, no signing).
   apple-logic:

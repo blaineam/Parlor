@@ -1,0 +1,23 @@
+/* The Neon Club buy page: the site's look (../assets/site.css) plus its few own parts. */
+.buy { padding: 48px 0 72px; max-width: 760px; }
+.buy h2 { font: 14px/1.6 var(--px); margin: 34px 0 12px; color: var(--p2); }
+.buy h1 { font-size: clamp(24px, 4.4vw, 44px); }
+.choices { display: grid; gap: 12px; }
+#editions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.choice { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: center; padding: 16px 18px; background: var(--panel); border: 3px solid var(--line); border-radius: 14px; cursor: pointer; }
+.choice:hover { border-color: var(--p4); }
+.choice:has(input:checked) { border-color: var(--p3); box-shadow: 0 0 26px rgba(61,255,176,.22); }
+.choice input { accent-color: var(--p3); width: 20px; height: 20px; margin: 0; grid-row: 1 / span 2; }
+.choice strong { grid-column: 2; }
+.choice span { grid-column: 2; color: var(--muted); font-size: 16px; }
+#editions .choice input { grid-row: 1; }
+.gets { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gets li { padding: 14px 18px; background: var(--bg2); border-left: 4px solid var(--p1); border-radius: 0 12px 12px 0; }
+.gets strong { display: block; }
+.gets span { color: var(--muted); font-size: 16px; }
+.buy .btn { margin-top: 20px; line-height: 1.5; }
+.buy .btn:disabled { opacity: .45; cursor: default; transform: none; }
+.fine { color: var(--muted); font-size: 15px; }
+#status:not(:empty) { padding: 14px 18px; background: var(--panel); border-radius: 12px; }
+#key { width: 100%; min-height: 8em; padding: 14px; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); background: var(--bg2); border: 3px solid var(--p3); border-radius: 12px; word-break: break-all; }
+[hidden] { display: none !important; }
