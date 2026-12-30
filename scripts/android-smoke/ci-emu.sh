@@ -514,7 +514,14 @@ editions)
 
   play "$MEMBER"; menu_words member
   in_menu member "Go back 60 seconds" && [ "$(level)" = "rewind level=LONG" ] && ok "Member: 60 s and long rewind are used again" || bad "Member: $(level)"
-  in_menu member "Save slot 4" && ! grep -q "Neon Club feature" "$OUT/member-menu.xml" && ok "Member: more slots, no locks" || bad "Member: slots or locks are wrong"
+  in_menu member "Slot 12" && ! grep -q "Neon Club feature" "$OUT/member-menu.xml" && ok "Member: twelve slots, no locks" || bad "Member: slots or locks are wrong"
+  play "$MEMBER"; tap_desc "Slot 5"; sleep 1; tap_desc "Save slot 5"; sleep 2
+  adb shell run-as $PKG ls files/saves | grep -q "slot5.state" && ok "Member: slot 5 was saved" || bad "Member: slot 5 was not saved"
+  # The membership ends: the save in slot 5 is still there to load, and slot 4 is not offered.
+  play "--ez club_member false"; menu_words lapsed
+  in_menu lapsed "Load slot 5" && ! in_menu lapsed "Save slot 4" && ok "Lapsed: slot 5 can still be loaded" || bad "Lapsed: slot 5 is gone"
+  adb logcat -c; adb shell input swipe $((W/2)) $((H/3)) $((W/2)) $((H*3/4)) 300; sleep 1; tap_desc "Load slot 5"; sleep 2
+  adb logcat -d -s Parlor:I | grep -q "slot 5 load ok=true" && ok "Lapsed: slot 5 loads" || bad "Lapsed: slot 5 did not load"
   adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt"; [ -s "$OUT/crash.txt" ] && bad "crash" || ok "no crash"
   ;;
 layout)

@@ -21,8 +21,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -98,6 +100,7 @@ class MainActivity : ComponentActivity() {
     private var toast by mutableStateOf<String?>(null)
     private var toastSeq = 0
     private var rewoundSec by mutableStateOf(0.0)
+    private var pickedSlot by mutableStateOf(1)   // the slot whose row shows when a member's twelve are numbers
     private var slotTick by mutableStateOf(0)   // bumped on every save so the pause menu re-reads the slot times
     private val onQuest by lazy { Quest.isQuest(this) }
     private enum class Screen { Library, Play, About, Credits, Controllers, Join, Extras, Achievements, Settings, Seat, Options, Romm }
@@ -487,7 +490,21 @@ class MainActivity : ComponentActivity() {
     private fun SlotsSection() {
         val e = emu ?: return
         Text(stringResource(R.string.slots_title), color = Palette.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-        for (n in remember(slotTick, moreSlots) { ClubPolicy.slots(e.existingSlots(), moreSlots) }) {
+        val all = remember(slotTick, moreSlots) { ClubPolicy.slots(e.existingSlots(), moreSlots) }
+        // A few slots are a row each; more of them are numbers to pick from and one row, so the rest of the menu stays in reach.
+        val short = all.size <= ClubPolicy.FREE_SLOTS + 1
+        if (!short) for (six in all.chunked(6)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (n in six) {
+                val a11y = stringResource(R.string.slot_n, n)
+                val on = n == pickedSlot; val used = remember(slotTick, n) { e.slotTime(n) != 0L }
+                Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Palette.pink else if (used) Palette.boothHi else Palette.ink)
+                    .clickable { pickedSlot = n }.testTag("slot$n").semantics { contentDescription = a11y; selected = on }, contentAlignment = Alignment.Center) {
+                    Text("$n", color = if (on) Palette.ink else if (used) Palette.cream else Palette.dim, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            repeat(6 - six.size) { Spacer(Modifier.weight(1f)) }
+        }
+        for (n in if (short) all else listOf(if (pickedSlot in all) pickedSlot else all.first())) {
             val t = remember(slotTick, n) { e.slotTime(n) }
             val label = stringResource(R.string.slot_n, n)
             val sub = if (t == 0L) stringResource(R.string.slot_empty) else stringResource(R.string.slot_saved, android.text.format.DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS))

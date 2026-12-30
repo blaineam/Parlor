@@ -115,7 +115,7 @@ jobs:
             [ -n "${VAR_TRACK:-}" ] && TRACK="$VAR_TRACK"
             STATUS="${VAR_STATUS:-completed}"
           elif [ "$EVENT" = "workflow_dispatch" ]; then
-            VN="$(grep -m1 '^version' crates/parlor-host/Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')-dev"
+            VN="$(grep -m1 '^version = "' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')-dev"
             TRACK="$IN_TRACK"; STATUS="$IN_STATUS"
             [ "$TRACK" = none ] && TRACK=""
           fi

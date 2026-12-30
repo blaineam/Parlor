@@ -18,5 +18,4 @@ d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
 unzip -q -o "$apk" -d "$d"
 # A release never trusts the licensing test environment or a debug membership.
 if grep -rqa --exclude-dir=lib -e 'TGxAhmjlQ5D795-w0d1RqMVeQQ-PywzZf3SWma90D-k' -e 'licensed-test.wemiller.com' -e 'club_member' "$d"; then fail "carries debug-only licence switches"; fi
-if grep -rqa --exclude-dir=lib 'licensed.wemiller.com' "$d"; then echo "Neon Club: on sale in this APK"; else echo "Neon Club: not on sale in this APK (ClubRuntime.OPEN is false), its features are absent"; fi
 echo "direct edition, release-signed: $apk"
