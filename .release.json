@@ -1,0 +1,45 @@
+{
+  "tagPrefix": "macos-v",
+  "storeText": { "apple": ["appstore-metadata*.md"], "play": ["play-metadata.md"], "playIsFree": true },
+  "versions": [{ "file": "Apple/Parlor/project.yml", "match": "MARKETING_VERSION: \"([\\d.]+)\"" }],
+  "workflows": ["release-macos.yml"],
+  "stages": {
+    "lint": "No lint is set up for Parlor yet.",
+    "build": [{ "workflow": "apple-build.yml", "jobs": "mac", "always": true }],
+    "unit": [
+      { "workflow": "ci.yml", "jobs": "rust", "always": true },
+      { "workflow": "ci.yml", "jobs": "seat-page", "always": true },
+      { "workflow": "ci.yml", "jobs": "apple-logic", "always": true },
+      { "workflow": "apple-sync.yml", "jobs": "*", "always": true }
+    ],
+    "qa": [{ "workflow": "apple-build.yml", "jobs": "ios", "always": true }, { "workflow": "apple-build.yml", "jobs": "tvos", "always": true }],
+    "e2e": "No GitHub run yet: soren runs it on the Mac.",
+    "cross-device": [{ "workflow": "android-qa.yml", "jobs": "netplay", "always": true }]
+  },
+  "products": {
+    "android-v": {
+      "versions": [],
+      "workflows": ["android.yml"],
+      "stages": {
+        "lint": [{ "workflow": "ci.yml", "jobs": "rust", "always": true }],
+        "build": [{ "workflow": "android-qa.yml", "jobs": "build", "always": true }],
+        "unit": [{ "workflow": "ci.yml", "jobs": "rust", "always": true }, { "workflow": "ci.yml", "jobs": "seat-page", "always": true }],
+        "qa": [{ "workflow": "android-qa.yml", "jobs": "emulator", "always": true }],
+        "e2e": [{ "workflow": "android-qa.yml", "jobs": "emulator", "always": true }],
+        "cross-device": [{ "workflow": "android-qa.yml", "jobs": "netplay", "always": true }]
+      }
+    },
+    "desktop-v": {
+      "versions": [],
+      "workflows": ["desktop.yml"],
+      "stages": {
+        "lint": "No lint is set up for Parlor yet.",
+        "build": [{ "inside": "desktop/package" }, { "inside": "desktop/package-linux" }],
+        "unit": [{ "workflow": "ci.yml", "jobs": "rust", "always": true }, { "workflow": "ci.yml", "jobs": "seat-page", "always": true }],
+        "qa": [{ "inside": "desktop/boot" }],
+        "e2e": [{ "inside": "desktop/boot" }],
+        "cross-device": [{ "workflow": "android-qa.yml", "jobs": "netplay", "always": true }]
+      }
+    }
+  }
+}

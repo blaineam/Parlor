@@ -798,9 +798,19 @@ jobs:
   # Release tags only. The tag decides who gets it, by the rule every app shares (blaineam/ark, release/): desktop-vX.Y.Z is a
   # release for everyone, desktop-vX.Y.Z-rc.N a pre-release for testers. Never touches any store. The boot tests must
   # be green first: a core that does not boot never reaches a release.
+  # The tag decides who gets a version, and it waits until every stage passed in full on its commit (.release.json).
+  stages:
+    name: Who gets this version
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: write }   # reads the test runs of the tagged commit, and starts the ones it lacks
+    steps:
+      - uses: blaineam/ark/release@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+        with:
+          prefix: desktop-v
+
   release:
     if: startsWith(github.ref, 'refs/tags/desktop-v')
-    needs: [package, package-linux, boot]
+    needs: [stages, package, package-linux, boot]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -810,9 +820,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - id: channel
-        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+        uses: blaineam/ark/release@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
         with:
           prefix: desktop-v
+          stages: 'false'   # the stages job waited for them
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

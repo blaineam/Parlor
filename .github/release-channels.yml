@@ -31,5 +31,6 @@ tags:
       - { name: GitHub release, who: everyone, match: '^gh release create .*--latest ' }
   - prefix: macos-v
     destinations:
+      - { name: next version on main, who: everyone, match: '^git -C \S+/main .*push -q origin HEAD:main' }
       - { name: GitHub pre-release, who: testers, match: '^gh release create .*--prerelease --latest=false' }
       - { name: GitHub release, who: everyone, match: '^gh release create .*--latest ' }
