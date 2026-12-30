@@ -56,13 +56,12 @@ Play it your way:
 
 - Touch controls drawn like each system's own pad, for phones, tablets and foldables
 - Three save slots per game, hold-to-rewind, plus auto-save and auto-resume when you come back
-- Cheat codes, with an optional downloadable community database
 - Battery saves that work like the real thing
 - Sharp pixels that stay crisp at any size
 
 Built the quiet way:
 
-No ads. No tracking. No accounts. Your games and saves stay on your device. The internet is used only when you play with friends or ask for cheat codes: a free relay passes the button presses between you and keeps nothing.
+No ads. No tracking. No accounts. Your games and saves stay on your device. The internet is used only when you play with friends or ask the app to fetch something, such as a game's details or cover: a free relay passes the button presses between friends and keeps nothing.
 
 Free and open source:
 
@@ -71,10 +70,11 @@ Neon Parlor is free, forever, and open source under the AGPL. Read the code, see
 <!-- Play with friends (invite link / QR, free relay, logs nothing) shipped with the INTERNET permission; docs/PLAY-DATA-SAFETY.md has the Data safety answers.
   RESTORE when the matching feature ships in the AAB (docs/ANDROID-LAUNCH.md section 0 beta bar):
   * Custom skins, optional RetroAchievements login, cover art lookup: still deferred on Android, do not list until built.
-  * 0.3.0: in-app play with friends, invite links, cheats, three save slots and rewind are now in the build and listed above. -->
+  * 0.3.0: in-app play with friends, invite links, three save slots and rewind are now in the build and listed above.
+  * Cheat codes are not in the Google Play build (scripts/check-android-play-purity.sh fails if they are): never list them here. -->
 
 ## whats_new
-Beta update: play with friends inside the app (host or join with a code, a link or a QR), cheat codes with an optional community database, three save slots and hold-to-rewind, and a library that looks like the iPhone app with era shelves and console-shaped touch pads.
+Beta update: play with friends inside the app (host or join with a code, a link or a QR), three save slots and hold-to-rewind, and a library that looks like the iPhone app with era shelves and console-shaped touch pads.
 
 ## category
 Games > Arcade   <!-- Play has no "emulator" category. Games > Arcade is where the established open-source emulators sit; Tools is the fallback if Google recategorises. Tags (max 5): Emulator, Retro, Controller support, Multiplayer (netplay has shipped; drop Offline). Pick from Play's fixed tag list in Console > Store settings; use only the ones it offers. -->

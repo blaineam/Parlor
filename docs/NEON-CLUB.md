@@ -1,39 +1,54 @@
 # Neon Club
 
-Neon Club is Parlor's **optional** paid membership. It adds two kinds of **new** things on top of a complete, free app:
+Neon Club is Parlor's **optional** paid membership. The free app is a complete player; the club adds the features in the table below. The same
+split holds on every platform that has the club, and nothing that is paid on Apple is free anywhere else.
 
-1. **Cosmetic extras**: new skins, wall themes, cabinet and handheld colourways, neon accents and app icons.
-2. **Cloud library**: convenience and capacity tools for a library you already sync through your own iCloud (see "What the cloud library is" below).
+| | Free | Neon Club |
+|---|---|---|
+| Playing, every system and core, controls and remapping, online play and remote seats, achievements, sync | all of it | |
+| Save slots per game | 3, plus the automatic resume state | 12 |
+| Rewind | Off or Short, go back 10 or 30 seconds | Long, and a 60 second jump |
+| Cheats | | enter, manage and apply codes |
+| Capture | | screenshots, GIF, recording, streaming, sharing |
+| Picture | the whole picture as large as fits, sharp pixels | scaling, filter and crop choices |
+| Looks | the built-in look | skin maker, imported skins, colour packs, CRT and LCD looks, themes |
 
-> Status: design (step 1); desktop license hook (step 5, desktop half) built and gated off, see "Desktop license" below; Android licence (step 5, Android half, sideload build over the same Worker, no Play Billing) built and gated off, see "Android: sideload and licensing Worker". Apple StoreKit 2 wiring is step 2 (`Apple/Parlor/Sources/Club/`), content is step 3, the cloud library is step 4, the Android and desktop licence hooks are step 5. **Nothing here is submitted, tagged or published.** The three products exist in App Store Connect as unsubmitted drafts (`MISSING_METADATA`); the Settings row is hidden in release builds until `ClubRelease.isOpen` is switched on (see "Release gate").
+The canonical list is `Apple/Parlor/Sources/Store/Core/ClubPolicy.swift`. `crates/parlor-desktop/src/club_policy.rs` and
+`Android/Parlor/app/src/main/kotlin/com/blainemiller/parlor/club/ClubPolicy.kt` hold the same limits, and a test on each side reads the Swift file.
+
+**Existing saves are never locked.** A slot past the third that already holds a save (an older version, or a membership that ended) can always be
+loaded and saved over. A saved choice that needs the club (long rewind, 60 seconds, a CRT look, a cheat list) is kept and not used until there is
+a membership.
+
+### Editions
+
+| Edition | What it has |
+|---|---|
+| Apple | free limits; locked features open the club page (StoreKit) |
+| Windows, Linux | free limits **in every build**. While `licence::RELEASE_OPEN` is false the club's features are simply not there; when it is true they are shown with a lock that opens the club sheet, and a licence opens them |
+| Android, direct (`-Psideload`; GitHub Releases, the owner's F-Droid repository) | the same, behind `ClubRuntime.OPEN` |
+| Android, Google Play | the free limits only. No cheats, no long rewind, no 60 second jump, three slots, and nothing in the app or its listing says that anything else exists |
+
+So the two switches never decide whether something is given away, only whether it can be bought. A direct or desktop release with its switch off is a
+free, limited app that cannot be upgraded: turn the switch on in the release that is meant to sell the club.
+
+> Status: the Apple app has the club. Windows, Linux and direct Android are built and tested with the switches off (see "What must exist before the
+> switches go on"). The "cloud library" and `club.` cosmetics further down are the first design of December 12 and are not part of any shipped build.
 
 ## Owner rules (these bind every change to this feature)
 
-1. **Nothing live today moves behind the club.** Free users and anyone who has paid for anything keep every feature, core, system, skin, theme, sync path and platform that exists on `main` today. Club content is only ever *new*.
+1. **Nothing that is paid on Apple may be free on another platform, and nothing that is free on Apple may be paid elsewhere.** The free limits are Apple's. (This replaces the rule of December 12 that nothing already free would move into the club: cheats, long rewind, the 60 second jump, screenshots, CRT and LCD looks and more slots are club features everywhere now.)
 2. **The free app is complete on every platform, tvOS included.** The Apple TV app is a dedicated standalone app. It works fully, forever, without Neon Club: library, saves, save states, **and game and disc files arriving from iPhone or Mac through the owner's own iCloud** ([SYNC.md](SYNC.md)) are free. The club never gates the file sync.
 3. **Absolute: we never host, store, serve, mirror or index anyone's games.** Nothing about a game or ROM file (its bytes, name, hash, size, cover or save) ever sits on a server of ours or in any shared catalog, and no club feature needs a backend of ours for game content. The "cloud library" is only (a) the user's own private iCloud (their account, their quota) and (b) on-device features. The cross-platform "mirror" is a folder the *user* picks in their own storage; Parlor writes to it, we never receive it. There is no "Parlor cloud", no Parlor account, no catalog, no database of games, no content-matching service. The only network services Parlor touches for games are the ones that already exist and are user-initiated (libretro-thumbnails and ScreenScraper lookups for artwork, which carry a title or checksum for a picture and never a file), and the club adds none.
-4. **Copy rule.** Every paywall and store text says it is optional, that it funds new features and the fixes each new device and OS update needs, that one person makes 24+ apps in spare time, with no pressure (no countdowns, no "only today", no guilt, no locked-door imagery). Restore Purchases and a Manage Subscription link are always on the screen. The free app stays free either way.
+4. **Copy rule.** Every paywall carries the support note (below) word for word, with no pressure (no countdowns, no "only today", no guilt). No text promises that what was free stays free. Restore (Apple) or the licence key box (Windows, Linux, direct Android) is always on the screen. The Google Play edition never mentions a paid version, paid features or limits, in the app or on Play.
 5. Family Sharing is **off** (the three ASC products were created with `familySharable: false`; turning it on later is irreversible per product, so it stays off).
 6. Original art only. No console logos or trade dress. No yellow, gold or amber as accents (the existing colour test already enforces this for skins; step 3 extends it to every club asset).
 
 ## What is free, what is club
 
-### Free, forever (the baseline; guarded by tests)
+See the table at the top. The next two parts are the first design (December 12); `FreeCapability` in `Sources/Club/Core/ClubModel.swift` still guards that the sync core never asks about the club.
 
-| Capability | Where it lives |
-|---|---|
-| Every emulator core and system that ships, every starter game, the whole player (rewind, cheats, capture, netplay, remote seat, achievements) | everywhere |
-| Every skin, wall piece, cabinet, handheld look and app icon that ships today (Slate, Paper, Lagoon, every Classic skin, ...) | iOS, iPadOS, macOS, tvOS |
-| Library metadata sync, favourites, titles, last played | CloudKit private DB ([SYNC.md](SYNC.md)) |
-| Battery saves, save states, auto state, display settings sync | same |
-| **Game and disc file sync (CKAsset parts), on demand download, resume, "Continue playing" across devices, tvOS receiving its games from iPhone/Mac** | same |
-| Mirror to a plain folder (saves, states, settings, library list) for cross-platform | [MIRROR.md](MIRROR.md) |
-| Importing your own skins, `.parlorskin` sharing, the skin maker | iOS, macOS |
-| Everything on Android and desktop that exists today | Android, desktop |
-
-The machine-readable version is `FreeCapability` in `Sources/Club/Core/ClubModel.swift`. A unit test asserts every `FreeCapability` is allowed for a non-member, that no club feature overlaps it, and that the sync core never even references the club (a source guard over `Sources/Sync/Core`). Adding a club check inside the free sync path therefore fails CI.
-
-### Club (new things only)
+### First design: cosmetics and cloud library (not shipped)
 
 **Cosmetic extras** (step 3). Everything new, original, id-prefixed `club.` (the gate is "id starts with `club.`", so a free item can never be gated by accident and a club item can never be forgotten):
 
@@ -76,7 +91,7 @@ One abstraction for every platform (`Sources/Club/Core/`, pure Swift, compiled b
 - `ClubEntitlement { state, source, verifiedAt }`: what the UI and gates read. `source` is `appStore`, `playBilling`, `license` or `none`.
 - `ClubCache`: the last verified entitlement is stored on the device so the app works offline; a subscription honours its own expiry date only (no invented grace period; the store reports billing retry itself), a lifetime unlock is honoured offline indefinitely.
 - `ClubGate.allows(feature, entitlement)`; `ClubGate.allows(capability, entitlement)` is always `true`.
-- `EntitlementProvider`: the platform seam. Apple implements it with StoreKit 2 (`ClubStore`); Android (sideload build) with the licence module (step 5, below); desktop with a license hook that returns `none` until the owner picks a merchant of record.
+- `EntitlementProvider`: the platform seam. Apple implements it with StoreKit 2 (`ClubStore`); Android (sideload build) with the licence module and Windows and Linux with `licence.rs` (both below).
 
 Unverified StoreKit transactions are ignored. No receipts or account identifiers leave the device; there is no Parlor account and no entitlement server.
 
@@ -98,13 +113,15 @@ An Apple subscription does not unlock Android or desktop and vice versa unless t
 
 Decision (owner, 2026-12-14): there is no Google Play Billing. Android sells Neon Club the way Blade does: a **sideloaded APK** and the shared licensing Worker (`licensed.wemiller.com`, Stripe-managed products, Stripe is merchant of record). Format and API are the Licensing repo's `docs/LICENCE-FORMAT.md` and `docs/API.md`; the Kotlin verifier is copied from its `clients/kotlin` so the token format matches exactly (`NCL1.<claims>.<signature>`, Ed25519, claims `p` = `parlor-android`, feature `neon-club`).
 
-**Two builds from one source tree.** The default Gradle build is the Google Play build (what `android.yml` uploads to the Play tracks; version code scheme and upload path are unchanged). It compiles the empty stubs in `Android/Parlor/app/src/play`. The sideload build is `./gradlew assembleRelease -Psideload`: it adds `src/sideload` (the licence module, the Neon Club Settings row and strings in all nine languages) and the BouncyCastle Ed25519 dependency. **Play policy:** the Play build contains no licence code, no purchase link, no steering to an outside payment, no licence strings. CI proves it three ways: `PlayBuildPurityTest` (a source guard over `src/main` and `src/play`, and that the licence classes exist only when `BuildConfig.SIDELOAD`), `scripts/check-android-play-purity.sh` (greps the built Play APK and AAB for the licence package, `NCL1`, the Worker hosts, the buy URL, and the strings; runs in `android.yml` and `android-qa.yml`), and the sideload job in `android.yml` (licence unit tests and a sideload debug APK).
+**Two builds from one source tree.** The default Gradle build is the Google Play build (what `android.yml` uploads to the Play tracks; version code scheme and upload path are unchanged). It compiles the empty stubs in `Android/Parlor/app/src/play`. The direct (sideload) build is `./gradlew assembleRelease -Psideload`: it adds `src/sideload` (the licence module, the Neon Club screen, the cheats, and their strings in all nine languages) and the BouncyCastle Ed25519 dependency. **Play policy:** the Play build contains no licence code, no purchase link, no steering to an outside payment, no licence strings, and none of the club's features. CI proves it four ways: `PlayBuildPurityTest` and `PlayEditionTest` (source guards over `src/main` and `src/play`; the licence and cheat classes do not exist in the build; every feature answers "absent"), `scripts/check-android-play-purity.sh` (greps the built Play APK and AAB for the licence package, `NCL1`, the Worker hosts, the buy URL, any club text, and the word cheat; runs in `android.yml` and `android-qa.yml`), the direct job in `android.yml` (its own unit tests and APKs), and the `editions` lane of `android-qa.yml` (a real game on an emulator in all three states: Play, direct without a licence, member).
 
-**What it does.** `ClubLicence` verifies the stored token offline against the pinned live public key (debug builds also trust the test key and the test Worker). States: none, member (with end date, or no end date), grace (past its end but still honoured), ended, revoked (signed revocation list), rejected (bad signature, wrong app, malformed). Time only moves forward (the highest clock reading is kept, so setting the clock back does not revive an ended licence); a clock up to 5 minutes ahead of the signer is tolerated; the offline grace is 30 days because refreshing is manual (the Worker's own default of 7 days assumes a background refresh). Features ask `ClubAccess.isMember(feature)` (the six `ClubFeature` names match the Apple app). **Nothing on Android is gated**: no feature that is free today asks, and the owner has not decided which move.
+**What it does.** `ClubLicence` verifies the stored token offline against the pinned live public key (debug builds also trust the test key and the test Worker). States: none, member (with end date, or no end date), grace (past its end but still honoured), ended, revoked (signed revocation list), rejected (bad signature, wrong app, malformed). Time only moves forward (the highest clock reading is kept, so setting the clock back does not revive an ended licence); a clock up to 5 minutes ahead of the signer is tolerated; the offline grace is 30 days because refreshing is manual (the Worker's own default of 7 days assumes a background refresh). Screens ask `ClubAccess.access(feature)`: ABSENT, LOCKED or OPEN (the six `ClubFeature` names match the Apple app; Android has cheats, long rewind with the 60 second jump, and more slots). A locked row opens the club screen.
 
-**Privacy.** The only network call is the owner tapping Refresh licence: `POST /v1/licence/refresh` with the licence key as the bearer and the app id, then `GET /v1/revocations/neon-club` (sends nothing). No account, no device id, no telemetry; "Data Not Collected" and relay no-logs stand. "Get a licence" opens the owner's buy page in the browser; the app sends nothing there.
+**Privacy.** The only network call is the owner tapping Refresh licence: `POST /v1/licence/refresh` with the licence key as the bearer and the app id, then `GET /v1/revocations/neon-club` (sends nothing). No account, no device id, no telemetry; "Data Not Collected" and relay no-logs stand. "Get the Neon Club" opens the buy page in the browser; the app sends nothing there (the `#parlor-android` at the end of the address stays in the browser and tells the page which edition the key is for).
 
-**Release flag.** `ClubRuntime.OPEN` (`src/sideload/.../ClubRuntime.kt`) is `false`: release sideload builds hide the Settings row; debug builds show it. Flip it in the release that ships the sideload build.
+**Release flag.** `ClubRuntime.OPEN` (`src/sideload/.../ClubRuntime.kt`) is `false`: a release build of the direct edition has no club row and none of the club's features; debug builds show the club, and `--ez club_member true` makes one behave as for a member (emulator lanes). Flip it in the release that is meant to sell the club.
+
+**Release path.** A tag `android-vX.Y.Z` attaches the signed direct APK and its SHA-256 to the GitHub release of that tag (`scripts/check-android-direct.sh` refuses the Play edition, a debug build and a debug key). The Play edition goes only to Play. A tag without the signing secrets fails. A manual run builds and tests; it uploads to Play only when a track is picked, and never touches a release. The owner's F-Droid repository takes the APK by address and SHA-256 (its own `publish` workflow, by hand).
 
 ## Privacy
 
@@ -120,9 +137,15 @@ Required on the club screen (all nine languages: en, de, es, fr, it, ja, ko, pt-
 
 - Title and plan names, billing period, price (from StoreKit, localised), and for subscriptions "Renews automatically until cancelled. Cancel any time in your Apple Account settings."
 - Links: Privacy Policy (`https://wemiller.com/privacy/`), Terms of Use (Apple's standard EULA).
-- The optional-support note: "Neon Club is completely optional. Everything in Parlor that was free stays free. Membership funds new features and the fixes every new device and OS update needs. Parlor is made by one person who maintains 24+ apps in their spare time. If you find it useful, thank you; if not, enjoy the free app."
+- The support note (below).
 - Buttons: Subscribe (monthly, yearly), Buy once (lifetime), **Restore Purchases**, **Manage Subscription** (iOS `manageSubscriptionsSheet`; macOS opens the account page; tvOS shows the path "Settings, Users and Accounts, your account, Subscriptions" because tvOS has no manage sheet).
 - Never: countdowns, "limited time", loss-framed copy, pre-ticked options, a close button hidden or delayed.
+
+### The support note
+
+Word for word under every paywall, in all nine languages:
+
+> Paid features are completely optional. Parlor is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find Parlor useful, it is appreciated, and the app keeps working either way.
 
 Store listing wording must also say "Neon Club is optional", list only club items that actually exist in the shipped build, and not mention other platforms in ASC copy (house rule).
 
@@ -140,7 +163,7 @@ Store listing wording must also say "Neon Club is optional", list only club item
 
 ## Desktop license (Windows and Linux; step 5, desktop half)
 
-Status: **built, tested in CI, hidden.** `licence::RELEASE_OPEN` is `false`, so a release build draws no Neon Club row, reads nothing from disk and `is_member` is always `false`. Nothing was deployed, created or changed at Stripe, Cloudflare or in the Worker.
+Status: **built, tested in CI, switched off.** While `licence::RELEASE_OPEN` is `false` a release build draws no Neon Club row, reads nothing from disk, honours no licence and has none of the club's features. Debug builds can show it: `PARLOR_CLUB=open` (a player without a licence) or `PARLOR_CLUB=member`; a release build ignores the variable.
 
 How it works (no store, no account, no telemetry):
 
@@ -149,22 +172,22 @@ How it works (no store, no account, no telemetry):
 - **Clock:** the time used is the latest of the clock, the latest time seen (kept in the saved file only while the license is usable) and the license's own issue time, so winding the clock back does not extend a subscription, a slow clock does not reject a new license, and a clock briefly set far ahead cannot lock a member out for good. 10 minutes of tolerance at the expiry.
 - **Offline cache:** `<library folder>/club.json` holds the license and the latest time seen. It is **re-verified on every start**; hand-editing it never makes a member. Removing the license deletes the file.
 - **The only network call** is the player pressing **Refresh license**. It is `POST /v1/licence/refresh` with the license as the bearer and `{"app":"parlor-windows"}` or `parlor-linux` as the whole body (the same id the license already carries), and a generic `User-Agent: Parlor`. No identifier, version, library or device data, no cookie. A test sends a refresh to a local stand-in and asserts the exact headers and body. Nothing is sent at start, in the background or when Settings opens. The service answering "revoked" or "not entitled" removes the saved license; an unreachable service or any other answer changes nothing. Revocation is therefore felt on the next refresh, or at the latest when the license passes its expiry plus grace (21 days at most).
-- **UI** (Settings, a "Neon Club" card in the existing style): status, a license key box with Use key, Refresh license, Remove license, and the optional-support copy (optional, funds new features and OS fixes, one person makes 24+ apps, Scripture Alone stays free) in nine languages. No yellow, gold or amber. There is no buy button in the app: purchase happens on a web page (owner step 4).
-- **`is_member(feature)`** takes the Apple app's `ClubFeature` names (`customization`, `cheats`, `capture`, `longRewind`, `pictureControls`, `saveSlots`; a test checks them against `ClubPolicy.swift`). A membership is every feature. **Nothing on desktop calls it**: nothing that is free on Windows or Linux today is gated.
+- **UI**: a "Neon Club" row in Settings and every locked feature open the club sheet: what the club adds (one small drawing each), what is free, "Get the Neon Club" (opens the buy page, the same one Android opens), the licence key box, Refresh, Remove and the support note, in nine languages. No yellow, gold or amber.
+- **The gate** is `App::club_gate(feature)`; `club_policy.rs` holds the limits. In the pause menu `player.rs` maps every action to its `ClubFeature` in one place (`club_feature`), so a row is locked, left out or usable by the same rule that runs it. Club on desktop: screenshots and GIF clips, CRT and LCD looks, whole-number scaling, cheats, long rewind and the 60 second jump, slots 4 to 12.
 
-Tests (`cargo test -p parlor-desktop`, in `ci.yml` and `desktop.yml`): `licence::tests` (valid, expired, grace, lapse, lifetime, tampered, wrong key, key rotation, wrong app, wrong feature, malformed, wound-back clock, clock behind, far-future clock, accepting keys, offline cache and hand-edited cache, the Worker's own vectors, release-flag guard, Apple feature names) and `club::tests` (nine-language copy, banned wording, status texts, the refresh request and the Worker's answers, a closed build reading nothing).
+Tests (`cargo test -p parlor-desktop`, in `ci.yml` and `desktop.yml`): `licence::tests` (valid, expired, grace, lapse, lifetime, tampered, wrong key, key rotation, wrong app, wrong feature, malformed, wound-back clock, clock behind, far-future clock, accepting keys, offline cache and hand-edited cache, the Worker's own vectors, release-flag guard, Apple feature names) `club_policy::tests` and `player::tests` (the limits against the Swift file, each feature locked, absent and open), and `club::tests` (nine-language copy, banned wording, status texts, the refresh request and the Worker's answers, a closed build reading nothing).
 
 ### Desktop license: owner steps
 
 Nothing below has been done; none of it was created from this branch.
 
 1. **Worker catalogue (the licensing session):** add the app ids `parlor-windows` and `parlor-linux` to the `neon-club` product's `apps` in `catalog.json` and `catalog.live.json` (today `apps` is empty, so `POST /v1/licence/refresh` for Parlor answers 404 `unknown_app`) and redeploy. Plan names, prefix `NCL1`, feature `neon-club` and the three Stripe prices already exist in the catalogue.
-2. **Lifetime gap (decide):** the Worker issues every license, lifetime included, with a 14 day expiry, and a license can be exchanged for a fresh one only within 30 days after it expires. A lifetime member who stays offline for more than about 51 days would have to be sent a new key. The desktop reader already treats expiry 0 as "never lapses". Best fix, in the Worker: mint `exp: 0` (the format allows it) for the `lifetime` plan's licenses. Until then lifetime works with a refresh at least every few weeks.
+2. **Lifetime expiry: solved in the service, nothing to do in the app.** The licensing service used to give every licence a 14 day expiry, lifetime included. Since 2026-12-15 it mints `exp: 0` (never) for a lifetime (one-time) purchase, on test and live, and a dated key becomes a never-ending one on its next refresh. Both readers honour `exp: 0` offline for good, checked against the service's own test vector. Subscriptions keep 14 day licences: after 14 days plus the offline grace (7 days on desktop, 30 on Android) a subscriber has to press Refresh, because the app never refreshes by itself. No Parlor licence has been sold yet, so there is no old key to replace.
 3. **Public key:** `LIVE` in `licence.rs` is the live public key from the Worker's `clients/endpoints.json` (`z9RNhJ6Q...`). Confirm it equals `GET https://licensed.wemiller.com/v1/keys` and set `provisional: false` for `LIVE`. Keep the offline backup of the signing seed: losing it invalidates every license ever issued. The test key (`TEST`) is used only by debug builds with `PARLOR_LICENSING_ENV=test`.
-4. **Checkout and the key page (site, owner):** a page on `wemiller.com` that shows the optional-support note, sends the buyer to Stripe Checkout (`POST /v1/checkout`, product `neon-club`, plan `monthly`/`yearly`/`lifetime`, `success_url` and `cancel_url` on an origin listed in the Worker's `CHECKOUT_ALLOWED_ORIGINS`, so add that origin), and on the success page calls `POST /v1/claim {session_id, app}` and shows the returned license key to copy. The desktop app only needs the buyer to paste that key. A "Manage subscription" link (Stripe customer portal via `POST /v1/portal`, service key, so it needs a small backend or a Worker route) is wanted by the copy rules and is not built.
+4. **Checkout and the key page (site, owner):** a page on `wemiller.com` that shows the optional-support note, sends the buyer to Stripe Checkout (`POST /v1/checkout`, product `neon-club`, plan `monthly`/`yearly`/`lifetime`, `success_url` and `cancel_url` on an origin listed in the Worker's `CHECKOUT_ALLOWED_ORIGINS`, so add that origin), and on the success page calls `POST /v1/claim {session_id, app}` and shows the returned license key to copy. The desktop app only needs the buyer to paste that key. The app opens the page with `#parlor-windows` or `#parlor-linux` at the end so the page can pick the right `app` for the claim; without it the page has to ask, because a key works in one edition only. A "Manage subscription" link (Stripe customer portal via `POST /v1/portal`, service key, so it needs a small backend or a Worker route) is wanted by the copy rules and is not built.
 5. **Stripe:** products and prices exist in the Worker catalogue (test and live price ids). Check Managed Payments is enabled for the live account and that the tax codes in the Worker's `docs/PRICING.md` are right for downloadable game software. The prices are the Apple ones; no desktop-specific price was invented.
 6. **Store copy for the direct download:** the Windows and Linux release notes, the site and the winget and Scoop descriptions must say Neon Club is optional and list only club items that exist in that build. The Windows privacy text stays "Parlor collects nothing" because a refresh sends only the key the player pressed Refresh for, but the owner should read `docs/WINDOWS-DISTRIBUTION.md` and the site privacy page and add one sentence about it when the club opens.
-7. **Open the club:** in the release that ships the desktop club, set `licence::RELEASE_OPEN = true` (the guard test then also requires `LIVE.provisional = false`), after steps 1, 3 and 4 work end to end with a real test purchase, and after the nine-language strings are read by the owner. Decide which, if any, new desktop-only extras are club (the first call to `is_member` is a product decision; free things never move behind it).
+7. **Open the club:** in the release that is meant to sell it, set `licence::RELEASE_OPEN = true` (the guard test then also requires `LIVE.provisional = false`), after everything in "What must exist before the switches go on" is there.
 8. **Not covered here:** Android (see its own section) and the Mac direct-download DMG are separate (the DMG is the Swift app). The Worker's `docs/CLIENT-WIRING.md` ("No Play Billing anywhere") and this document now agree: Android is the sideload build described in "Android: sideload and licensing Worker", and the Worker catalog needs `parlor-android` added (Android owner steps). A Miller Suite or Player Won subscription would unlock the club on desktop only if the Worker issues a `neon-club` license for those plans; the `miller-suite` product has no desktop app ids yet.
 
 ## Owner steps for the Android sideload licence (nothing is created by the build)
@@ -172,9 +195,21 @@ Nothing below has been done; none of it was created from this branch.
 1. Licensing Worker catalog (`catalog.json` and `catalog.live.json`): add `parlor-android` to the `neon-club` product's `apps` (it is empty today), redeploy. The three plans and their Stripe prices already exist there; confirm the live prices in Stripe and in Licensing `docs/PRICING.md`. No prices are in this app or repo.
 2. Worker: the verifier needs `/v1/licence/refresh` and `/v1/revocations/neon-club` reachable (CORS is not needed; the app is native). Confirm the live DNS record for `licensed.wemiller.com` exists (open item in the Worker notes) and that the signing seed is backed up.
 3. Publish the buy page at `https://wemiller.com/parlor/neon-club/` (or change `ClubConfig.BUY_URL`): it shows the optional-support note and plan choice, calls `POST /v1/checkout` (`product: neon-club`, `plan`, success and cancel URLs on an origin in `CHECKOUT_ALLOWED_ORIGINS`), then on return calls `POST /v1/claim {session_id, app: "parlor-android"}` and shows the licence key to copy, with the same page also offering a link to paste into the app. The page, not the app, carries the Stripe flow.
-4. Build and distribute the APK: `./gradlew assembleRelease -Psideload` signed with the upload key (or a separate sideload key; a sideload APK cannot update a Play install signed with Google's key, so tell users to install it fresh). Use the owner's existing sideload channel (the android-repo flow used for Blade). Never upload the sideload build to a Play track.
-5. Flip `ClubRuntime.OPEN` to `true` in the release that ships it.
+4. The APK: a tag `android-vX.Y.Z` builds, signs and attaches it (see "Release path" above; an APK signed with the upload key cannot update a Play install signed with Google's key, so tell users to install it fresh). Then add it to the owner's F-Droid repository (its `publish` workflow). Never upload the sideload build to a Play track.
+5. Flip `ClubRuntime.OPEN` to `true` in the release that is meant to sell the club.
 6. Play Console: no in-app products. `PLAY-DATA-SAFETY.md` already says none; the Play build has no payment path. Keep it that way.
+
+## What must exist before the switches go on
+
+`licence::RELEASE_OPEN` (Windows, Linux) and `ClubRuntime.OPEN` (direct Android) stay off until all of this is true. None of it is in this repository except the last two.
+
+1. **Catalogue:** `parlor-android`, `parlor-windows` and `parlor-linux` in the `apps` of the licensing service's `neon-club` product, test and live, deployed. Without them a claim or a refresh for Parlor answers 404 `unknown_app`.
+2. **Live key:** `GET https://licensed.wemiller.com/v1/keys` returns the key compiled into both apps (`LIVE` in `licence.rs`, `ClubConfig.PUBLIC_KEYS`), and the signing seed is backed up.
+3. **Buy page:** `https://wemiller.com/parlor/neon-club/` is live. It shows the plans with their real prices, the support note, sends the buyer to Stripe Checkout, and afterwards claims a key for the right edition (from the `#parlor-...` in its address, or by asking) and shows it to copy. Its origin is in the service's `CHECKOUT_ALLOWED_ORIGINS`.
+4. **A way to manage or cancel a subscription** that a buyer can find from that page (Stripe's customer portal).
+5. **One full test on the service's test environment** per edition: buy, claim, paste the key, restart offline, refresh, refund, refresh again.
+6. **In the code:** `LIVE.provisional = false`, then `RELEASE_OPEN = true`; `ClubRuntime.OPEN = true`.
+7. **In the release notes:** say that cheats, long rewind, the 60 second jump and, on Windows and Linux, screenshots, clips, CRT and LCD looks, whole-number scaling and new saves past the third slot now need the club.
 
 ## Decisions log (memory-worthy)
 
@@ -187,3 +222,4 @@ Nothing below has been done; none of it was created from this branch.
 - 2026-12-14: Android has no Play Billing; the licensed Neon Club is a sideload build over the licensing Worker, and the Play build must never contain licence or purchase code (CI-enforced).
 - 2026-12-12: Release is gated by `ClubRelease.isOpen` (false) until steps 3 and 4 land and the owner approves.
 - 2026-12-14: Desktop (Windows, Linux) reads a signed license from the licensing Worker, offline, behind `licence::RELEASE_OPEN` (false); the only network call is the owner-pressed Refresh, which sends only the license key. Nothing free on desktop is gated.
+- 2026-12-30: Owner: nothing that is paid on Apple may be free on another platform, and the free limits match. This replaces "both are new content/features only" (2026-12-12) and "nothing free on desktop is gated" (2026-12-14). The limits hold in every Windows, Linux and Android build; the switches only decide whether the club can be bought. The Google Play edition has none of the club's features and never mentions them.

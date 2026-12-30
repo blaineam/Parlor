@@ -32,8 +32,9 @@ Adding `INTERNET` changed the answers (done above): IP addresses seen by the rel
 * **Camera:** the in-app "Scan a code" button uses Google's code scanner (Play services `play-services-code-scanner`), which shows its own camera screen and hands back only the decoded text. The app declares **no `CAMERA` permission** and receives no image. Not yet verified on a physical device. On a phone without Play services the button says it cannot open the scanner and typing the code still works.
 * **Third-party SDK disclosure:** ZXing core (draws the invite QR; Apache-2.0), OkHttp (the WebSocket; Apache-2.0), Google code scanner (Play services; Google's terms).
 
-## 0.3.0 addendum: cheat lookup
-Cheats arrive in the Android build with 0.3.0. The Download codes button asks the libretro-database community cheats on `raw.githubusercontent.com` (the game's file name goes in the URL) only when the player taps it. It is the same posture as the Apple app and adds no new permission. Re-read the Data safety form before the 0.3.0 release: it should still say data is shared only through the relay and on request to public community hosts, with nothing stored by us.
+## Cheat lookup: not in the Google Play build
+
+The Google Play build has no cheats, so it never asks the community cheat database for anything (`scripts/check-android-play-purity.sh` fails when it does). Only the direct build has them. If the Data safety form or the listing mentions a cheat lookup, remove it.
 
 ## RomM library source (user-run server, branch `feat/romm`)
 

@@ -1,5 +1,7 @@
 # Cheats in Parlor
 
+Cheats are a Neon Club feature on every platform ([NEON-CLUB.md](NEON-CLUB.md)); the Google Play build does not have them.
+
 ## What works
 
 | System | Code types parsed/validated | Applied by |

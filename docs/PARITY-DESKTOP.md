@@ -14,7 +14,7 @@ Method: the Swift views were read side by side with the Rust screens, then the C
 
 Era-grouped media shelves drawn from the shared `data/system-looks.json` (cartridges, cards, discs, caddies with the game's cover on the
 label), grid and list, search, sort, favorites, recent, per-system chips, drag and drop import with the full importer rules, starter pack
-sheet, edit and delete sheets, pause menu (resume, reset, save and load state with four slots, rewind, fast forward, screenshot, core
+sheet, edit and delete sheets, pause menu (resume, reset, save and load state with slots (3 free, 12 with the Neon Club), rewind, fast forward, screenshot, core
 options, controllers and remapping, picture filters, cheats, achievements, disc change), auto-resume, last-frame cover, netplay rooms,
 remote seats, RetroAchievements, nine languages, controller-first navigation, keyboard shortcuts. The palette, type scale and the
 no-yellow rule are shared with Apple (`theme.rs`).
