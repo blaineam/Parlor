@@ -55,6 +55,7 @@ final class WebSocketConnection: NSObject, TransportConnection, URLSessionWebSoc
     func start() async throws {
         let s = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: nil)
         let t = s.webSocketTask(with: url)
+        t.maximumMessageSize = 256 * 1024 // relay messages are <= 16 KB; refuse oversized frames
         session = s; task = t
         try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
             lock.lock(); opened = c; lock.unlock()
@@ -114,8 +115,10 @@ final class WebSocketConnection: NSObject, TransportConnection, URLSessionWebSoc
         let send: PingSender
         if let pingSender { send = pingSender }
         else { guard let task else { throw TetherError.notConnected }; send = { task.sendPing(pongReceiveHandler: $0) } }
+        // URLSession can call the pong handler again (a pong, then the teardown error): the first result wins, later ones are dropped.
+        let once = PingOnce()
         try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
-            send { e in if let e { c.resume(throwing: e) } else { c.resume() } }
+            send { e in once.first { if let e { c.resume(throwing: e) } else { c.resume() } } }
         }
     }
 
@@ -124,4 +127,9 @@ final class WebSocketConnection: NSObject, TransportConnection, URLSessionWebSoc
         session?.invalidateAndCancel()
         continuation.finish()
     }
+}
+
+private final class PingOnce: @unchecked Sendable {
+    private let lock = NSLock(); private var done = false
+    func first(_ body: () -> Void) { lock.lock(); let go = !done; done = true; lock.unlock(); if go { body() } }
 }
