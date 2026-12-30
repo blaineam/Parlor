@@ -1,0 +1,37 @@
+# The bundled TetherKit copy (packaging/macos/TetherKit) is what the Mac direct download links. This runs its regression test and
+# checks that it still matches Tether, on any branch that touches it and once a week. Not a required check.
+name: tetherkit
+
+on:
+  push:
+    paths:
+      - "packaging/macos/TetherKit/**"
+      - "scripts/sync-tetherkit.sh"
+      - ".github/workflows/tetherkit.yml"
+  schedule:
+    - cron: "41 9 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tetherkit-${{ github.ref }}
+
+jobs:
+  in-step:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: scripts/sync-tetherkit.sh --check
+
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: swift test
+        working-directory: packaging/macos/TetherKit

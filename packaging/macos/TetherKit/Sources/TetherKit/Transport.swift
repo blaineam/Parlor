@@ -106,10 +106,16 @@ final class WebSocketConnection: NSObject, TransportConnection, URLSessionWebSoc
         try await task.send(.string(text))
     }
 
+    /// How a ping is sent. Tests replace it; it defaults to the socket task's own `sendPing`.
+    typealias PingSender = @Sendable (_ pong: @escaping @Sendable (Error?) -> Void) -> Void
+    var pingSender: PingSender?
+
     func ping() async throws {
-        guard let task else { throw TetherError.notConnected }
+        let send: PingSender
+        if let pingSender { send = pingSender }
+        else { guard let task else { throw TetherError.notConnected }; send = { task.sendPing(pongReceiveHandler: $0) } }
         try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
-            task.sendPing { e in if let e { c.resume(throwing: e) } else { c.resume() } }
+            send { e in if let e { c.resume(throwing: e) } else { c.resume() } }
         }
     }
 
