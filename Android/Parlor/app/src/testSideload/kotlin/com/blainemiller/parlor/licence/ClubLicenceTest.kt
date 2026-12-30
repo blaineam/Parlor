@@ -66,6 +66,23 @@ class ClubLicenceTest {
         assertEquals(ClubStatus.Member(0, false), c.status())
     }
 
+    /** The licensing service mints no end date for a lifetime purchase; this is its own test vector (vectors/vectors.json, test-only key). */
+    @Test fun theServicesOwnNeverExpiringVectorStaysActive() {
+        val key = ClubLicence.decodeKeys(listOf("Vm9CkHIWteNDzwhIZj_z6BUEJYKYklywPBhOTdOQiPU"))
+        val token = "SFL1.eyJ2IjoxLCJpZCI6ImxpY18wMDAxIiwicCI6InNob3V0ZmV0dGktYW5kcm9pZCIsImYiOlsibWVtYmVyIl0sImEiOiJhY2N0X3Rlc3RfMDAwMSIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjowLCJoIjoiaioqKkBleGFtcGxlLmNvbSJ9.B86DbYfjePZnKCBIPnfN44rUNWgUcECSsZT2aZ0SxIshQJeSdVDXT7XDCDfKmItO60XRn7zjFKGF4TK7BtjeBQ"
+        val v = LicenceVerifier(key, "SFL1", "shoutfetti-android", ClubConfig.GRACE_SECONDS)
+        for (years in listOf(0L, 1L, 30L)) assertIs<LicenceStatus.Active>(v.verify(token, t0 + years * 365 * day))
+    }
+
+    /** An older dated key of a lifetime buyer is replaced by the never-ending one on the next refresh. */
+    @Test fun refreshTurnsADatedLifetimeKeyIntoOneThatNeverEnds() {
+        val c = club(api = FakeApi(fresh = token(0, id = "lic_2")))
+        c.enter(token(t0 + 14 * day)); now = t0 + 20 * day
+        assertEquals(RefreshResult.Updated, c.refresh())
+        now = t0 + 9000 * day
+        assertEquals(ClubStatus.Member(0, false), c.status())
+    }
+
     @Test fun expiredLicenceIsRefusedOnEntry() {
         now = t0 + 365 * day
         val c = club()

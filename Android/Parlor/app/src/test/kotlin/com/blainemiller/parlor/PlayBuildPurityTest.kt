@@ -20,6 +20,14 @@ class PlayBuildPurityTest {
         assertTrue(hits.isEmpty(), "licence or purchase code leaked into src/main: $hits")
     }
 
+    /** The Google Play build has no cheats at all, so nothing shared with it may carry their code or their words (comments aside). */
+    @Test fun sharedSourcesCarryNoCheats() {
+        fun code(f: File) = if (f.extension == "kt") f.readText().replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("(?m)//.*$"), "") else f.readText()
+        val hits = listOf("src/main", "src/play").flatMap { d -> File(module, d).walkTopDown().filter { it.isFile && it.extension in setOf("kt", "xml", "json") } }
+            .filter { "cheat" in code(it).lowercase() }.map { it.path }
+        assertTrue(hits.isEmpty(), "cheats leaked into the Google Play build: $hits")
+    }
+
     @Test fun playStubsAreEmpty() {
         val play = File(module, "src/play")
         assertTrue(play.isDirectory)

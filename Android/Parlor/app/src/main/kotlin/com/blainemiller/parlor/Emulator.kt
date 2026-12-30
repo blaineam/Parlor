@@ -106,12 +106,6 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         return null
     }
 
-    /** Pushes a cheat list to the running core (not during remote play). Returns how each enabled cheat was applied. */
-    fun applyCheats(systemId: String, list: List<com.blainemiller.parlor.cheats.Cheat>): Map<String, com.blainemiller.parlor.cheats.CheatMode> = synchronized(runLock) {
-        if (h == 0L || netplay != null) emptyMap()
-        else if (com.blainemiller.parlor.ra.RaService.locked) { Native.cheatClear(h); emptyMap() }   // hardcore: no cheats
-        else com.blainemiller.parlor.cheats.CheatCodec.apply(h, systemId, list)
-    }
     fun coreHandle(): Long = h
     // Core options of the running game (the pause menu's options screen): read what the core declares and change a value live.
     /** Option keys changed from the pause menu during this session: the ones the core only reads at start are listed as needing a restart (a paused core has not read them yet, so the list outlives the options screen). */
@@ -228,10 +222,11 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
     fun reset() { synchronized(runLock) { if (h != 0L && netplay == null) { Native.reset(h); com.blainemiller.parlor.ra.RaService.reset() } } }
 
     private fun slotFile(slot: Int) = File(saveDir, "$romKey.slot$slot.state")
-    /** Slots are 1..[SLOTS]. An older build saved to slot 0: that file becomes slot 1 if slot 1 is empty. */
+    /** Slots are numbered from 1 (ClubPolicy says how many). An older build saved to slot 0: that file becomes slot 1 if slot 1 is empty. */
     private fun migrateSlots() { val old = slotFile(0); if (old.exists() && !slotFile(1).exists()) old.renameTo(slotFile(1)) }
     /** When the slot was last saved (epoch millis), or 0 for an empty slot. */
     private fun raSidecar(state: File) = File(state.path.removeSuffix(".state") + ".raprog")
+    fun existingSlots(): Set<Int> = (1..com.blainemiller.parlor.club.ClubPolicy.MEMBER_SLOTS).filter { slotFile(it).exists() }.toSet()
     fun slotTime(slot: Int): Long = slotFile(slot).takeIf { it.exists() }?.lastModified() ?: 0L
 
     fun quickSave(slot: Int = 1): Boolean = synchronized(runLock) {
@@ -277,5 +272,5 @@ class Emulator(private val corePath: String, private val systemDir: File, privat
         Native.close(h); h = 0
     }
 
-    companion object { const val TAG = "Parlor"; const val SLOTS = 3 }
+    companion object { const val TAG = "Parlor" }
 }

@@ -1,13 +1,16 @@
 name: android
 
-# Parlor for Android: build a signed AAB (arm64-v8a) and, on request, upload it to a Google Play track.
+# Parlor for Android: two editions from one source tree (docs/NEON-CLUB.md).
+#   Google Play edition (the default Gradle build): a signed AAB (arm64-v8a), uploaded to a Play track on request. Never attached to a release.
+#   Direct edition (-Psideload): the APK for GitHub Releases and the owner's F-Droid repository. Never uploaded to Play.
 # Modelled on Haven's android.yml (same secrets, same r0adkll upload action, same track vocabulary) but smaller.
 #
 # Triggers
-#   push to main / PR touching Android or the Rust host : BUILD ONLY (debug-signed APK as an artifact, no Play)
-#   tag  android-v1.0.0        -> release AAB, uploaded to Play "production"  (only when PLAY_ALLOW_PRODUCTION=true)
-#   tag  android-v0.x.y-rc.N   -> release AAB, uploaded to Play "alpha" = CLOSED testing (the beta track; never production)
-#   workflow_dispatch          -> pick the track; default internal
+#   push to main / PR touching Android or the Rust host : BUILD ONLY (artifacts, no Play, no release)
+#   tag  android-v1.0.0        -> release AAB, uploaded to Play "production"  (only when PLAY_ALLOW_PRODUCTION=true), and the signed direct
+#                                 APK attached to the GitHub release of that tag
+#   tag  android-v0.x.y-rc.N   -> release AAB, uploaded to Play "alpha" = CLOSED testing (the beta track; never production); no GitHub release
+#   workflow_dispatch          -> BUILD ONLY unless a Play track is picked; never a GitHub release
 #   repo variable PLAY_TRACK pins every tag to one track (like Haven); PLAY_RELEASE_STATUS=draft until the app's
 #   first release has been published by hand in the Console (the API only accepts draft before that).
 # Version policy: versionName = the tag minus "android-v" (0.x.y or 0.x.y-rc.N); versionCode = github.run_number.
@@ -19,7 +22,7 @@ name: android
 #
 # Secrets (same names as Haven, set on the Parlor repo): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, PLAY_SERVICE_ACCOUNT_JSON. Use a DEDICATED Parlor upload key
-# (~/.android-keys/parlor/parlor-upload.jks), never another app's key. Missing secrets = build only, no upload.
+# (~/.android-keys/parlor/parlor-upload.jks), never another app's key. Missing secrets = build only, no upload; a tag without them fails.
 
 on:
   push:
@@ -31,10 +34,10 @@ on:
   workflow_dispatch:
     inputs:
       play_track:
-        description: "Play track"
-        default: internal
+        description: "Play track (none: build and test only, nothing is uploaded)"
+        default: none
         type: choice
-        options: [internal, alpha, beta, production]
+        options: [none, internal, alpha, beta, production]
       play_status:
         description: "Release status (draft until the app's first release exists)"
         default: draft
@@ -114,6 +117,7 @@ jobs:
           elif [ "$EVENT" = "workflow_dispatch" ]; then
             VN="$(grep -m1 '^version' crates/parlor-host/Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')-dev"
             TRACK="$IN_TRACK"; STATUS="$IN_STATUS"
+            [ "$TRACK" = none ] && TRACK=""
           fi
           # Production is opt-in per repo (a stray tag must not go live): downgrade to internal otherwise.
           if [ "$TRACK" = production ] && [ "$ALLOW_PROD" != "true" ]; then
@@ -132,9 +136,11 @@ jobs:
             echo "have=true" >> "$GITHUB_OUTPUT"
           else
             echo "have=false" >> "$GITHUB_OUTPUT"
+            # A tag is a release: without the key there is nothing that may be released, so stop here instead of passing with nothing signed.
+            if [ "$GITHUB_REF_TYPE" = tag ]; then echo "::error::ANDROID_KEYSTORE_BASE64 is not set: a tag needs the signing secrets"; exit 1; fi
           fi
 
-      - name: Build signed release AAB + APK
+      - name: Build signed release AAB + APK (Google Play edition)
         if: steps.ks.outputs.have == 'true'
         working-directory: Android/Parlor
         env:
@@ -176,8 +182,8 @@ jobs:
           # The AAB too, when it was built (it is the file that goes to Play).
           for a in out/*.aab; do ./scripts/check-android-play-purity.sh "$a"; done
 
-      - name: Sideload variant (licensed Neon Club, never uploaded to Play) - licence tests and debug APK
-        if: github.ref_type != 'tag'
+      # Everything of the Google Play edition is in out/ by now: the direct edition writes to the same Gradle output folders.
+      - name: Direct edition - tests and debug APK
         working-directory: Android/Parlor
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
@@ -185,12 +191,31 @@ jobs:
           mkdir -p ../../sideload && cp app/build/outputs/apk/debug/*.apk ../../sideload/
           ls ../../sideload
 
+      - name: Direct edition - signed release APK
+        if: steps.ks.outputs.have == 'true'
+        env:
+          PARLOR_KEYSTORE_FILE: ${{ runner.temp }}/parlor-upload.jks
+          PARLOR_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PARLOR_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PARLOR_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.cfg.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          rm -rf Android/Parlor/app/build/outputs/apk/release direct && mkdir -p direct
+          (cd Android/Parlor && ./gradlew assembleRelease -Psideload --console=plain \
+            -PparlorVersionCode=${{ github.run_number }} -PparlorVersionName="$VERSION_NAME")
+          cp Android/Parlor/app/build/outputs/apk/release/app-release.apk "direct/Parlor-$VERSION_NAME-android.apk"
+          ./scripts/check-android-direct.sh "direct/Parlor-$VERSION_NAME-android.apk"
+          (cd direct && sha256sum ./*.apk | sed 's# \./# #' > "Parlor-$VERSION_NAME-android.apk.sha256" && cat ./*.sha256)
+
       - name: 16 KB page-size check (every packaged .so)
-        run: ./scripts/check-android-16k.sh Android/Parlor/app/src/main/jniLibs out/*.aab out/*.apk
+        run: |
+          shopt -s nullglob
+          ./scripts/check-android-16k.sh Android/Parlor/app/src/main/jniLibs out/*.aab out/*.apk direct/*.apk
 
       - name: zipalign 16 KB check (APK)
         run: |
-          for a in out/*.apk; do [ -e "$a" ] && "$ANDROID_SDK_ROOT/build-tools/36.0.0/zipalign" -c -P 16 4 "$a"; done; true
+          for a in out/*.apk direct/*.apk; do [ -e "$a" ] && "$ANDROID_SDK_ROOT/build-tools/36.0.0/zipalign" -c -P 16 4 "$a"; done; true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
@@ -198,6 +223,9 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: parlor-android, path: out/*, if-no-files-found: error, retention-days: 30 }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: parlor-android-direct, path: direct/*, if-no-files-found: ignore, retention-days: 30 }
 
       - name: Upload to Google Play
         if: steps.ks.outputs.have == 'true' && steps.cfg.outputs.track != '' && env.PLAY_JSON != ''
@@ -212,9 +240,10 @@ jobs:
           status: ${{ steps.cfg.outputs.status }}
           userFraction: ${{ steps.cfg.outputs.user_fraction }}
 
-      - name: Attach APK to the GitHub Release (clean tags only; GitHub Releases is the primary free channel)
+      - name: Attach the direct APK to the GitHub Release (clean tags only; never the Google Play one)
         if: startsWith(github.ref, 'refs/tags/android-v') && !contains(github.ref, '-rc') && steps.ks.outputs.have == 'true'
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
-          files: out/*.apk
+          files: direct/*
+          fail_on_unmatched_files: true
           tag_name: ${{ github.ref_name }}

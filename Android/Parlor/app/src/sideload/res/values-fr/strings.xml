@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="club_title">Neon Club</string>
-    <string name="club_row_sub">Abonnement facultatif. Tout ce qui est gratuit reste gratuit.</string>
+    <string name="club_row_sub">Adhésion facultative.</string>
     <string name="club_status_none">Pas membre</string>
     <string name="club_status_open">Membre</string>
     <string name="club_status_until">Membre jusqu’au %1$s</string>
@@ -9,9 +9,9 @@
     <string name="club_status_ended">Abonnement terminé</string>
     <string name="club_status_revoked">Cette licence a été annulée ou remboursée</string>
     <string name="club_status_rejected">Cette clé n’est pas une licence Neon Club valide pour Parlor</string>
-    <string name="club_free_line">Tout ce qui était gratuit dans Parlor reste gratuit.</string>
+    <string name="club_free_line">Jouer, tous les systèmes, manettes et réaffectation, jeu en ligne, succès, rembobinage court et toutes les sauvegardes que vous avez déjà.</string>
     <string name="club_privacy">Parlor n’envoie rien, sauf quand vous touchez Actualiser : il envoie alors votre clé de licence au serveur de licences, et rien d’autre. Pas de compte, pas d’analyse.</string>
-    <string name="club_get">Obtenir une licence</string>
+    <string name="club_get">Rejoindre le Neon Club</string>
     <string name="club_enter">Saisir la clé de licence</string>
     <string name="club_key_label">Collez votre clé de licence</string>
     <string name="club_save">Enregistrer</string>
@@ -26,5 +26,22 @@
     <string name="club_refresh_nokey">Aucune licence à actualiser.</string>
     <string name="club_remove">Retirer la licence</string>
     <string name="club_removed">Licence retirée de cet appareil</string>
-    <string name="club_support_note">Les fonctions payantes sont entièrement facultatives. Votre soutien finance de nouvelles fonctions et les correctifs qu’exige chaque nouvel appareil ou mise à jour du système. Parlor est conçu et entretenu par une seule personne comme un projet de loisir, et non comme un emploi à plein temps, en plus de plus de vingt-quatre autres apps. Si vous le trouvez utile, votre soutien est apprécié. L’app gratuite reste gratuite dans tous les cas. Scripture Alone reste gratuit.</string>
+    <string name="club_support_note">Les fonctions payantes sont entièrement facultatives. Parlor fait partie de plus de 24 apps qu’une seule personne développe comme un projet de loisir, et non comme un emploi à plein temps. Votre soutien finance de nouvelles fonctions et les correctifs que chaque nouvel appareil et chaque mise à jour logicielle exigent. Si Parlor vous est utile, c\'est apprécié, et l\'app continue de fonctionner dans tous les cas.</string>
+    <string name="club_free_head">Gratuit pour tous</string>
+    <string name="club_free">Gratuit</string>
+    <string name="club_intro">Le club ajoute des extras au lecteur pour ceux qui en veulent.</string>
+    <string name="club_thanks">Vous faites partie du Neon Club. Merci.</string>
+    <string name="club_locked">fonction du Neon Club</string>
+    <string name="club_slots_title">Emplacements de sauvegarde</string>
+    <string name="club_slots_free">3 emplacements par jeu, plus la reprise automatique</string>
+    <string name="club_slots_club">Jusqu\'à 12 emplacements par jeu. Vos sauvegardes ne sont jamais verrouillées</string>
+    <string name="club_rewind_title">Rembobinage long</string>
+    <string name="club_rewind_free">Rembobinage court, retour de 10 ou 30 secondes</string>
+    <string name="club_rewind_club">Rembobinage long et un saut de 60 secondes</string>
+    <string name="club_cheats_title">Cheats</string>
+    <string name="club_cheats_free">Jouer au jeu tel quel</string>
+    <string name="club_cheats_club">Saisir, gérer et appliquer des codes de triche</string>
+    <string name="club_more_slots">Plus d\'emplacements de sauvegarde</string>
+    <string name="club_more_rewind">Rembobinage long et saut de 60 secondes</string>
+    <string name="club_get_sub">Ouvre la page du Neon Club dans votre navigateur. Vous y trouverez les formules et les prix, et une clé de licence à coller ici.</string>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="club_title">Neon Club</string>
-    <string name="club_row_sub">任意の会員プランです。無料の機能はこれからも無料です。</string>
+    <string name="club_row_sub">任意のメンバーシップです。</string>
     <string name="club_status_none">会員ではありません</string>
     <string name="club_status_open">会員</string>
     <string name="club_status_until">%1$s まで会員</string>
@@ -9,9 +9,9 @@
     <string name="club_status_ended">会員期間は終了しました</string>
     <string name="club_status_revoked">このライセンスはキャンセルまたは返金されました</string>
     <string name="club_status_rejected">このキーは Parlor 用の有効な Neon Club ライセンスではありません</string>
-    <string name="club_free_line">Parlor で無料だったものは、これからも無料です。</string>
+    <string name="club_free_line">プレイ、すべての機種、コントローラーとボタン変更、オンラインプレイ、実績、短い巻き戻し、そしてすでにあるすべてのセーブ。</string>
     <string name="club_privacy">Parlor は「更新」をタップしたときだけ、ライセンスキーをライセンスサーバーに送ります。それ以外は何も送りません。アカウントも分析もありません。</string>
-    <string name="club_get">ライセンスを入手</string>
+    <string name="club_get">Neon Club に参加</string>
     <string name="club_enter">ライセンスキーを入力</string>
     <string name="club_key_label">ライセンスキーを貼り付け</string>
     <string name="club_save">保存</string>
@@ -26,5 +26,22 @@
     <string name="club_refresh_nokey">更新するライセンスがありません。</string>
     <string name="club_remove">ライセンスを削除</string>
     <string name="club_removed">この端末からライセンスを削除しました</string>
-    <string name="club_support_note">有料機能はあくまで任意です。ご支援は、新機能の開発と、新しい端末やOSのアップデートのたびに必要となる修正に充てられます。Parlor は、他の24本以上のアプリと並行して、ひとりが本業ではなく趣味のプロジェクトとして作り、保守しています。お役に立てたなら、ご支援をいただけるとうれしいです。 無料のアプリはこれからも無料です。 Scripture Alone は無料のままです。</string>
+    <string name="club_support_note">有料機能はまったく任意です。Parlor は、1人が本業ではなく趣味のプロジェクトとして作っている24以上のアプリのひとつです。ご支援は、新機能の開発や、新しいデバイスやソフトウェアアップデートのたびに必要になる修正に使われます。Parlor が役に立つと感じたら、応援していただけると嬉しいです。どちらの場合も、アプリは引き続きお使いいただけます。</string>
+    <string name="club_free_head">どなたでも無料</string>
+    <string name="club_free">無料</string>
+    <string name="club_intro">クラブは、もっと楽しみたい方のためにプレーヤーへ追加機能を加えます。</string>
+    <string name="club_thanks">Neon Club のメンバーです。ありがとうございます。</string>
+    <string name="club_locked">Neon Club の機能</string>
+    <string name="club_slots_title">セーブスロット</string>
+    <string name="club_slots_free">1ゲームにつき3スロットと自動再開</string>
+    <string name="club_slots_club">1ゲームにつき最大12スロット。セーブがロックされることはありません</string>
+    <string name="club_rewind_title">長い巻き戻し</string>
+    <string name="club_rewind_free">短い巻き戻し、10秒または30秒戻る</string>
+    <string name="club_rewind_club">長い巻き戻しと60秒ジャンプ</string>
+    <string name="club_cheats_title">チート</string>
+    <string name="club_cheats_free">ゲームをそのまま楽しむ</string>
+    <string name="club_cheats_club">チートコードの入力、管理、適用</string>
+    <string name="club_more_slots">セーブスロットを増やす</string>
+    <string name="club_more_rewind">長い巻き戻しと60秒戻る</string>
+    <string name="club_get_sub">ブラウザで Neon Club のページを開きます。プランと価格を確認でき、ここに貼り付けるライセンスキーを受け取れます。</string>
 </resources>

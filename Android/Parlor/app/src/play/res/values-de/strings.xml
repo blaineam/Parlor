@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_hc_explain">Hardcore deaktiviert das Laden von Spielständen und das Zurückspulen, solange ein Spiel mit Erfolgen läuft; dafür zählen deine Erfolge als Hardcore. Dein Passwort wird einmal an RetroAchievements gesendet und nie gespeichert.</string>
+</resources>

@@ -4,6 +4,8 @@
 # usage: ci-emu.sh <mode> <out-dir>
 #   core     per-core headless smoke (run.sh) over every case + debug-app boot cases (app-boot.sh) for every core
 #   release  install the signed RELEASE apk, boot it, check the library, play one starter game per family it can reach
+#   editions the free limits on a real game: the Google Play build has no cheats, long rewind, 60 s jump or fourth slot and says nothing about
+#            them; the direct build shows them locked and opens the club screen; a member has them
 #   layout   boot two cores in the debug app on this AVD profile (tablet / foldable) and screenshot the library + game
 # Exit status is non-zero when any case failed; logs and screenshots land in <out-dir>.
 set -uo pipefail
@@ -54,6 +56,8 @@ for m in re.finditer(r'<node [^>]*>',x):
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 # The system's "Viewing full screen" hint covers the first immersive screen (the seat) and the UI dump sees only the hint: mark it as already seen.
 adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
+# Debug-only extra of the direct build: behave as for a Neon Club member, so the lanes need no licence (a release build ignores it).
+MEMBER="--ez club_member true"
 install_apk() { adb uninstall $PKG >/dev/null 2>&1; adb install -r -g "$1" 2>&1 | tail -1; }
 
 case "$MODE" in
@@ -66,14 +70,14 @@ core)
   ;;
 cheats)
   # Cheats on a real game: add a Game Genie code (validated by the Rust engine), switch it on, then look the game up in the community database.
-  install_apk "$APKDIR/app-debug.apk"
+  install_apk "$APKDIR/app-direct-debug.apk"   # the direct build: the Google Play one has no cheats, long rewind or 60 s jump (mode editions checks that)
   exec > >(tee -a "$OUT/cheats.txt") 2>&1
   SH="bash $ROOT/scripts/android-smoke/shot.sh"
   ROM="Showcase/roms/nes/rhde.nes"; b="Super Mario Bros.nes"
   adb push -q "$ROOT/$ROM" /data/local/tmp/smb.nes && adb shell "cat /data/local/tmp/smb.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > \"files/debug/$b\"'"
   adb shell run-as $PKG sh -c 'rm -rf files/cheats' 2>/dev/null
   adb shell am force-stop $PKG; adb logcat -c
-  adb shell am start -n $PKG/.MainActivity --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
+  adb shell am start -n $PKG/.MainActivity $MEMBER --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
   sleep 14
   has() { dump | grep -qE "$1"; }
   tap_class() {   # tap the Nth (1-based) node of an Android class
@@ -120,7 +124,7 @@ ra)
   # RetroAchievements against a scripted stand-in server (scripts/android-smoke/ra-mock.py; the app is pointed at it by a debug-only intent extra):
   # sign in from the settings screen, play a game with one always-true achievement (softcore: unlock toast + achievements page + the unlock
   # reaches the server), then switch hardcore on (reset event, cheats and state loading locked). Credentials here are fixed test values for the mock.
-  install_apk "$APKDIR/app-debug.apk"
+  install_apk "$APKDIR/app-direct-debug.apk"   # the direct build: the Google Play one has no cheats, long rewind or 60 s jump (mode editions checks that)
   exec > >(tee -a "$OUT/ra.txt") 2>&1
   SH="bash $ROOT/scripts/android-smoke/shot.sh"
   ROM="Showcase/roms/nes/rhde.nes"; b="Super Mario Bros.nes"
@@ -146,7 +150,7 @@ for m in re.finditer(r'<node [^>]*>',x):
     [ -n "$xy" ] && adb shell input tap $xy
   }
   adb shell am force-stop $PKG; adb logcat -c
-  adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" >/dev/null; sleep 10
+  adb shell am start -n $PKG/.MainActivity $MEMBER --es ra_host "$HOST" >/dev/null; sleep 10
   tap_desc "About"; sleep 2; tap_re "RetroAchievements"; sleep 2; $SH "$OUT/r1-signed-out.png"
   tap_class android.widget.EditText 1; sleep 1; adb shell input text "tester"; sleep 1
   tap_class android.widget.EditText 2; sleep 1; adb shell input text "mockpass"; sleep 1
@@ -156,7 +160,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   # the token is sealed in the Android Keystore-backed vault and appears in no file in clear text
   if adb shell run-as $PKG sh -c 'grep -rl MOCKTOKEN files shared_prefs 2>/dev/null' | grep -q .; then echo "RA FAIL: the token is stored in clear text"; rc=1; else echo "RA PASS: the token is not in any app file in clear text"; fi
   adb shell am force-stop $PKG; adb logcat -c
-  adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
+  adb shell am start -n $PKG/.MainActivity $MEMBER --es ra_host "$HOST" --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null
   # The toast stays up 4.5 s and a UI dump takes 1 to 3 s on this runner, so a dump can miss it: poll back to back (no sleep), and when the
   # screen was never caught, fall back to the app's own "toast shown" log line (the toast is posted before it is drawn).
   FOUND=0; for i in $(seq 1 40); do if has "Always on"; then FOUND=1; $SH "$OUT/r3-unlock-toast.png"; break; fi; adb logcat -d -s Parlor:I | grep -q "ra toast shown: Achievement" && [ $i -gt 12 ] && break; done
@@ -193,7 +197,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   grep -q "4242.json" "$OUT/ra-snapshots.txt" && echo "RA PASS: the game's list was saved after the session" || { echo "RA FAIL: no saved list"; rc=1; }
   [ "$(grep -c '\.img' "$OUT/ra-snapshots.txt")" -ge 2 ] && echo "RA PASS: the badge pictures were saved to disk" || { echo "RA FAIL: badges not on disk"; rc=1; }
   adb shell am force-stop $PKG; adb logcat -c
-  adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" >/dev/null; sleep 8
+  adb shell am start -n $PKG/.MainActivity $MEMBER --es ra_host "$HOST" >/dev/null; sleep 8
   tap_desc "About"; sleep 2; tap_re "RetroAchievements"; sleep 2; $SH "$OUT/r9-your-games.png"
   has "Your games" && has "Fixture Quest" && echo "RA PASS: Your games lists the game outside a running game" || { echo "RA FAIL: Your games is empty"; rc=1; }
   tap_re "Fixture Quest"; sleep 3; $SH "$OUT/r10-offline-list.png"
@@ -202,7 +206,7 @@ for m in re.finditer(r'<node [^>]*>',x):
 settings)
   # Settings: the "go back" length, a system's rewind level, one core option saved and applied to the next game, and the Controllers and
   # Credits screens in German (per-app locale). Values are read back from the app's own files and log; screenshots show each screen.
-  install_apk "$APKDIR/app-debug.apk"
+  install_apk "$APKDIR/app-direct-debug.apk"   # the direct build: the Google Play one has no cheats, long rewind or 60 s jump (mode editions checks that)
   exec > >(tee -a "$OUT/settings.txt") 2>&1
   SH="bash $ROOT/scripts/android-smoke/shot.sh"
   ROM="Showcase/roms/nes/rhde.nes"; b="Super Mario Bros.nes"
@@ -211,7 +215,7 @@ settings)
   has() { dump | grep -qE "$1"; }
   wait_for() { local i; for i in $(seq 1 "$2"); do has "$1" && return 0; sleep 2; done; return 1; }
   adb shell am force-stop $PKG; adb logcat -c
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
+  adb shell am start -n $PKG/.MainActivity $MEMBER >/dev/null; sleep 10
   tap_desc "About"; sleep 2; tap_desc "Settings"; sleep 2; $SH "$OUT/t1-settings.png"
   tap_re "Filter 60 seconds"; sleep 1; tap_desc "Systems and cores"; sleep 2; $SH "$OUT/t2-systems.png"
   adb shell run-as $PKG cat shared_prefs/settings.xml > "$OUT/settings-prefs.xml" 2>&1
@@ -242,7 +246,7 @@ PY
     grep -q "\"${PICK[0]}\":\"${PICK[2]}\"" "$OUT/coreopts.json" && echo "SET PASS: the changed option was saved" || { echo "SET FAIL: option not saved"; cat "$OUT/coreopts.json"; rc=1; }
   fi
   adb shell am force-stop $PKG; adb logcat -c
-  adb shell am start -n $PKG/.MainActivity --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null; sleep 18; $SH "$OUT/t7-playing.png"
+  adb shell am start -n $PKG/.MainActivity $MEMBER --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null; sleep 18; $SH "$OUT/t7-playing.png"
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
   grep -q "core options applied: [1-9]" "$OUT/logcat-parlor.txt" && echo "SET PASS: the saved option reached the core when the game started" || { echo "SET FAIL: saved options not applied to the game"; rc=1; }
   grep -q "rewind level=LONG" "$OUT/logcat-parlor.txt" && echo "SET PASS: the saved rewind level reached the game" || { echo "SET FAIL: rewind level not applied"; rc=1; }
@@ -304,14 +308,14 @@ PY
   # Controllers and Credits in German
   adb shell am force-stop $PKG
   adb shell cmd locale set-app-locales $PKG --locales de >/dev/null 2>&1
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
+  adb shell am start -n $PKG/.MainActivity $MEMBER >/dev/null; sleep 10
   tap_desc "Info"; sleep 2; $SH "$OUT/t8-about-de.png"
   tap_re "Controller"; sleep 3; $SH "$OUT/t9-controllers-de.png"
   has "Touch-Steuerung" && echo "SET PASS: the Controllers screen is translated (German)" || { echo "SET FAIL: Controllers screen not translated"; rc=1; }
   adb shell input keyevent KEYCODE_BACK; sleep 2; tap_re "Danksagung und Lizenzen"; sleep 3; $SH "$OUT/t10-credits-de.png"
   has "Schriftzug des Logos" && echo "SET PASS: Credits are translated and credit the wordmark font" || { echo "SET FAIL: Credits not translated"; rc=1; }
   # the pause menu and the game screen's accessibility names in German: every label is a translated resource (no English left)
-  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null; sleep 15
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity $MEMBER --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null; sleep 15
   tap_re "Steuerung menu: Menü"; sleep 2; $SH "$OUT/t11-pause-de.png"; dump > "$OUT/pause-de.xml"
   MISS=""; for w in "Fortsetzen" "Zurücksetzen" "Vorspulen" "Zurück zur Bibliothek" "Erfolge" "Controller" "Speicherplatz 1 sichern" "Speicherplatz 1 laden" "Sekunden zurück"; do grep -q "$w" "$OUT/pause-de.xml" || MISS="$MISS [$w]"; done
   [ -z "$MISS" ] && echo "SET PASS: the pause menu is in German" || { echo "SET FAIL: pause menu words missing:$MISS"; rc=1; }
@@ -471,6 +475,47 @@ for m in re.finditer(r'<node [^>]*>',x):
   tap_re "Control menu: Menu"; sleep 2; tap_desc "Load slot 1"; sleep 1; $SH "$OUT/s7-loaded.png"
   adb logcat -d -s Parlor:I | grep -q "slot 1 load ok=true" && echo "SLOTS PASS: Load slot 1 loaded the state" || { echo "SLOTS FAIL: Load slot 1 did not load the state"; rc=1; }
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"
+  ;;
+editions)
+  exec > >(tee -a "$OUT/editions.txt") 2>&1
+  SH="bash $ROOT/scripts/android-smoke/shot.sh"
+  ROM="Showcase/roms/nes/rhde.nes"; b="Super Mario Bros.nes"
+  read W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+  ok() { echo "EDITIONS PASS: $1"; }; bad() { echo "EDITIONS FAIL: $1"; rc=1; }
+  # A game with saved choices that need the club (long rewind, 60 seconds, an enabled code), as an older version left them.
+  prepare() {
+    install_apk "$1"
+    adb push -q "$ROOT/$ROM" /data/local/tmp/smb.nes && adb shell "cat /data/local/tmp/smb.nes | run-as $PKG sh -c 'mkdir -p files/debug; cat > \"files/debug/$b\"'"
+    printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="rewind.jumpSeconds" value="60" /><string name="rewind.level.nes">long</string></map>' > "$OUT/old-settings.xml"
+    adb push -q "$OUT/old-settings.xml" /data/local/tmp/old-settings.xml && adb shell "cat /data/local/tmp/old-settings.xml | run-as $PKG sh -c 'mkdir -p shared_prefs; cat > shared_prefs/settings.xml'"
+  }
+  play() { adb shell am force-stop $PKG; adb logcat -c; adb shell am start -n $PKG/.MainActivity $1 --es playfile "'/data/user/0/$PKG/files/debug/$b'" >/dev/null; sleep 16; tap_re "Control menu: Menu"; sleep 2; }
+  # The whole pause menu's words: before and after scrolling to its end.
+  menu_words() { dump > "$OUT/$1-menu.xml"; $SH "$OUT/$1-menu.png"; adb shell input swipe $((W/2)) $((H*2/3)) $((W/2)) $((H/4)) 300; sleep 1; dump >> "$OUT/$1-menu.xml"; $SH "$OUT/$1-menu-end.png"; }
+  in_menu() { grep -qE "(text|content-desc)=\"$2\"" "$OUT/$1-menu.xml"; }
+  level() { adb logcat -d -s Parlor:I | grep -oE "rewind level=[A-Z]+" | tail -1; }
+
+  prepare "$APKDIR/app-debug.apk"; play ""; menu_words play
+  in_menu play "Go back 30 seconds" && ok "Play: a saved 60 s goes back 30" || bad "Play: no 30 s jump in the menu"
+  [ "$(level)" = "rewind level=SHORT" ] && ok "Play: a saved long rewind plays as short" || bad "Play: $(level)"
+  in_menu play "Save slot 3" && ! in_menu play "Save slot 4" && ok "Play: three slots" || bad "Play: the slots are wrong"
+  if grep -qiE "cheat|neon club|60 seconds|upgrade|member|premium" "$OUT/play-menu.xml"; then bad "Play: the menu mentions what is not there"; else ok "Play: the menu says nothing about what is not there"; fi
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
+  tap_desc "About"; sleep 2; tap_desc "Settings"; sleep 2; $SH "$OUT/play-settings.png"; dump > "$OUT/play-settings.xml"
+  grep -q "30 seconds" "$OUT/play-settings.xml" || bad "Play: the settings did not open"
+  tap_desc "Systems and cores"; sleep 2; tap_re "Nintendo Entertainment System.*"; sleep 2; dump >> "$OUT/play-settings.xml"; $SH "$OUT/play-system.png"
+  if grep -qiE "neon club|60 seconds|Filter Long|member|premium" "$OUT/play-settings.xml"; then bad "Play: settings offer or mention a club feature"; else ok "Play: settings have no 60 s, no long rewind and no mention of them"; fi
+
+  prepare "$APKDIR/app-direct-debug.apk"; play "--ez club_member false"; menu_words free
+  in_menu free "Go back 30 seconds" && [ "$(level)" = "rewind level=SHORT" ] && ok "Direct, no licence: 30 s and short rewind" || bad "Direct, no licence: $(level)"
+  in_menu free "Cheats, Neon Club feature" && in_menu free "More save slots, Neon Club feature" && ! in_menu free "Save slot 4" && ok "Direct, no licence: cheats and more slots are locked" || bad "Direct, no licence: the locks are missing"
+  tap_re "Cheats, Neon Club feature"; sleep 2; dump > "$OUT/club.xml"; $SH "$OUT/club-sheet.png"
+  grep -q "Get the Neon Club" "$OUT/club.xml" && ok "Direct, no licence: a locked row opens the club screen" || bad "Direct, no licence: the club screen did not open"
+
+  play "$MEMBER"; menu_words member
+  in_menu member "Go back 60 seconds" && [ "$(level)" = "rewind level=LONG" ] && ok "Member: 60 s and long rewind are used again" || bad "Member: $(level)"
+  in_menu member "Save slot 4" && ! grep -q "Neon Club feature" "$OUT/member-menu.xml" && ok "Member: more slots, no locks" || bad "Member: slots or locks are wrong"
+  adb logcat -d -s AndroidRuntime:E > "$OUT/crash.txt"; [ -s "$OUT/crash.txt" ] && bad "crash" || ok "no crash"
   ;;
 layout)
   install_apk "$APKDIR/app-debug.apk"

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_hc_explain">El modo hardcore desactiva la carga de estados y el rebobinado mientras se juega con logros; a cambio, tus logros cuentan como hardcore. Tu contraseña se envía una vez a RetroAchievements y nunca se guarda.</string>
+</resources>

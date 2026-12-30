@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_hc_explain">Hardcore turns off loading save states and rewind while a game with achievements is running; in return your unlocks count for hardcore. Your password is sent to RetroAchievements once and never stored.</string>
+</resources>

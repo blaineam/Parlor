@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="club_title">Neon Club</string>
-    <string name="club_row_sub">Abbonamento facoltativo. Tutto ciò che è gratis resta gratis.</string>
+    <string name="club_row_sub">Iscrizione facoltativa.</string>
     <string name="club_status_none">Non sei un membro</string>
     <string name="club_status_open">Membro</string>
     <string name="club_status_until">Membro fino al %1$s</string>
@@ -9,9 +9,9 @@
     <string name="club_status_ended">Abbonamento terminato</string>
     <string name="club_status_revoked">Questa licenza è stata annullata o rimborsata</string>
     <string name="club_status_rejected">Questa chiave non è una licenza Neon Club valida per Parlor</string>
-    <string name="club_free_line">Tutto ciò che in Parlor era gratis resta gratis.</string>
+    <string name="club_free_line">Giocare, tutti i sistemi, controller e rimappatura, gioco online, obiettivi, riavvolgimento breve e tutti i salvataggi che hai già.</string>
     <string name="club_privacy">Parlor non invia nulla, tranne quando tocchi Aggiorna: allora invia la tua chiave di licenza al server delle licenze, e nient’altro. Nessun account, nessuna analisi.</string>
-    <string name="club_get">Ottieni una licenza</string>
+    <string name="club_get">Entra nel Neon Club</string>
     <string name="club_enter">Inserisci la chiave di licenza</string>
     <string name="club_key_label">Incolla la tua chiave di licenza</string>
     <string name="club_save">Salva</string>
@@ -26,5 +26,22 @@
     <string name="club_refresh_nokey">Nessuna licenza da aggiornare.</string>
     <string name="club_remove">Rimuovi licenza</string>
     <string name="club_removed">Licenza rimossa da questo dispositivo</string>
-    <string name="club_support_note">Le funzioni a pagamento sono del tutto facoltative. Il tuo sostegno finanzia nuove funzioni e le correzioni richieste da ogni nuovo dispositivo o aggiornamento del sistema operativo. Parlor è realizzata e mantenuta da una sola persona come progetto per passione, non come lavoro a tempo pieno, insieme a più di ventiquattro altre app. Se la trovi utile, il tuo sostegno è apprezzato. L’app gratuita resta gratuita in ogni caso. Scripture Alone resta gratis.</string>
+    <string name="club_support_note">Le funzioni a pagamento sono del tutto facoltative. Parlor è una delle oltre 24 app che una sola persona realizza come progetto per passione, non come lavoro a tempo pieno. Il tuo supporto finanzia nuove funzioni e le correzioni richieste da ogni nuovo dispositivo e aggiornamento software. Se Parlor ti è utile, è apprezzato, e l\'app continua a funzionare in ogni caso.</string>
+    <string name="club_free_head">Gratis per tutti</string>
+    <string name="club_free">Gratis</string>
+    <string name="club_intro">Il club aggiunge extra al lettore per chi li desidera.</string>
+    <string name="club_thanks">Fai parte del Neon Club. Grazie.</string>
+    <string name="club_locked">funzione del Neon Club</string>
+    <string name="club_slots_title">Slot di salvataggio</string>
+    <string name="club_slots_free">3 slot per gioco, più la ripresa automatica</string>
+    <string name="club_slots_club">Fino a 12 slot per gioco. I tuoi salvataggi non vengono mai bloccati</string>
+    <string name="club_rewind_title">Riavvolgimento lungo</string>
+    <string name="club_rewind_free">Riavvolgimento breve, torna indietro di 10 o 30 secondi</string>
+    <string name="club_rewind_club">Riavvolgimento lungo e un salto di 60 secondi</string>
+    <string name="club_cheats_title">Trucchi</string>
+    <string name="club_cheats_free">Gioca così com\'è</string>
+    <string name="club_cheats_club">Inserisci, gestisci e applica i trucchi</string>
+    <string name="club_more_slots">Altri slot di salvataggio</string>
+    <string name="club_more_rewind">Riavvolgimento lungo e salto di 60 secondi</string>
+    <string name="club_get_sub">Apre la pagina del Neon Club nel browser. Mostra i piani e i prezzi e ti dà una chiave di licenza da incollare qui.</string>
 </resources>

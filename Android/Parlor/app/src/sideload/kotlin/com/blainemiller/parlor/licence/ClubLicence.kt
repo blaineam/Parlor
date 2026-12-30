@@ -15,9 +15,11 @@ object ClubConfig {
     val PUBLIC_KEYS = listOf("z9RNhJ6Qevnl3Zp3mw3nLZ-NJtcx1kmNEAU_s5m2PAQ")
     /** Debug builds also trust the test environment, so a tester can use a test licence. */
     const val TEST_BASE_URL = "https://licensed-test.wemiller.com"
-    val TEST_PUBLIC_KEYS = listOf("TGxAhmjlQ5D795-w0d1RqMVeQQ-PywzZf3SWma90D-k")
+    const val TEST_PUBLIC_KEY = "TGxAhmjlQ5D795-w0d1RqMVeQQ-PywzZf3SWma90D-k"
     /** The page where a licence is bought (Stripe-managed checkout); the owner publishes it. */
     const val BUY_URL = "https://wemiller.com/parlor/neon-club/"
+    /** The part after # never leaves the browser; it only tells the page which edition the key is for (a licence names one app). */
+    fun buyUrl(): String = "$BUY_URL#$APP_ID"
     /** Without a background refresh (there is none: refreshing is the owner's tap) a lapsed subscription keeps working this long past its expiry. */
     const val GRACE_SECONDS: Long = 30L * 24 * 3600
     /** A device clock this far ahead of the signer is still honoured at the edge of expiry. */
@@ -61,7 +63,7 @@ interface LicenceApi {
 class NotEntitledException : Exception()
 
 /**
- * Neon Club on the sideload build: verify offline, remember, refresh on request. Never gates anything by itself; features ask [isMember].
+ * Neon Club on the sideload build: verify offline, remember, refresh on request. Never gates anything by itself; features ask `ClubAccess`.
  * Time only moves forward here: the highest clock reading ever seen is kept, so turning the clock back does not revive an ended licence.
  */
 class ClubLicence(

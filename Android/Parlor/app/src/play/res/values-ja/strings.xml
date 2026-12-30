@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_hc_explain">ハードコアでは、実績のあるゲームの実行中はステートのロードと巻き戻しが無効になります。その代わり、解除した実績はハードコアとして記録されます。パスワードは RetroAchievements に一度だけ送信され、保存されません。</string>
+</resources>

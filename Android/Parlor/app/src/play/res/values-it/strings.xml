@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_hc_explain">La modalità hardcore disattiva il caricamento degli stati e il riavvolgimento mentre è in corso un gioco con trofei; in cambio gli sblocchi contano come hardcore. La password viene inviata una volta a RetroAchievements e non viene mai salvata.</string>
+</resources>

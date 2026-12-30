@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="club_title">Neon Club</string>
-    <string name="club_row_sub">Membresía opcional. Todo lo que es gratis sigue siendo gratis.</string>
+    <string name="club_row_sub">Membresía opcional.</string>
     <string name="club_status_none">No eres miembro</string>
     <string name="club_status_open">Miembro</string>
     <string name="club_status_until">Miembro hasta %1$s</string>
@@ -9,9 +9,9 @@
     <string name="club_status_ended">La membresía terminó</string>
     <string name="club_status_revoked">Esta licencia se canceló o se reembolsó</string>
     <string name="club_status_rejected">Esa clave no es una licencia válida de Neon Club para Parlor</string>
-    <string name="club_free_line">Todo lo que era gratis en Parlor sigue siendo gratis.</string>
+    <string name="club_free_line">Jugar, todos los sistemas, mandos y reasignación, juego en línea, logros, rebobinado corto y todas las partidas guardadas que ya tienes.</string>
     <string name="club_privacy">Parlor no envía nada, salvo cuando pulsas Actualizar: entonces envía tu clave de licencia al servidor de licencias y nada más. Sin cuenta, sin analítica.</string>
-    <string name="club_get">Obtener una licencia</string>
+    <string name="club_get">Consigue el Neon Club</string>
     <string name="club_enter">Introducir clave de licencia</string>
     <string name="club_key_label">Pega tu clave de licencia</string>
     <string name="club_save">Guardar</string>
@@ -26,5 +26,22 @@
     <string name="club_refresh_nokey">No hay ninguna licencia que actualizar.</string>
     <string name="club_remove">Quitar licencia</string>
     <string name="club_removed">Licencia quitada de este dispositivo</string>
-    <string name="club_support_note">Las funciones de pago son totalmente opcionales. Tu apoyo financia nuevas funciones y las correcciones que exige cada dispositivo o actualización del sistema operativo. Parlor lo crea y mantiene una sola persona como proyecto por afición, no como trabajo a tiempo completo, junto a más de veinticuatro apps más. Si te resulta útil, tu apoyo se agradece. La app gratuita sigue siendo gratuita en cualquier caso. Scripture Alone sigue siendo gratis.</string>
+    <string name="club_support_note">Las funciones de pago son totalmente opcionales. Parlor es una de las más de 24 apps que una sola persona hace como proyecto por afición, no como trabajo a tiempo completo. Tu apoyo financia nuevas funciones y las correcciones que exige cada dispositivo y actualización de software. Si Parlor te resulta útil, se agradece, y la app sigue funcionando de todos modos.</string>
+    <string name="club_free_head">Gratis para todos</string>
+    <string name="club_free">Gratis</string>
+    <string name="club_intro">El club añade extras al reproductor para quien los quiera.</string>
+    <string name="club_thanks">Ya estás en el Neon Club. Gracias.</string>
+    <string name="club_locked">función del Neon Club</string>
+    <string name="club_slots_title">Ranuras de guardado</string>
+    <string name="club_slots_free">3 ranuras por juego, más reanudación automática</string>
+    <string name="club_slots_club">Hasta 12 ranuras por juego. Tus partidas nunca se bloquean</string>
+    <string name="club_rewind_title">Rebobinado largo</string>
+    <string name="club_rewind_free">Rebobinado corto, retrocede 10 o 30 segundos</string>
+    <string name="club_rewind_club">Rebobinado largo y un salto de 60 segundos</string>
+    <string name="club_cheats_title">Trucos</string>
+    <string name="club_cheats_free">Juega el juego tal como es</string>
+    <string name="club_cheats_club">Introduce, gestiona y aplica trucos</string>
+    <string name="club_more_slots">Más ranuras de guardado</string>
+    <string name="club_more_rewind">Rebobinado largo y salto de 60 segundos</string>
+    <string name="club_get_sub">Abre la página del Neon Club en tu navegador. Allí verás los planes y precios y recibirás una clave de licencia para pegarla aquí.</string>
 </resources>

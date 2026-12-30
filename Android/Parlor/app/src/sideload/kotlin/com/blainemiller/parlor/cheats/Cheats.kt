@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package com.blainemiller.parlor.cheats
 
-import com.blainemiller.parlor.Native
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -67,21 +66,21 @@ data class Analysis(val valid: Boolean, val format: String, val error: String)
 object CheatCodec {
     fun analyze(systemId: String, code: String, h: Long = 0L): Analysis {
         val sys = CheatSystems.hostId(systemId) ?: return Analysis(false, "Unknown", "")
-        val j = runCatching { JSONObject(Native.cheatAnalyze(h, sys, code) ?: "") }.getOrNull() ?: return Analysis(false, "Unknown", "")
+        val j = runCatching { JSONObject(CheatNative.analyze(h, sys, code) ?: "") }.getOrNull() ?: return Analysis(false, "Unknown", "")
         return Analysis(j.optBoolean("valid"), j.optString("format", "Unknown"), j.optString("error"))
     }
 
     fun parseCht(text: String): List<Cheat> {
-        val a = runCatching { JSONArray(Native.chtParse(text) ?: "[]") }.getOrNull() ?: return emptyList()
+        val a = runCatching { JSONArray(CheatNative.chtParse(text) ?: "[]") }.getOrNull() ?: return emptyList()
         return (0 until a.length()).map { a.getJSONObject(it) }.map { Cheat(desc = it.optString("desc"), code = it.optString("code"), enabled = false, source = "database") }.filter { it.code.isNotBlank() }
     }
 
     /** Replaces the active cheats on the running core; returns how each enabled cheat was applied. */
     fun apply(h: Long, systemId: String, list: List<Cheat>): Map<String, CheatMode> {
         val sys = CheatSystems.hostId(systemId) ?: return emptyMap()
-        Native.cheatClear(h)
+        CheatNative.clear(h)
         val out = HashMap<String, CheatMode>()
-        list.forEachIndexed { i, c -> if (c.enabled) out[c.id] = CheatMode.of(Native.cheatSet(h, i, 1, sys, c.code)) }
+        list.forEachIndexed { i, c -> if (c.enabled) out[c.id] = CheatMode.of(CheatNative.set(h, i, 1, sys, c.code)) }
         return out
     }
 }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_hc_explain">Le mode hardcore désactive le chargement d\'états et le retour en arrière pendant une partie avec succès ; en échange, vos succès comptent en hardcore. Votre mot de passe est envoyé une fois à RetroAchievements et jamais conservé.</string>
+</resources>

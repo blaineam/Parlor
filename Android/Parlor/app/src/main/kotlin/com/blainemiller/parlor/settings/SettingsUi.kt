@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.sp
 import com.blainemiller.parlor.R
 import com.blainemiller.parlor.RewindLevel
 import com.blainemiller.parlor.RewindPolicy
+import com.blainemiller.parlor.club.ClubAccess
+import com.blainemiller.parlor.club.ClubFeature
+import com.blainemiller.parlor.club.ClubPolicy
 import com.blainemiller.parlor.library.NeonChip
 import com.blainemiller.parlor.library.Palette
 import com.blainemiller.parlor.library.Pill
@@ -84,15 +87,16 @@ internal fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScop
 
 @Composable
 private fun Hub(ctx: Context, onSystems: () -> Unit, onRomm: () -> Unit) {
-    var jump by remember { mutableIntStateOf(AppSettings.jumpSeconds) }
+    var jump by remember(AppSettings.longRewind) { mutableIntStateOf(AppSettings.jumpSeconds) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Title(stringResource(R.string.set_title))
         Card {
             Text(stringResource(R.string.set_jump), color = Palette.cream, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (s in RewindPolicy.JUMP_STEPS) NeonChip(stringResource(R.string.set_jump_n, s), null, jump == s, Modifier.testTag("jump-$s")) { jump = s; AppSettings.jumpSeconds = s }
+                for (s in ClubPolicy.jumpSteps(AppSettings.longRewind)) NeonChip(stringResource(R.string.set_jump_n, s), null, jump == s, Modifier.testTag("jump-$s")) { jump = s; AppSettings.jumpSeconds = s }
             }
+            ClubAccess.LockedRow(ClubFeature.LONG_REWIND, Modifier.padding(top = 8.dp))
         }
         Pill(stringResource(R.string.set_systems), Palette.boothHi, Modifier.fillMaxWidth().testTag("settings-systems")) { onSystems() }
         Text(stringResource(R.string.set_systems_sub), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
@@ -124,7 +128,7 @@ private fun levelName(l: RewindLevel) = when (l) { RewindLevel.OFF -> R.string.r
 
 @Composable
 private fun SystemPage(ctx: Context, sys: SystemInfo, onOptions: () -> Unit) {
-    var level by remember { mutableStateOf(AppSettings.rewindLevel(sys.id)) }
+    var level by remember(AppSettings.longRewind) { mutableStateOf(AppSettings.rewindLevel(sys.id)) }
     val (kind, hold, mins) = RewindPolicy.summary(sys.id, level)
     val sum = when (kind) {
         "none" -> stringResource(R.string.rew_sum_none)
@@ -138,8 +142,9 @@ private fun SystemPage(ctx: Context, sys: SystemInfo, onOptions: () -> Unit) {
             Text(stringResource(R.string.sys_rewind), color = Palette.cream, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (l in RewindLevel.entries) NeonChip(stringResource(levelName(l)), null, level == l, Modifier.testTag("rewind-${l.name.lowercase()}")) { level = l; AppSettings.setRewindLevel(sys.id, l) }
+                for (l in ClubPolicy.rewindLevels(AppSettings.longRewind)) NeonChip(stringResource(levelName(l)), null, level == l, Modifier.testTag("rewind-${l.name.lowercase()}")) { level = l; AppSettings.setRewindLevel(sys.id, l) }
             }
+            ClubAccess.LockedRow(ClubFeature.LONG_REWIND, Modifier.padding(top = 8.dp))
             Text(sum, color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp).testTag("rewind-summary"))
             Text(stringResource(R.string.rew_note), color = Palette.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         }

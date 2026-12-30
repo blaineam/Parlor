@@ -97,6 +97,12 @@ jobs:
             echo "## Size by component"; echo
             python3 -I scripts/android-smoke/size-report.py qa-apks/*.aab qa-apks/app-release*.apk
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      # After the Google Play files are collected: this build writes to the same output folders.
+      - name: Direct build, debug (the lanes for cheats, long rewind and the club screen use it)
+        working-directory: Android/Parlor
+        run: |
+          ./gradlew assembleDebug testDebugUnitTest -Psideload --console=plain -PparlorVersionCode=${{ github.run_number }} -PparlorVersionName=0.0.0-qa
+          cp app/build/outputs/apk/debug/*.apk ../../qa-apks/app-direct-debug.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: qa-apks, path: qa-apks/*, retention-days: 14 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -187,6 +193,7 @@ jobs:
           - { name: phone-ra,     profile: pixel_6,      mode: ra }
           - { name: phone-settings, profile: pixel_6,    mode: settings }
           - { name: phone-library, profile: pixel_6,     mode: library }
+          - { name: phone-editions, profile: pixel_6,    mode: editions }
           - { name: tablet,       profile: pixel_tablet, mode: layout }
           - { name: foldable,     profile: pixel_fold,   mode: layout }
     steps:

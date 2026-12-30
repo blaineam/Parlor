@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="club_title">Neon Club</string>
-    <string name="club_row_sub">Optional membership. Everything that is free stays free.</string>
+    <string name="club_row_sub">Optional membership.</string>
     <string name="club_status_none">Not a member</string>
     <string name="club_status_open">Member</string>
     <string name="club_status_until">Member until %1$s</string>
@@ -9,9 +9,9 @@
     <string name="club_status_ended">Membership ended</string>
     <string name="club_status_revoked">This licence was cancelled or refunded</string>
     <string name="club_status_rejected">That key is not a valid Neon Club licence for Parlor</string>
-    <string name="club_free_line">Everything in Parlor that was free stays free.</string>
+    <string name="club_free_line">Playing, every system, controllers and remapping, online play, achievements, short rewind, and every save you already have.</string>
     <string name="club_privacy">Parlor sends nothing, ever, except when you tap Refresh: then it sends your licence key to the licence server, and nothing else. No account, no analytics.</string>
-    <string name="club_get">Get a licence</string>
+    <string name="club_get">Get the Neon Club</string>
     <string name="club_enter">Enter licence key</string>
     <string name="club_key_label">Paste your licence key</string>
     <string name="club_save">Save</string>
@@ -26,5 +26,22 @@
     <string name="club_refresh_nokey">There is no licence to refresh.</string>
     <string name="club_remove">Remove licence</string>
     <string name="club_removed">Licence removed from this device</string>
-    <string name="club_support_note">Paid features are completely optional. Paying funds new features and the fixes each new device or operating system update requires. Parlor is made and kept up by one person as a hobby project, not a full-time job, alongside more than twenty-four other apps. If you find it useful, your support is appreciated. The free app stays free either way. Scripture Alone stays free.</string>
+    <string name="club_support_note">Paid features are completely optional. Parlor is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find Parlor useful, it is appreciated, and the app keeps working either way.</string>
+    <string name="club_free_head">Free for everyone</string>
+    <string name="club_free">Free</string>
+    <string name="club_intro">The club adds extras to the player for people who want them.</string>
+    <string name="club_thanks">You\'re in the Neon Club. Thank you.</string>
+    <string name="club_locked">Neon Club feature</string>
+    <string name="club_slots_title">Save slots</string>
+    <string name="club_slots_free">3 slots per game, plus automatic resume</string>
+    <string name="club_slots_club">Up to 12 slots per game. Your saves are never locked</string>
+    <string name="club_rewind_title">Long rewind</string>
+    <string name="club_rewind_free">Short rewind, jump back 10 or 30 seconds</string>
+    <string name="club_rewind_club">Long rewind and a 60 second jump</string>
+    <string name="club_cheats_title">Cheats</string>
+    <string name="club_cheats_free">Play the game as it is</string>
+    <string name="club_cheats_club">Enter, manage and apply cheat codes</string>
+    <string name="club_more_slots">More save slots</string>
+    <string name="club_more_rewind">Long rewind and 60 second jump</string>
+    <string name="club_get_sub">Opens the Neon Club page in your browser. It shows the plans and prices and gives you a licence key to paste here.</string>
 </resources>

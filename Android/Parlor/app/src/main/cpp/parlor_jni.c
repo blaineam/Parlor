@@ -14,6 +14,7 @@
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "Parlor", __VA_ARGS__)
 #define H(x) ((PHCore *)(intptr_t)(x))
 #define JNI(name) Java_com_blainemiller_parlor_Native_##name
+#define JNICHEAT(name) Java_com_blainemiller_parlor_cheats_CheatNative_##name
 
 JNIEXPORT jlong JNICALL JNI(open)(JNIEnv *e, jclass c, jstring core, jstring sys, jstring save) {
   const char *a = (*e)->GetStringUTFChars(e, core, 0), *b = (*e)->GetStringUTFChars(e, sys, 0), *d = (*e)->GetStringUTFChars(e, save, 0);
@@ -109,22 +110,22 @@ JNIEXPORT jdouble JNICALL JNI(rewindReach)(JNIEnv *e, jclass c, jlong h, jint fi
   double coarse = 0, fin = 0; ph_rewind_stats(H(h), &coarse, &fin); return fine ? fin : coarse;
 }
 
-// ---- cheats (parlor-host cheats.rs) ----
+// ---- cheats (parlor-host cheats.rs): called only by the direct build (src/sideload), the Google Play build has no Kotlin side for them ----
 static jstring take_string(JNIEnv *e, char *p) { if (!p) return NULL; jstring r = (*e)->NewStringUTF(e, p); ph_string_free(p); return r; }
-JNIEXPORT jstring JNICALL JNI(chtParse)(JNIEnv *e, jclass c, jstring text) {
+JNIEXPORT jstring JNICALL JNICHEAT(chtParse)(JNIEnv *e, jclass c, jstring text) {
   const char *t = (*e)->GetStringUTFChars(e, text, 0); char *p = ph_cht_parse(t); (*e)->ReleaseStringUTFChars(e, text, t); return take_string(e, p);
 }
-JNIEXPORT jstring JNICALL JNI(cheatAnalyze)(JNIEnv *e, jclass c, jlong h, jstring sys, jstring code) {
+JNIEXPORT jstring JNICALL JNICHEAT(analyze)(JNIEnv *e, jclass c, jlong h, jstring sys, jstring code) {
   const char *s = (*e)->GetStringUTFChars(e, sys, 0), *k = (*e)->GetStringUTFChars(e, code, 0);
   char *p = ph_cheat_analyze(h ? H(h) : NULL, s, k);
   (*e)->ReleaseStringUTFChars(e, sys, s); (*e)->ReleaseStringUTFChars(e, code, k); return take_string(e, p);
 }
-JNIEXPORT jint JNICALL JNI(cheatSet)(JNIEnv *e, jclass c, jlong h, jint index, jint on, jstring sys, jstring code) {
+JNIEXPORT jint JNICALL JNICHEAT(set)(JNIEnv *e, jclass c, jlong h, jint index, jint on, jstring sys, jstring code) {
   const char *s = (*e)->GetStringUTFChars(e, sys, 0), *k = (*e)->GetStringUTFChars(e, code, 0);
   int r = ph_cheat_set(H(h), (unsigned)index, on, s, k);
   (*e)->ReleaseStringUTFChars(e, sys, s); (*e)->ReleaseStringUTFChars(e, code, k); return r;
 }
-JNIEXPORT void JNICALL JNI(cheatClear)(JNIEnv *e, jclass c, jlong h) { ph_cheat_clear(H(h)); }
+JNIEXPORT void JNICALL JNICHEAT(clear)(JNIEnv *e, jclass c, jlong h) { ph_cheat_clear(H(h)); }
 
 // ---- netplay (parlor-netplay via the pn_* ABI; the app owns the relay socket) ----
 #define S(x) ((PNSession *)(intptr_t)(x))

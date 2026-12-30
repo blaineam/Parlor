@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_hc_explain">硬核模式会在运行带成就的游戏时关闭读取即时存档和倒带；作为回报，你解锁的成就将计入硬核。密码只会发送给 RetroAchievements 一次，不会被保存。</string>
+</resources>

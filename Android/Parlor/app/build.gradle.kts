@@ -24,6 +24,8 @@ android {
         versionCode = (project.findProperty("parlorVersionCode") as String?)?.toInt() ?: 1
         versionName = (project.findProperty("parlorVersionName") as String?) ?: "0.1.0-dev"
         buildConfigField("boolean", "SIDELOAD", sideload.toString())
+        // Which edition this package is (AndroidManifest.xml); scripts/check-android-direct.sh refuses to release the wrong one.
+        manifestPlaceholders["parlorEdition"] = if (sideload) "direct" else "play"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=none") }
@@ -37,6 +39,8 @@ android {
         sourceSets.getByName("test").kotlin.srcDir("src/testSideload/kotlin")
     } else {
         sourceSets.getByName("main").kotlin.srcDir("src/play/kotlin")
+        sourceSets.getByName("main").res.srcDir("src/play/res")
+        sourceSets.getByName("test").kotlin.srcDir("src/testPlay/kotlin")
     }
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/parlorAssets").get().asFile)
     packaging {

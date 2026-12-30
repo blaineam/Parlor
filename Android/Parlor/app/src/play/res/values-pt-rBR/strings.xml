@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ra_hc_explain">O modo hardcore desativa o carregamento de estados e o retrocesso enquanto um jogo com conquistas está rodando; em troca, suas conquistas contam como hardcore. Sua senha é enviada uma vez ao RetroAchievements e nunca é guardada.</string>
+</resources>

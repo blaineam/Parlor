@@ -657,6 +657,16 @@ pub mod tests {
         assert_eq!(verify(t, &[key], "NCL1", "shoutfetti-android", 1_800_000_100).unwrap_err(), Reason::Malformed);
     }
 
+    /// The service mints no end date (`exp` 0) for a lifetime purchase; this is its own vector for one. It never lapses offline.
+    #[test]
+    fn the_services_never_expiring_vector_stays_active() {
+        let key = decode_key("Vm9CkHIWteNDzwhIZj_z6BUEJYKYklywPBhOTdOQiPU").unwrap();
+        let t = "SFL1.eyJ2IjoxLCJpZCI6ImxpY18wMDAxIiwicCI6InNob3V0ZmV0dGktYW5kcm9pZCIsImYiOlsibWVtYmVyIl0sImEiOiJhY2N0X3Rlc3RfMDAwMSIsImlhdCI6MTgwMDAwMDAwMCwiZXhwIjowLCJoIjoiaioqKkBleGFtcGxlLmNvbSJ9.B86DbYfjePZnKCBIPnfN44rUNWgUcECSsZT2aZ0SxIshQJeSdVDXT7XDCDfKmItO60XRn7zjFKGF4TK7BtjeBQ";
+        for now in [T0, T0 + 51 * DAY, T0 + 9000 * DAY] {
+            assert_eq!(verify(t, &[key], "SFL1", "shoutfetti-android", now).unwrap().1, Term::Active { until: 0 });
+        }
+    }
+
     #[test]
     fn the_embedded_keys_are_well_formed_and_a_release_cannot_open_on_an_unconfirmed_key() {
         for e in [&LIVE, &TEST] {
