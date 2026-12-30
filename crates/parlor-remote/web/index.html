@@ -105,9 +105,15 @@
     #pad, #pad.on, #pad.skin, #pad.skin.on { position:absolute; grid-row:auto; grid-column:auto; justify-self:stretch; align-self:stretch; left:var(--sl); right:var(--sr); top:calc(var(--st) + var(--bar)); bottom:var(--sb); width:auto; height:auto; max-width:none; padding:0; pointer-events:none; z-index:3; }
     #pad.on:not(.skin) { display:block; }
     #pad .pb, #pad .stick { opacity:.7; } #pad .pb.on, #pad .stick.on { opacity:.95; }
-    #pad.skin svg { width:100%; height:100%; margin:0; }
+    /* Sideways the pad is two pieces, one per hand, each on its own small layer in its margin, and the box they sit in has no layer of its own.
+       One full-width layer over the picture makes the phone draw every video frame twice (into a side buffer, then onto the screen), which halves
+       the frame rate on a phone. So: no transform, opacity or filter on #pad here, and nothing of the pad reaches over the picture. */
+    #pad.skin { transform:none; contain:layout style; }
+    #pad.skin .hand { position:absolute; top:0; height:100%; overflow:hidden; contain:layout paint style; transform:translateZ(0); }
+    #pad.skin .handL { left:0; } #pad.skin .handR { right:0; }
+    #pad.skin .hand svg { width:100%; height:100%; margin:0; overflow:hidden; }
     :root { --u: min(40px, 10vh); }
-    .col { position:absolute; top:4px; bottom:6px; justify-content:space-between; pointer-events:auto; }
+    .col { position:absolute; top:4px; bottom:6px; justify-content:space-between; pointer-events:auto; transform:translateZ(0); }
     .colL { left:4px; } .colR { right:4px; }
     .col .shs { flex-direction:column; }
     /* Select and Start sit in the bar, between the chip and the menu button. */
@@ -188,7 +194,7 @@ function skinPlan(skin, mode, W, H, aspect) {
     s = Math.min(H / L.h, W / L.w, 1.7);
     const room = (W - H * (aspect || 4 / 3)) / 2;           // the margin the picture's own shape leaves
     if (ext * s > room) s = Math.max(S_MIN, Math.min(s, room / ext));
-    pm = Math.min(ext * s, W * .4); pic = { x: pm, y: 0, w: W - 2 * pm, h: H };
+    pm = Math.min(Math.ceil(ext * s) + 2, W * .4); pic = { x: pm, y: 0, w: W - 2 * pm, h: H };   // +2: each hand's piece (skinHands) ends before the picture starts
   }
   const at = (c) => {
     const [x, y, w, h] = c.r, ax = mode === "l" ? anchorX(c, L) : c.an[0], ay = c.an[1];
@@ -197,6 +203,17 @@ function skinPlan(skin, mode, W, H, aspect) {
     return { x: ox + x * s, y: oy + y * s, w: w * s, h: h * s };
   };
   return { L, mode, s, W, H: svgH, top, pm, pic, at };
+}
+// Sideways the pad is drawn as two pieces, one per hand, so that nothing of it lies over the picture. `right` says which piece a control belongs
+// to; `l` and `r` are how wide each piece has to be (0 = no control on that side).
+function skinHands(plan) {
+  const right = plan.L.ctl.map((c) => { const f = plan.at(c); return f.x + f.w / 2 > plan.W / 2; }); let l = 0, r = 0;
+  plan.L.ctl.forEach((c, i) => {
+    if (c.hidden) return;
+    const f = plan.at(c), t = (c.a || 0) * Math.PI / 180, cx = f.x + f.w / 2, half = Math.abs(Math.cos(t)) * f.w / 2 + Math.abs(Math.sin(t)) * f.h / 2;   // a slanted button is wider than its box
+    if (right[i]) r = Math.max(r, plan.W - cx + half); else l = Math.max(l, cx + half);
+  });
+  return { right, l: l && Math.ceil(l + 1), r: r && Math.ceil(r + 1) };
 }
 // Each control as the touch router wants it, worked out once per layout (never per touch).
 function skinRects(plan) {
@@ -320,9 +337,19 @@ function videoCodecs(caps) {
 }
 // A resend takes a round trip. While packets are being lost the picture is held back that long (plus a frame or two), so the repair
 // arrives before its frame is due and nothing freezes; on a clean link nothing is held (a far-away one keeps a little, for reordering).
+// In steps of 20 ms: every change of the target makes the browser stretch or squeeze the picture and the sound.
+const BUFFER_STEP = 20;
 function bufferMs(rtt, lossy) {
-  if (lossy) return Math.max(60, Math.min(200, Math.round(rtt + 40)));
-  return rtt > 100 ? Math.min(120, Math.round(rtt / 2)) : 0;
+  const step = (ms) => Math.ceil(ms / BUFFER_STEP) * BUFFER_STEP;
+  if (lossy) return Math.max(60, Math.min(200, step(rtt + 40)));
+  return rtt > 100 ? Math.min(120, step(rtt / 2)) : 0;
+}
+// The round trip `bufferMs` goes by, in ms: the middle of the connection's own last five measurements. The page's ping (`pings`) only stands in
+// until there is one. It reads up to 100 ms too long while someone is tapping, because the browser puts ordinary messages aside for a moment after
+// every touch, so going by it held the picture back exactly when buttons were being pressed.
+function linkRtt(own, pings) {
+  const a = own.length ? own : pings; if (!a.length) return -1;
+  const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length / 2))];
 }
 // "Lossy" = the browser asked for a resend within the last LOSS_HOLD_MS. `nacks` is the receiver's running count; `st` is { nacks, at }.
 const LOSS_HOLD_MS = 10000;
@@ -399,7 +426,7 @@ const KEYS = { ArrowUp:4, KeyW:4, ArrowDown:5, KeyS:5, ArrowLeft:6, KeyA:6, Arro
   KeyZ:0, KeyJ:0, KeyX:8, KeyK:8, KeyC:1, KeyU:1, KeyV:9, KeyI:9, KeyE:10, KeyR:11, Enter:3, ShiftLeft:2, ShiftRight:2, Space:8 };
 
 const S = { gid: Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join(""), ws:null, myId:-1, hostId:-1, pc:null, ctl:null, inp:null, seat:-1, layout:"generic", rtt:-1, mask:0, seq:0, held:new Set(), padMask:0, kbMask:0, touchMask:0, gpMask:0,
-  ax:[0,0,0,0], kbAx:[0,0,0,0], touchAx:[0,0,0,0], gpAx:[0,0,0,0], spec:null, games:[], covers:new Map(), asking:new Set(), system:"", telemetry:new Map(), lat:[], frameLat:[], inputLat:[], pending:new Map(), live:false, started:0, lastBytes:0, lastT:0, kbps:0, fps:0, frames:0, lastFrames:0, secret:"", code:"", name:"", stage:"idle", relay:null, debug:false, gpPresent:false, lastInput:0, watchAt:0 };
+  ax:[0,0,0,0], kbAx:[0,0,0,0], touchAx:[0,0,0,0], gpAx:[0,0,0,0], spec:null, games:[], covers:new Map(), asking:new Set(), system:"", telemetry:new Map(), lat:[], link:[], frameLat:[], inputLat:[], pending:new Map(), live:false, started:0, lastBytes:0, lastT:0, kbps:0, fps:0, frames:0, lastFrames:0, secret:"", code:"", name:"", stage:"idle", relay:null, debug:false, gpPresent:false, lastInput:0, watchAt:0 };
 window.__seat = S;
 
 function setErr(t) { $("jerr").textContent = t || ""; }
@@ -520,7 +547,7 @@ function fail(msg) {
 function onCtl(txt) {
   let m; try { m = JSON.parse(txt); } catch { return; }
   if (m.t === "seat") { S.msg = m; S.seat = m.seat; S.layout = LAYOUTS[m.layout] ? m.layout : "generic"; S.title = m.title || ""; S.spec = m.pad || null; $("games").hidden = !m.lib; if (!m.lib) closeLibrary(); else if ($("lib").classList.contains("on")) askLibrary(); buildPad(); S.hud = true; if (m.title) $("tag").textContent = m.title; setChip(); hudUpdate(); }
-  else if (m.t === "pong") { S.rtt = performance.now() - m.ts; S.lat.push(S.rtt); if (S.lat.length > 30) S.lat.shift(); steadyBuffer(); }
+  else if (m.t === "pong") { S.rtt = performance.now() - m.ts; S.lat.push(S.rtt); if (S.lat.length > 30) S.lat.shift(); }
   else if (m.t === "lib") onLibrary(m);
   else if (m.t === "cover") onCover(m);
   else if (m.t === "picked") asked("Asked your friend to play " + m.title);
@@ -532,20 +559,21 @@ function onCtl(txt) {
 }
 // How much picture to hold back (`bufferMs`): none on a clean link close by, a round trip while packets are being lost.
 function steadyBuffer() {
-  const ms = bufferMs(pct(S.lat, .5), S.lossy);
+  const ms = bufferMs(linkRtt(S.link, S.lat), S.lossy);
   if (ms === S.buffer || !S.pc || S.stalled) return; S.buffer = ms;
   for (const r of S.pc.getReceivers()) { try { r.jitterBufferTarget = ms; } catch {} try { r.playoutDelayHint = ms / 1000; } catch {} }
 }
-// Every two seconds: has the browser had to ask for resends? Only the video receiver's own report is read (a few entries, not the whole
-// connection's), so this costs the picture nothing.
+// Every two seconds: has the browser had to ask for resends, and how long is the round trip? Only the video receiver's own report is read (a few
+// entries, not the whole connection's), so this costs the picture nothing.
 const lossSt = { nacks: -1, at: -1e9 };
 function watchLoss() {
   if (S.lossTimer) return;
   S.lossTimer = setInterval(async () => {
     const r = S.pc && S.pc.getReceivers().find((x) => x.track && x.track.kind === "video"); if (!r || !r.getStats) return;
-    let nacks; try { (await r.getStats()).forEach((x) => { if (x.type === "inbound-rtp") nacks = x.nackCount; }); } catch { return; }
-    const lossy = lossStep(lossSt, performance.now(), nacks);
-    if (lossy !== !!S.lossy) { S.lossy = lossy; steadyBuffer(); }
+    let nacks, rtt; try { (await r.getStats()).forEach((x) => { if (x.type === "inbound-rtp") nacks = x.nackCount; else if (x.type === "candidate-pair" && x.currentRoundTripTime > 0 && (x.nominated || rtt === undefined)) rtt = x.currentRoundTripTime * 1000; }); } catch { return; }
+    if (rtt !== undefined) { S.link.push(rtt); if (S.link.length > 5) S.link.shift(); }
+    S.lossy = lossStep(lossSt, performance.now(), nacks);
+    steadyBuffer();
   }, 2000);
 }
 function pingLoop() { if (S.ctl && S.ctl.readyState === "open") S.ctl.send(JSON.stringify({ t: "ping", ts: performance.now() })); }
@@ -571,7 +599,7 @@ function setChip() {
 const hudPut = (id, text) => { const e = $(id); if (e.textContent !== text) e.textContent = text; e.hidden = !text; };
 function hudUpdate() {
   if (!S.debug) return;
-  const rtt = pct(S.lat, .5);
+  const rtt = linkRtt(S.link, S.lat);
   hudPut("h-ping", rtt >= 0 ? Math.round(rtt) + " ms ping" : ""); $("h-ping").className = rtt > 150 ? "warn" : "";
   hudPut("h-fps", S.fps + " fps"); $("h-fps").className = S.fps && S.fps < 25 ? "warn" : "";
   hudPut("h-mbps", (S.kbps / 1000).toFixed(1) + " Mbps");
@@ -603,7 +631,7 @@ function watchFrames() {
   v.requestVideoFrameCallback(cb);
 }
 const pct = (a, p) => { if (!a.length) return -1; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
-S.summary = () => ({ rttMs: pct(S.lat, .5), frameMs: { p50: pct(S.frameLat, .5), p95: pct(S.frameLat, .95), n: S.frameLat.length }, inputMs: { p50: pct(S.inputLat, .5), p95: pct(S.inputLat, .95), n: S.inputLat.length }, fps: S.fps, kbps: S.kbps, seat: S.seat, layout: S.layout, stage: S.stage });
+S.summary = () => ({ rttMs: linkRtt(S.link, S.lat), frameMs: { p50: pct(S.frameLat, .5), p95: pct(S.frameLat, .95), n: S.frameLat.length }, inputMs: { p50: pct(S.inputLat, .5), p95: pct(S.inputLat, .95), n: S.inputLat.length }, fps: S.fps, kbps: S.kbps, seat: S.seat, layout: S.layout, stage: S.stage });
 
 // Once a second: the picture's frame rate (cheap) and the "waiting for your friend" veil. The full transport statistics (getStats builds a
 // large report on the page's thread) are read only while connection details are on.
@@ -881,15 +909,17 @@ function triPath(cx, cy, dx, dy, k) {
 }
 
 let skinUid = 0;
-// Draws the whole pad into `svg` and returns what is needed to light controls up.
-function drawSkin(svg, geo, portrait) {
+// Draws the whole pad into `svg` (upright) or into its two pieces `[left, right]` (sideways, `hands` from skinHands says which control goes where)
+// and returns what is needed to light controls up. The see-through look is each piece's own opacity, never one around the whole pad: the browser may
+// split a pad over several layers, and an opacity around several layers costs a second drawing pass on every video frame (qa/seat-layers.mjs).
+function drawSkin(svgs, geo, portrait, hands) {
   const { L, s } = geo, uid = "k" + (++skinUid), parts = [];
-  const defs = sv("defs", {}, svg);
+  const defs = sv("defs", {}, svgs[0]);
   const grad = (id, stops, vertical = true) => { const g = sv("linearGradient", { id: uid + id, x1: 0, y1: 0, x2: vertical ? 0 : 1, y2: vertical ? 1 : 0 }, defs); stops.forEach(([o, c, a]) => sv("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g)); return "url(#" + uid + id + ")"; };
   const gloss = {}; for (const a of [9, 10, 12, 20, 22]) gloss[a] = grad("g" + a, [[0, "#fff", a / 100], [.5, "#fff", 0], [1, "#000", a / 100]]);
   const dish = grad("dish", [[0, "#fff", .1], [.5, "#fff", 0], [1, "#fff", 0]]);
   const hubG = grad("hub", [[0, "#000", .22], [1, "#fff", .14]]), dishG = grad("dishk", [[0, "#000", .25], [1, "#fff", .08]]);
-  const root = sv("g", { opacity: portrait ? .96 : .86 }, svg);
+  const root = sv("g", {}, svgs[0]), dim = { opacity: portrait ? .96 : .86 };
   const shapeAt = (shape, f, attrs, parent) => {
     if (shape === "circle") return sv("ellipse", { cx: f.x + f.w / 2, cy: f.y + f.h / 2, rx: f.w / 2, ry: f.h / 2, ...attrs }, parent);
     const r = shape === "capsule" ? Math.min(f.w, f.h) / 2 : shape === "roundRect" ? Math.min(f.w, f.h) * .22 : 0;
@@ -925,15 +955,15 @@ function drawSkin(svg, geo, portrait) {
     if (!portrait) return;   // sideways, the picture has the whole screen
     const f = geo.at({ r: d.r, an: d.an });
     const fill = d.f2 ? grad("d" + i, [[0, d.f], [1, d.f2]]) : d.f;
-    const g = sv("g", d.a ? { transform: `rotate(${d.a} ${f.x + f.w / 2} ${f.y + f.h / 2})` } : {}, decor);
+    const g = sv("g", d.a ? { ...dim, transform: `rotate(${d.a} ${f.x + f.w / 2} ${f.y + f.h / 2})` } : dim, decor);
     if (d.s === "roundRect") { const r = Math.min(Math.min(f.w, f.h) * .22, 16 * s); sv("rect", { x: f.x, y: f.y, width: f.w, height: f.h, rx: r, ry: r, fill, ...(d.st ? { stroke: d.st, "stroke-width": 1.5 } : {}) }, g); }
     else shapeAt(d.s, f, { fill, ...(d.st ? { stroke: d.st, "stroke-width": 1.5 } : {}) }, g);
   });
 
-  const ctlg = sv("g", {}, root);
+  const ctlg = portrait ? [sv("g", {}, root)] : [root, sv("g", {}, svgs[1])];
   L.ctl.forEach((c, i) => {
     if (c.hidden) { parts[i] = { set() {} }; return; }
-    const f = geo.at(c), g = sv("g", c.a ? { transform: `rotate(${c.a} ${f.x + f.w / 2} ${f.y + f.h / 2})` } : {}, ctlg), mid = [f.x + f.w / 2, f.y + f.h / 2];
+    const f = geo.at(c), g = sv("g", c.a ? { ...dim, transform: `rotate(${c.a} ${f.x + f.w / 2} ${f.y + f.h / 2})` } : dim, ctlg[hands && hands.right[i] ? 1 : 0]), mid = [f.x + f.w / 2, f.y + f.h / 2];
     const inner = sv("g", {}, g);
     if (c.k === "button") {
       const dome = c.look === "dome", drop = Math.max(1.5, Math.min(f.w, f.h) * (dome ? .055 : .04));
@@ -1013,7 +1043,7 @@ function drawStickCtl(g, c, f, mould, gloss, dishG, text) {
 // ---- touch routing: the pure router (skinRoute*, above) fed by pointer events ----
 // A finger's position is turned into pad coordinates with numbers measured when the pad was laid out (skinMeasure), never read from the page
 // while playing. Presses and releases are acted on at once; moves only update the finger and are folded into one pass per frame.
-const skinTouch = { geo: null, rects: [], parts: [], list: [], cur: null, prev: null, svg: null, mode: "p", box: { l: 0, t: 0, sx: 1, sy: 1 } };
+const skinTouch = { geo: null, rects: [], parts: [], list: [], cur: null, prev: null, svg: null /* the element the pad's coordinates span */, mode: "p", box: { l: 0, t: 0, sx: 1, sy: 1 } };
 // <input-path>
 // Route every finger that is down; touch the host-facing state and the drawing only where something changed.
 function skinFlush() {
@@ -1072,11 +1102,17 @@ function buildSkinPad(db, key) {
   pad.innerHTML = ""; pad.classList.add("on", "skin"); pad.classList.remove("auto");
   const room = skinRoom(), geo = skinPlan(skin, geoMode, room.w, room.h, pictureAspect());
   setPm(geo.pm);
-  const svg = sv("svg", { width: geoMode === "l" ? "100%" : geo.W, height: geoMode === "l" ? "100%" : geo.H, viewBox: `0 0 ${geo.W} ${geo.H}`, preserveAspectRatio: "none", role: "group", "aria-label": "Controller" });
-  pad.appendChild(svg);
+  const view = (x, w, h) => ({ viewBox: `${x} 0 ${w} ${h}`, preserveAspectRatio: "none", role: "group", "aria-label": "Controller" });
+  let box, svgs, hands = null;
+  if (geoMode === "l") {   // one small piece per hand, in the margins: see the note at `#pad.skin .hand`
+    hands = skinHands(geo); box = pad;
+    svgs = [["handL", 0, hands.l], ["handR", geo.W - hands.r, hands.r]].map(([cls, x, w]) => {
+      const d = document.createElement("div"); d.className = "hand " + cls; d.style.width = w + "px"; pad.appendChild(d); return sv("svg", view(x, Math.max(1, w), geo.H), d);
+    });
+  } else { box = sv("svg", { width: geo.W, height: geo.H, ...view(0, geo.W, geo.H) }, pad); svgs = [box]; }
   const portrait = geoMode === "p", T = skinTouch;
-  T.geo = geo; T.svg = svg; T.mode = geoMode; T.list.length = 0; T.rects = skinRects(geo); T.cur = routeNew(T.rects.length); T.prev = routeNew(T.rects.length);
-  T.parts = drawSkin(svg, geo, portrait); S.skinSig = skinSig(geo);
+  T.geo = geo; T.svg = box; T.mode = geoMode; T.list.length = 0; T.rects = skinRects(geo); T.cur = routeNew(T.rects.length); T.prev = routeNew(T.rects.length);
+  T.parts = drawSkin(svgs, geo, portrait, hands); S.skinSig = skinSig(geo);
   const top = skin[geoMode].bg;
   document.body.classList.toggle("skinp", portrait); document.body.classList.toggle("skinl", !portrait);
   document.body.style.background = portrait ? "linear-gradient(" + top[0] + "," + (top[1] || top[0]) + ")" : "";
