@@ -105,7 +105,7 @@ impl Default for Prefs {
             filter: Filter::Sharp,
             mirror: Default::default(),
             system_filter: Default::default(),
-            integer_scale: true,
+            integer_scale: false,
             resume: true,
             rewind: RewindLevel::Short.as_str().into(),
             first_run_done: false,

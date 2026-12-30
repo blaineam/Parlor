@@ -10,6 +10,7 @@ mod achievements;
 mod app;
 mod cheat;
 mod club;
+mod club_policy;
 mod http;
 mod i18n;
 mod identify;

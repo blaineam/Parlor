@@ -421,9 +421,20 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --open account --shot account-linux.png --shot-after 40
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --open join --shot join-linux.png --shot-after 40
           xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --seed --open room --shot room-linux.png --shot-after 300
-          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-linux.png --shot-after 60
-          xvfb-run -a -s "-screen 0 1280x800x24" ./target/release/parlor --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-linux.png --shot-after 60
           test -s library-linux.png && test -s menu-linux.png
+
+      # The Neon Club is closed in the program that ships, so its screens are pictured with a debug build, the only kind that reads
+      # PARLOR_CLUB: "open" is a player who has not bought it (locks and the club sheet), "member" one who has (the CRT and LCD looks).
+      - name: Neon Club screens (debug build; the shipped program ignores PARLOR_CLUB)
+        run: |
+          export PARLOR_CORES="$PWD/build/cores/linux"
+          cargo build --locked -p parlor-desktop
+          shot() { xvfb-run -a -s "-screen 0 1280x1000x24" ./target/debug/parlor --data "$RUNNER_TEMP/lib" "$@" --shot-after 60; }
+          PARLOR_CLUB=open shot --open club --shot club-sheet-linux.png
+          PARLOR_CLUB=open shot --play bumperbash --open menu --shot club-locks-linux.png
+          PARLOR_CLUB=member shot --play bumperbash --filter crt --shot crt-linux.png
+          PARLOR_CLUB=member shot --play bumperbash --filter lcd --shot lcd-linux.png
+          test -s club-sheet-linux.png && test -s crt-linux.png
 
       - name: Every screen as a picture (library layouts and widths, settings, pages), for the parity review
         run: |
@@ -440,6 +451,7 @@ jobs:
             library-linux.png
             menu-linux.png
             crt-linux.png
+            club-*-linux.png
             account-linux.png
             join-linux.png
             room-linux.png
@@ -552,8 +564,6 @@ jobs:
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --open account --shot account-windows-${{ matrix.arch }}.png --shot-after 40
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --open join --shot join-windows-${{ matrix.arch }}.png --shot-after 40
           timeout 90 $EXE --data "$RUNNER_TEMP/lib" --seed --open room --shot room-windows-${{ matrix.arch }}.png --shot-after 300
-          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter crt --shot crt-windows-${{ matrix.arch }}.png --shot-after 60
-          timeout 90 $EXE --data "$RUNNER_TEMP/lib" --play bumperbash --filter lcd --shot lcd-windows-${{ matrix.arch }}.png --shot-after 60
           bash scripts/desktop-screens.sh $EXE "$RUNNER_TEMP/screens" windows-${{ matrix.arch }} shots
 
 
@@ -589,11 +599,9 @@ jobs:
             window-windows-*.png
             library-windows-*.png
             menu-windows-*.png
-            crt-windows-*.png
             account-windows-*.png
             join-windows-*.png
             room-windows-*.png
-            lcd-windows-*.png
             shots/*.png
           if-no-files-found: ignore
 

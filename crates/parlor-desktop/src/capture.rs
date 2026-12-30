@@ -205,7 +205,7 @@ impl App {
         let t = crate::i18n::tr;
         if self.recorder.is_some() {
             self.stop_recording();
-        } else if self.playing.is_some() {
+        } else if self.playing.is_some() && self.club_gate(crate::licence::ClubFeature::Capture) {
             self.recorder = Some(Recorder::new());
             self.say(t("Recording a clip. Press F9 or use the pause menu to stop."));
         }

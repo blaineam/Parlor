@@ -7,10 +7,11 @@
 //! nothing is sent anywhere: the one network call in the whole feature is the owner-initiated "Refresh licence" button (`club.rs`).
 //!
 //! Rules this module keeps (docs/NEON-CLUB.md, "Desktop licence"):
-//! - Everything free stays free. This module answers `is_member`; it gates nothing by itself and nothing calls it for a free feature.
+//! - This module only answers `is_member`. What a member gets, and what everyone gets, is `club_policy.rs` (the Apple app's list).
 //! - A subscription licence is short (the service mints 14 days) and is refreshed from the app. After its expiry it keeps working for a
 //!   7 day offline grace, then lapses. A licence with expiry 0 is a lifetime licence and never lapses.
-//! - A lapse takes nothing away from the player: the library, saves and every free feature are untouched; only new club extras stop.
+//! - A lapse deletes nothing: the library, every save (slots past the third included) and every saved choice stay; the club features
+//!   stop until the licence is refreshed.
 //! - The saved copy is re-verified on every start. A cached "yes" is never trusted without its signature.
 use ring::signature::{UnparsedPublicKey, ED25519};
 use serde::{Deserialize, Serialize};
@@ -25,10 +26,42 @@ pub const GRACE_SECS: i64 = 7 * 86_400;
 /// far behind the last time seen is not called "rolled back".
 pub const SKEW_SECS: i64 = 600;
 
-/// One switch for the whole feature. While `false` the Settings row is not drawn, nothing is loaded from disk and `is_member` is always
-/// `false`, so a build can never show an unfinished storefront or honour a stray file. The owner flips it in the release that ships the
-/// desktop club (docs/NEON-CLUB.md, "Owner steps"). A test refuses to let it be `true` with an unprovisioned key.
+/// One switch for the sale of the club. The club's limits hold in every build (`club_policy.rs`); while this is `false` the club is not
+/// on sale: its features and its Settings row are not shown, nothing is loaded from disk and no licence is honoured, so a build can never
+/// show an unfinished storefront or give a club feature away. The owner flips it in the release that ships the desktop club
+/// (docs/NEON-CLUB.md, "What must exist before the switches go on"). A test refuses to let it be `true` with an unprovisioned key.
 pub const RELEASE_OPEN: bool = false;
+
+/// Debug builds only: `PARLOR_CLUB=open` shows the club as if it were on sale, `PARLOR_CLUB=member` also as a member would see it (screenshots,
+/// trying the locks). A release build ignores it. Returns (on sale, member without a licence).
+fn debug_switch(debug_build: bool, value: Option<&str>) -> (bool, bool) {
+    match (debug_build, value) {
+        (true, Some("open")) => (true, false),
+        (true, Some("member")) => (true, true),
+        _ => (false, false),
+    }
+}
+
+fn debug_now() -> (bool, bool) {
+    debug_switch(cfg!(debug_assertions), std::env::var("PARLOR_CLUB").ok().as_deref())
+}
+
+/// Whether this build sells the club.
+pub fn on_sale() -> bool {
+    RELEASE_OPEN || debug_now().0
+}
+
+fn debug_member() -> bool {
+    debug_now().1
+}
+
+/// The page where a membership is bought: the same page the Android app opens. Nothing is sent to it; the part after `#` never leaves the
+/// browser and only tells the page which edition the key is for (a licence names one app).
+pub const BUY_URL: &str = "https://wemiller.com/parlor/neon-club/";
+
+pub fn buy_url() -> String {
+    format!("{BUY_URL}#{}", app_id())
+}
 
 /// The app ids the licensing service knows this program by (the `p` claim of its licences and the `app` of a refresh).
 /// The owner adds them to the `neon-club` product in the service's catalogue before the flag is switched on.
@@ -70,9 +103,8 @@ pub fn endpoint() -> &'static Endpoint {
 pub type Key = [u8; 32];
 
 /// What a membership unlocks. The names are the Apple app's `ClubFeature` (`ClubPolicy.swift`, the canonical list). A membership is all
-/// of them: there are no tiers. Nothing on desktop is gated by any of these today; this is the seam for club-only desktop extras.
+/// of them: there are no tiers.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[allow(dead_code)] // no desktop feature is club-only yet; nothing free may be added to this list
 pub enum ClubFeature {
     Customization,
     Cheats,
@@ -296,10 +328,9 @@ pub fn evaluate(saved: &Saved, keys: &[Key], prefix: &str, product: &str, wall: 
 }
 
 /// Whether a membership unlocks `feature`. A membership is every feature; there are no tiers. Callers must never ask about a feature
-/// that is free: the free app is complete without this (docs/NEON-CLUB.md, owner rule 1).
-#[allow(dead_code)] // nothing on desktop is club-only yet
+/// that is free on Apple. A build that does not sell the club honours no licence.
 pub fn is_member(e: &Evaluation, _feature: ClubFeature) -> bool {
-    RELEASE_OPEN && e.is_member()
+    on_sale() && (e.is_member() || debug_member())
 }
 
 /// A licence the player entered or the service sent, checked before it replaces the saved one. Returns the new `Saved`, or why it was
@@ -646,6 +677,25 @@ pub mod tests {
         for f in ClubFeature::ALL {
             assert_eq!(is_member(&e, f), RELEASE_OPEN, "{}", f.name());
         }
+    }
+
+    #[test]
+    fn the_debug_switch_does_nothing_in_a_release_build() {
+        assert_eq!(debug_switch(true, Some("open")), (true, false));
+        assert_eq!(debug_switch(true, Some("member")), (true, true));
+        assert_eq!(debug_switch(true, Some("1")), (false, false));
+        assert_eq!(debug_switch(true, None), (false, false));
+        for v in [Some("open"), Some("member"), None] {
+            assert_eq!(debug_switch(false, v), (false, false), "a build that ships ignores the environment");
+        }
+    }
+
+    #[test]
+    fn the_buy_page_is_the_one_android_opens_and_carries_no_player_data() {
+        let kt = include_str!("../../../Android/Parlor/app/src/sideload/kotlin/com/blainemiller/parlor/licence/ClubLicence.kt");
+        assert!(kt.contains(&format!("BUY_URL = \"{BUY_URL}\"")));
+        assert_eq!(buy_url(), format!("{BUY_URL}#{}", app_id()));
+        assert!(!BUY_URL.contains('?'));
     }
 
     #[test]

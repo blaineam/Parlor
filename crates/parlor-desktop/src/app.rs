@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The application: owns the library, the settings, the controllers and at most one running game, and decides which screen shows.
 //! The library screen is `library.rs`; the player's picture and pause menu are `player.rs`.
+use crate::club_policy as policy;
 use crate::emu::{Failure, Handle, Launch};
 use crate::pad::{Nav, Pads};
 use crate::prefs::Prefs;
@@ -191,7 +192,8 @@ pub struct App {
     /// The RomM sheet's state (romm_ui.rs).
     pub romm: crate::romm_ui::RommUi,
     pub mirror: crate::mirror_sync::State,
-    /// Neon Club (docs/NEON-CLUB.md, "Desktop licence"): the saved license and the Settings row; inert while `licence::RELEASE_OPEN` is false.
+    /// Neon Club (docs/NEON-CLUB.md, "Desktop licence"): the saved license, the club sheet and who is a member; while
+    /// `licence::RELEASE_OPEN` is false nobody is and the club's features are not there.
     pub club: crate::club::ClubUi,
     /// A clip being recorded (GIF).
     pub recorder: Option<crate::capture::Recorder>,
@@ -383,6 +385,7 @@ impl App {
         match a.opts.open.clone().as_deref() {
             Some("starter") => a.open_starter(),
             Some("account") => a.sheet = Sheet::Account,
+            Some("club") => a.club.sheet = true,
             Some("settings") => a.sheet = Sheet::Settings(crate::settings::Page::Main),
             Some("controllers") => a.sheet = Sheet::Settings(crate::settings::Page::Controllers),
             Some("systems") => a.sheet = Sheet::Settings(crate::settings::Page::Systems),
@@ -465,6 +468,15 @@ impl App {
         self.toast = Some((text.into(), Instant::now()));
     }
 
+    /// The picture this player gets for a system: their choice as a member, sharp pixels otherwise.
+    pub fn filter_for(&self, system: &str) -> crate::prefs::Filter {
+        policy::filter(self.prefs.filter_for(system), self.club_open())
+    }
+
+    pub fn jump_secs(&self) -> u32 {
+        policy::jump_secs(self.prefs.jump_secs, self.club_open())
+    }
+
     pub fn save_prefs(&mut self) {
         self.prefs.pad_profiles = self.pads.profiles.clone();
         self.prefs.save(&self.paths);
@@ -510,7 +522,7 @@ impl App {
             paths: self.paths.clone(),
             resume: self.prefs.resume && !self.ra_hardcore_likely() && net.is_none(),
             core_can_resume: can_resume,
-            rewind: if self.ra_hardcore_likely() || net.is_some() { crate::emu::RewindLevel::Off } else { self.prefs.rewind_level() },
+            rewind: if self.ra_hardcore_likely() || net.is_some() { crate::emu::RewindLevel::Off } else { policy::rewind_level(self.prefs.rewind_level(), self.club_open()) },
             ra_console: if self.ra_wanted() && net.is_none() { crate::ra::console_id(&g.system_id) } else { None },
             net,
             seat: Some(self.seat_tap.clone()),
@@ -526,14 +538,15 @@ impl App {
         self.cheats = None;
         if !id.is_empty() && crate::cheat::folder_for(&cheat_system).is_some() {
             let store = crate::cheat::Store::load(&self.paths, &id);
-            if store.any_enabled() {
+            // Saved codes are kept, and used only by a member.
+            if store.any_enabled() && self.club_open() {
                 handle.send(crate::emu::Cmd::Cheats(store.slots()));
             }
             let names: Vec<String> = self.lib.get(&id).map(|g| vec![g.database_title.clone(), g.title.clone()]).unwrap_or_default();
             self.cheats = Some(CheatUi { store, system: cheat_system, names, job: None, add: None, status: String::new() });
         }
         self.menu = Menu { open: false, panel: Panel::Main, idx: 0, remap_bit: None };
-        let f0 = self.prefs.filter_for(&system);
+        let f0 = self.filter_for(&system);
         self.playing = Some(Playing {
             handle,
             game_id: id,
@@ -668,7 +681,15 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         self.ticks += 1;
         self.pads.poll();
-        let navs = self.pads.take_nav();
+        let mut navs = self.pads.take_nav();
+        self.club_tick();
+        if self.club.sheet {
+            // The club sheet has the controller and Esc to itself.
+            if navs.contains(&Nav::Back) || ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
+                self.club.sheet = false;
+            }
+            navs.clear();
+        }
         self.poll_import();
         self.romm_poll(&ctx);
         self.ra_poll(&ctx);
@@ -693,6 +714,7 @@ impl eframe::App for App {
         } else {
             self.library_ui(ui, &ctx, &navs);
         }
+        self.club_sheet(&ctx);
         self.overlays(&ctx);
         self.shots(&ctx);
         if self.import.as_ref().map(|j| j.report.is_none()).unwrap_or(false) || self.toast.is_some() {

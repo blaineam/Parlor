@@ -2,7 +2,9 @@
 //! The player: the game picture (sharp, CRT or LCD, integer scaled), the keyboard and controllers into the game, the hotkeys,
 //! and the pause menu (resume, reset, states, rewind, fast forward, screenshots, core options, controllers, display).
 use crate::app::{failure_text, App, OptRow, Panel};
+use crate::club_policy::{self as policy, Access};
 use crate::emu::Cmd;
+use crate::licence::ClubFeature;
 use crate::pad::{self, Nav, REMAPPABLE};
 use crate::prefs::Filter;
 use crate::theme::*;
@@ -42,6 +44,48 @@ enum Act {
     Resume, Reset, Save, Load, Slot, JumpBack, Ff, Shot, Record, Go(Panel), Exit, Back,
     Filter, Integer, ResumeOpt, RewindOpt, Opt(usize), Remap(u16), ProfileReset, Device(usize), Info,
     Cheat(usize), CheatAdd, CheatFind, DiscPick(u32),
+    /// A row that only says what the club would add here (more slots, longer rewind); a member has the real thing instead.
+    ClubOnly(ClubFeature),
+}
+
+/// The club feature an action belongs to, if it is one. `App::run` asks the club before any of these, and the menu draws them locked or
+/// leaves them out, so a new row cannot forget its lock.
+fn club_feature(act: Act) -> Option<ClubFeature> {
+    match act {
+        Act::Shot | Act::Record => Some(ClubFeature::Capture),
+        Act::Go(Panel::Cheats) | Act::Cheat(_) | Act::CheatAdd | Act::CheatFind => Some(ClubFeature::Cheats),
+        Act::Filter => Some(ClubFeature::Customization),
+        Act::Integer => Some(ClubFeature::PictureControls),
+        Act::ClubOnly(f) => Some(f),
+        _ => None,
+    }
+}
+
+/// The menu rows as this player sees them: club rows are gone where the club is not on sale, and the "club only" rows are gone for a member.
+fn visible_items(items: Vec<Item>, access: Access) -> Vec<Item> {
+    let mut head = "";
+    let mut out: Vec<Item> = vec![];
+    for mut it in items {
+        // A heading belongs to the first row of its group that is shown.
+        if !it.head.is_empty() {
+            head = it.head;
+        }
+        let keep = match (club_feature(it.act), access) {
+            (None, _) => true,
+            (Some(_), Access::Absent) => false,
+            (Some(_), Access::Locked) => true,
+            (Some(_), Access::Open) => !matches!(it.act, Act::ClubOnly(_)),
+        };
+        if keep {
+            it.head = std::mem::take(&mut head);
+            it.locked = club_feature(it.act).is_some() && access == Access::Locked;
+            if it.locked {
+                it.value = String::new();
+            }
+            out.push(it);
+        }
+    }
+    out
 }
 
 struct Item {
@@ -50,10 +94,12 @@ struct Item {
     act: Act,
     /// A section heading drawn above this row (grouping the long main menu like Apple's pause sheet does).
     head: &'static str,
+    /// A club feature this player does not have: drawn dimmed with the club's chip, and choosing it opens the club sheet.
+    locked: bool,
 }
 
 fn item(label: &str, value: impl Into<String>, act: Act) -> Item {
-    Item { label: label.into(), value: value.into(), act, head: "" }
+    Item { label: label.into(), value: value.into(), act, head: "", locked: false }
 }
 
 impl Item {
@@ -83,7 +129,7 @@ impl App {
     }
 
     pub fn player_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, navs: &[Nav]) {
-        let typing = self.cheat_sheets(ctx);
+        let typing = self.cheat_sheets(ctx) || self.club.sheet;
         let navs: &[Nav] = if typing { &[] } else { navs };
         let menu_open = self.menu.open;
         // Keyboard: a seat of its own in Parlor's party games, else it doubles player 1; the second block plays seat 2.
@@ -154,36 +200,26 @@ impl App {
             self.save_prefs();
             self.say(crate::i18n::fill("{button} is now {key}", &[("button", bit_name(bit)), ("key", &pad::physical_label(phys))]));
         }
-        let slot = self.prefs.slot;
         let mut commands: Vec<Cmd> = vec![];
         let mut toast: Option<String> = None;
         let mut clip_toggle = false;
-        let change_slot = |s: &mut u8, d: i32| {
-            *s = ((*s as i32 - 1 + d).rem_euclid(4) + 1) as u8;
-        };
         if !menu_open {
             if hot.save {
-                commands.push(Cmd::SaveSlot(slot));
+                self.save_slot();
             }
             if hot.load {
-                commands.push(Cmd::LoadSlot(slot));
+                commands.push(Cmd::LoadSlot(self.slot()));
             }
-            let mut ns = self.prefs.slot;
-            if hot.next_slot {
-                change_slot(&mut ns, 1);
-            }
-            if hot.prev_slot {
-                change_slot(&mut ns, -1);
-            }
-            if ns != self.prefs.slot {
+            if hot.next_slot || hot.prev_slot {
+                let ns = policy::step_slot(&self.slot_choices(), self.slot(), if hot.next_slot { 1 } else { -1 });
                 self.prefs.slot = ns;
                 toast = Some(crate::i18n::fill("State slot {n}", &[("n", &ns.to_string())]));
             }
-            if hot.shot {
+            if hot.shot && self.club_gate(ClubFeature::Capture) {
                 commands.push(Cmd::Screenshot(self.paths.root.join("Screenshots").join(format!("parlor-{}.png", parlor_import::library::now_ms()))));
             }
             if hot.jump {
-                commands.push(Cmd::JumpBack(self.prefs.jump_secs));
+                commands.push(Cmd::JumpBack(self.jump_secs()));
             }
             if hot.clip {
                 clip_toggle = true;
@@ -231,7 +267,7 @@ impl App {
 
     /// Pulls the picture, notices, rumble and the core's options out of the emulation thread.
     fn sync_from_emu(&mut self, ctx: &egui::Context) {
-        let filter = self.playing.as_ref().map(|p| self.prefs.filter_for(&p.system_id)).unwrap_or(self.prefs.filter);
+        let filter = self.playing.as_ref().map(|p| self.filter_for(&p.system_id)).unwrap_or(Filter::Sharp);
         let mut say: Option<String> = None;
         let mut stop_clip = false;
         let rumble;
@@ -277,9 +313,9 @@ impl App {
     }
 
     fn draw_game(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, ff: bool, rw: bool) {
-        let integer = self.prefs.integer_scale;
+        let integer = policy::whole_number_scaling(&self.prefs, self.club_open());
         let Some(p) = &self.playing else { return };
-        let filter = self.prefs.filter_for(&p.system_id);
+        let filter = self.filter_for(&p.system_id);
         let (error, aspect) = {
             let g = p.handle.shared.lock().unwrap();
             (g.error.clone(), if g.aspect > 0.0 { g.aspect } else { 4.0 / 3.0 })
@@ -341,10 +377,46 @@ impl App {
 
     // ---------------------------------------------------------------- the pause menu
 
+    /// The slots of this game that hold a save.
+    fn existing_slots(&self) -> Vec<u8> {
+        let Some(p) = &self.playing else { return vec![] };
+        (1..=policy::MEMBER_SLOTS).filter(|n| self.paths.slot(&p.game_id, *n).exists()).collect()
+    }
+
+    fn slot_choices(&self) -> Vec<u8> {
+        policy::slots(&self.existing_slots(), self.club_open())
+    }
+
+    /// The chosen slot, or the first when the chosen one is not offered for this game.
+    fn slot(&self) -> u8 {
+        policy::step_slot(&self.slot_choices(), self.prefs.slot, 0)
+    }
+
+    /// Saves to the chosen slot. Past the free slots of a game the club is asked first; a slot that already holds a save never is.
+    fn save_slot(&mut self) -> bool {
+        let slot = self.slot();
+        if !policy::can_save_slot(slot, &self.existing_slots(), self.club_open()) {
+            if self.club_access() == Access::Absent {
+                self.say(crate::i18n::tr("This game's save slots are all in use. Pick one of them to save over."));
+            } else {
+                self.club_gate(ClubFeature::SaveSlots);
+            }
+            return false;
+        }
+        if let Some(p) = &self.playing {
+            p.handle.send(Cmd::SaveSlot(slot));
+        }
+        true
+    }
+
     fn items(&self) -> Vec<Item> {
+        visible_items(self.all_items(), self.club_access())
+    }
+
+    fn all_items(&self) -> Vec<Item> {
         let p = self.playing.as_ref().unwrap();
         let g = p.handle.shared.lock().unwrap();
-        let slot = self.prefs.slot;
+        let slot = self.slot();
         match self.menu.panel {
             Panel::Main => {
                 let t = crate::i18n::tr;
@@ -354,7 +426,7 @@ impl App {
                     item(t("Reset game"), "", Act::Reset),
                 ];
                 if g.can_rewind {
-                    v.push(item(&crate::i18n::fill("Rewind {n} seconds", &[("n", &self.prefs.jump_secs.to_string())]), "", Act::JumpBack));
+                    v.push(item(&crate::i18n::fill("Rewind {n} seconds", &[("n", &self.jump_secs().to_string())]), "", Act::JumpBack));
                 }
                 v.push(item(t("Fast forward"), if p.ff_toggle { t("on") } else { t("off") }, Act::Ff));
                 v.push(item(t("Screenshot"), "", Act::Shot));
@@ -363,6 +435,7 @@ impl App {
                 let load_value = if has(slot) { crate::i18n::fill("slot {n}", &[("n", &slot.to_string())]) } else { crate::i18n::fill("slot {n}, empty", &[("n", &slot.to_string())]) };
                 v.push(item(t("Load state"), load_value, Act::Load));
                 v.push(item(t("State slot"), format!("{slot}"), Act::Slot));
+                v.push(item(t("More save slots"), "", Act::ClubOnly(ClubFeature::SaveSlots)));
                 if g.disc_count > 1 {
                     v.push(item(t("Change disc"), format!("{} / {}", g.disc_index + 1, g.disc_count), Act::Go(Panel::Discs)));
                 }
@@ -420,10 +493,11 @@ impl App {
             }
             Panel::Display => vec![
                 item(crate::i18n::tr("Back"), "", Act::Back),
-                item(crate::i18n::tr("Picture"), self.prefs.filter_for(&p.system_id).label(), Act::Filter),
+                item(crate::i18n::tr("Picture"), self.filter_for(&p.system_id).label(), Act::Filter),
                 item(crate::i18n::tr("Whole-number scaling"), if self.prefs.integer_scale { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::Integer),
                 item(crate::i18n::tr("Resume where I left off"), if self.prefs.resume { crate::i18n::tr("on") } else { crate::i18n::tr("off") }, Act::ResumeOpt),
-                item(crate::i18n::tr("Rewind"), rewind_label(&self.prefs.rewind), Act::RewindOpt),
+                item(crate::i18n::tr("Rewind"), rewind_label(policy::rewind_level(self.prefs.rewind_level(), self.club_open()).as_str()), Act::RewindOpt),
+                item(crate::i18n::tr("Long rewind and 60 second jump"), "", Act::ClubOnly(ClubFeature::LongRewind)),
             ],
             Panel::Controllers => {
                 let mut v = vec![item(crate::i18n::tr("Back"), "", Act::Back)];
@@ -482,6 +556,9 @@ impl App {
             // Y on a core option puts it back to the core's own default.
             Nav::Alt | Nav::Edit => {
                 if let Act::Cheat(i) = items[self.menu.idx].act {
+                    if !self.club_gate(ClubFeature::Cheats) {
+                        return;
+                    }
                     if let Some(c) = &mut self.cheats {
                         c.store.remove(i);
                     }
@@ -507,10 +584,11 @@ impl App {
         }
     }
 
-    /// Sends the current cheat list to the emulation thread.
-    fn push_cheats(&mut self) {
+    /// Sends the current cheat list to the emulation thread (nothing for a player who is not a member; the saved list is kept).
+    pub fn push_cheats(&mut self) {
+        let open = self.club_open();
         if let (Some(c), Some(p)) = (&self.cheats, &self.playing) {
-            p.handle.send(Cmd::Cheats(c.store.slots()));
+            p.handle.send(Cmd::Cheats(if open { c.store.slots() } else { vec![] }));
         }
     }
 
@@ -599,7 +677,11 @@ impl App {
     }
 
     fn run(&mut self, act: Act, d: i32) {
-        let slot = self.prefs.slot;
+        if let Some(f) = club_feature(act) {
+            if !self.club_gate(f) {
+                return;
+            }
+        }
         let send = |s: &mut App, c: Cmd| {
             if let Some(p) = &s.playing {
                 p.handle.send(c);
@@ -612,16 +694,18 @@ impl App {
                 self.close_menu();
             }
             Act::Save => {
-                send(self, Cmd::SaveSlot(slot));
-                self.close_menu();
+                if self.save_slot() {
+                    self.close_menu();
+                }
             }
             Act::Load => {
+                let slot = self.slot();
                 send(self, Cmd::LoadSlot(slot));
                 self.close_menu();
             }
-            Act::Slot => self.prefs.slot = ((slot as i32 - 1 + d).rem_euclid(4) + 1) as u8,
+            Act::Slot => self.prefs.slot = policy::step_slot(&self.slot_choices(), self.slot(), d),
             Act::JumpBack => {
-                let secs = self.prefs.jump_secs;
+                let secs = self.jump_secs();
                 send(self, Cmd::JumpBack(secs));
                 self.close_menu();
             }
@@ -648,7 +732,7 @@ impl App {
             Act::Filter => {
                 // The pause menu changes this system's picture only, like Apple's per-system settings.
                 let sys = self.playing.as_ref().map(|p| p.system_id.clone()).unwrap_or_default();
-                let cur = self.prefs.filter_for(&sys);
+                let cur = self.filter_for(&sys);
                 let i = Filter::ALL.iter().position(|f| *f == cur).unwrap_or(0) as i32;
                 self.prefs.system_filter.insert(sys, Filter::ALL[(i + d).rem_euclid(3) as usize]);
                 self.save_prefs();
@@ -663,9 +747,9 @@ impl App {
                 self.say(crate::i18n::tr("Applies the next time a game starts."));
             }
             Act::RewindOpt => {
-                let order = ["off", "short", "long"];
+                let order: &[&str] = if self.club_open() { &["off", "short", "long"] } else { &["off", "short"] };
                 let i = order.iter().position(|o| *o == self.prefs.rewind).unwrap_or(1) as i32;
-                self.prefs.rewind = order[(i + d).rem_euclid(3) as usize].into();
+                self.prefs.rewind = order[(i + d).rem_euclid(order.len() as i32) as usize].into();
                 self.save_prefs();
                 self.say(crate::i18n::tr("Applies the next time a game starts."));
             }
@@ -716,7 +800,7 @@ impl App {
                 send(self, Cmd::SetDisc(i));
                 self.close_menu();
             }
-            Act::Info => {}
+            Act::Info | Act::ClubOnly(_) => {}
         }
     }
 
@@ -757,7 +841,7 @@ impl App {
                             }
                         }
                         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
-                        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, it.label.clone()));
+                        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, if it.locked { format!("{}, {}", it.label, crate::i18n::tr(crate::club::S_CLUB_TAG)) } else { it.label.clone() }));
                         let on = i == self.menu.idx;
                         if on {
                             ui.painter().rect_filled(r, CornerRadius::same(9), alpha(PINK, 0.20));
@@ -768,13 +852,16 @@ impl App {
                         } else if resp.hovered() {
                             ui.painter().rect_filled(r, CornerRadius::same(9), alpha(BOOTH_HI, 0.8));
                         }
-                        let ink = if matches!(it.act, Act::Info) { TEXT_MUTED } else { CREAM };
+                        let ink = if it.locked { alpha(CREAM, 0.6) } else if matches!(it.act, Act::Info) { TEXT_MUTED } else { CREAM };
                         ui.painter().text(r.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, ellipsis(&it.label, 40), FontId::proportional(16.0), ink);
-                        if it.act == Act::Slot {
-                            // Four slot pills; the filled one is selected, a dot marks a slot with a saved state.
-                            let cur = self.prefs.slot;
-                            for n in 1..=4u8 {
-                                let c = pos2(r.right() - 14.0 - (4 - n) as f32 * 30.0, r.center().y);
+                        if it.locked {
+                            crate::club::paint_chip(ui.painter(), r.right_center() - vec2(12.0, 0.0));
+                        } else if it.act == Act::Slot {
+                            // One pill per slot; the filled one is selected, a dot marks a slot with a saved state.
+                            let choices = self.slot_choices();
+                            let cur = policy::step_slot(&choices, self.prefs.slot, 0);
+                            for (i, n) in choices.iter().copied().enumerate() {
+                                let c = pos2(r.right() - 24.0 - (choices.len() - 1 - i) as f32 * 30.0, r.center().y);
                                 let sel = n == cur;
                                 ui.painter().circle_filled(c, 12.0, if sel { PINK } else { alpha(BOOTH_HI, 0.9) });
                                 ui.painter().text(c, Align2::CENTER_CENTER, n.to_string(), FontId::proportional(13.5), if sel { INK } else { CREAM });
@@ -861,6 +948,58 @@ mod tests {
         assert_eq!(o[0].values.len(), 2);
         assert!(parse_options("nope").is_empty());
     }
+    fn rows() -> Vec<Item> {
+        vec![
+            item("Resume", "", Act::Resume),
+            item("Screenshot", "", Act::Shot),
+            item("Record a clip", "GIF", Act::Record),
+            item("State slot", "1", Act::Slot),
+            item("More save slots", "", Act::ClubOnly(ClubFeature::SaveSlots)),
+            item("Cheats", "2 on", Act::Go(Panel::Cheats)).head("Extras"),
+            item("Achievements", "3/9", Act::Go(Panel::Achievements)),
+            item("Picture", "CRT glow", Act::Filter),
+            item("Whole-number scaling", "on", Act::Integer),
+            item("Long rewind", "", Act::ClubOnly(ClubFeature::LongRewind)),
+        ]
+    }
+
+    #[test]
+    fn every_club_feature_has_a_locked_row_and_free_ones_have_none() {
+        let seen: Vec<&str> = rows().iter().filter_map(|r| club_feature(r.act)).map(|f| f.name()).collect();
+        for f in ClubFeature::ALL {
+            assert!(seen.contains(&f.name()), "{}", f.name());
+        }
+        for a in [Act::Cheat(0), Act::CheatAdd, Act::CheatFind] {
+            assert_eq!(club_feature(a), Some(ClubFeature::Cheats));
+        }
+        for a in [Act::Resume, Act::Reset, Act::Save, Act::Load, Act::Slot, Act::JumpBack, Act::Ff, Act::ResumeOpt, Act::RewindOpt, Act::Opt(0), Act::Remap(1), Act::DiscPick(0), Act::Go(Panel::Achievements), Act::Go(Panel::Controllers), Act::Exit] {
+            assert_eq!(club_feature(a), None, "free on Apple, so free here");
+        }
+    }
+
+    #[test]
+    fn a_closed_build_leaves_club_rows_out_without_a_trace() {
+        let v = visible_items(rows(), Access::Absent);
+        let names: Vec<&str> = v.iter().map(|i| i.label.as_str()).collect();
+        assert_eq!(names, ["Resume", "State slot", "Achievements"]);
+        assert!(v.iter().all(|i| !i.locked));
+        assert_eq!(v[2].head, "Extras", "the group keeps its heading when its first row is left out");
+    }
+
+    #[test]
+    fn a_free_player_sees_locks_and_a_member_sees_the_features() {
+        let v = visible_items(rows(), Access::Locked);
+        assert_eq!(v.len(), rows().len());
+        for i in &v {
+            assert_eq!(i.locked, club_feature(i.act).is_some(), "{}", i.label);
+            assert!(!i.locked || i.value.is_empty(), "a locked row does not show a value it does not use");
+        }
+        let m = visible_items(rows(), Access::Open);
+        assert!(m.iter().all(|i| !i.locked && !matches!(i.act, Act::ClubOnly(_))));
+        assert_eq!(m.len(), rows().len() - 2);
+        assert_eq!(m.iter().find(|i| i.label == "Cheats").unwrap().value, "2 on");
+    }
+
     #[test]
     fn the_two_keyboard_blocks_do_not_share_a_key() {
         for (k, _) in P1 {

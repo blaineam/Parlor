@@ -2,7 +2,7 @@
 //! The emulation side: one `Session` (core + content) stepped either by the window's emulation thread (audio-paced) or
 //! synchronously by the headless smoke check. The thread owns the core; the window talks to it through `Cmd` and `Shared`.
 //! Saving follows `AutosavePolicy` on Apple: battery save (`Saves/<GAME>.srm`) every 20 s and on exit, a resume state
-//! (`States/<GAME>/auto.state` + `lastframe.jpg`) every 30 s and on exit, four slots (`slotN.state`), and the same
+//! (`States/<GAME>/auto.state` + `lastframe.jpg`) every 30 s and on exit, numbered slots (`slotN.state`, club_policy.rs says how many), and the same
 //! guard that sets a resume state aside if restoring it crashed the app.
 use crate::audio::{Output, Resampler};
 use crate::pad::{PadState, PORTS};

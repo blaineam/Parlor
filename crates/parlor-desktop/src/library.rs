@@ -134,7 +134,7 @@ impl App {
     }
 
     pub fn library_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, navs: &[Nav]) {
-        let modal = !self.sheet_is_none() || self.import.is_some();
+        let modal = !self.sheet_is_none() || self.import.is_some() || self.club.sheet;
         let typing = ctx.egui_wants_keyboard_input();
         let mut act: Option<LibAct> = None;
         self.rows = self.visible();

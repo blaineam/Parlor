@@ -4,6 +4,9 @@
 //! for iCloud, touch skins and haptics is not here (docs/PARITY-DESKTOP.md); what a desktop needs instead (interface size, reduce
 //! motion) is.
 use crate::app::{App, Sheet};
+use crate::club::locked_row;
+use crate::club_policy::{self as policy, Access};
+use crate::licence::ClubFeature;
 use crate::pad;
 use crate::prefs::Filter;
 use crate::theme::*;
@@ -276,10 +279,24 @@ impl App {
         let t = crate::i18n::tr;
         let id = self.settings_system.clone();
         let Some(sys) = parlor_import::systems::system(&id) else { return };
-        let filter = self.prefs.filter_for(&id);
+        let filter = self.filter_for(&id);
+        let access = self.club_access();
+        let core = parlor_import::systems::core(&sys.default_core).map(|c| c.name.clone()).unwrap_or_else(|| t("No core in this build").to_string());
+        if access == Access::Absent {
+            section(ui, t("Core"), VIOLET, None, |ui| {
+                row(ui, t("Core"), Some(sys.summary.as_str()), &core, false);
+            });
+            return;
+        }
         self.picture_preview(ui, ctx.clone(), Some(&id), filter);
         let mut save = false;
+        let mut locked = false;
         section(ui, t("Picture"), VIOLET, Some(crate::i18n::tr("A test card drawn with the same filter the game uses. Changes apply to every game of this system.")), |ui| {
+            if access == Access::Locked {
+                locked = locked_row(ui, t("CRT and LCD looks"));
+                row(ui, t("Core"), Some(sys.summary.as_str()), &core, false);
+                return;
+            }
             ui.horizontal(|ui| {
                 ui.set_min_height(42.0);
                 ui.label(RichText::new(t("Picture")).size(15.0).color(CREAM));
@@ -296,9 +313,14 @@ impl App {
                     }
                 });
             });
-            let core = parlor_import::systems::core(&sys.default_core).map(|c| c.name.clone()).unwrap_or_else(|| t("No core in this build").to_string());
             row(ui, t("Core"), Some(sys.summary.as_str()), &core, false);
         });
+        if locked {
+            self.club_gate(ClubFeature::Customization);
+        }
+        if access != Access::Open {
+            return;
+        }
         section(ui, t("Reset"), RED, None, |ui| {
             if row(ui, t("Reset to defaults"), None, "", true).clicked() && self.prefs.system_filter.remove(&id).is_some() {
                 save = true;
@@ -312,6 +334,8 @@ impl App {
     fn settings_main(&mut self, ui: &mut egui::Ui, go: &mut Option<Page>) {
         let t = crate::i18n::tr;
         let mut save = false;
+        let access = self.club_access();
+        let mut locked: Option<ClubFeature> = None;
         section(ui, t("Controls"), CYAN, None, |ui| {
             if row(ui, t("Controllers and buttons"), Some(t("Players, remapping, hotkeys")), "", true).clicked() {
                 *go = Some(Page::Controllers);
@@ -319,7 +343,7 @@ impl App {
         });
         section(ui, t("Library"), PINK, None, |ui| {
             row(ui, t("Games"), None, &self.lib.games.len().to_string(), false);
-            if row(ui, t("Systems and cores"), Some(t("What Parlor can play, CRT and LCD looks")), "", true).clicked() {
+            if row(ui, t("Systems and cores"), Some(if access == Access::Absent { t("What Parlor can play") } else { t("What Parlor can play, CRT and LCD looks") }), "", true).clicked() {
                 *go = Some(Page::Systems);
             }
             if self.catalog.is_some() && row(ui, t("Starter games"), Some(t("Free games from their authors")), "", true).clicked() {
@@ -345,23 +369,35 @@ impl App {
                 self.sheet = Sheet::Account;
             }
         });
-        section(ui, t("Look and feel"), MINT, Some(t("Picture changes apply right away, in the game and in the library.")), |ui| {
-            ui.horizontal(|ui| {
-                ui.set_min_height(42.0);
-                ui.label(RichText::new(t("Picture")).size(15.0).color(CREAM));
-                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                    egui::ComboBox::from_id_salt("set-filter").selected_text(self.prefs.filter.label()).show_ui(ui, |ui| {
-                        for f in Filter::ALL {
-                            if ui.selectable_value(&mut self.prefs.filter, f, f.label()).changed() {
-                                save = true;
+        let picture_note = (access != Access::Absent).then(|| t("Picture changes apply right away, in the game and in the library."));
+        section(ui, t("Look and feel"), MINT, picture_note, |ui| {
+            if access == Access::Open {
+                ui.horizontal(|ui| {
+                    ui.set_min_height(42.0);
+                    ui.label(RichText::new(t("Picture")).size(15.0).color(CREAM));
+                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                        egui::ComboBox::from_id_salt("set-filter").selected_text(self.prefs.filter.label()).show_ui(ui, |ui| {
+                            for f in Filter::ALL {
+                                if ui.selectable_value(&mut self.prefs.filter, f, f.label()).changed() {
+                                    save = true;
+                                }
                             }
-                        }
+                        });
                     });
                 });
-            });
-            let (default_filter, pctx) = (self.prefs.filter, ui.ctx().clone());
-            self.picture_preview(ui, pctx, None, default_filter);
-            save |= toggle_row(ui, t("Whole-number scaling"), &mut self.prefs.integer_scale);
+                let (default_filter, pctx) = (self.prefs.filter, ui.ctx().clone());
+                self.picture_preview(ui, pctx, None, default_filter);
+                save |= toggle_row(ui, t("Whole-number scaling"), &mut self.prefs.integer_scale);
+            } else if access == Access::Locked {
+                let pctx = ui.ctx().clone();
+                self.picture_preview(ui, pctx, None, Filter::Sharp);
+                if locked_row(ui, t("CRT and LCD looks")) {
+                    locked = Some(ClubFeature::Customization);
+                }
+                if locked_row(ui, t("Whole-number scaling")) {
+                    locked = Some(ClubFeature::PictureControls);
+                }
+            }
             ui.horizontal(|ui| {
                 ui.set_min_height(42.0);
                 ui.label(RichText::new(t("Interface size")).size(15.0).color(CREAM));
@@ -384,8 +420,8 @@ impl App {
                 ui.set_min_height(42.0);
                 ui.label(RichText::new(t("Back button goes back")).size(15.0).color(CREAM));
                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                    egui::ComboBox::from_id_salt("set-jump").selected_text(crate::i18n::fill("{n} seconds", &[("n", &self.prefs.jump_secs.to_string())])).show_ui(ui, |ui| {
-                        for n in JUMP_STEPS {
+                    egui::ComboBox::from_id_salt("set-jump").selected_text(crate::i18n::fill("{n} seconds", &[("n", &self.jump_secs().to_string())])).show_ui(ui, |ui| {
+                        for n in JUMP_STEPS.into_iter().filter(|n| policy::jump_secs(*n, access == Access::Open) == *n) {
                             if ui.selectable_value(&mut self.prefs.jump_secs, n, crate::i18n::fill("{n} seconds", &[("n", &n.to_string())])).changed() {
                                 save = true;
                             }
@@ -393,7 +429,13 @@ impl App {
                     });
                 });
             });
+            if access == Access::Locked && locked_row(ui, t("Long rewind and 60 second jump")) {
+                locked = Some(ClubFeature::LongRewind);
+            }
         });
+        if let Some(f) = locked {
+            self.club_gate(f);
+        }
         save |= self.settings_mirror(ui);
         section(ui, t("Friends"), VIOLET, Some(t("Adds \u{201c}A friend in a web browser\u{201d} to a game's menu. Your friend opens a link on any phone or computer, no install and no account; this computer streams the picture.")), |ui| {
             save |= toggle_row(ui, t("Friends can play in a web browser"), &mut self.prefs.remote_seat);
@@ -462,6 +504,7 @@ impl App {
 
     fn settings_controllers(&mut self, ui: &mut egui::Ui) {
         let t = crate::i18n::tr;
+        let access = self.club_access();
         let roster = self.pads.roster();
         let mut reset = false;
         let mut capture: Option<u16> = None;
@@ -499,6 +542,7 @@ impl App {
             }
         });
         section(ui, t("Hotkeys"), MINT, None, |ui| {
+            let capture = [(t("Screenshot"), "F12"), (t("Record a clip"), "F9")]; // club: named only where the club is on sale
             for (what, key) in [
                 (t("Pause menu"), "Esc"),
                 (t("Save state"), "F5"),
@@ -509,10 +553,11 @@ impl App {
                 (t("Fast forward (toggle)"), "F"),
                 (t("Rewind (hold)"), "Backspace"),
                 (t("Go back in time"), "B"),
-                (t("Screenshot"), "F12"),
-                (t("Record a clip"), "F9"),
                 (t("Full screen"), "F11"),
-            ] {
+            ]
+            .into_iter()
+            .chain(capture.into_iter().filter(|_| access != Access::Absent))
+            {
                 row(ui, what, None, key, false);
             }
         });
