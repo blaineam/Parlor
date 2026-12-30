@@ -81,8 +81,9 @@ mod tests {
 
     #[test]
     fn the_limits_are_the_apple_apps() {
-        assert!(SWIFT.contains(&format!("static let freeManualSlots = {FREE_SLOTS}\n")));
-        assert!(SWIFT.contains(&format!("static let memberManualSlots = {MEMBER_SLOTS}\n")));
+        let line = |l: String| SWIFT.lines().any(|x| x.trim() == l); // whole lines, whatever a checkout did to the line ends
+        assert!(line(format!("static let freeManualSlots = {FREE_SLOTS}")));
+        assert!(line(format!("static let memberManualSlots = {MEMBER_SLOTS}")));
         assert!(SWIFT.contains("rewindJumpSeconds >= 60"), "Apple's 60 s rule changed: check FREE_JUMP");
         assert!(SWIFT.contains("open || existing.contains(n) || existing.count < freeManualSlots"), "Apple's slot rule changed: check can_save_slot");
     }

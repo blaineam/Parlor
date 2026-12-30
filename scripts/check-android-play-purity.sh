@@ -10,8 +10,10 @@ fail=0
 for f in "$@"; do
   d="$(mktemp -d)"; unzip -q -o "$f" -d "$d"
   for m in "${markers[@]}"; do
-    if grep -rail --exclude-dir=lib -- "$m" "$d" >/dev/null 2>&1; then
-      echo "::error::$f contains '$m' (licence, purchase or direct-build-only code in the Play build)"; fail=1
+    # lib/ and the native symbol tables of an AAB (Play Console only, never delivered) name the shared emulation engine's functions.
+    hits="$(grep -rail --exclude-dir=lib --exclude-dir=com.android.tools.build.debugsymbols -- "$m" "$d" 2>/dev/null || true)"
+    if [ -n "$hits" ]; then
+      echo "::error::$f contains '$m' (licence, purchase or direct-build-only code in the Play build) in: $(sed "s#^$d/##" <<<"$hits" | head -5 | tr '\n' ' ')"; fail=1
     fi
   done
   rm -rf "$d"

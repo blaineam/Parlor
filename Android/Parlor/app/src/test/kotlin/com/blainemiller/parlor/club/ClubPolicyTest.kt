@@ -10,8 +10,9 @@ import kotlin.test.*
 class ClubPolicyTest {
     @Test fun theLimitsAreTheAppleApps() {
         val swift = File(System.getProperty("user.dir"), "../../../Apple/Parlor/Sources/Store/Core/ClubPolicy.swift").readText()
-        assertTrue("static let freeManualSlots = ${ClubPolicy.FREE_SLOTS}\n" in swift)
-        assertTrue("static let memberManualSlots = ${ClubPolicy.MEMBER_SLOTS}\n" in swift)
+        val lines = swift.lines().map { it.trim() }
+        assertTrue("static let freeManualSlots = ${ClubPolicy.FREE_SLOTS}" in lines)
+        assertTrue("static let memberManualSlots = ${ClubPolicy.MEMBER_SLOTS}" in lines)
         assertTrue("rewindJumpSeconds >= 60" in swift, "Apple's 60 s rule changed: check FREE_JUMP")
         assertTrue("open || existing.contains(n) || existing.count < freeManualSlots" in swift, "Apple's slot rule changed: check canSaveSlot")
     }
