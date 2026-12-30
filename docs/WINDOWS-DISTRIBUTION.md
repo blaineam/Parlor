@@ -6,7 +6,7 @@ What a Windows release contains depends on what `main` builds. Today `main` buil
 
 ## Release assets (tag `desktop-vX.Y.Z`, prerelease `desktop-vX.Y.Z-rc.N`)
 
-`desktop.yml` builds everything on a tag and leaves a **draft** GitHub Release; the owner reads it and presses Publish. The tag convention is the existing one (`desktop-v*`, never colliding with Apple `v*` or `android-v*`).
+`desktop.yml` builds everything on a tag and publishes a GitHub Release: `desktop-vX.Y.Z` for everyone, `desktop-vX.Y.Z-rc.N` as a pre-release for testers. The tag convention is the existing one (`desktop-v*`, never colliding with Apple `v*` or `android-v*`).
 
 | Asset | What |
 |---|---|
@@ -58,7 +58,7 @@ It is free, publicly trusted, and fits an open-source project. If it is refused,
    - variable `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` (optional, default `initial`)
    - variable **`PARLOR_MSIX_PUBLISHER`**: the certificate's subject exactly as SignPath issues it (copy it from the certificate details; it has the form `CN=SignPath Foundation, O=SignPath Foundation, L=..., S=..., C=...`). A mismatch makes Windows refuse the package.
    - variable `PARLOR_MSIX_NAME` (package identity, for example `BlaineMiller.Parlor`) and `PARLOR_MSIX_PUBLISHER_DISPLAY` (for example `Blaine Miller`)
-5. Push a tag `desktop-v0.1.0-rc.1` for a trial: the run signs (SignPath may ask you to approve the request), then drafts a prerelease. Install the MSIX on a clean Windows 11 PC to confirm it installs without a certificate prompt.
+5. Push a tag `desktop-v0.1.0-rc.1` for a trial: the run signs (SignPath may ask you to approve the request), then publishes a pre-release. Install the MSIX on a clean Windows 11 PC to confirm it installs without a certificate prompt.
 
 Signing runs only on `desktop-v*` tags and only when `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID` and `SIGNPATH_PROJECT_SLUG` all exist. Ordinary builds, pull requests and an unconfigured fork never sign and never fail for lack of secrets.
 
@@ -80,7 +80,7 @@ Fallbacks, in order: **SignPath Foundation** (free for open source, section abov
 
 ## winget and Scoop
 
-`scripts/release-manifests.py --version <v> --dist <folder>` writes the winget manifest (`packaging/winget/manifests/b/BlaineMiller/Parlor/<v>/`, the layout of `microsoft/winget-pkgs`) and the Scoop manifest (`packaging/scoop/parlor.json`). The release job runs it on a tag and attaches both to the draft release. It uses the signed MSIX as the winget installer when the package job found a signature, otherwise the portable zip (`InstallerType: zip` with a nested `portable` `parlor.exe`). Hashes are computed from the files; nothing is submitted.
+`scripts/release-manifests.py --version <v> --dist <folder>` writes the winget manifest (`packaging/winget/manifests/b/BlaineMiller/Parlor/<v>/`, the layout of `microsoft/winget-pkgs`) and the Scoop manifest (`packaging/scoop/parlor.json`). The release job runs it on a tag and attaches both to the release. It uses the signed MSIX as the winget installer when the package job found a signature, otherwise the portable zip (`InstallerType: zip` with a nested `portable` `parlor.exe`). Hashes are computed from the files; nothing is submitted.
 
 Owner steps per stable release: download `parlor-winget-manifests-<v>.zip`, copy `manifests/` into a fork of `microsoft/winget-pkgs`, open the pull request (or run `wingetcreate submit`); the first one is reviewed by hand, later ones are automatic. For Scoop, put `parlor.json` in a bucket repository (`blaineam/scoop-bucket`, created by the owner); its `checkver`/`autoupdate` then follows the releases.
 

@@ -4,7 +4,7 @@ name: desktop
 # runners (scripts/shippable-cores.txt is the lane list), boots each one headlessly (picture, audio, input, save-state round trip;
 # the 3D cores through the desktop GL bridge on Mesa software GL), then packs the MSIX and zip with the cores beside the exe.
 # Never runs on the Mac. A release tag desktop-vX.Y.Z (or desktop-vX.Y.Z-rc.N, a prerelease) packages that version, signs it when the
-# signing secrets exist (docs/WINDOWS-DISTRIBUTION.md) and drafts a GitHub Release with the MSIX, the portable zips, the Linux tarball,
+# signing secrets exist (docs/WINDOWS-DISTRIBUTION.md) and publishes a GitHub Release with the MSIX, the portable zips, the Linux tarball,
 # SHA256SUMS and the winget and Scoop manifests. The Microsoft Store is no longer a channel (ms-store.yml is switched off).
 #
 # Heavy cores (PPSSPP, Mupen64Plus-Next) build only on release tags, workflow_dispatch and commits that say [heavy]; the rest build on
@@ -674,7 +674,6 @@ jobs:
       PFX: ${{ secrets.PARLOR_SIGN_PFX_BASE64 != '' }}
     outputs:
       version: ${{ steps.ver.outputs.version }}
-      prerelease: ${{ steps.ver.outputs.prerelease }}
       signed: ${{ steps.collect.outputs.signed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -710,7 +709,6 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
           "base=$($Matches[1])" >> $env:GITHUB_OUTPUT
           "revision=$rev" >> $env:GITHUB_OUTPUT
-          "prerelease=$(if ($Matches[2]) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
       - name: Certificate file for the own-certificate fallback (only when PARLOR_SIGN_PFX_BASE64 is set)
         if: env.PFX == 'true'
         shell: pwsh
@@ -797,7 +795,8 @@ jobs:
           path: release-win/*
           retention-days: 30
 
-  # Release tags only: a DRAFT GitHub Release (the owner reads it and presses Publish). Never touches any store. The boot tests must
+  # Release tags only. The tag decides who gets it, by the rule every app shares (blaineam/ark, release/): desktop-vX.Y.Z is a
+  # release for everyone, desktop-vX.Y.Z-rc.N a pre-release for testers. Never touches any store. The boot tests must
   # be green first: a core that does not boot never reaches a release.
   release:
     if: startsWith(github.ref, 'refs/tags/desktop-v')
@@ -810,6 +809,10 @@ jobs:
       VERSION: ${{ needs.package.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - id: channel
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+        with:
+          prefix: desktop-v
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -837,9 +840,11 @@ jobs:
           if [ -d packaging/winget/manifests ]; then (cd packaging/winget && zip -qr "../../dist/parlor-winget-manifests-$VERSION.zip" manifests); fi
           cp packaging/scoop/parlor.json "dist/parlor-scoop-$VERSION.json"
           (cd dist && sha256sum Parlor-* parlor-* > SHA256SUMS && cat SHA256SUMS)
-      - name: Draft the release
+      - name: Publish the release
+        env:
+          TESTERS: ${{ steps.channel.outputs.testers }}
         run: |
           set -euo pipefail
-          PRE=""; [ "${{ needs.package.outputs.prerelease }}" = "true" ] && PRE="--prerelease"
-          gh release create "$GITHUB_REF_NAME" dist/* --draft $PRE --title "Parlor for Windows and Linux $VERSION" \
+          kind=(--latest); [ "$TESTERS" != true ] || kind=(--prerelease --latest=false)
+          gh release create "$GITHUB_REF_NAME" dist/* "${kind[@]}" --title "Parlor for Windows and Linux $VERSION" \
             --notes "Direct downloads. Windows: the signed MSIX (double-click, or winget) or the portable zip. Linux: the tarball. Check SHA256SUMS. See docs/WINDOWS-DISTRIBUTION.md."

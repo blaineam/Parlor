@@ -1,0 +1,35 @@
+# Where each release tag of this repository may go. The rule: a plain tag is for everyone, an rc is for testers only.
+# .github/workflows/release-rule.yml plays both kinds against the real workflows and fails when a tester tag reaches
+# anything marked "everyone", when a plain tag misses one, or when something is sent to a place not listed here.
+repository: blaineam/Parlor
+version: '99.0.0'
+files:
+  "desktop/release": [dist/Parlor.zip, linux-stage/Parlor-linux-x64.tar.xz]
+  "release-macos/release": [rel/Parlor-99.0.0-macos.dmg, rel/Parlor-99.0.0-rc.1-macos.dmg, rel/SHA256SUMS]
+build_steps:
+  - "desktop/release: winget and Scoop manifests*"
+  - "android/build: Build*"
+  - "android/build: Cores *"
+  - "desktop/linux: *"
+  - "desktop/windows: *"
+  - "desktop/cores: *"
+  - "desktop/boot: *"
+  - "desktop/package-linux: *"
+outputs:
+  android/build/ks: { have: 'true' }
+  desktop/package/ver: { version: '99.0.0' }
+tags:
+  - prefix: android-v
+    variables: [{ PLAY_ALLOW_PRODUCTION: 'true' }, { PLAY_ALLOW_PRODUCTION: 'true', PLAY_TRACK: production }]
+    destinations:
+      - { name: Google Play production, who: everyone, match: '^uses r0adkll/upload-google-play .*track=production' }
+      - { name: Google Play closed test, who: testers, match: '^uses r0adkll/upload-google-play .*track=(alpha|internal)' }
+      - { name: APK on the GitHub release, who: everyone, match: '^uses softprops/action-gh-release ' }
+  - prefix: desktop-v
+    destinations:
+      - { name: GitHub pre-release, who: testers, match: '^gh release create .*--prerelease --latest=false' }
+      - { name: GitHub release, who: everyone, match: '^gh release create .*--latest ' }
+  - prefix: macos-v
+    destinations:
+      - { name: GitHub pre-release, who: testers, match: '^gh release create .*--prerelease --latest=false' }
+      - { name: GitHub release, who: everyone, match: '^gh release create .*--latest ' }

@@ -3,7 +3,8 @@
 #   workflow_dispatch (dry_run defaults to true): builds the whole app the way the App Store build does (Rust host, every shippable
 #     core, Release config) and packages an AD HOC signed DMG that is verified but not notarised. Needs no secrets.
 #   tag macos-v<version>: the same build, Developer ID signed with hardened runtime, notarised with the App Store Connect API key,
-#     stapled, verified, then a DRAFT GitHub Release holding Parlor-<version>-macos.dmg and SHA256SUMS. Never published automatically.
+#     stapled, verified, then a GitHub Release holding Parlor-<version>-macos.dmg and SHA256SUMS. The tag decides who gets it, by the
+#     rule every app shares (blaineam/ark, release/): macos-vX.Y.Z is for everyone, macos-vX.Y.Z-rc.N a pre-release for testers.
 #   workflow_dispatch with dry_run=false: the signed and notarised build, uploaded as a workflow artifact only (no release).
 #
 # Secrets (non-dry runs only, checked up front with a clear error): MACOS_DEVELOPER_ID_P12_BASE64, MACOS_DEVELOPER_ID_P12_PASSWORD,
@@ -31,7 +32,21 @@ env:
   CARGO_TERM_COLOR: never
 
 jobs:
+  channel:
+    name: Who gets this version
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      release: ${{ steps.c.outputs.release }}
+      testers: ${{ steps.c.outputs.testers }}
+    steps:
+      - id: c
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+        with:
+          prefix: macos-v
+
   dmg:
+    needs: channel
     runs-on: macos-26
     timeout-minutes: 240
     env:
@@ -219,9 +234,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    # Only a macos-v* tag drafts a release, and always as a draft: publishing it is the owner's click.
-    if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'macos-v') }}
-    needs: dmg
+    if: ${{ needs.channel.outputs.release == 'true' }}
+    needs: [channel, dmg]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -230,11 +244,12 @@ jobs:
         with:
           name: parlor-macos-dmg
           path: rel
-      - name: Draft the GitHub Release
+      - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ needs.dmg.outputs.version }}
+          TESTERS: ${{ needs.channel.outputs.testers }}
         run: |
           set -euo pipefail
           cd rel
@@ -250,5 +265,6 @@ jobs:
 
           This direct build does not sync through iCloud (that needs the App Store build); everything else is the same app.
           EOF
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "Parlor $VERSION for Mac" --notes-file notes.md \
+          kind=(--latest); [ "$TESTERS" != true ] || kind=(--prerelease --latest=false)
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${kind[@]}" --title "Parlor $VERSION for Mac" --notes-file notes.md \
             "Parlor-$VERSION-macos.dmg" SHA256SUMS

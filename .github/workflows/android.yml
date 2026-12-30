@@ -8,7 +8,7 @@ name: android
 #   tag  android-v1.0.0        -> release AAB, uploaded to Play "production"  (only when PLAY_ALLOW_PRODUCTION=true)
 #   tag  android-v0.x.y-rc.N   -> release AAB, uploaded to Play "alpha" = CLOSED testing (the beta track; never production)
 #   workflow_dispatch          -> pick the track; default internal
-#   repo variable PLAY_TRACK pins every tag to one track (like Haven); PLAY_RELEASE_STATUS=draft until the app's
+#   repo variable PLAY_TRACK pins every plain tag to one track (an rc stays in closed testing whatever it says); PLAY_RELEASE_STATUS=draft until the app's
 #   first release has been published by hand in the Console (the API only accepts draft before that).
 # Version policy: versionName = the tag minus "android-v" (0.x.y or 0.x.y-rc.N); versionCode = github.run_number.
 # Tags are android-v* so they never collide with the Apple release tags (v*).
@@ -88,11 +88,17 @@ jobs:
             ./scripts/build-core-android.sh "$c" arm64-v8a
           done
 
+      # The rule every app shares (blaineam/ark, release/): refuses any android- tag but X.Y.Z and X.Y.Z-rc.N.
+      - id: channel
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+        with:
+          prefix: android-v
       - name: Resolve version and Play target
         id: cfg
         env:
           REF_NAME: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
+          TESTERS: ${{ steps.channel.outputs.testers }}
           EVENT: ${{ github.event_name }}
           IN_TRACK: ${{ inputs.play_track }}
           IN_STATUS: ${{ inputs.play_status }}
@@ -105,11 +111,7 @@ jobs:
           VN="0.0.0-ci"; TRACK=""; STATUS="draft"
           if [ "$REF_TYPE" = "tag" ]; then
             VN="${REF_NAME#android-v}"
-            case "$REF_NAME" in
-              *-rc.*) TRACK=alpha ;;
-              *)      TRACK=production ;;
-            esac
-            [ -n "${VAR_TRACK:-}" ] && TRACK="$VAR_TRACK"
+            if [ "$TESTERS" = true ]; then TRACK=alpha; else TRACK="${VAR_TRACK:-production}"; fi
             STATUS="${VAR_STATUS:-completed}"
           elif [ "$EVENT" = "workflow_dispatch" ]; then
             VN="$(grep -m1 '^version' crates/parlor-host/Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')-dev"
@@ -213,7 +215,7 @@ jobs:
           userFraction: ${{ steps.cfg.outputs.user_fraction }}
 
       - name: Attach APK to the GitHub Release (clean tags only; GitHub Releases is the primary free channel)
-        if: startsWith(github.ref, 'refs/tags/android-v') && !contains(github.ref, '-rc') && steps.ks.outputs.have == 'true'
+        if: steps.channel.outputs.production == 'true' && steps.ks.outputs.have == 'true'
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: out/*.apk
