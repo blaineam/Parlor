@@ -3,7 +3,7 @@
 //! screen while it runs, and comes back to the library when the player's window closes, Esc is pressed in it, or Menu is pressed on a
 //! controller. Saves a movie makes (`SharedObject`) live in `Saves/flash/<game id>/`.
 use crate::app::App;
-use crate::flash::{self, Run, Spec};
+use crate::flash::{self, Ended, Run, Spec};
 use crate::pad::Nav;
 use crate::theme::*;
 use crate::ui_kit;
@@ -16,6 +16,8 @@ pub struct FlashPlay {
     pub run: Run,
     pub game_id: String,
     pub title: String,
+    exe: std::path::PathBuf,
+    spec: Spec,
 }
 
 impl App {
@@ -31,11 +33,11 @@ impl App {
             return;
         };
         let stage = std::fs::read(&file).ok().and_then(|d| parlor_import::flash::stage_size(&d)).unwrap_or((550, 400));
-        let spec = Spec { swf: file, stage, save_dir: self.paths.saves().join("flash").join(&g.id), config_dir: self.paths.dir("Flash") };
+        let spec = Spec { swf: file, stage, save_dir: self.paths.saves().join("flash").join(&g.id), config_dir: self.paths.dir("Flash"), way: 0 };
         self.finish_play();
         match Run::start(&exe, &spec) {
             Ok(run) => {
-                self.flash = Some(FlashPlay { run, game_id: g.id.clone(), title: g.title.clone() });
+                self.flash = Some(FlashPlay { run, game_id: g.id.clone(), title: g.title.clone(), exe, spec });
                 ctx.request_repaint();
             }
             Err(why) => self.say(t("The Flash player could not start {game}: {detail}", &[("game", &g.title), ("detail", &why)])),
@@ -62,8 +64,27 @@ impl App {
         back |= ui.input(|i| i.key_pressed(egui::Key::Escape));
         if let Some(p) = &mut self.flash {
             back |= p.run.esc_tapped();
-            if p.run.exited().is_some() {
+            if let (false, Some(code)) = (back, p.run.exited()) {
                 back = true;
+                let mut why = None;
+                match flash::after_end(code, p.run.started.elapsed(), p.spec.way) {
+                    Ended::Closed => {}
+                    Ended::TryWay(way) => {
+                        p.spec.way = way;
+                        match Run::start(&p.exe, &p.spec) {
+                            Ok(run) => {
+                                p.run = run;
+                                back = false;
+                            }
+                            Err(e) => why = Some(crate::i18n::fill("The Flash player could not start {game}: {detail}", &[("game", &p.title), ("detail", &e)])),
+                        }
+                    }
+                    Ended::NeverStarted => why = Some(crate::i18n::fill("The Flash player could not draw {game} on this computer. A newer graphics driver may help.", &[("game", &p.title)])),
+                    Ended::Crashed => why = Some(crate::i18n::fill("The Flash player stopped unexpectedly while playing {game}.", &[("game", &p.title)])),
+                }
+                if let Some(why) = why {
+                    self.say(why);
+                }
             }
         }
         let title = self.flash.as_ref().map(|p| p.title.clone()).unwrap_or_default();

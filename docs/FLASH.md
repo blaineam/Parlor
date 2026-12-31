@@ -240,6 +240,12 @@ Menu or Back to library is pressed in Parlor's own window. The player is then st
 quick Esc in a movie that itself uses Esc therefore leaves the movie: that is the price of "Esc returns"; the Menu button is the other way.
 If Parlor is killed without running its cleanup (a crash, `kill -9`), the player is left running: it is a normal window the person can close.
 
+**When it cannot draw.** Ruffle picks the first graphics API that names a device and ends when that device then refuses it. A player that ends
+with an error in its first 20 seconds is started again with the next entry of `flash::WAYS` (its own choice, then on Windows Direct3D 12, then
+OpenGL), each once, the desktop's version of the "Drawing modes" above. When none is left, or the player crashes later in the movie, the
+library says so; before, the "Playing" screen just went away. Ruffle's own error box, when it shows one, has to be closed first. A player that
+opens its window and draws nothing cannot be told from one that works, so the web page's 30 second limit has no desktop equivalent.
+
 **Network: sealed, no per-game switch.** Ruffle starts with `--tcp-connections deny`, `--open-url-mode deny`, `--filesystem-access-mode deny`
 and `--proxy http://127.0.0.1:9` (a proxy nothing listens on; the proxy variables of the environment are removed so none can route
 around it), so HTTP(S), sockets, links out and files outside the saves all fail. `flash::tests` pins the argument list, and the Linux CI job proves it

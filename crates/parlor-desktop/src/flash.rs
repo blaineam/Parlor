@@ -117,6 +117,36 @@ pub fn verify(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// The ways the player may draw, in the order they are tried (Ruffle's `--graphics`); `None` is its own choice. Ruffle takes the first
+/// graphics API that names a device and ends when that device then refuses it, so a broken Vulkan driver would end every movie at once.
+/// The same idea as `RENDERERS` in the web page the other apps use (`player.html`), with a fresh process where the page loads itself afresh.
+pub const WAYS: &[Option<&str>] = if cfg!(windows) { &[None, Some("dx12"), Some("gl")] } else { &[None, Some("gl")] };
+
+/// A player that fails this soon after its start never got to play the movie (`SETTLED_MS` in `player.html`).
+const SETTLED: Duration = Duration::from_secs(20);
+
+/// What to do about a player that ended by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ended {
+    /// Its window was closed: back to the library.
+    Closed,
+    /// It failed while starting: start it again with this entry of `WAYS`.
+    TryWay(usize),
+    /// It failed while starting, and no way is left.
+    NeverStarted,
+    /// It failed in the middle of the movie. Not started again: the person may have been about to leave, and the movie's saves are on disk.
+    Crashed,
+}
+
+pub fn after_end(code: i32, ran: Duration, way: usize) -> Ended {
+    match code {
+        0 => Ended::Closed,
+        _ if ran >= SETTLED => Ended::Crashed,
+        _ if way + 1 < WAYS.len() => Ended::TryWay(way + 1),
+        _ => Ended::NeverStarted,
+    }
+}
+
 /// What `start` needs to know about one movie.
 #[derive(Debug, Clone)]
 pub struct Spec {
@@ -127,6 +157,8 @@ pub struct Spec {
     pub save_dir: PathBuf,
     /// Ruffle's own settings folder, inside Parlor's data folder so a Ruffle the person installed themselves is never touched.
     pub config_dir: PathBuf,
+    /// Which of `WAYS` to draw with.
+    pub way: usize,
 }
 
 /// The window size for a stage: the stage itself, scaled to fit a laptop screen (never below 320 wide) with the shape kept.
@@ -162,6 +194,10 @@ pub fn args(spec: &Spec) -> Vec<OsString> {
     for (button, key) in [("d-pad-up", "up"), ("d-pad-down", "down"), ("d-pad-left", "left"), ("d-pad-right", "right"), ("south", "space"), ("east", "x"), ("west", "z"), ("north", "c"), ("select", "return")] {
         put("-B");
         put(&format!("{button}={key}"));
+    }
+    if let Some(api) = WAYS.get(spec.way).copied().flatten() {
+        a.push("--graphics".into());
+        a.push(api.into());
     }
     a.push("--save-directory".into());
     a.push(spec.save_dir.clone().into_os_string());
@@ -199,7 +235,7 @@ pub fn check() -> i32 {
 /// player on a movie served from a local web server and to prove that nothing reaches the server.
 pub fn print_args(swf: &Path, data: &Path) -> i32 {
     let stage = std::fs::read(swf).ok().and_then(|d| parlor_import::flash::stage_size(&d)).unwrap_or((550, 400));
-    let spec = Spec { swf: swf.to_path_buf(), stage, save_dir: data.join("Saves").join("flash").join("check"), config_dir: data.join("Flash") };
+    let spec = Spec { swf: swf.to_path_buf(), stage, save_dir: data.join("Saves").join("flash").join("check"), config_dir: data.join("Flash"), way: 0 };
     for a in args(&spec) {
         println!("{}", a.to_string_lossy());
     }
@@ -456,7 +492,7 @@ mod tests {
     }
 
     fn spec() -> Spec {
-        Spec { swf: "/lib/ROMs/a.swf".into(), stage: (550, 400), save_dir: "/data/Saves/flash/id1".into(), config_dir: "/data/Flash".into() }
+        Spec { swf: "/lib/ROMs/a.swf".into(), stage: (550, 400), save_dir: "/data/Saves/flash/id1".into(), config_dir: "/data/Flash".into(), way: 0 }
     }
 
     #[test]
@@ -493,6 +529,38 @@ mod tests {
     }
 
     #[test]
+    fn a_player_that_cannot_draw_is_started_again_another_way_until_none_is_left() {
+        let early = Duration::from_secs(1);
+        let mut way = 0;
+        let mut asked = vec![];
+        loop {
+            let a: Vec<String> = args(&Spec { way, ..spec() }).iter().map(|s| s.to_string_lossy().into_owned()).collect();
+            asked.push(a.iter().position(|x| x == "--graphics").map(|i| a[i + 1].clone()));
+            assert_eq!(a.last().unwrap(), "/lib/ROMs/a.swf", "the movie stays the last argument");
+            match after_end(1, early, way) {
+                Ended::TryWay(next) => way = next,
+                end => {
+                    assert_eq!(end, Ended::NeverStarted);
+                    break;
+                }
+            }
+        }
+        assert_eq!(asked[0], None, "Ruffle's own choice first");
+        assert_eq!(asked.last().unwrap().as_deref(), Some("gl"), "OpenGL last");
+        assert_eq!(asked.len(), WAYS.len(), "each way once");
+        // A panic (101) and a signal (-1) are failures like any other.
+        assert_eq!(after_end(101, early, 0), Ended::TryWay(1));
+        assert_eq!(after_end(-1, early, 0), Ended::TryWay(1));
+    }
+
+    #[test]
+    fn closing_the_window_never_starts_the_movie_again() {
+        assert_eq!(after_end(0, Duration::from_secs(1), 0), Ended::Closed);
+        assert_eq!(after_end(0, Duration::from_secs(900), 0), Ended::Closed);
+        assert_eq!(after_end(101, Duration::from_secs(900), 0), Ended::Crashed, "a crash in the middle is said, not repeated");
+    }
+
+    #[test]
     fn the_window_follows_the_stage_and_fits_a_screen() {
         assert_eq!(window_size((550, 400)), (550, 400));
         assert_eq!(window_size((1920, 1080)), (1280, 720));
@@ -509,7 +577,7 @@ mod tests {
         std::fs::write(&fake, b"#!/bin/sh\necho not ruffle\n").unwrap();
         let e = verify(&fake).unwrap_err();
         assert!(e.contains("not the pinned"), "{e}");
-        let r = Run::start(&fake, &Spec { swf: d.join("a.swf"), stage: (550, 400), save_dir: d.join("s"), config_dir: d.join("c") });
+        let r = Run::start(&fake, &Spec { swf: d.join("a.swf"), stage: (550, 400), save_dir: d.join("s"), config_dir: d.join("c"), way: 0 });
         assert!(r.is_err(), "start refuses it before anything runs");
         assert!(!d.join("s").exists(), "and creates nothing");
         assert!(verify(&d.join("missing")).is_err());
