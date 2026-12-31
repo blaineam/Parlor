@@ -454,6 +454,7 @@ struct LibraryView: View {
 
     @ViewBuilder private var headerButtons: some View {
         HStack(spacing: 10) {
+            PlansCornerButton(still: playing != nil)
             layoutMenu
             #if !os(tvOS)
             Button { importing = true } label: { Image(systemName: "plus") }.buttonStyle(.parlorIcon()).accessibilityLabel("Add games")
@@ -665,6 +666,7 @@ struct LibraryView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) { PlansCornerButton(still: playing != nil) }
         ToolbarItem(placement: .primaryAction) { layoutMenu }
         #if !os(tvOS)
         ToolbarItem(placement: .primaryAction) { Button { importing = true } label: { Image(systemName: "plus") }.accessibilityLabel("Add games") }

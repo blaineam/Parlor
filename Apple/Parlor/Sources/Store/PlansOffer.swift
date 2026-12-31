@@ -5,6 +5,7 @@
 // game and never to somebody who has bought a pack, the club or the Suite. A build with nothing on sale (the Mac download) never offers anything.
 //
 import MillerSuite
+import StoreKit
 import SwiftUI
 
 @MainActor
@@ -44,5 +45,36 @@ struct PlansOfferHost: ViewModifier {
             #else
             .suiteOffer(PlansOffer.center) { PlansSheet() }
             #endif
+    }
+}
+
+/// The way to the plans from the library's top corner: bright until a pack, the club or a bundle is owned.
+struct PlansCornerButton: View {
+    /// True while a game is up.
+    var still = false
+    @State private var show = false
+    #if os(macOS)
+    /// The direct Mac download sells nothing, so the button waits until the App Store has named something.
+    @State private var sells = false
+    #else
+    private let sells = true
+    #endif
+
+    private var owned: Bool { PackStore.shared.entitlements.isPaid || ClubStore.shared.isMember }
+
+    var body: some View {
+        Group {
+            if owned || sells {
+                SuitePlansButton(owned: owned, colors: [Palette.pink, Palette.violet], still: still) { show = true }
+                    #if os(tvOS)
+                    .fullScreenCover(isPresented: $show) { PlansSheet() }
+                    #else
+                    .sheet(isPresented: $show) { PlansSheet() }
+                    #endif
+            }
+        }
+        #if os(macOS)
+        .task { sells = ((try? await Product.products(for: ClubProductID.all)) ?? []).isEmpty == false }
+        #endif
     }
 }
