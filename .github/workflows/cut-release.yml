@@ -13,10 +13,10 @@ on:
         options: [rc, release]
         default: rc
       product:
-        description: "What to release. All of them get the same version line of their own"
+        description: "What to release. apple-v is the App Store, macos-v the Mac download"
         type: choice
-        options: [macos-v, android-v, desktop-v]
-        default: macos-v
+        options: [apple-v, macos-v, android-v, desktop-v]
+        default: apple-v
       version:
         description: "X.Y.Z, only to overrule the changelog"
         required: false
@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
-      - uses: blaineam/ark/release/cut@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+      - uses: blaineam/ark/release/cut@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
         with:
           kind: ${{ inputs.kind }}
           version: ${{ inputs.version }}
