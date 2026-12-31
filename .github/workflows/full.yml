@@ -17,33 +17,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - name: Newest Xcode
+        timeout-minutes: 15
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"; xcodebuild -version
       - name: Install xcodegen
+        timeout-minutes: 35
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
       - name: TetherKit beside the repo
+        timeout-minutes: 15
         run: |
           dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
           mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
       - name: Rust host
+        timeout-minutes: 15
         run: |
           rustup target add aarch64-apple-ios-sim
           scripts/build-host.sh iphonesimulator
       - name: Stand-in registry
+        timeout-minutes: 15
         run: |
           echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
       - name: Pick a simulator
+        timeout-minutes: 35
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')
           echo "IPHONE=$udid" >> "$GITHUB_ENV"
       - name: Plans, purchases, restore, earlier owners and free limits
         working-directory: Apple/Parlor
+        timeout-minutes: 75
         run: |
           "$GITHUB_WORKSPACE/.github/ci/run.sh" unit test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme Parlor -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
       - name: Plans screen, buying and unlocking
         if: ${{ !cancelled() }}
         working-directory: Apple/Parlor
+        timeout-minutes: 75
         run: |
           "$GITHUB_WORKSPACE/.github/ci/run.sh" plans test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorPlansUI -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -59,31 +67,39 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - name: Newest Xcode
+        timeout-minutes: 15
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"; xcodebuild -version
       - name: Install xcodegen
+        timeout-minutes: 35
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
       - name: TetherKit beside the repo
+        timeout-minutes: 15
         run: |
           dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
           mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
       - name: Rust host
+        timeout-minutes: 15
         run: |
           rustup target add aarch64-apple-tvos-sim
           scripts/build-host.sh appletvsimulator
       - name: Stand-in registry
+        timeout-minutes: 15
         run: |
           echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
       - name: Apple TV simulator present
+        timeout-minutes: 35
         run: |
           xcrun simctl list devices available | grep -qi "apple tv" || xcodebuild -downloadPlatform tvOS
       - name: Pick a simulator
+        timeout-minutes: 35
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "tvOS" in k for x in d[k] if x["name"].startswith("Apple TV")))')
           echo "APPLETV=$udid" >> "$GITHUB_ENV"
       - name: Apple TV plans screen
         working-directory: Apple/Parlor
+        timeout-minutes: 75
         run: |
           "$GITHUB_WORKSPACE/.github/ci/run.sh" tv test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorTV -destination "id=$APPLETV" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -99,24 +115,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - name: Newest Xcode
+        timeout-minutes: 15
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"; xcodebuild -version
       - name: Install xcodegen
+        timeout-minutes: 35
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
       - name: TetherKit beside the repo
+        timeout-minutes: 15
         run: |
           dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
           mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
       - name: Rust host
+        timeout-minutes: 15
         run: |
           rustup target add aarch64-apple-darwin
           scripts/build-host.sh macosx
       - name: Stand-in registry
+        timeout-minutes: 15
         run: |
           echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
       - name: Mac build
         working-directory: Apple/Parlor
+        timeout-minutes: 75
         run: |
           "$GITHUB_WORKSPACE/.github/ci/run.sh" mac build -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorMac -destination platform=macOS CODE_SIGNING_ALLOWED=NO
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -133,12 +155,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { path: Parlor, persist-credentials: false }
       - name: Siblings and tools
+        timeout-minutes: 35
         run: |
           set -euo pipefail
           fetch() { git init -q "$1"; git -C "$1" fetch -q --depth 1 https://github.com/blaineam/ark "$2"; git -C "$1" checkout -q FETCH_HEAD; }
           fetch _shared 509b98de5b1749081ad9b46d47b4c30c074ee0a9
           fetch tools b9a1e4fba9392f959e616958b147cd320aff2871
       - name: Machine
+        timeout-minutes: 35
         run: |
           set -euo pipefail
           sudo mdutil -a -i off >/dev/null || true
@@ -153,6 +177,7 @@ jobs:
           SOREN_VM: '0'
           SOREN_ADHOC_SIGN: '1'
           SOREN_BUILD_FIRST: '1'
+        timeout-minutes: 150
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/soren"
