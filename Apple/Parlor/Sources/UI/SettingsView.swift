@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage("ui.sounds") private var sounds = false
     #if !os(tvOS)
     @AppStorage(RemoteSeatFlag.key) private var remoteSeat = true
+    @State private var plans: PlansRequest?
     #endif
     @AppStorage(AutosavePolicy.resumeKey) private var resumeWhereILeftOff = true
     @AppStorage(RewindPolicy.jumpKey) private var rewindJump = 30
@@ -25,9 +26,15 @@ struct SettingsView: View {
                     NavigationLink { ControllersView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Controllers and buttons", subtitle: "Players, remapping, hotkeys", glyph: "glyph-controller", tint: Palette.cyan) }
                     #if os(iOS)
                     NavigationLink { TouchControlsView(systemID: nil, gameID: nil) } label: { ParlorRow(title: "Touch controls and skins", subtitle: "Pick, import or tune a skin", glyph: "glyph-skin", tint: Palette.pink) }
-                    NavigationLink { PackView() } label: { ParlorRow(title: "Colour packs", subtitle: "Optional extras for your touch controls", symbol: "paintpalette", tint: Palette.violet) }
+                    Button { plans = PlansRequest(focus: (PackID.allCases.first { !PackStore.shared.entitlements.isUnlocked($0) } ?? .tubes).productID) } label: { ParlorRow(title: "Color packs", subtitle: "Optional extras for your touch controls", symbol: "paintpalette", tint: Palette.violet) }
+                        .accessibilityIdentifier("SettingsPacks")
                     #endif
-                    NavigationLink { ClubView().navigationTitle("Neon Club") } label: { ParlorRow(title: "Neon Club", subtitle: "Optional membership", symbol: "sparkles", tint: Palette.pink) }
+                    #if os(tvOS)
+                    NavigationLink { PlansTVView().navigationTitle("Neon Club") } label: { ParlorRow(title: "Neon Club", subtitle: "Optional membership", symbol: "sparkles", tint: Palette.pink) }
+                    #else
+                    Button { plans = PlansRequest() } label: { ParlorRow(title: "Neon Club", subtitle: "Optional membership", symbol: "sparkles", tint: Palette.pink) }
+                        .accessibilityIdentifier("SettingsClub")
+                    #endif
                 }
                 ParlorSection("Library", tint: Palette.pink) {
                     Button { Task { await maintenance.identify(games, context: context) } } label: { ParlorRow(title: "Identify unrecognized games", symbol: "magnifyingglass", tint: Palette.mint) }.disabled(maintenance.isRunning)
@@ -88,6 +95,9 @@ struct SettingsView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .parlorScreen(tint: Palette.violet, floor: false)
+        #if !os(tvOS)
+        .sheet(item: $plans) { PlansSheet(focus: $0.focus) }
+        #endif
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 600)
         #endif

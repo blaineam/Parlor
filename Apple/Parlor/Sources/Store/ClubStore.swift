@@ -39,7 +39,6 @@ struct ClubBridge: Sendable {
         return false
     }
 
-    func sync() async { try? await AppStore.sync() }
 }
 
 /// One plan as the screen shows it. Built from the StoreKit product (the only source of prices), or supplied by a capture.
@@ -47,6 +46,24 @@ struct ClubPlan: Identifiable, Equatable {
     let id: String
     let price: Decimal
     let displayPrice: String
+    /// Days of the free trial the App Store would give this person now; nil when there is none, or it was used.
+    var trialDays: Int? = nil
+}
+
+extension Product {
+    /// Length in days of the free trial this person can still have. nil when the plan has none or they had it already, so no screen promises
+    /// a trial the App Store will not give.
+    func freeTrialDays() async -> Int? {
+        guard let plan = subscription, let offer = plan.introductoryOffer, offer.paymentMode == .freeTrial, await plan.isEligibleForIntroOffer else { return nil }
+        let n = offer.period.value
+        switch offer.period.unit {
+        case .day: return n
+        case .week: return n * 7
+        case .month: return n * 30
+        case .year: return n * 365
+        @unknown default: return nil
+        }
+    }
 }
 
 /// A plain, thread-safe mirror of "is every club feature open", for code that is not on the main actor (capture, the emulation
@@ -68,7 +85,10 @@ final class ClubStore {
     var captureOpen: Bool? { didSet { publish() } }
     var capturePlans: [ClubPlan] = []
     /// What the screen offers: the StoreKit products, or (capture rig only) the plans it was handed.
-    var plans: [ClubPlan] { products.isEmpty ? capturePlans : products.map { ClubPlan(id: $0.id, price: $0.price, displayPrice: $0.displayPrice) } }
+    var plans: [ClubPlan] {
+        products.isEmpty ? capturePlans : products.map { ClubPlan(id: $0.id, price: $0.price, displayPrice: $0.displayPrice, trialDays: trials[$0.id]) }
+    }
+    private var trials: [String: Int] = [:]
 
     /// Every club feature is available: a member (own purchase, Player Won, Ultimate).
     var isOpen: Bool { captureOpen ?? ClubPolicy.isOpen(member: isMember) }
@@ -81,6 +101,7 @@ final class ClubStore {
     @ObservationIgnored private let ownsClub: () async -> Bool
     @ObservationIgnored private let suiteGrants: () async -> Bool
     @ObservationIgnored private let loadProducts: () async -> [Product]
+    @ObservationIgnored private let purchase: ((String) async throws -> Bool)?
     @ObservationIgnored private static let memberKey = "parlor.club.member"
     @ObservationIgnored private var updates: Task<Void, Never>?
 
@@ -88,12 +109,14 @@ final class ClubStore {
          defaults: UserDefaults = .standard,
          ownsClub: (() async -> Bool)? = nil,
          suiteGrants: (() async -> Bool)? = nil,
-         products: (() async -> [Product])? = nil) {
+         products: (() async -> [Product])? = nil,
+         purchase: ((String) async throws -> Bool)? = nil) {
         self.bridge = bridge
         self.defaults = defaults
         self.ownsClub = ownsClub ?? { await bridge.ownsClub() }
         self.suiteGrants = suiteGrants ?? { await bridge.suiteGrants() }
         self.loadProducts = products ?? { await bridge.products() }
+        self.purchase = purchase
         isMember = defaults.bool(forKey: Self.memberKey)
         publish()
     }
@@ -116,23 +139,28 @@ final class ClubStore {
         isMember = member
         defaults.set(member, forKey: Self.memberKey)
         publish()
-        if products.isEmpty { products = await loadProducts() }
+        await loadPlans()
     }
 
-    func buy(_ product: Product) async {
+    /// The prices, from the App Store. Separate from `refresh`, which also asks iCloud and can take a while.
+    func loadPlans() async {
+        guard products.isEmpty else { return }
+        let found = await loadProducts()
+        for product in found { trials[product.id] = await product.freeTrialDays() }
+        products = found
+    }
+
+    /// True once the App Store confirmed the purchase and the club is open.
+    @discardableResult
+    func buy(planID: String) async -> Bool {
         isWorking = true; defer { isWorking = false }
-        do { if try await bridge.buy(product) { await refresh() } } catch { message = error.localizedDescription }
-    }
-
-    func buy(planID: String) async {
-        guard let product = products.first(where: { $0.id == planID }) else { return }
-        await buy(product)
-    }
-
-    func restore() async {
-        isWorking = true; defer { isWorking = false }
-        await bridge.sync()
-        await refresh()
-        if !isMember { message = "No earlier purchase was found for this Apple Account." }
+        do {
+            let bought: Bool
+            if let purchase { bought = try await purchase(planID) }
+            else if let product = products.first(where: { $0.id == planID }) { bought = try await bridge.buy(product) }
+            else { bought = false }
+            if bought { await refresh() }
+            return bought
+        } catch { message = error.localizedDescription; return false }
     }
 }

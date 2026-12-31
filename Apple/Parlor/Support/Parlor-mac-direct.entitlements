@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <!-- Developer ID (direct download) build: the App Store entitlements minus the ones that need a provisioning profile
-     (iCloud / CloudKit, iCloud key-value storage, push). Sandbox, hardened-runtime exceptions and the rest are unchanged.
+     (iCloud / CloudKit, iCloud key-value storage, push, the shared keychain groups). Sandbox, hardened-runtime exceptions and the rest are unchanged.
      The app already stays local when CloudKit is unavailable (SyncConfig). See docs/MACOS-DISTRIBUTION.md. -->
 <key>com.apple.security.app-sandbox</key><true/>
 <key>com.apple.security.files.user-selected.read-only</key><true/>

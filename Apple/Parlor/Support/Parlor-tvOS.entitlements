@@ -5,10 +5,13 @@
 <key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array>
 <!-- iCloud key-value storage: app preferences that follow you across your own devices (see Sources/Sync/App/SettingsSync.swift). -->
 <key>com.apple.developer.ubiquity-kvstore-identifier</key><string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
-<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string></array>
+<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string><string>iCloud.com.blainemiller.suite</string></array>
 <key>aps-environment</key><string>development</string>
 <!-- Apple TV profiles: run as the active profile so UserDefaults, Keychain, files and CloudKit are per person. See docs/TVOS-USERS.md. -->
 <key>com.apple.developer.user-management</key><array><string>runs-as-current-user</string></array>
 <!-- App Group shared with the Top Shelf extension (Sources/TopShelf). -->
 <key>com.apple.security.application-groups</key><array><string>group.com.blainemiller.parlor</string></array>
+<!-- Miller Suite: the shared places where Player Won and Ultimate, bought in any app, are found again (docs/PACKS.md). The app's own keychain group stays first:
+     items saved without a group go there. -->
+<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string><string>$(AppIdentifierPrefix)com.blainemiller.suite</string><string>$(AppIdentifierPrefix)com.blainemiller.suite.entitlement</string></array>
 </dict></plist>

@@ -91,12 +91,19 @@ final class TVClubScreenUITests: TVWalkTestCase {
         press(.select); sleep(2)
         check("club")
 
-        // Every plan, the join button, restore and both legal pages take focus.
-        onto("ClubPlan.yearly", .up); press(.left); expect("ClubPlan.monthly")
-        press(.right, times: 2); expect("ClubPlan.lifetime")
+        // Every plan, the buy button, the bundles, the packs, restore and both legal pages take focus.
+        let club = "SuiteOffer.com.blainemiller.parlor.club."
+        onto(club + "yearly", .up, or: [club + "monthly", club + "lifetime"])
+        press(.left, times: 2); expect(club + "monthly")
+        press(.right, times: 2); expect(club + "lifetime")
         press(.select); shot("club-lifetime-chosen")
-        XCTAssertTrue(el("ClubJoin").label.contains("for good"), "choosing a plan changes the button: \(el("ClubJoin").label)")
-        press(.down); expect("ClubJoin"); shot("club-join")
+        XCTAssertTrue(el("PlansBuy.club").label.contains("$79.99"), "choosing a plan changes the button: \(el("PlansBuy.club").label)")
+        press(.down); expect("PlansBuy.club"); shot("club-join")
+        for row in ["playerWon", "ultimate", "packs"] { onto("PlansBuy.\(row)", .down); expect("PlansBuy.\(row)"); shot("club-\(row)") }
+        for id in ["pack.tubes", "pack.daylight", "pack.pocket", "suite.playerwon.monthly", "suite.playerwon.yearly",
+                   "suite.ultimate.monthly", "suite.ultimate.yearly", "suite.ultimate.lifetime"] {
+            XCTAssertTrue(el("SuiteOffer.com.blainemiller.parlor.\(id)").exists, "\(id) is on the screen")
+        }
         onto("ClubRestore", .down, or: ["ClubPrivacy", "ClubTerms"])
         press(.left, times: 2); expect("ClubRestore")
         press(.right); expect("ClubPrivacy"); press(.select); sleep(2)
@@ -106,7 +113,7 @@ final class TVClubScreenUITests: TVWalkTestCase {
         XCTAssertTrue(el("LegalDone").exists, "Terms of Use opens"); shot("club-terms"); press(.select); sleep(2)
         expect("ClubTerms")
         press(.menu); sleep(2)
-        XCTAssertFalse(el("ClubJoin").exists, "Back leaves the club"); shot("club-back")
+        XCTAssertFalse(el("PlansBuy.club").exists, "Back leaves the club"); shot("club-back")
     }
     private func expect(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let f = look().focus
@@ -126,9 +133,9 @@ final class TVClubOverAGameUITests: TVDirectScreenTestCase {
         for _ in 0..<30 { if look().focus?.label.contains("a Neon Club feature") == true { found = true; break }; press(.down) }
         XCTAssertTrue(found, "a locked row takes focus"); shot("game-locked-row")
         press(.select); sleep(3); shot("game-club")
-        XCTAssertTrue(el("ClubJoin").exists, "the club opens")
+        XCTAssertTrue(el("PlansBuy.club").exists, "the club opens")
         press(.menu); sleep(3); shot("game-club-closed")
-        XCTAssertFalse(el("ClubJoin").exists, "Back closes the club")
+        XCTAssertFalse(el("PlansBuy.club").exists, "Back closes the club")
         XCTAssertTrue(look().focus?.label.contains("a Neon Club feature") == true, "and returns to the row it came from")
         press(.menu); sleep(3); shot("game-resumed")
         XCTAssertEqual(el("PlayerState").label, "Player still here")

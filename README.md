@@ -103,7 +103,7 @@ Start with [docs/DESIGN.md](docs/DESIGN.md) for how it fits together and [docs/U
 
 ## Optional extras
 
-Parlor is free and stays free. On iPhone and iPad there are three optional colour packs for the touch controls (one free pack of your choice, the rest $1.99 each, or all of them with a Player Won subscription). Nothing that was free is behind them. Details: [docs/PACKS.md](docs/PACKS.md).
+Parlor is free and stays free. On iPhone and iPad there are three optional color packs for the touch controls (one free pack of your choice, the rest $1.99 each, or all of them with the Neon Club, Player Won or Ultimate). Nothing that was free is behind them. Details: [docs/PACKS.md](docs/PACKS.md).
 
 ## Privacy, plainly
 

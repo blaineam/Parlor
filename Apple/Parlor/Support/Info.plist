@@ -29,6 +29,10 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>MillerSuiteCloudKit</key>
+	<true/>
+	<key>MillerSuiteIdentifier</key>
+	<string>com.blainemiller.suite</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

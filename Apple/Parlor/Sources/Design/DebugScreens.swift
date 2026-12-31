@@ -4,12 +4,13 @@ import SwiftData
 import SwiftUI
 
 /// Launch arguments used by `scripts/ux-shots.sh` to open any screen directly with demo data:
-///   --screen onboarding|room|roompick|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause|pauseover|frames
+///   --screen onboarding|plans|room|roompick|settings|controllers|remap|keyboard|touch|cheats|achievements|systems|editor|join|pause|pauseover|frames
 ///   --virtual-pad (iPhone and iPad, debug builds): connect the system's on-screen virtual controller, for checks without hardware
-///   --club-plans (debug builds): the Neon Club screen shows three stand-in plans, for simulators without StoreKit products
+///   --club-plans (debug builds): the plans screen shows stand-in prices for everything on sale, for simulators without StoreKit products
+///   --plans-focus <product id> (with --screen plans): opens the plans screen on that purchase, for App Review pictures
 ///   --layout wall|grid|list|shelf   --filter <systemID>   --sheet settings|editor|join   --seed-demo
 enum DebugScreen: String {
-    case onboarding, room, roompick, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, pauseover, picture, capture, frames, profile, profileLoading
+    case onboarding, plans, room, roompick, settings, controllers, remap, keyboard, touch, cheats, achievements, systems, editor, join, pause, pauseover, picture, capture, frames, profile, profileLoading
 
     static var requested: DebugScreen? {
         let a = ProcessInfo.processInfo.arguments
@@ -39,14 +40,24 @@ enum DebugSeed {
 }
 
 #if DEBUG
-/// `--club-plans`: stand-in plans for checks and screenshots (a simulator run from the command line has no StoreKit products). Not real prices.
+/// `--club-plans`: stand-in prices for checks and screenshots (a simulator run from the command line has no StoreKit products). Nothing can be bought.
 enum DebugClub {
+    /// `--plans-focus <product id>`
+    static var focus: String? {
+        let a = ProcessInfo.processInfo.arguments
+        return a.firstIndex(of: "--plans-focus").flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil }
+    }
     @MainActor static func applyIfRequested() {
         guard ProcessInfo.processInfo.arguments.contains("--club-plans") else { return }
         ClubStore.shared.captureOpen = false
         ClubStore.shared.capturePlans = [ClubPlan(id: ClubProductID.monthly, price: Decimal(string: "4.99")!, displayPrice: "$4.99"),
                                          ClubPlan(id: ClubProductID.yearly, price: Decimal(string: "39.99")!, displayPrice: "$39.99"),
                                          ClubPlan(id: ClubProductID.lifetime, price: Decimal(string: "79.99")!, displayPrice: "$79.99")]
+        for pack in PackID.allCases { PackStore.shared.capturePrices[pack] = "$1.99" }
+        PackStore.shared.captureSuitePlans = [("playerwon.monthly", "7.00"), ("playerwon.yearly", "70.00"), ("ultimate.monthly", "8.00"),
+                                              ("ultimate.yearly", "80.00"), ("ultimate.lifetime", "800.00")].map { id, price in
+            SuitePlan(id: "\(PackCatalog.bundleID).suite.\(id)", price: Decimal(string: price)!, displayPrice: "$" + price)
+        }
     }
 }
 
@@ -127,6 +138,12 @@ private struct DebugHost: View {
     @ViewBuilder private var screenView: some View {
         switch screen {
         case .onboarding: OnboardingView { }
+        case .plans:
+            #if DEBUG
+            PlansSheet(focus: DebugClub.focus)
+            #else
+            PlansSheet()
+            #endif
         case .room: RoomView(state: .demo(), name: $name, couch: $couch).parlorScreen()
         case .roompick: RoomView(state: .demoPicking(), name: $name, couch: $couch).parlorScreen()
         case .settings: SettingsView()

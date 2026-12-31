@@ -7,6 +7,7 @@ import Foundation
 import Observation
 import StoreKit
 import MillerSuite
+import os
 #if canImport(Security)
 import Security
 #endif
@@ -81,15 +82,6 @@ final class SuiteBridge: @unchecked Sendable {
     static let shared = SuiteBridge()
     let access: SuiteAccess?
 
-    /// The keychain group the iOS entitlements share with the sibling apps (team 8ZVSPZYSVF). Mac and Apple TV keep their own item.
-    static let sharedKeychainGroup: String? = {
-        #if os(iOS) && !targetEnvironment(simulator)
-        return "8ZVSPZYSVF.com.blainemiller.suite"
-        #else
-        return nil
-        #endif
-    }()
-
     init() {
         // The verifier needs Apple Root CA G3 (public; bundled, checked against its published fingerprint by the package script).
         // Missing means no subscription is ever honoured: it fails closed, it never fails open.
@@ -97,9 +89,6 @@ final class SuiteBridge: @unchecked Sendable {
             access = nil
             return
         }
-        // One rule for every app (MillerSuite): sandbox purchases count only in a build installed with a sandbox receipt
-        // (TestFlight, App Review), so a Suite bought in another app's TestFlight build unlocks this one too.
-        let environments = SuiteEnvironment.forThisBuild
         // The app list is private to the owner: the registry is bundled at build time and is never committed. A build without it
         // (public CI, a contributor's checkout) has no Player Won and sells nothing; the packs themselves still work.
         guard let regURL = Bundle.main.url(forResource: "miller-suite-registry", withExtension: "json"),
@@ -107,13 +96,19 @@ final class SuiteBridge: @unchecked Sendable {
             access = nil
             return
         }
-        let verifier = SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
-                                     allowedBundleIDs: catalog.sellingBundleIDs, acceptedEnvironments: environments)
-        // This app's own keychain item caches the verified entitlement for offline launches. Sharing it with the sibling
-        // apps needs the `com.blainemiller.suite` keychain group and iCloud container added to the entitlements at release
-        // time (see docs/PACKS.md); until then a subscription bought in another app is picked up once it is bought or restored here.
-        access = SuiteAccess(verifier: verifier, stores: [KeychainEntitlementStore(accessGroup: Self.sharedKeychainGroup, service: "com.blainemiller.suite.entitlement")],
-                             own: StoreKitSuiteSource(bundleID: PackCatalog.bundleID), catalog: catalog)
+        let trust = AppleChainTrust(rootCertificateDER: der)
+        #if DEBUG
+        for problem in SuiteSharing.configurationProblems() { Logger(subsystem: PackCatalog.bundleID, category: "suite").warning("\(problem, privacy: .public)") }
+        // Tests, check runs and screenshots never touch the shared keychain or iCloud.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil || ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--") }) {
+            access = SuiteAccess(verifier: .forThisBuild(trust: trust, allowedBundleIDs: catalog.sellingBundleIDs.union([PackCatalog.bundleID])),
+                                 stores: [], own: StoreKitSuiteSource(bundleID: PackCatalog.bundleID), catalog: catalog)
+            return
+        }
+        #endif
+        // MillerSuite picks the shared places (keychain groups, the private iCloud database) and which purchases count: sandbox ones only in a
+        // build installed from TestFlight or by App Review. A build without the entitlements, such as the Mac download, simply shares nothing.
+        access = .standard(bundleID: PackCatalog.bundleID, catalog: catalog, trust: trust)
     }
 
     func covers() async -> Bool {
@@ -130,8 +125,33 @@ final class SuiteBridge: @unchecked Sendable {
         return ((try? await Product.products(for: ids)) ?? []).sorted { $0.price < $1.price }
     }
 
-    /// Whether Player Won also carries the Neon Club benefits (the club's own UI reads this; it is not built here).
-    func grantsNeonClub() async -> Bool { await access?.grants(.neonClub) ?? false }
+    /// Whether Player Won or Ultimate opens the Neon Club. Looks again first: the club store asks at launch, before anything else has.
+    func grantsNeonClub() async -> Bool {
+        guard let access else { return false }
+        await access.refresh()
+        return await access.grants(.neonClub)
+    }
+
+    /// The widest bundle that is active now, so the plans screen never sells it again. The shared record keeps the plan that lasts longest, so this
+    /// app's own purchases are read too.
+    func activeTier() async -> SuiteTier? {
+        guard let access else { return nil }
+        var tiers: [SuiteTier] = []
+        if let held = await access.current, held.isActive(at: .now) { tiers.append(held.tier) }
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let tx) = result, tx.revocationDate == nil, let id = SuiteProductID.parse(tx.productID), id.belongs(to: PackCatalog.bundleID) { tiers.append(id.tier) }
+        }
+        return tiers.max()
+    }
+}
+
+/// One Player Won or Ultimate plan as the plans screen shows it.
+struct SuitePlan: Identifiable, Equatable, Sendable {
+    let id: String
+    let price: Decimal
+    let displayPrice: String
+    /// Days of the free trial the App Store would give this person now; nil when there is none, or it was used.
+    var trialDays: Int? = nil
 }
 
 @Observable
@@ -142,7 +162,8 @@ final class PackStore {
     private(set) var entitlements: PackEntitlements
     private(set) var products: [PackID: Product] = [:]
     private(set) var suiteProducts: [Product] = []
-    private(set) var grantsNeonClub = false
+    /// The bundle that is active, when `entitlements.suiteCovers` is true and it is known which one.
+    private(set) var suiteTier: SuiteTier?
     private(set) var isWorking = false
     var message: String?
     /// App Review screenshots only (PackScreenshotTests): the simulator has no StoreKit products, so the capture sets the prices the store will show.
@@ -150,13 +171,20 @@ final class PackStore {
 
     /// The price on the buy button: the App Store's own text, or the capture rig's.
     func priceText(_ pack: PackID) -> String? { products[pack]?.displayPrice ?? capturePrices[pack] }
+    /// The same for the bundles, where a capture sets the plans.
+    var captureSuitePlans: [SuitePlan] = []
+    var suitePlans: [SuitePlan] {
+        suiteProducts.isEmpty ? captureSuitePlans : suiteProducts.map { SuitePlan(id: $0.id, price: $0.price, displayPrice: $0.displayPrice, trialDays: suiteTrials[$0.id]) }
+    }
+    private var suiteTrials: [String: Int] = [:]
 
     @ObservationIgnored private let source: PackPurchaseSource
     @ObservationIgnored private let claim: FreePackClaim
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let suiteCovers: () async -> Bool
     @ObservationIgnored private let loadSuiteProducts: () async -> [Product]
-    @ObservationIgnored private let grantsClub: () async -> Bool
+    @ObservationIgnored private let activeTier: () async -> SuiteTier?
+    @ObservationIgnored private let purchaseSuite: ((String) async throws -> Bool)?
     @ObservationIgnored private let clubCovers: () async -> Bool
     @ObservationIgnored private static let suiteCacheKey = "parlor.packs.suiteCovers"
     @ObservationIgnored private static let clubCacheKey = "parlor.packs.clubCovers"
@@ -169,14 +197,16 @@ final class PackStore {
          defaults: UserDefaults = .standard,
          suiteCovers: @escaping () async -> Bool = { await SuiteBridge.shared.covers() },
          suiteProducts: @escaping () async -> [Product] = { await SuiteBridge.shared.sellableProducts() },
-         grantsClub: @escaping () async -> Bool = { await SuiteBridge.shared.grantsNeonClub() },
-         clubCovers: @escaping () async -> Bool = { await ClubBridge.shared.ownsClub() }) {
+         activeTier: @escaping () async -> SuiteTier? = { await SuiteBridge.shared.activeTier() },
+         clubCovers: @escaping () async -> Bool = { await ClubBridge.shared.ownsClub() },
+         purchaseSuite: ((String) async throws -> Bool)? = nil) {
         self.source = source
         self.claim = claim
         self.defaults = defaults
         self.suiteCovers = suiteCovers
         self.loadSuiteProducts = suiteProducts
-        self.grantsClub = grantsClub
+        self.activeTier = activeTier
+        self.purchaseSuite = purchaseSuite
         self.clubCovers = clubCovers
         var e = PackEntitlements()
         e.purchased = Set((defaults.stringArray(forKey: Self.ownedCacheKey) ?? []).compactMap(PackID.init(rawValue:)))
@@ -203,24 +233,46 @@ final class PackStore {
         e.freeClaim = claim.current()
         e.suiteCovers = await suiteCovers()
         e.clubCovers = await clubCovers()
+        suiteTier = e.suiteCovers ? await activeTier() : nil
         apply(e)
+        await loadPlans()
+    }
+
+    /// The prices, from the App Store. Separate from `refresh`, which also asks iCloud and can take a while.
+    func loadPlans() async {
         if products.isEmpty { products = await source.products() }
-        if suiteProducts.isEmpty { suiteProducts = await loadSuiteProducts() }
-        grantsNeonClub = await grantsClub()
+        if suiteProducts.isEmpty {
+            let found = await loadSuiteProducts()
+            for product in found { suiteTrials[product.id] = await product.freeTrialDays() }
+            suiteProducts = found
+        }
     }
 
-    func buy(_ pack: PackID) async {
+    /// True once the App Store confirmed the purchase.
+    @discardableResult
+    func buy(_ pack: PackID) async -> Bool {
         isWorking = true; defer { isWorking = false }
         do {
-            if try await source.purchase(pack) { await refresh() }
-        } catch { message = error.localizedDescription }
+            let bought = try await source.purchase(pack)
+            if bought { await refresh() }
+            return bought
+        } catch { message = error.localizedDescription; return false }
     }
 
-    func buySuite(_ product: Product) async {
+    /// Player Won or Ultimate. True once the App Store confirmed the purchase.
+    @discardableResult
+    func buySuite(planID: String) async -> Bool {
         isWorking = true; defer { isWorking = false }
         do {
-            if case .success(.verified(let tx)) = try await product.purchase() { await tx.finish(); await refresh() }
-        } catch { message = error.localizedDescription }
+            var bought = false
+            if let purchaseSuite { bought = try await purchaseSuite(planID) }
+            else if let product = suiteProducts.first(where: { $0.id == planID }), case .success(.verified(let tx)) = try await product.purchase() {
+                await tx.finish()
+                bought = true
+            }
+            if bought { await refresh() }
+            return bought
+        } catch { message = error.localizedDescription; return false }
     }
 
     /// The one free pack. Once made it is final.
@@ -235,9 +287,7 @@ final class PackStore {
         isWorking = true; defer { isWorking = false }
         await source.sync()
         await refresh()
-        if entitlements.purchased.isEmpty && !entitlements.suiteCovers {
-            message = "No earlier purchase was found for this Apple Account."
-        }
+        if !entitlements.isPaid { message = String(localized: "No earlier purchase was found for this Apple Account.") }
     }
 
     private func apply(_ e: PackEntitlements) {

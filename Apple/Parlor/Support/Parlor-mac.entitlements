@@ -9,8 +9,11 @@
 <key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array>
 <!-- iCloud key-value storage: app preferences that follow you across your own devices (see Sources/Sync/App/SettingsSync.swift). -->
 <key>com.apple.developer.ubiquity-kvstore-identifier</key><string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
-<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string></array>
+<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string><string>iCloud.com.blainemiller.suite</string></array>
 <key>com.apple.developer.aps-environment</key><string>development</string>
 <!-- Universal links: invite links https://tether-relay.wemiller.workers.dev/parlor/?c=CODE open the app (apple-app-site-association is served by the Tether relay Worker). -->
 <key>com.apple.developer.associated-domains</key><array><string>applinks:tether-relay.wemiller.workers.dev</string></array>
+<!-- Miller Suite: the shared places where Player Won and Ultimate, bought in any app, are found again (docs/PACKS.md). The app's own keychain group stays first:
+     items saved without a group go there. -->
+<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string><string>$(AppIdentifierPrefix)com.blainemiller.suite</string><string>$(AppIdentifierPrefix)com.blainemiller.suite.entitlement</string></array>
 </dict></plist>

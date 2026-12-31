@@ -1012,55 +1012,55 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paid features are completely optional. Parlor is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find Parlor useful, it is appreciated, and the free app stays free either way."
+            "value" : "Paid features are completely optional. This is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find it useful, it is appreciated, and the app keeps working either way."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bezahlfunktionen sind völlig optional. Parlor ist eine von mehr als 24 Apps, die eine einzelne Person als Hobbyprojekt entwickelt, nicht als Vollzeitjob. Deine Unterstützung finanziert neue Funktionen und die Korrekturen, die jedes neue Gerät und jedes Software-Update erfordert. Wenn dir Parlor nützlich ist, freut es mich, und die kostenlose App bleibt in jedem Fall kostenlos."
+            "value" : "Kostenpflichtige Funktionen sind völlig optional. Dies ist eine von mehr als 24 Apps, die eine einzelne Person als Hobbyprojekt entwickelt, nicht als Vollzeitjob. Deine Unterstützung finanziert neue Funktionen und die Korrekturen, die jedes neue Gerät und jedes Software-Update erfordert. Wenn sie dir nützlich ist, freut es mich, und die App funktioniert so oder so weiter."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las funciones de pago son totalmente opcionales. Parlor es una de las más de 24 apps que una sola persona hace como proyecto por afición, no como trabajo a tiempo completo. Tu apoyo financia nuevas funciones y las correcciones que exige cada dispositivo y actualización de software. Si Parlor te resulta útil, se agradece, y la app gratuita sigue siendo gratuita de todos modos."
+            "value" : "Las funciones de pago son totalmente opcionales. Esta es una de las más de 24 apps que una sola persona hace como proyecto por afición, no como trabajo a tiempo completo. Tu apoyo financia nuevas funciones y las correcciones que exige cada dispositivo y actualización de software. Si te resulta útil, se agradece, y la app seguirá funcionando en cualquier caso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les fonctions payantes sont entièrement facultatives. Parlor fait partie de plus de 24 apps qu’une seule personne développe comme un projet de loisir, et non comme un emploi à plein temps. Votre soutien finance de nouvelles fonctions et les correctifs que chaque nouvel appareil et chaque mise à jour logicielle exigent. Si Parlor vous est utile, c'est apprécié, et l'app gratuite reste gratuite dans tous les cas."
+            "value" : "Les fonctions payantes sont entièrement facultatives. Cette app fait partie de plus de 24 apps qu’une seule personne développe comme un projet de loisir, et non comme un emploi à plein temps. Votre soutien finance de nouvelles fonctions et les correctifs que chaque nouvel appareil et chaque mise à jour logicielle exigent. Si elle vous est utile, c'est apprécié, et l'app continue de fonctionner dans tous les cas."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le funzioni a pagamento sono del tutto facoltative. Parlor è una delle oltre 24 app che una sola persona realizza come progetto per passione, non come lavoro a tempo pieno. Il tuo supporto finanzia nuove funzioni e le correzioni richieste da ogni nuovo dispositivo e aggiornamento software. Se Parlor ti è utile, è apprezzato, e l'app gratuita resta gratuita in ogni caso."
+            "value" : "Le funzioni a pagamento sono del tutto facoltative. Questa è una delle oltre 24 app che una sola persona realizza come progetto per passione, non come lavoro a tempo pieno. Il tuo supporto finanzia nuove funzioni e le correzioni richieste da ogni nuovo dispositivo e aggiornamento software. Se ti è utile, è apprezzato, e l'app continua a funzionare in ogni caso."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有料機能はまったく任意です。Parlor は、1人が本業ではなく趣味のプロジェクトとして作っている24以上のアプリのひとつです。ご支援は、新機能の開発や、新しいデバイスやソフトウェアアップデートのたびに必要になる修正に使われます。Parlor が役に立つと感じたら、応援していただけると嬉しいです。無料版はこれからも無料のままです。"
+            "value" : "有料機能はまったく任意です。これは、1人が本業ではなく趣味のプロジェクトとして作っている24以上のアプリのひとつです。ご支援は、新機能の開発や、新しいデバイスやソフトウェアアップデートのたびに必要になる修正に使われます。役に立つと感じたら、応援していただけると嬉しいです。どちらの場合も、アプリはこれからも使えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "유료 기능은 전적으로 선택 사항입니다. Parlor는 한 사람이 본업이 아닌 취미 프로젝트로 만드는 24개 이상의 앱 중 하나입니다. 여러분의 후원은 새로운 기능과, 새 기기 및 소프트웨어 업데이트마다 필요한 수정에 쓰입니다. Parlor가 유용하다면 응원해 주시면 감사하겠습니다. 무료 앱은 어느 쪽이든 계속 무료입니다."
+            "value" : "유료 기능은 전적으로 선택 사항입니다. 이 앱은 한 사람이 본업이 아닌 취미 프로젝트로 만드는 24개 이상의 앱 중 하나입니다. 여러분의 후원은 새로운 기능과, 새 기기 및 소프트웨어 업데이트마다 필요한 수정에 쓰입니다. 유용하다면 응원해 주시면 감사하겠습니다. 어느 쪽이든 앱은 계속 작동합니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os recursos pagos são totalmente opcionais. O Parlor é um de mais de 24 apps que uma única pessoa faz como hobby, não como emprego em tempo integral. Seu apoio financia novos recursos e as correções que cada novo dispositivo e atualização de software exigem. Se o Parlor for útil para você, agradecemos, e o app gratuito continua gratuito de qualquer forma."
+            "value" : "Os recursos pagos são totalmente opcionais. Este é um de mais de 24 apps que uma única pessoa faz como hobby, não como emprego em tempo integral. Seu apoio financia novos recursos e as correções que cada novo dispositivo e atualização de software exigem. Se for útil para você, agradecemos, e o app continua funcionando de qualquer forma."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "付费功能完全是可选的。Parlor 是一个人作为业余爱好（而非全职工作）开发的 24 多款应用之一。你的支持将用于开发新功能，以及应对每款新设备和每次软件更新所需的修复。如果你觉得 Parlor 有用，我们非常感谢；无论如何，免费版都会一直免费。"
+            "value" : "付费功能完全是可选的。这是一个人作为业余爱好（而非全职工作）开发的 24 多款应用之一。你的支持将用于开发新功能，以及应对每款新设备和每次软件更新所需的修复。如果你觉得它有用，我们非常感谢；无论如何，App 都会照常可用。"
           }
         }
       }
@@ -1946,918 +1946,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已释放 %@。"
-          }
-        }
-      }
-    },
-    "pack.trialLength.day" : {
-      "comment" : "Free-trial length on a subscription row (%lld = number of units). Nine store locales.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-day free trial"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-tägige kostenlose Testphase"
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prueba gratuita de %lld día"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prueba gratuita de %lld días"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Essai gratuit de %lld jour"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Essai gratuit de %lld jours"
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prova gratuita di %lld giorno"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prova gratuita di %lld giorni"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld日間の無料体験"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld일 무료 체험"
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Teste gratuito de %lld dia"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Teste gratuito de %lld dias"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld天免费试用"
-          }
-        }
-      }
-    },
-    "pack.trialLine.day" : {
-      "comment" : "Under the subscribe button for a plan with a free trial: %1$@ = trial length, %2$@ = StoreKit price billed afterward. Auto-renew and cancel wording required by App Review 3.1.2.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, then %2$@ per day. Renews automatically until you cancel in your Apple Account settings."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, danach %2$@ pro Tag. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, luego %2$@ al día. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, puis %2$@ par jour. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, poi %2$@ al giorno. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@、その後は%2$@／日。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, 이후 %2$@/일. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, depois %2$@ por dia. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@，之后每天%2$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
-          }
-        }
-      }
-    },
-    "pack.renewLine.day" : {
-      "comment" : "Under the subscribe button for a plan without a trial: %1$@ = StoreKit price. Auto-renew and cancel wording required by App Review 3.1.2.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ per day. Renews automatically until you cancel in your Apple Account settings."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ pro Tag. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ al día. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ par jour. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ al giorno. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@／日。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/일. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ por dia. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每天%1$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
-          }
-        }
-      }
-    },
-    "pack.trialLength.week" : {
-      "comment" : "Free-trial length on a subscription row (%lld = number of units). Nine store locales.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-week free trial"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-wöchige kostenlose Testphase"
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prueba gratuita de %lld semana"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prueba gratuita de %lld semanas"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Essai gratuit de %lld semaine"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Essai gratuit de %lld semaines"
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prova gratuita di %lld settimana"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prova gratuita di %lld settimane"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld週間の無料体験"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld주 무료 체험"
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Teste gratuito de %lld semana"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Teste gratuito de %lld semanas"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld周免费试用"
-          }
-        }
-      }
-    },
-    "pack.trialLine.week" : {
-      "comment" : "Under the subscribe button for a plan with a free trial: %1$@ = trial length, %2$@ = StoreKit price billed afterward. Auto-renew and cancel wording required by App Review 3.1.2.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, then %2$@ per week. Renews automatically until you cancel in your Apple Account settings."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, danach %2$@ pro Woche. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, luego %2$@ a la semana. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, puis %2$@ par semaine. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, poi %2$@ alla settimana. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@、その後は%2$@／週。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, 이후 %2$@/주. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, depois %2$@ por semana. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@，之后每周%2$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
-          }
-        }
-      }
-    },
-    "pack.renewLine.week" : {
-      "comment" : "Under the subscribe button for a plan without a trial: %1$@ = StoreKit price. Auto-renew and cancel wording required by App Review 3.1.2.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ per week. Renews automatically until you cancel in your Apple Account settings."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ pro Woche. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ a la semana. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ par semaine. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ alla settimana. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@／週。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/주. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ por semana. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每周%1$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
-          }
-        }
-      }
-    },
-    "pack.trialLength.month" : {
-      "comment" : "Free-trial length on a subscription row (%lld = number of units). Nine store locales.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-month free trial"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-monatige kostenlose Testphase"
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prueba gratuita de %lld mes"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prueba gratuita de %lld meses"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Essai gratuit de %lld mois"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Essai gratuit de %lld mois"
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prova gratuita di %lld mese"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prova gratuita di %lld mesi"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldか月間の無料体験"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld개월 무료 체험"
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Teste gratuito de %lld mês"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Teste gratuito de %lld meses"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld个月免费试用"
-          }
-        }
-      }
-    },
-    "pack.trialLine.month" : {
-      "comment" : "Under the subscribe button for a plan with a free trial: %1$@ = trial length, %2$@ = StoreKit price billed afterward. Auto-renew and cancel wording required by App Review 3.1.2.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, then %2$@ per month. Renews automatically until you cancel in your Apple Account settings."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, danach %2$@ pro Monat. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, luego %2$@ al mes. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, puis %2$@ par mois. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, poi %2$@ al mese. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@、その後は%2$@／月。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, 이후 %2$@/월. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, depois %2$@ por mês. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@，之后每月%2$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
-          }
-        }
-      }
-    },
-    "pack.renewLine.month" : {
-      "comment" : "Under the subscribe button for a plan without a trial: %1$@ = StoreKit price. Auto-renew and cancel wording required by App Review 3.1.2.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ per month. Renews automatically until you cancel in your Apple Account settings."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ pro Monat. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ al mes. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ par mois. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ al mese. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@／月。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/월. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ por mês. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每月%1$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
-          }
-        }
-      }
-    },
-    "pack.trialLength.year" : {
-      "comment" : "Free-trial length on a subscription row (%lld = number of units). Nine store locales.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-year free trial"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-jährige kostenlose Testphase"
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prueba gratuita de %lld año"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prueba gratuita de %lld años"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Essai gratuit de %lld an"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Essai gratuit de %lld ans"
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prova gratuita di %lld anno"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Prova gratuita di %lld anni"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld年間の無料体験"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld년 무료 체험"
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Teste gratuito de %lld ano"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Teste gratuito de %lld anos"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld年免费试用"
-          }
-        }
-      }
-    },
-    "pack.trialLine.year" : {
-      "comment" : "Under the subscribe button for a plan with a free trial: %1$@ = trial length, %2$@ = StoreKit price billed afterward. Auto-renew and cancel wording required by App Review 3.1.2.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, then %2$@ per year. Renews automatically until you cancel in your Apple Account settings."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, danach %2$@ pro Jahr. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, luego %2$@ al año. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, puis %2$@ par an. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, poi %2$@ all'anno. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@、その後は%2$@／年。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, 이후 %2$@/년. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@, depois %2$@ por ano. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@，之后每年%2$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
-          }
-        }
-      }
-    },
-    "pack.renewLine.year" : {
-      "comment" : "Under the subscribe button for a plan without a trial: %1$@ = StoreKit price. Auto-renew and cancel wording required by App Review 3.1.2.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ per year. Renews automatically until you cancel in your Apple Account settings."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ pro Jahr. Verlängert sich automatisch, bis du in den Einstellungen deines Apple-Kontos kündigst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ al año. Se renueva automáticamente hasta que canceles en los ajustes de tu cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ par an. Renouvellement automatique jusqu'à ce que vous résiliez dans les réglages de votre compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ all'anno. Si rinnova automaticamente finché non annulli nelle impostazioni del tuo account Apple."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@／年。Apple アカウントの設定でキャンセルするまで自動的に更新されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@/년. Apple 계정 설정에서 취소하기 전까지 자동으로 갱신됩니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ por ano. Renova automaticamente até você cancelar nas configurações da sua conta Apple."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每年%1$@。除非你在 Apple 账户设置中取消，否则将自动续订。"
           }
         }
       }
@@ -5694,262 +4782,1880 @@
         }
       }
     },
-    "Ultimate Lifetime" : {
+    "Make your own controls" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultimate auf Lebenszeit"
+            "state" : "needs_review",
+            "value" : "Mach deine eigene Steuerung"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultimate de por vida"
+            "state" : "needs_review",
+            "value" : "Crea tus propios controles"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultimate à vie"
+            "state" : "needs_review",
+            "value" : "Créez vos propres commandes"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultimate a vita"
+            "state" : "needs_review",
+            "value" : "Crea i tuoi controlli"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultimate 買い切り"
+            "state" : "needs_review",
+            "value" : "自分だけのコントローラー"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultimate 평생 이용"
+            "state" : "needs_review",
+            "value" : "나만의 컨트롤 만들기"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultimate vitalício"
+            "state" : "needs_review",
+            "value" : "Crie seus próprios controles"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultimate 终身版"
+            "state" : "needs_review",
+            "value" : "打造自己的按键"
           }
         }
       }
     },
-    "One payment. Every app and game, for good." : {
+    "A skin maker, imported skins, and every color pack included." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einmal zahlen. Jede App und jedes Spiel, für immer."
+            "state" : "needs_review",
+            "value" : "Skin-Editor, importierte Skins und alle Farbpakete inklusive."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un solo pago. Todas las apps y juegos, para siempre."
+            "state" : "needs_review",
+            "value" : "Editor de skins, skins importadas y todos los paquetes de color incluidos."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un seul paiement. Toutes les apps et tous les jeux, pour toujours."
+            "state" : "needs_review",
+            "value" : "Un éditeur de skins, des skins importés et tous les packs de couleurs inclus."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un solo pagamento. Ogni app e gioco, per sempre."
+            "state" : "needs_review",
+            "value" : "Un editor di skin, skin importate e tutti i pacchetti colore inclusi."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "一度のお支払いで、すべてのアプリとゲームをずっと。"
+            "state" : "needs_review",
+            "value" : "スキン作成、スキンの読み込み、すべてのカラーパック付き。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "한 번 결제로 모든 앱과 게임을 영구히."
+            "state" : "needs_review",
+            "value" : "스킨 만들기, 스킨 가져오기, 모든 색상 팩 포함."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um pagamento só. Todos os apps e jogos, para sempre."
+            "state" : "needs_review",
+            "value" : "Criador de skins, skins importadas e todos os pacotes de cores incluídos."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "一次付费，所有应用和游戏，永久使用。"
+            "state" : "needs_review",
+            "value" : "皮肤制作、导入皮肤，并包含所有配色包。"
           }
         }
       }
     },
-    "Buy for %@" : {
+    "Twelve save slots" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für %@ kaufen"
+            "state" : "needs_review",
+            "value" : "Zwölf Speicherplätze"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprar por %@"
+            "state" : "needs_review",
+            "value" : "Doce ranuras de guardado"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acheter pour %@"
+            "state" : "needs_review",
+            "value" : "Douze emplacements de sauvegarde"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acquista a %@"
+            "state" : "needs_review",
+            "value" : "Dodici slot di salvataggio"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@で購入"
+            "state" : "needs_review",
+            "value" : "12のセーブスロット"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@에 구매"
+            "state" : "needs_review",
+            "value" : "저장 슬롯 12개"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprar por %@"
+            "state" : "needs_review",
+            "value" : "Doze espaços para salvar"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "以 %@ 购买"
+            "state" : "needs_review",
+            "value" : "十二个存档位"
           }
         }
       }
     },
-    "Redeem offer code" : {
+    "Free keeps three per game." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angebotscode einlösen"
+            "state" : "needs_review",
+            "value" : "Gratis sind es drei pro Spiel."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Canjear código de oferta"
+            "state" : "needs_review",
+            "value" : "Gratis tienes tres por juego."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utiliser un code promo"
+            "state" : "needs_review",
+            "value" : "La version gratuite en garde trois par jeu."
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riscatta codice offerta"
+            "state" : "needs_review",
+            "value" : "Gratis ne hai tre per gioco."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "オファーコードを使う"
+            "state" : "needs_review",
+            "value" : "無料ではゲームごとに3つ。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "오퍼 코드 사용"
+            "state" : "needs_review",
+            "value" : "무료로는 게임당 3개."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resgatar código de oferta"
+            "state" : "needs_review",
+            "value" : "O grátis guarda três por jogo."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "兑换优惠码"
+            "state" : "needs_review",
+            "value" : "免费版每款游戏三个。"
           }
         }
       }
     },
-    "One payment, no subscription and nothing to cancel. It unlocks every app and game in the Miller Suite and Player Won, including ones added later. Gifts arrive as an offer code you can redeem here." : {
+    "Go back a whole minute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eine ganze Minute zurück"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Retrocede un minuto entero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Revenez une minute en arrière"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Torna indietro di un minuto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "まる1分巻き戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1분 전으로"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Volte um minuto inteiro"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "倒回整整一分钟"
+          }
+        }
+      }
+    },
+    "Long rewind, for that one jump." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langes Zurückspulen für diesen einen Sprung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rebobinado largo, para ese salto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un long rembobinage, pour ce fameux saut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Riavvolgimento lungo, per quel salto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "あの1回のジャンプのための長い巻き戻し。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "바로 그 점프를 위한 긴 되감기."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Retrocesso longo, para aquele pulo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "超长倒带，只为那一跳。"
+          }
+        }
+      }
+    },
+    "Record and stream" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufnehmen und streamen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Graba y emite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrez et diffusez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Registra e trasmetti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "録画と配信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "녹화와 스트리밍"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grave e transmita"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "录制与直播"
+          }
+        }
+      }
+    },
+    "Screenshots, GIFs and video too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dazu Screenshots, GIFs und Video."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "También capturas, GIF y vídeo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Captures, GIF et vidéo aussi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Anche screenshot, GIF e video."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "スクリーンショット、GIF、ビデオも。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "스크린샷, GIF, 동영상도."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Capturas, GIFs e vídeo também."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "还有截屏、GIF 和视频。"
+          }
+        }
+      }
+    },
+    "The old screen look" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der alte Bildschirm-Look"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El aspecto de las pantallas antiguas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’allure des vieux écrans"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il look dei vecchi schermi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "なつかしい画面"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "옛날 화면 느낌"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O visual das telas antigas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "老屏幕的味道"
+          }
+        }
+      }
+    },
+    "Bend the rules" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bieg die Regeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dobla las reglas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pliez les règles"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Piega le regole"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ルールを曲げる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "규칙을 살짝 바꾸기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dobre as regras"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "改改规则"
+          }
+        }
+      }
+    },
+    "Add, manage and use cheat codes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cheat-Codes hinzufügen, verwalten und nutzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añade, gestiona y usa trucos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez, gérez et utilisez des codes de triche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aggiungi, gestisci e usa i trucchi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "チートコードを追加、管理、使用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "치트 코드를 추가하고 관리하고 사용."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adicione, gerencie e use códigos de trapaça."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "添加、管理和使用作弊码。"
+          }
+        }
+      }
+    },
+    "Neon Tubes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neonröhren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tubos de neón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tubes néon"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tubi al neon"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ネオン管"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "네온 튜브"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tubos de neon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "霓虹灯管"
+          }
+        }
+      }
+    },
+    "Daylight" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tageslicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Luz del día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lumière du jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Luce del giorno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "デイライト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "데이라이트"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Luz do dia"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "日光"
+          }
+        }
+      }
+    },
+    "Pocket Plastics" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Taschen-Plastik"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plásticos de bolsillo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plastiques de poche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plastiche tascabili"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ポケットプラスチック"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "포켓 플라스틱"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plásticos de bolso"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "口袋塑料"
+          }
+        }
+      }
+    },
+    "Just the colors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nur die Farben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solo los colores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Juste les couleurs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solo i colori"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "カラーだけ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "색상만"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Só as cores"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "只要配色"
+          }
+        }
+      }
+    },
+    "Four looks in each pack. All three come with the club." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vier Looks in jedem Paket. Alle drei gehören zum Club."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuatro estilos en cada paquete. Los tres vienen con el club."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quatre styles par pack. Les trois sont inclus dans le club."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quattro look per pacchetto. Tutti e tre sono inclusi nel club."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "各パックに4つのルック。クラブには3つとも付いてきます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "팩마다 룩 4개. 클럽에는 세 팩이 모두 포함됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quatro visuais em cada pacote. Os três vêm com o clube."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "每包四款外观。加入俱乐部即含全部三包。"
+          }
+        }
+      }
+    },
+    "Neon Parlor and every game." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Parlor und jedes Spiel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Parlor y todos los juegos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Parlor et tous les jeux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Parlor e tutti i giochi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Parlorとすべてのゲーム。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Parlor와 모든 게임."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Parlor e todos os jogos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Parlor 和所有游戏。"
+          }
+        }
+      }
+    },
+    "Every app and every game." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Jede App und jedes Spiel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todas las apps y todos los juegos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toutes les apps et tous les jeux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tutte le app e tutti i giochi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "すべてのアプリとすべてのゲーム。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모든 앱과 모든 게임."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todos os apps e todos os jogos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "所有 App 和所有游戏。"
+          }
+        }
+      }
+    },
+    "Free for everyone: playing, every system, online play and your saves." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Für alle gratis: Spielen, jedes System, Online-Spiel und deine Spielstände."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gratis para todos: jugar, todos los sistemas, juego en línea y tus partidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gratuit pour tout le monde : jouer, tous les systèmes, le jeu en ligne et vos sauvegardes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gratis per tutti: giocare, ogni sistema, gioco online e i tuoi salvataggi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "どなたも無料：プレイ、すべてのシステム、オンラインプレイ、セーブデータ。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모두에게 무료: 플레이, 모든 시스템, 온라인 플레이, 저장 데이터."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grátis para todos: jogar, todos os sistemas, jogo online e seus saves."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "人人免费：游玩、所有系统、联机和存档。"
+          }
+        }
+      }
+    },
+    "Join the\nNeon Club" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Komm in den\nNeon Club"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Únete al\nNeon Club"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rejoignez le\nNeon Club"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entra nel\nNeon Club"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Clubへ\nようこそ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Club에\n가입하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entre no\nNeon Club"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "加入\nNeon Club"
+          }
+        }
+      }
+    },
+    "Make the controls yours, rewind further and record what you play." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mach die Steuerung zu deiner, spul weiter zurück und nimm auf, was du spielst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz tuyos los controles, rebobina más y graba lo que juegas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Personnalisez les commandes, rembobinez plus loin et enregistrez vos parties."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Personalizza i controlli, riavvolgi di più e registra ciò che giochi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "コントローラーを自分好みに、もっと長く巻き戻し、プレイを録画。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "컨트롤을 내 것으로, 더 길게 되감고, 플레이를 녹화하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deixe os controles do seu jeito, volte mais e grave o que você joga."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "定制按键，倒带更久，录下你的游戏。"
+          }
+        }
+      }
+    },
+    "Or unlock every game I make" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Oder schalte alle meine Spiele frei"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O desbloquea todos mis juegos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ou débloquez tous mes jeux"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Oppure sblocca tutti i miei giochi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "または、私のゲームをすべて解放"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "또는 제가 만든 모든 게임을 잠금 해제"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ou desbloqueie todos os meus jogos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "或解锁我制作的所有游戏"
+          }
+        }
+      }
+    },
+    "Ultimate" : {
+      "shouldTranslate" : false
+    },
+    "Player Won" : {
+      "shouldTranslate" : false
+    },
+    "Tube and handheld styles, plus your own size, filter and crop." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Röhren- und Handheld-Looks, dazu Größe, Filter und Zuschnitt nach Wunsch."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estilos de tubo y de portátil, además de tu propio tamaño, filtro y recorte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Styles tube et console portable, plus la taille, le filtre et le recadrage de votre choix."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stili a tubo e da console portatile, più dimensioni, filtro e ritaglio a scelta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ブラウン管風や携帯機風のスタイルに加え、サイズ、フィルタ、切り取りも自由に。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "브라운관과 휴대용 게임기 스타일에 더해 크기, 필터, 자르기까지 내 마음대로."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estilos de tubo e de portátil, além de tamanho, filtro e corte do seu jeito."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "显像管和掌机风格，还可自选尺寸、滤镜和裁剪。"
+          }
+        }
+      }
+    },
+    "Rewind further, keep more saves and record what you play." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spul weiter zurück, behalte mehr Spielstände und nimm auf, was du spielst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rebobina más, guarda más partidas y graba lo que juegas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rembobinez plus loin, gardez plus de sauvegardes et enregistrez vos parties."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Riavvolgi di più, conserva più salvataggi e registra ciò che giochi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "もっと長く巻き戻し、セーブを増やし、プレイを録画。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "더 길게 되감고, 저장을 더 많이 남기고, 플레이를 녹화하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Volte mais, guarde mais saves e grave o que você joga."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "倒带更久，保留更多存档，录下你的游戏。"
+          }
+        }
+      }
+    },
+    "On your iPhone and iPad: a skin maker, imported skins, and every color pack." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auf deinem iPhone und iPad: ein Skin-Editor, importierte Skins und jedes Farbpaket."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En tu iPhone y iPad: un creador de skins, skins importados y todos los paquetes de color."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sur votre iPhone et votre iPad : un créateur de skins, des skins importés et tous les packs de couleurs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Su iPhone e iPad: un editor di skin, skin importate e tutti i pacchetti colore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iPhoneとiPadで：スキンメーカー、読み込んだスキン、すべてのカラーパック。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iPhone과 iPad에서: 스킨 메이커, 가져온 스킨, 모든 색상 팩."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No iPhone e no iPad: um criador de skins, skins importadas e todos os pacotes de cores."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在 iPhone 和 iPad 上：皮肤制作器、导入的皮肤和所有配色包。"
+          }
+        }
+      }
+    },
+    "Four looks in each pack for the touch controls on iPhone and iPad. All three come with the club." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vier Looks in jedem Paket für die Touch-Steuerung auf iPhone und iPad. Alle drei gehören zum Club."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuatro estilos en cada paquete para los controles táctiles del iPhone y el iPad. Los tres vienen con el club."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quatre styles par pack pour les commandes tactiles de l’iPhone et de l’iPad. Les trois sont inclus dans le club."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quattro look per pacchetto per i controlli touch su iPhone e iPad. Tutti e tre sono inclusi nel club."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "各パックに、iPhoneとiPadのタッチ操作用のルックが4つ。クラブには3つとも付いてきます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "팩마다 iPhone과 iPad 터치 컨트롤용 룩 4개. 클럽에는 세 팩이 모두 포함됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quatro visuais em cada pacote para os controles de toque no iPhone e no iPad. Os três vêm com o clube."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "每包四款外观，用于 iPhone 和 iPad 的触控按键。加入俱乐部即含全部三包。"
+          }
+        }
+      }
+    },
+    "You're in the Neon Club. Thank you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Du bist im Neon Club. Danke."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estás en el Neon Club. Gracias."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous faites partie du Neon Club. Merci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sei nel Neon Club. Grazie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Clubのメンバーです。ありがとうございます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neon Club 회원입니다. 감사합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Você está no Neon Club. Obrigado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你已加入 Neon Club。谢谢。"
+          }
+        }
+      }
+    },
+    "Plans appear here when the App Store is reachable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Angebote erscheinen hier, sobald der App Store erreichbar ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los planes aparecerán aquí cuando se pueda acceder al App Store."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les offres s’affichent ici dès que l’App Store est joignable."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I piani appaiono qui quando l’App Store è raggiungibile."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App Storeに接続できると、ここにプランが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App Store에 연결되면 요금제가 여기에 표시됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Os planos aparecem aqui quando a App Store estiver acessível."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "能连接 App Store 时，方案会显示在这里。"
+          }
+        }
+      }
+    },
+    "No earlier purchase was found for this Apple Account." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Für diesen Apple Account wurde kein früherer Kauf gefunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se encontró ninguna compra anterior con esta cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun achat antérieur n’a été trouvé pour ce compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nessun acquisto precedente trovato per questo Apple Account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このApple Accountでは、以前の購入が見つかりませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 Apple 계정에서 이전 구입 내역을 찾을 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nenhuma compra anterior foi encontrada para esta Conta Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "未找到此 Apple 账户以前的购买记录。"
+          }
+        }
+      }
+    },
+    "One color pack is free. Pick your favorite." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ein Farbpaket ist gratis. Wähle deinen Favoriten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un paquete de color es gratis. Elige tu favorito."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un pack de couleurs est offert. Choisissez votre préféré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un pacchetto colore è gratis. Scegli il tuo preferito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "カラーパックを1つ無料でもらえます。お気に入りを選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "색상 팩 하나는 무료입니다. 마음에 드는 것을 고르세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Um pacote de cores é grátis. Escolha o seu favorito."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "可免费获得一个配色包。选一个你最喜欢的吧。"
+          }
+        }
+      }
+    },
+    "You can keep one pack free, once. It can't be changed later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Du kannst einmalig ein Paket kostenlos behalten. Das lässt sich später nicht ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Puedes quedarte un paquete gratis, una sola vez. No se podrá cambiar más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous pouvez garder un pack gratuitement, une seule fois. Il ne pourra plus être changé ensuite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Puoi tenere un pacchetto gratis, una sola volta. Non potrà essere cambiato in seguito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "パックを1つ、1回に限り無料でもらえます。後から変更することはできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "팩 하나를 무료로, 딱 한 번만 받을 수 있습니다. 나중에 변경할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Você pode manter um pacote de graça, uma única vez. Não poderá ser alterado depois."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "可免费保留一个内容包，仅限一次，之后无法更改。"
+          }
+        }
+      }
+    },
+    "Keep %@ free" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ gratis behalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quedarme %@ gratis"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Garder %@ gratuitement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tieni %@ gratis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@を無料でもらう"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ 무료로 받기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ficar com %@ grátis"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "免费保留 %@"
+          }
+        }
+      }
+    },
+    "Monthly" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Zahlung, kein Abo und nichts zu kündigen. Sie schaltet jede App und jedes Spiel der Miller Suite und von Player Won frei, auch spätere. Geschenke kommen als Angebotscode, den du hier einlösen kannst."
+            "value" : "Monatlich"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un solo pago, sin suscripción y nada que cancelar. Desbloquea todas las apps y juegos de Miller Suite y Player Won, también los que se añadan después. Los regalos llegan como código de oferta que puedes canjear aquí."
+            "value" : "Mensual"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un seul paiement, sans abonnement et sans rien à résilier. Il débloque toutes les apps et tous les jeux de Miller Suite et de Player Won, y compris les futurs. Les cadeaux arrivent sous forme de code promo à utiliser ici."
+            "value" : "Mensuel"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un solo pagamento, nessun abbonamento e niente da disdire. Sblocca ogni app e gioco di Miller Suite e Player Won, anche quelli futuri. I regali arrivano come codice offerta da riscattare qui."
+            "value" : "Mensile"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一度のお支払いで、サブスクリプションも解約も不要です。Miller SuiteとPlayer Wonのすべてのアプリとゲーム（今後追加されるものも）が使えます。ギフトはオファーコードで届き、ここで使えます。"
+            "value" : "月額"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "한 번 결제로 구독도, 해지할 것도 없습니다. Miller Suite와 Player Won의 모든 앱과 게임이 열리며, 나중에 추가되는 것도 포함됩니다. 선물은 오퍼 코드로 받아 여기서 사용할 수 있습니다."
+            "value" : "월간"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um pagamento só, sem assinatura e sem nada para cancelar. Libera todos os apps e jogos do Miller Suite e do Player Won, inclusive os que forem adicionados depois. Presentes chegam como código de oferta que você resgata aqui."
+            "value" : "Mensal"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一次付费，无需订阅，也无需取消。它会解锁 Miller Suite 和 Player Won 的所有应用和游戏，包括之后新增的。礼物会以优惠码形式送达，可在这里兑换。"
+            "value" : "按月"
+          }
+        }
+      }
+    },
+    "Yearly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jährlich"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuel"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年額"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按年"
+          }
+        }
+      }
+    },
+    "Lifetime" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für immer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De por vida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À vie"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per sempre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買い切り"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "평생"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitalício"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终身"
+          }
+        }
+      }
+    },
+    "Pay once" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einmal zahlen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un solo pago"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un seul paiement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paghi una volta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一度のお支払い"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 번 결제"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pague uma vez"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次付清"
           }
         }
       }

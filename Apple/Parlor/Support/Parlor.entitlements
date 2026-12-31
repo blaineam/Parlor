@@ -10,6 +10,7 @@
 <key>aps-environment</key><string>development</string>
 <!-- Universal links: invite links https://tether-relay.wemiller.workers.dev/parlor/?c=CODE open the app (apple-app-site-association is served by the Tether relay Worker). -->
 <key>com.apple.developer.associated-domains</key><array><string>applinks:tether-relay.wemiller.workers.dev</string></array>
-<!-- Miller Suite: one keychain group shared with the sibling apps so Player Won, bought anywhere, unlocks here (Sources/Store/PackStore.swift). -->
-<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)com.blainemiller.suite</string></array>
+<!-- Miller Suite: the shared places where Player Won and Ultimate, bought in any app, are found again (docs/PACKS.md). The app's own keychain group stays first:
+     items saved without a group go there. -->
+<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string><string>$(AppIdentifierPrefix)com.blainemiller.suite</string><string>$(AppIdentifierPrefix)com.blainemiller.suite.entitlement</string></array>
 </dict></plist>

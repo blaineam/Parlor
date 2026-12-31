@@ -26,7 +26,7 @@ final class PackStoreTests: XCTestCase {
         let k = MemoryClaimBacking()
         let box = suiteBox ?? SuiteBox(suite)
         let store = PackStore(source: source, claim: FreePackClaim(primary: k, secondary: MemoryClaimBacking()), defaults: d,
-                              suiteCovers: { box.covers }, suiteProducts: { [] }, grantsClub: { false }, clubCovers: { false })
+                              suiteCovers: { box.covers }, suiteProducts: { [] }, activeTier: { nil }, clubCovers: { false })
         return (store, source, k, d)
     }
     final class SuiteBox: @unchecked Sendable { var covers: Bool; init(_ c: Bool) { covers = c } }
@@ -46,7 +46,7 @@ final class PackStoreTests: XCTestCase {
         XCTAssertFalse(store.entitlements.isUnlocked(.pocket))
         // A relaunch with no App Store answer still starts unlocked from the cached facts.
         let relaunched = PackStore(source: FakePackSource(), claim: FreePackClaim(primary: MemoryClaimBacking(), secondary: MemoryClaimBacking()),
-                                   defaults: defaults, suiteCovers: { false }, suiteProducts: { [] }, grantsClub: { false }, clubCovers: { false })
+                                   defaults: defaults, suiteCovers: { false }, suiteProducts: { [] }, activeTier: { nil }, clubCovers: { false })
         XCTAssertTrue(relaunched.entitlements.isUnlocked(.tubes))
     }
 

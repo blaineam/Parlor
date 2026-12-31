@@ -54,7 +54,7 @@ struct ParlorApp: App {
             .preferredColorScheme(.dark)
         }
         .modelContainer(container)
-        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await PackStore.shared.refresh() } } }   // packs and Player Won: re-check on foreground
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await PackStore.shared.refresh(); await ClubStore.shared.refresh() } } }   // packs, club and Player Won: re-check on foreground
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
         #endif

@@ -40,9 +40,9 @@ struct PlansOfferHost: ViewModifier {
         content
             .onChange(of: playing) { _, id in if id == nil { PlansOffer.playerClosed() } else { PlansOffer.playerOpened() } }
             #if os(tvOS)
-            .fullScreenCover(isPresented: PlansOffer.center.presentation) { ClubSheet() }   // `suiteOffer` would show it as a sheet: a narrow box on a TV
+            .fullScreenCover(isPresented: PlansOffer.center.presentation) { PlansSheet() }   // `suiteOffer` would show it as a sheet: a narrow box on a TV
             #else
-            .suiteOffer(PlansOffer.center) { ClubSheet() }
+            .suiteOffer(PlansOffer.center) { PlansSheet() }
             #endif
     }
 }

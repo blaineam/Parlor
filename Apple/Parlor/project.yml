@@ -13,7 +13,7 @@ settings:
     GCC_TREAT_WARNINGS_AS_ERRORS: YES
     DEVELOPMENT_TEAM: 8ZVSPZYSVF
     MARKETING_VERSION: "1.1.3"
-    CURRENT_PROJECT_VERSION: "31"
+    CURRENT_PROJECT_VERSION: "32"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     ARCHS: arm64
     VALID_ARCHS: arm64
@@ -60,6 +60,10 @@ targetTemplates:
       properties:
         NSUserActivityTypes: ["com.blainemiller.parlor.play"]
         UIBackgroundModes: [remote-notification]
+        # Miller Suite: where the apps find each other's Player Won and Ultimate purchases. iPhone, iPad and Apple TV also need MillerSuiteCloudKit (below),
+        # which may only be set next to the iCloud.com.blainemiller.suite entitlement. A Mac reads its own entitlements instead, so the same plist is safe
+        # in the direct download, which has none.
+        MillerSuiteIdentifier: com.blainemiller.suite
         # RomM servers on a home network are often plain http. This opens ONLY local-network hosts (bare names, .local, private IPs);
         # it is not NSAllowsArbitraryLoads and adds no per-domain exception. docs/ROMM.md "Transport security".
         NSAppTransportSecurity:
@@ -88,6 +92,7 @@ targets:
     info:
       path: Support/Info-iOS.plist
       properties:
+        MillerSuiteCloudKit: true
         CFBundleURLTypes:
           - CFBundleURLName: com.blainemiller.parlor
             CFBundleURLSchemes: [neonparlor]
@@ -119,6 +124,9 @@ targets:
                 UISceneDelegateClassName: Parlor.ExternalSceneDelegate
     sources:
       - path: Resources/Assets-iOS.xcassets
+      # The plans screen's pictures and the icons in its bundle cards. Apple TV has its own plans screen, drawn in code.
+      - path: Resources/Paywall/Neon Parlor paywall.xcassets
+      - path: Resources/Paywall/Bundle icons.xcassets
       - path: Resources/AppIcon.icon
       # Ruffle (the Flash player), its licences and the player page: bundled, never downloaded. Not on Apple TV, which has no web view.
       - path: Resources/Flash
@@ -168,6 +176,9 @@ targets:
               public.filename-extension: [parlorskin]
     sources:
       - path: Resources/Assets-macOS.xcassets
+      # The plans screen's pictures and the icons in its bundle cards. Apple TV has its own plans screen, drawn in code.
+      - path: Resources/Paywall/Neon Parlor paywall.xcassets
+      - path: Resources/Paywall/Bundle icons.xcassets
       - path: Resources/AppIcon.icon
       - path: Resources/Flash
         type: folder
@@ -195,6 +206,7 @@ targets:
     info:
       path: Support/Info.plist
       properties:
+        MillerSuiteCloudKit: true
         CFBundleURLTypes:
           - CFBundleURLName: com.blainemiller.parlor
             CFBundleURLSchemes: [neonparlor]
@@ -238,7 +250,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests
-        excludes: [Logic, SyncTests, ClubTests, RommTests, TVUI, FlashUI, FlashQA]
+        excludes: [Logic, SyncTests, ClubTests, RommTests, TVUI, FlashUI, FlashQA, PlansUI]
     dependencies:
       - target: Parlor
     settings:
@@ -273,6 +285,18 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.flashuitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Parlor
+  ParlorPlansUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/PlansUI
+    dependencies:
+      - target: Parlor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.parlor.plansuitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Parlor
   ParlorLogicTests:
@@ -333,6 +357,14 @@ schemes:
     test:
       config: Debug
       targets: [ParlorFlashUITests]
+  ParlorPlansUI:
+    build:
+      targets:
+        Parlor: all
+        ParlorPlansUITests: [test]
+    test:
+      config: Debug
+      targets: [ParlorPlansUITests]
   ParlorMac:
     build:
       targets:

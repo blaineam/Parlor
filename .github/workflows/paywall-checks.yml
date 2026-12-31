@@ -1,0 +1,127 @@
+# Temporary: the focused checks of the new plans screen. Stands on this branch only.
+name: Paywall checks
+on:
+  push:
+    branches: ["ci/paywall-checks"]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"; xcodebuild -version
+      - name: Install xcodegen
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: TetherKit beside the repo
+        run: |
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+      - name: Rust host
+        run: |
+          rustup target add aarch64-apple-ios-sim
+          scripts/build-host.sh iphonesimulator
+      - name: Stand-in registry
+        run: |
+          echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
+      - name: Pick a simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')
+          echo "IPHONE=$udid" >> "$GITHUB_ENV"
+      - name: Plans, purchases, restore, earlier owners and free limits
+        working-directory: Apple/Parlor
+        run: |
+          "$GITHUB_WORKSPACE/.github/ci/run.sh" unit test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme Parlor -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -only-testing:ParlorTests/PlansStoreTests -only-testing:ParlorTests/PlansStoreKitTests -only-testing:ParlorTests/ClubStoreTests -only-testing:ParlorTests/PackStoreTests -only-testing:ParlorTests/LifetimeUnlockTests -only-testing:ParlorTests/PackScreenshotTests -only-testing:ParlorLogicTests
+      - name: Plans screen, buying and unlocking
+        if: ${{ !cancelled() }}
+        working-directory: Apple/Parlor
+        run: |
+          "$GITHUB_WORKSPACE/.github/ci/run.sh" plans test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorPlansUI -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -only-testing:ParlorPlansUITests/PlansUITests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+  tvos:
+    runs-on: xcode-27
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"; xcodebuild -version
+      - name: Install xcodegen
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: TetherKit beside the repo
+        run: |
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+      - name: Rust host
+        run: |
+          rustup target add aarch64-apple-tvos-sim
+          scripts/build-host.sh appletvsimulator
+      - name: Stand-in registry
+        run: |
+          echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
+      - name: Apple TV simulator present
+        run: |
+          xcrun simctl list devices available | grep -qi "apple tv" || xcodebuild -downloadPlatform tvOS
+      - name: Pick a simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "tvOS" in k for x in d[k] if x["name"].startswith("Apple TV")))')
+          echo "APPLETV=$udid" >> "$GITHUB_ENV"
+      - name: Apple TV plans screen
+        working-directory: Apple/Parlor
+        run: |
+          "$GITHUB_WORKSPACE/.github/ci/run.sh" tv test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorTV -destination "id=$APPLETV" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -only-testing:ParlorTVUITests/TVClubScreenUITests -only-testing:ParlorTVUITests/TVClubOverAGameUITests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tvos
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"; xcodebuild -version
+      - name: Install xcodegen
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: TetherKit beside the repo
+        run: |
+          dest="$(cd "$GITHUB_WORKSPACE/.." && pwd)/Tether/swift"
+          mkdir -p "$dest"; rm -rf "$dest/TetherKit"; cp -R packaging/macos/TetherKit "$dest/TetherKit"
+      - name: Rust host
+        run: |
+          rustup target add aarch64-apple-darwin
+          scripts/build-host.sh macosx
+      - name: Stand-in registry
+        run: |
+          echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
+      - name: Mac build
+        working-directory: Apple/Parlor
+        run: |
+          "$GITHUB_WORKSPACE/.github/ci/run.sh" mac build -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorMac -destination platform=macOS CODE_SIGNING_ALLOWED=NO
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mac
+          path: ${{ runner.temp }}/out
+          retention-days: 7

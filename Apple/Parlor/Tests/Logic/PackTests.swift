@@ -172,10 +172,10 @@ final class PackTests: XCTestCase {
 }
 
 final class PackCopyTests: XCTestCase {
-    /// The optional-support note must exist in all nine store locales (Resources/Localizable.xcstrings).
+    /// The optional-support note must exist in all nine store locales (Sources/Sync/App/Localizable.xcstrings), with the approved ending.
     func testSupportNoteHasNineLocales() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/Localizable.xcstrings")
+            .appendingPathComponent("Sources/Sync/App/Localizable.xcstrings")
         guard let data = try? Data(contentsOf: url) else { throw XCTSkip("catalog not on this machine") }
         let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let strings = try XCTUnwrap(root["strings"] as? [String: Any])
@@ -185,7 +185,8 @@ final class PackCopyTests: XCTestCase {
         for (loc, v) in locs {
             let value = ((v as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String ?? ""
             XCTAssertGreaterThan(value.count, 60, loc)
-            XCTAssertTrue(value.contains("Parlor"), loc)
+            XCTAssertTrue(value.contains("24"), loc)
+            if loc == "en" { XCTAssertTrue(value.hasSuffix("the app keeps working either way."), value) }
         }
     }
 

@@ -48,7 +48,7 @@
       "type": "NonConsumable"
     },
     {
-      "displayPrice": "499.99",
+      "displayPrice": "800.00",
       "familyShareable": false,
       "internalID": "PARLOR_SUITE_ULTIMATE_LIFETIME",
       "localizations": [
@@ -60,6 +60,21 @@
       ],
       "productID": "com.blainemiller.parlor.suite.ultimate.lifetime",
       "referenceName": "Ultimate Lifetime",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "79.99",
+      "familyShareable": false,
+      "internalID": "PARLOR_CLUB_LIFETIME",
+      "localizations": [
+        {
+          "description": "Every club extra, for good",
+          "displayName": "Neon Club Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.parlor.club.lifetime",
+      "referenceName": "Neon Club Lifetime",
       "type": "NonConsumable"
     }
   ],
@@ -73,7 +88,7 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "4.99",
+          "displayPrice": "7.00",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "PARLOR_SUITE_PLAYERWON_MONTHLY",
@@ -95,7 +110,7 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "39.99",
+          "displayPrice": "70.00",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "PARLOR_SUITE_PLAYERWON_YEARLY",
@@ -117,14 +132,14 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "9.99",
+          "displayPrice": "8.00",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "PARLOR_SUITE_ULTIMATE_MONTHLY",
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Unlocks every Player Won game",
+              "description": "Unlocks every app and every game",
               "displayName": "Ultimate monthly",
               "locale": "en_US"
             }
@@ -139,14 +154,14 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "79.99",
+          "displayPrice": "80.00",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "PARLOR_SUITE_ULTIMATE_YEARLY",
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "Unlocks every Player Won game",
+              "description": "Unlocks every app and every game",
               "displayName": "Ultimate yearly",
               "locale": "en_US"
             }
@@ -155,6 +170,57 @@
           "recurringSubscriptionPeriod": "P1Y",
           "referenceName": "ultimate yearly",
           "subscriptionGroupID": "P4RL0R01",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    },
+    {
+      "id": "P4RL0R02",
+      "localizations": [],
+      "name": "Neon Club",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "PARLOR_CLUB_MONTHLY",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every club extra",
+              "displayName": "Neon Club monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.parlor.club.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "club monthly",
+          "subscriptionGroupID": "P4RL0R02",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "39.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "PARLOR_CLUB_YEARLY",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every club extra",
+              "displayName": "Neon Club yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.parlor.club.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "club yearly",
+          "subscriptionGroupID": "P4RL0R02",
           "type": "RecurringSubscription",
           "winbackOffers": []
         }

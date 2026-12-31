@@ -15,8 +15,7 @@ struct TouchControlsView: View {
     @State private var error: String?
     @State private var store = SkinStore.shared
     @State private var maker: MakerRoute?
-    @State private var showPacks = false
-    @State private var showClub = false
+    @State private var plans: PlansRequest?
     private var packs: PackStore { PackStore.shared }
     private struct MakerRoute: Identifiable { let id = UUID(); let start: SkinMakerRoot.Start }
     private let prefs = TouchPrefs()
@@ -95,8 +94,7 @@ struct TouchControlsView: View {
         .onChange(of: level) { _, _ in overrides = prefs.overrides(scope) ?? TouchOverrides() }
         .onChange(of: pickedSystem) { _, _ in overrides = prefs.overrides(scope) ?? TouchOverrides() }
         .onChange(of: overrides) { _, new in prefs.save(new == TouchOverrides() ? nil : new, scope: scope) }
-        .sheet(isPresented: $showPacks) { PackSheet() }
-        .sheet(isPresented: $showClub) { ClubSheet() }
+        .sheet(item: $plans) { PlansSheet(focus: $0.focus) }
         .fullScreenCover(item: $maker) { r in SkinMakerRoot(start: r.start) { maker = nil; store.reload() } }
         .fileImporter(isPresented: $importing, allowedContentTypes: Self.skinTypes, allowsMultipleSelection: true) { r in
             switch r {
@@ -121,7 +119,7 @@ struct TouchControlsView: View {
     private func skinRow(id: String?, title: String, subtitle: String?, skin: Skin?) -> some View {
         let locked = skin.map { !SkinAccess.allows($0) } ?? false
         let needsClub = skin.map { packs.entitlements.allowsSkin(id: $0.id) && !SkinAccess.allows($0) } ?? false
-        return Button { if needsClub { showClub = true } else if locked { showPacks = true } else { overrides.skinID = id } } label: {
+        return Button { if needsClub { plans = PlansRequest() } else if locked { plans = PlansRequest(focus: skin.flatMap { PackCatalog.pack(forSkinID: $0.id)?.productID }) } else { overrides.skinID = id } } label: {
             HStack(spacing: 12) {
                 if let skin, let img = SkinRenderer.preview(skin: skin, orientation: .portrait, size: CGSize(width: 54, height: 117)) {
                     Image(uiImage: img).resizable().frame(width: 54, height: 117).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))

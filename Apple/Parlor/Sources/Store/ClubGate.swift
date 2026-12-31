@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// How a locked control looks and where it leads: dimmed, a small NEON CLUB chip with a lock, and a tap opens the club screen.
+// How a locked control looks and where it leads: dimmed, a small NEON CLUB chip with a lock, and a tap opens the plans screen.
 // Nothing is hidden, so a free player can always see what exists. Open (a member) shows the control untouched.
 //
 import SwiftUI
@@ -41,7 +41,7 @@ private struct ClubLock: ViewModifier {
                         .accessibilityHint("Opens the Neon Club")
                         .accessibilityAddTraits(.isButton)
                 }
-                .parlorSheet(isPresented: $show) { ClubSheet() }
+                .parlorSheet(isPresented: $show) { PlansSheet() }
         }
     }
 }

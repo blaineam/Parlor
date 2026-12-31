@@ -90,7 +90,7 @@ final class ClubStoreTests: XCTestCase {
     func testClubMembersGetPacksThroughThePackStore() async {
         let defaults = UserDefaults(suiteName: "ClubPack.\(UUID().uuidString)")!
         let store = PackStore(source: NoSource(), claim: FreePackClaim(primary: MemoryBacking(), secondary: MemoryBacking()), defaults: defaults,
-                              suiteCovers: { false }, suiteProducts: { [] }, grantsClub: { false }, clubCovers: { true })
+                              suiteCovers: { false }, suiteProducts: { [] }, activeTier: { nil }, clubCovers: { true })
         await store.refresh()
         XCTAssertEqual(store.entitlements.source(of: .pocket), .club)
     }
