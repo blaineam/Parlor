@@ -1,5 +1,5 @@
 # Temporary: the focused checks of the new plans screen. Stands on this branch only.
-name: Paywall checks
+name: Full checks
 on:
   push:
     branches: ["ci/paywall-checks"]
@@ -12,7 +12,7 @@ defaults:
 jobs:
   ios:
     runs-on: xcode-27
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
@@ -40,12 +40,12 @@ jobs:
       - name: Plans, purchases, restore, earlier owners and free limits
         working-directory: Apple/Parlor
         run: |
-          "$GITHUB_WORKSPACE/.github/ci/run.sh" unit test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme Parlor -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -only-testing:ParlorTests/PlansStoreTests -only-testing:ParlorTests/PlansStoreKitTests -only-testing:ParlorTests/ClubStoreTests -only-testing:ParlorTests/PackStoreTests -only-testing:ParlorTests/LifetimeUnlockTests -only-testing:ParlorTests/PackScreenshotTests -only-testing:ParlorLogicTests
+          "$GITHUB_WORKSPACE/.github/ci/run.sh" unit test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme Parlor -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
       - name: Plans screen, buying and unlocking
         if: ${{ !cancelled() }}
         working-directory: Apple/Parlor
         run: |
-          "$GITHUB_WORKSPACE/.github/ci/run.sh" plans test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorPlansUI -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -only-testing:ParlorPlansUITests/PlansUITests
+          "$GITHUB_WORKSPACE/.github/ci/run.sh" plans test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorPlansUI -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -54,7 +54,7 @@ jobs:
           retention-days: 7
   tvos:
     runs-on: xcode-27
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
@@ -85,7 +85,7 @@ jobs:
       - name: Apple TV plans screen
         working-directory: Apple/Parlor
         run: |
-          "$GITHUB_WORKSPACE/.github/ci/run.sh" tv test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorTV -destination "id=$APPLETV" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -only-testing:ParlorTVUITests/TVClubScreenUITests -only-testing:ParlorTVUITests/TVClubOverAGameUITests
+          "$GITHUB_WORKSPACE/.github/ci/run.sh" tv test -project Parlor.xcodeproj -derivedDataPath "$RUNNER_TEMP/dd" -scheme ParlorTV -destination "id=$APPLETV" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -94,7 +94,7 @@ jobs:
           retention-days: 7
   mac:
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
