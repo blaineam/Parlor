@@ -38,11 +38,17 @@ jobs:
         timeout-minutes: 15
         run: |
           echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
+          python3 .github/ci/stand-ins.py Apple/Parlor/Resources/miller-suite-registry.json "Apple/Parlor/Resources/Paywall/Bundle icons.xcassets"
       - name: Pick a simulator
         timeout-minutes: 35
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')
           echo "IPHONE=$udid" >> "$GITHUB_ENV"
+      - name: Open the local store once (a new machine's first StoreKit test process cannot buy)
+        working-directory: Apple/Parlor
+        timeout-minutes: 35
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/ci/prime.sh" 'ParlorTests/PlansStoreKitTests/testASimulatedPackPurchaseUnlocksThePack' -project Parlor.xcodeproj -scheme Parlor -destination "id=$IPHONE" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
       - name: Plans, purchases, restore, earlier owners and free limits
         working-directory: Apple/Parlor
         timeout-minutes: 75
@@ -88,6 +94,7 @@ jobs:
         timeout-minutes: 15
         run: |
           echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
+          python3 .github/ci/stand-ins.py Apple/Parlor/Resources/miller-suite-registry.json "Apple/Parlor/Resources/Paywall/Bundle icons.xcassets"
       - name: Apple TV simulator present
         timeout-minutes: 35
         run: |
@@ -136,6 +143,7 @@ jobs:
         timeout-minutes: 15
         run: |
           echo '{"games":["com.blainemiller.parlor"],"utilities":[]}' > Apple/Parlor/Resources/miller-suite-registry.json
+          python3 .github/ci/stand-ins.py Apple/Parlor/Resources/miller-suite-registry.json "Apple/Parlor/Resources/Paywall/Bundle icons.xcassets"
       - name: Mac build
         working-directory: Apple/Parlor
         timeout-minutes: 75
