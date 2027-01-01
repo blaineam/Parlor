@@ -12,7 +12,7 @@ val sideload = project.hasProperty("sideload")
 android {
     namespace = "com.blainemiller.parlor"
     // Play requires targetSdk 36 (Android 16) for new apps and updates from 2026-08-31 (verify: developer.android.com/google/play/requirements/target-sdk).
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     ndkVersion = "27.1.12297006"
 
     defaultConfig {
