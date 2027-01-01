@@ -47,6 +47,8 @@ final class VideoEncoder: @unchecked Sendable {
 
     let config: Config
     private var session: VTCompressionSession?
+    /// A frame can still be arriving from the GPU while capture stops: encoding and tearing the session down take turns.
+    private let sessionLock = NSLock()
     private let onSample: (CaptureSample) -> Void
     private(set) var pool: CVPixelBufferPool?
     private let lock = NSLock()
@@ -142,6 +144,7 @@ final class VideoEncoder: @unchecked Sendable {
     var keyframePending: Bool { lock.lock(); defer { lock.unlock() }; return wantKeyframe }
 
     func encode(_ pixels: CVPixelBuffer, pts: Double) {
+        sessionLock.lock(); defer { sessionLock.unlock() }
         guard let session else { return }
         // Keyframes on a fixed schedule (services want one every 2 s; the replay ring cuts on them), whatever the encoder's own idea of its interval.
         lock.lock(); inFlight += 1
@@ -169,9 +172,13 @@ final class VideoEncoder: @unchecked Sendable {
         #endif
     }
 
-    func finish() { if let s = session { VTCompressionSessionCompleteFrames(s, untilPresentationTimeStamp: .invalid) } }
+    func finish() {
+        sessionLock.lock(); defer { sessionLock.unlock() }
+        if let s = session { VTCompressionSessionCompleteFrames(s, untilPresentationTimeStamp: .invalid) }
+    }
 
     func invalidate() {
+        sessionLock.lock(); defer { sessionLock.unlock() }
         if let s = session { VTCompressionSessionInvalidate(s); session = nil }
     }
 }
