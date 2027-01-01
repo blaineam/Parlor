@@ -38,7 +38,8 @@ recipe() {
     ppsspp)   REPO=https://github.com/hrydgard/ppsspp.git; PIN=a21c3f379f22b94b5e6e5d500607fdc05635604f; SUBDIR=libretro; MAKEFILE=Makefile; MAKEARGS="TARGET_ARCH=arm64 WITH_DYNAREC=1"; CDEFS="-DPNG_ARM_NEON_OPT=0"   # the arm64 JIT sources are linked (PPSSPP_ARCH(ARM64) needs them) but never run: the host answers GET_JIT_CAPABLE=false
       case "${SDK:-}" in macosx) PLATFORM=osx ;; iphone*) PLATFORM=ios-arm64 ;; appletv*) PLATFORM=tvos-arm64 ;; esac ;;
     # N64: GLideN64 (GL / GLES3) through the host's GL bridge. parallel-RDP/RSP need Vulkan and a JIT (lightning): off. No dynarec: cached interpreter.
-    mupen64plus_next) REPO=https://github.com/libretro/mupen64plus-libretro-nx.git; MAKEFILE=Makefile; MAKEARGS="HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 WITH_DYNAREC="
+    # HAVE_THR_AL=0: angrylion is under the non-commercial MAME licence and must not be compiled in (the upstream Makefile turns it on for Apple and Windows).
+    mupen64plus_next) REPO=https://github.com/libretro/mupen64plus-libretro-nx.git; MAKEFILE=Makefile; MAKEARGS="HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 HAVE_THR_AL=0 WITH_DYNAREC="
       case "${SDK:-}" in macosx) PLATFORM=osx ;; iphone*) PLATFORM=ios-arm64 ;; appletv*) PLATFORM=tvos-arm64 ;; esac ;;
     bumperbash|sliceshowdown|pizzapuck|toppingpanic|gltest) REPO=local ;;
     mgba)     REPO=https://github.com/libretro/mgba.git ;;
