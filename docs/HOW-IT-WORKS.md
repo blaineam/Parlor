@@ -98,7 +98,7 @@ Parlor is free and stays free. On iPhone and iPad there are three optional colou
 
 ## Privacy, plainly
 
-Parlor collects nothing. The things that do touch the internet (cover art lookup, the cheat database, RetroAchievements, playing with friends, iCloud sync, and the opt-in cartridge scans in [docs/MEDIA-SCANS.md](MEDIA-SCANS.md)) only run when you use them. Privacy policy: https://wemiller.com/privacy/
+Parlor collects nothing. The things that do touch the internet (cover art lookup, the cheat database, RetroAchievements, playing with friends, iCloud sync, and the opt-in cartridge scans in [docs/MEDIA-SCANS.md](MEDIA-SCANS.md)) only run when you use them. When you add a game, Parlor downloads the list of names for that system from GitHub, and covers for games that synced from another of your devices load by themselves. When you play with a friend, a small relay that keeps nothing passes the game messages on. When Parlor streams your game to a friend, it asks Google and Cloudflare for your internet address so that picture and sound can go straight to your friend. Privacy policy: https://wemiller.com/privacy/
 
 ## Come help
 
