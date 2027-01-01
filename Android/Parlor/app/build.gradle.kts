@@ -97,7 +97,7 @@ dependencies {
     if (sideload) implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
     testImplementation("org.json:json:20240303")
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
 }
 
 // ---- Shared data -> APK assets (systems list, starter pack of freely licensed homebrew, credits) ----
