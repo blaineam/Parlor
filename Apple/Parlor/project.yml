@@ -46,6 +46,8 @@ targetTemplates:
       - path: Resources/Glyphs.xcassets
       - path: Resources/Fonts
         buildPhase: resources
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
       # Optional, gitignored: Resources/Local/ScreenScraper.json holds the owner's ScreenScraper developer credentials (docs/MEDIA-SCANS.md).
       - path: Resources/Local
         type: folder
