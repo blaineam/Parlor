@@ -36,12 +36,15 @@ class TVWalkTestCase: TVUITestCase {
             for d in c.children { walkFocus(d, button) }
         }
         walk(start, screen)
-        // A row the list has not laid out yet reports a stand-in frame near the top, stacked on its neighbours' stand-ins: it is not on
-        // screen. Two different buttons never really share a place.
-        for (piece, frame) in inside where !buttons.contains(where: { other in
-            let shared = other.frame.intersection(frame)
-            return other.label != piece.label && shared.width * shared.height > 0.5 * min(frame.width * frame.height, other.frame.width * other.frame.height)
-        }) { out.visible.insert(piece) }
+        // A row the list has not laid out yet reports a stand-in frame near the top, on the very spot of its neighbours' stand-ins: it is not
+        // on screen. Two different buttons never really start at the same point. Text and icons drawn over a button are left alone.
+        for (piece, frame) in inside {
+            let isButton = buttons.contains { $0.label == piece.label && $0.frame == frame }
+            let stacked = buttons.contains { other in
+                other.label != piece.label && abs(other.frame.minX - frame.minX) < 2 && abs(other.frame.minY - frame.minY) < 2
+            }
+            if !(isButton && stacked) { out.visible.insert(piece) }
+        }
         return out
     }
 
