@@ -630,7 +630,8 @@ PY
   # play one game per system family: relaunch, scroll the shelf k screens, tap the first card whose system has not been played yet
   played="|"
   for k in 0 1 2 3 4 5 6 7 8; do
-    adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
+    # clear the log before the launch, so a crash or kill between launch and tap is still in the evidence
+    adb shell am force-stop $PKG; adb logcat -c; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
     for ((j=0;j<k;j++)); do adb shell input swipe 540 1900 540 500 300; sleep 1; done
     ui="$(dump)"
     xy="$(python3 -I -c "
@@ -644,7 +645,8 @@ for m in re.finditer(r'<node [^>]*>',x):
 " "$played" <<<"$ui")"
     [ -n "$xy" ] || continue
     read -r x y rest <<<"$xy"; sysn="${rest%% :: *}"; name="${rest##* :: }"; played="$played$sysn|"
-    adb logcat -c; adb shell input tap "$x" "$y"; sleep 8
+    echo "release k=$k before tap: pid=$(adb shell pidof $PKG | tr -d '\r') $(adb shell dumpsys activity activities | grep -m1 ResumedActivity)"
+    adb shell input tap "$x" "$y"; sleep 8
     bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/release-play-$k.png"
     pid="$(adb shell pidof $PKG | tr -d '\r')"; crash="$(adb logcat -d | grep -E "FATAL EXCEPTION|E Parlor|Fatal signal" | head -2 | cut -c1-160)"
     if [ -n "$pid" ] && [ -z "$crash" ]; then echo "RELEASE PASS played '$name' [$sysn] pid=$pid" | tee -a "$OUT/release.txt"; else echo "RELEASE FAIL '$name' [$sysn] pid=${pid:-dead} $crash" | tee -a "$OUT/release.txt"; adb logcat -d > "$OUT/release-fail-$k.log" 2>&1; grep -E "ActivityManager|ActivityTaskManager|lowmemorykiller|libc |DEBUG" "$OUT/release-fail-$k.log" | grep -i parlor | tail -15; rc=1; fi
