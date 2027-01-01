@@ -115,6 +115,7 @@ val genAssets = tasks.register("generateParlorAssets") {
     inputs.dir(repo.resolve("Showcase/roms"))
     inputs.dir(flashSource)
     inputs.file(flashPin)
+    inputs.file(repo.resolve("THIRD_PARTY_NOTICES.md"))
     outputs.dir(out)
     doLast {
         val o = out.get().asFile; o.deleteRecursively(); o.mkdirs()
@@ -168,6 +169,8 @@ val genAssets = tasks.register("generateParlorAssets") {
         for (c in sys["cores"] as List<*>) { c as Map<*, *>; if (c["id"] !in built && c["runtime"] != "web") continue; credits.append("${c["name"]} ${c["version"]}: ${c["license"]}\n") }
         credits.append("\n@database\n\n@wordmark\n\n@outro\n")
         o.resolve("credits.txt").writeText(credits.toString())
+        // Every core and library notice with its licence text (scripts/gen-notices.py), shown under the credits.
+        repo.resolve("THIRD_PARTY_NOTICES.md").copyTo(o.resolve("THIRD_PARTY_NOTICES.md"))
     }
 }
 tasks.configureEach { if (name != "generateParlorAssets" && (name.contains("Assets", true) || name.contains("Lint", true))) dependsOn(genAssets) }

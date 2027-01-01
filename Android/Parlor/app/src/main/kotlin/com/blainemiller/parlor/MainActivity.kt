@@ -293,7 +293,8 @@ class MainActivity : ComponentActivity() {
             Screen.Achievements -> RaScreen(if (emu != null) current?.title else null) { if (emu != null) { screen = Screen.Play; emu?.paused = disconnected != null } else screen = Screen.About }
             Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, { screen = Screen.Credits }, { openControllers() }, { screen = Screen.Achievements }, { screen = Screen.Settings }, { screen = Screen.Library })
             Screen.Settings -> SettingsScreen(this@MainActivity, romm) { screen = Screen.About }
-            Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() }, { screen = Screen.About })
+            Screen.Credits -> CreditsScreen(remember { assets.open("credits.txt").bufferedReader().readText() },
+                    remember { assets.open("THIRD_PARTY_NOTICES.md").bufferedReader().readText().split("\n\n") }, { screen = Screen.About })
             Screen.Controllers -> ControllersScreen(
                 controllers ?: settingsPads!!, haptics, { haptics = it; prefs.edit().putBoolean("haptics", it).apply() },
                 hideTouchWithPad, { hideTouchWithPad = it; prefs.edit().putBoolean("hideTouchWithPad", it).apply() },
