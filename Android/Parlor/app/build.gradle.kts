@@ -96,7 +96,7 @@ dependencies {
     // Ed25519 for the licence check (platform Ed25519 needs Android 13; minSdk is 26). Sideload variant only.
     if (sideload) implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }
 
