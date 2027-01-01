@@ -77,6 +77,7 @@ struct SettingsView: View {
                 ParlorSection("About", tint: Palette.violet) {
                     Text("Parlor is free and open source (AGPL-3.0-or-later). It includes no games. Emulator cores keep their own licenses.").font(PFont.callout).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
                     Text("Game identification uses libretro-database (CC BY-SA 4.0). Cover art comes from libretro-thumbnails only when you ask. All trademarks belong to their owners; Parlor is not affiliated with any console maker or publisher. Wordmark lettering: Yellowtail (Apache-2.0).").font(PFont.caption).foregroundStyle(Palette.textMuted).fixedSize(horizontal: false, vertical: true)
+                    NavigationLink { LicensesView() } label: { ParlorRow(title: "Licences and source code", subtitle: "Parlor, its cores and libraries", symbol: "doc.text", tint: Palette.violet) }
                 }
             }
             .parlorList()
@@ -91,6 +92,39 @@ struct SettingsView: View {
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 600)
         #endif
+    }
+}
+
+/// Settings > Licences and source code: Parlor's own source link and the bundled THIRD_PARTY_NOTICES.md.
+struct LicensesView: View {
+    static let source = URL(string: "https://github.com/blaineam/Parlor")!
+    /// Paragraph by paragraph, so the megabyte of licence text is laid out only as it scrolls into view.
+    @State private var paragraphs: [String] = []
+
+    var body: some View {
+        List {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Parlor is licensed AGPL-3.0-or-later. Its complete source code is public.").font(PFont.callout).foregroundStyle(Palette.text)
+                #if os(tvOS)
+                Text(Self.source.absoluteString).font(PFont.callout).foregroundStyle(Palette.textMuted)
+                #else
+                Link(Self.source.absoluteString, destination: Self.source).font(PFont.callout)
+                #endif
+            }
+            ForEach(paragraphs.indices, id: \.self) { i in
+                Text(verbatim: paragraphs[i]).font(PFont.caption).foregroundStyle(Palette.textMuted)
+                    #if os(tvOS)
+                    .focusable()   // the Siri Remote scrolls by moving focus
+                    #endif
+            }
+        }
+        .parlorList()
+        .navigationTitle("Licences and source code")
+        .task {
+            guard let url = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md"),
+                  let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+            paragraphs = text.components(separatedBy: "\n\n").filter { !$0.isEmpty }
+        }
     }
 }
 

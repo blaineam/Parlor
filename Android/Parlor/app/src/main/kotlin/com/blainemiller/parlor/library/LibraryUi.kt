@@ -537,7 +537,7 @@ fun AboutScreen(version: String, onCredits: () -> Unit, onControllers: () -> Uni
 
 /** The licence notices. credits.txt is generated at build time; lines that start with @ are markers shown in the reader's language. */
 @Composable
-fun CreditsScreen(text: String, onBack: () -> Unit) {
+fun CreditsScreen(text: String, notices: List<String>, onBack: () -> Unit) {
     val lines = text.lines().map { l ->
         when {
             l == "@intro1" -> stringResource(R.string.cr_intro1)
@@ -555,7 +555,11 @@ fun CreditsScreen(text: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Palette.floor).windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
         Pill(stringResource(R.string.join_back), Palette.panel) { onBack() }
         Spacer(Modifier.height(12.dp))
-        Text(lines, color = Palette.cream, fontSize = 12.sp, modifier = Modifier.verticalScroll(rememberScrollState()).testTag("credits-text"))
+        // Lazy: the licence notices are a megabyte of text, laid out only as they scroll into view.
+        LazyColumn {
+            item { Text(lines, color = Palette.cream, fontSize = 12.sp, modifier = Modifier.testTag("credits-text")) }
+            items(notices) { Text(it, color = Palette.cream, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp)) }
+        }
     }
 }
 
