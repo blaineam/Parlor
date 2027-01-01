@@ -87,7 +87,7 @@ dependencies {
     // Foldables: posture and hinge position (tabletop, book) for the split picture/pad layouts.
     implementation("androidx.window:window:1.3.0")
     // Remote play: the relay is a WebSocket (OkHttp, Apache-2.0); the invite QR is drawn from ZXing core (Apache-2.0, no camera code).
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("com.google.zxing:core:3.5.3")
     // Scanning a friend's code: Google's code scanner runs in Play services and needs no camera permission in this app.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
