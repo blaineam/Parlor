@@ -14,6 +14,17 @@ updates:
         update-types: ["minor", "patch"]
     cooldown:
       default-days: 14
+  # The browser guest (wasm) is its own cargo workspace with its own lockfile.
+  - package-ecosystem: cargo
+    directory: /crates/parlor-netplay-web
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    cooldown:
+      default-days: 14
   - package-ecosystem: gradle
     directory: /Android/Parlor
     schedule:

@@ -1,0 +1,4 @@
+/* This NEC V30MZ emulator may be used for purposes both commercial and noncommercial if you give the author, Bryan McPhail, 
+   a small credit somewhere(such as in the documentation for an executable package).
+*/
+

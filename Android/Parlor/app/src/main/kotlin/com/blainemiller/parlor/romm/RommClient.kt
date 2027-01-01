@@ -2,6 +2,7 @@
 package com.blainemiller.parlor.romm
 
 import okhttp3.FormBody
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -16,6 +17,29 @@ sealed class RommError(val kind: Kind, val detail: String = "") : Exception(kind
 }
 
 /**
+ * OkHttp's own redirect following is off, so the sign-in form and the tokens only ever reach the server the user typed. A redirect to the
+ * same scheme, host and port (a trailing slash, a reverse proxy's path) is still followed; one that would turn a POST into a GET is not.
+ */
+internal object SameServerRedirects : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        var request = chain.request()
+        var response = chain.proceed(request)
+        var hops = 0
+        while (hops++ < 5) {
+            if (response.code !in listOf(301, 302, 303, 307, 308)) break
+            val to = response.header("Location")?.let { request.url.resolve(it) } ?: break
+            val from = request.url
+            if (to.scheme != from.scheme || to.host != from.host || to.port != from.port) break
+            if (request.method != "GET" && request.method != "HEAD" && response.code !in listOf(307, 308)) break
+            request = request.newBuilder().url(to).build()
+            response.close()
+            response = chain.proceed(request)
+        }
+        return response
+    }
+}
+
+/**
  * Talks to one RomM server, directly. Nothing else is contacted. The password is held only for the sign-in call; the OAuth2 tokens live
  * in memory for this run (docs/ROMM.md, "Authentication"). Blocking calls: run them off the main thread.
  */
@@ -24,9 +48,9 @@ class RommClient(val address: RommAddress, private val username: String, private
     @Volatile private var tokenExpires = 0L
 
     companion object {
-        /** No cookie jar, no cache, no authenticator: the Bearer header is set by hand on each call. Redirects to another host are refused. */
+        /** No cookie jar, no cache, no authenticator: the Bearer header is set by hand on each call. Redirects stay on this server ([SameServerRedirects]). */
         fun defaultHttp(): OkHttpClient = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
-            .callTimeout(0, TimeUnit.SECONDS).followRedirects(true).followSslRedirects(false).build()
+            .callTimeout(0, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).addInterceptor(SameServerRedirects).build()
 
         private fun fail(k: RommError.Kind, d: String = ""): Nothing = throw RommError.Failed(k, d)
     }

@@ -1,0 +1,53 @@
+{
+  "cores": {
+    "mgba": {"name": "mGBA", "license": "MPL-2.0", "copyright": "Copyright (c) 2013-2024 Jeffrey Pfau", "texts": ["spdx/MPL-2.0"]},
+    "fceumm": {"name": "FCEUmm", "license": "GPL-2.0-or-later (NTSC filter: LGPL-2.1-or-later)", "copyright": "Copyright (C) the FCE Ultra and FCEUmm authors (Xodnizel, Bero, CaH4e3 and contributors)", "texts": ["spdx/GPL-2.0", "spdx/LGPL-2.1"]},
+    "bsnes": {"name": "bsnes", "license": "GPL-3.0-only", "copyright": "Copyright (c) 2004-2019 byuu", "texts": ["cores/bsnes", "spdx/GPL-3.0"]},
+    "stella": {"name": "Stella", "license": "GPL-2.0-or-later AND BSD-3-Clause", "copyright": "Copyright (c) 1995-2024 Bradford W. Mott, Stephen Anthony and the Stella Team", "texts": ["cores/stella", "spdx/GPL-2.0"]},
+    "prosystem": {"name": "ProSystem", "license": "GPL-2.0-or-later AND LGPL-2.0-only AND Zlib", "copyright": "Copyright 2003, 2004 Greg Stanton; POKEY code by Ron Fries; libretro port contributors", "texts": ["spdx/GPL-2.0", "spdx/LGPL-2.0"]},
+    "handy": {"name": "Handy", "license": "Zlib AND LGPL-2.1-or-later", "copyright": "Copyright (c) 1996-2004 K. Wilkins; Blip_Buffer Copyright (C) 2003-2006 Shay Green", "texts": ["cores/handy", "spdx/LGPL-2.1"]},
+    "pce_fast": {"name": "Beetle PCE Fast", "license": "GPL-2.0-or-later", "copyright": "Copyright (C) the Mednafen Team", "texts": ["spdx/GPL-2.0", "cores/libchdr"]},
+    "pcsx_rearmed": {"name": "PCSX ReARMed", "license": "GPL-2.0-or-later", "copyright": "Copyright (C) the PCSX, PCSX-df and PCSX-ReARMed authors (notaz and contributors)", "texts": ["spdx/GPL-2.0", "cores/libchdr"]},
+    "gearsystem": {"name": "Gearsystem", "license": "GPL-3.0-or-later", "copyright": "Copyright (C) Ignacio Sanchez", "texts": ["spdx/GPL-3.0"]},
+    "clownmdemu": {"name": "ClownMDEmu", "license": "AGPL-3.0-or-later", "copyright": "Copyright (C) Clownacy", "texts": ["spdx/AGPL-3.0"]},
+    "melonds_ds": {"name": "melonDS DS", "license": "GPL-3.0-or-later", "copyright": "Copyright Jesse Talavera-Greenberg and the melonDS team", "texts": ["cores/melonds_ds", "spdx/GPL-3.0"]},
+    "ppsspp": {"name": "PPSSPP", "license": "GPL-2.0-or-later", "copyright": "Copyright (C) 2012- PPSSPP Project", "texts": ["cores/ppsspp", "spdx/GPL-2.0", "cores/ppsspp-third-party", "spdx/LGPL-2.1"]},
+    "mupen64plus_next": {"name": "Mupen64Plus-Next", "license": "GPL-2.0-only (GLideN64)", "copyright": "Copyright (C) the Mupen64Plus team and libretro contributors; GLideN64 Copyright (c) 2014-2015 Sergey Lipskiy", "texts": ["cores/mupen64plus_next", "spdx/GPL-2.0"]},
+    "atari800": {"name": "Atari800", "license": "GPL-2.0-or-later (some libretro glue files carry their own terms, reproduced below)", "copyright": "Copyright (c) 1995-1998 David Firth, 1998-2014 Atari800 development team; AltirraOS, Altirra 5200 OS and Altirra BASIC by Avery Lee", "texts": ["spdx/GPL-2.0", "cores/atari800-libretro-files"]},
+    "jaxe": {"name": "jaxe", "license": "MIT", "copyright": "Copyright (c) 2021 Kurtis Dinelle", "texts": ["cores/jaxe"]},
+    "uzem": {"name": "Uzem", "license": "MIT", "copyright": "Copyright (c) 2008-2016 David Etherton, Eric Anderton, Alec Bourque, Filipe Rinaldi, Sandor Zsuga, Matt Pandina", "texts": ["cores/uzem"]},
+    "mednafen_supergrafx": {"name": "Beetle SuperGrafx", "license": "GPL-2.0-or-later", "copyright": "Copyright (C) the Mednafen Team", "texts": ["spdx/GPL-2.0"]},
+    "mednafen_ngp": {"name": "Beetle NeoPop", "license": "GPL-2.0-or-later", "copyright": "Copyright (C) the Mednafen Team", "texts": ["spdx/GPL-2.0"]},
+    "mednafen_wswan": {"name": "Beetle WonderSwan", "license": "GPL-2.0-or-later", "copyright": "Copyright (C) the Mednafen Team; NEC V30MZ core by Bryan McPhail", "texts": ["spdx/GPL-2.0", "cores/wswan-v30mz"]},
+    "mednafen_vb": {"name": "Beetle VB", "license": "GPL-2.0-or-later", "copyright": "Copyright (C) the Mednafen Team", "texts": ["spdx/GPL-2.0"]},
+    "pokemini": {"name": "PokeMini", "license": "GPL-3.0-or-later", "copyright": "Copyright (C) 2009-2015 JustBurn and contributors", "texts": ["cores/pokemini", "spdx/GPL-3.0"]},
+    "virtualjaguar": {"name": "Virtual Jaguar", "license": "GPL-3.0-or-later", "copyright": "Copyright (C) David Raingeard, Niels Wagenaar, Carwin Jones, James Hammons and contributors", "texts": ["spdx/GPL-3.0"]},
+    "bumperbash": {"name": "Bumper Bash", "license": "AGPL-3.0-or-later", "copyright": "Parlor project", "texts": ["spdx/AGPL-3.0"], "own": true},
+    "sliceshowdown": {"name": "Slice Showdown", "license": "AGPL-3.0-or-later", "copyright": "Parlor project", "texts": ["spdx/AGPL-3.0"], "own": true},
+    "pizzapuck": {"name": "Pizza Puck", "license": "AGPL-3.0-or-later", "copyright": "Parlor project", "texts": ["spdx/AGPL-3.0"], "own": true},
+    "toppingpanic": {"name": "Topping Panic", "license": "AGPL-3.0-or-later", "copyright": "Parlor project", "texts": ["spdx/AGPL-3.0"], "own": true}
+  },
+  "components": [
+    {"name": "rcheevos", "license": "MIT", "copyright": "Copyright (c) 2018 RetroAchievements.org", "source": "https://github.com/RetroAchievements/rcheevos/tree/v11.6.0", "texts": ["spdx/rcheevos-MIT"]},
+    {"name": "libretro-common (libretro.h)", "license": "MIT", "copyright": "Copyright (C) 2010-2024 The RetroArch team", "source": "https://github.com/libretro/libretro-common", "texts": ["spdx/MIT"]},
+    {"name": "Ruffle (Flash player, web and desktop builds)", "license": "MIT OR Apache-2.0", "copyright": "Copyright (c) 2018 Ruffle LLC and Ruffle contributors", "source": "https://github.com/ruffle-rs/ruffle", "texts": ["spdx/MIT", "spdx/Apache-2.0"]},
+    {"name": "Yellowtail (wordmark font)", "license": "Apache-2.0", "copyright": "Copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic (AOETI)", "source": "https://github.com/google/fonts/tree/main/apache/yellowtail", "texts": ["spdx/Apache-2.0"]},
+    {"name": "Rust standard library", "license": "MIT OR Apache-2.0", "copyright": "Copyright (c) The Rust Project Developers", "source": "https://github.com/rust-lang/rust", "texts": ["spdx/MIT", "spdx/Apache-2.0"]}
+  ],
+  "gradle": [
+    {"prefix": "androidx.", "name": "AndroidX and Jetpack Compose", "license": "Apache-2.0", "source": "https://android.googlesource.com/platform/frameworks/support", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "org.jetbrains", "name": "Kotlin, kotlinx.coroutines and JetBrains annotations", "license": "Apache-2.0", "source": "https://github.com/JetBrains/kotlin", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "com.squareup.okhttp3:", "name": "OkHttp", "license": "Apache-2.0", "source": "https://github.com/square/okhttp", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "com.squareup.okio:", "name": "Okio", "license": "Apache-2.0", "source": "https://github.com/square/okio", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "com.google.zxing:", "name": "ZXing core", "license": "Apache-2.0", "source": "https://github.com/zxing/zxing", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "com.google.android.gms:", "name": "Google Play services client libraries (code scanner)", "license": "Android Software Development Kit License", "source": "https://developer.android.com/studio/terms", "texts": []},
+    {"prefix": "com.google.mlkit:", "name": "ML Kit barcode libraries", "license": "ML Kit Terms of Service", "source": "https://developers.google.com/ml-kit/terms", "texts": []},
+    {"prefix": "com.google.android.odml:", "name": "ML Kit image library", "license": "Apache-2.0", "source": "https://developers.google.com/ml-kit", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "com.google.android.datatransport:", "name": "Android DataTransport", "license": "Apache-2.0", "source": "https://github.com/firebase/firebase-android-sdk", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "com.google.firebase:", "name": "Firebase component and encoder libraries", "license": "Apache-2.0", "source": "https://github.com/firebase/firebase-android-sdk", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "com.google.guava:", "name": "Guava ListenableFuture", "license": "Apache-2.0", "source": "https://github.com/google/guava", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "org.jspecify:", "name": "JSpecify annotations", "license": "Apache-2.0", "source": "https://github.com/jspecify/jspecify", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "javax.inject:", "name": "javax.inject", "license": "Apache-2.0", "source": "https://github.com/javax-inject/javax-inject", "texts": ["spdx/Apache-2.0"]},
+    {"prefix": "org.bouncycastle:", "name": "Bouncy Castle (direct-download build only)", "license": "MIT-style (Bouncy Castle Licence)", "source": "https://github.com/bcgit/bc-java", "texts": ["spdx/BouncyCastle"]}
+  ]
+}
