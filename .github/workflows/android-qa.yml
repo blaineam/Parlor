@@ -34,7 +34,7 @@ jobs:
         with: { packages: platform-tools }
       - name: Install platform, build-tools, NDK, CMake
         run: |
-          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+          sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with: { targets: aarch64-linux-android }

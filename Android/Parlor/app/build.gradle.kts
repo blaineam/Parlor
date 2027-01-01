@@ -12,7 +12,7 @@ val sideload = project.hasProperty("sideload")
 android {
     namespace = "com.blainemiller.parlor"
     // Play requires targetSdk 36 (Android 16) for new apps and updates from 2026-08-31 (verify: developer.android.com/google/play/requirements/target-sdk).
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     ndkVersion = "27.1.12297006"
 
     defaultConfig {
@@ -77,9 +77,9 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
-    val bom = platform("androidx.compose:compose-bom:2024.12.01")
+    val bom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(bom)
-    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
@@ -87,17 +87,17 @@ dependencies {
     // Foldables: posture and hinge position (tabletop, book) for the split picture/pad layouts.
     implementation("androidx.window:window:1.3.0")
     // Remote play: the relay is a WebSocket (OkHttp, Apache-2.0); the invite QR is drawn from ZXing core (Apache-2.0, no camera code).
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("com.google.zxing:core:3.5.4")
     // Scanning a friend's code: Google's code scanner runs in Play services and needs no camera permission in this app.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The scanner pulls in an old Fragment; the activity-result APIs the file pickers use need 1.3 or newer (lint: InvalidFragmentVersionForActivityResult).
-    implementation("androidx.fragment:fragment:1.8.5")
+    implementation("androidx.fragment:fragment:1.9.2")
     // Ed25519 for the licence check (platform Ed25519 needs Android 13; minSdk is 26). Sideload variant only.
-    if (sideload) implementation("org.bouncycastle:bcprov-jdk18on:1.80")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
-    testImplementation("org.json:json:20240303")
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    if (sideload) implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.5.0")
+    testImplementation("org.json:json:20261213")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
 }
 
 // ---- Shared data -> APK assets (systems list, starter pack of freely licensed homebrew, credits) ----
