@@ -20,9 +20,9 @@ final class PlansStoreKitTests: XCTestCase {
 
     override func setUp() async throws {
         session = try SKTestSession(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Support/Parlor.storekit"))
-        session.disableDialogs = true
-        session.resetToDefaultState()
+        session.resetToDefaultState()   // also turns the purchase dialogs back on, so it comes first
         session.clearTransactions()
+        session.disableDialogs = true
     }
     override func tearDown() async throws {
         session.clearTransactions()
