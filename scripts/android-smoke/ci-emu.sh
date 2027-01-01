@@ -52,6 +52,8 @@ for m in re.finditer(r'<node [^>]*>',x):
 }
 # An emulator "Pixel Launcher isn't responding" dialog covers the screen and the UI dump sees only it (a known flake of this runner): never show ANR dialogs.
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+# A fresh emulator covers the first full-screen view (the seat screen) with "Viewing full screen / Got it", which hides the app from the UI dump.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 install_apk() { adb uninstall $PKG >/dev/null 2>&1; adb install -r -g "$1" 2>&1 | tail -1; }
 
 case "$MODE" in
