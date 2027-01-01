@@ -647,7 +647,7 @@ for m in re.finditer(r'<node [^>]*>',x):
     adb logcat -c; adb shell input tap "$x" "$y"; sleep 8
     bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/release-play-$k.png"
     pid="$(adb shell pidof $PKG | tr -d '\r')"; crash="$(adb logcat -d | grep -E "FATAL EXCEPTION|E Parlor|Fatal signal" | head -2 | cut -c1-160)"
-    if [ -n "$pid" ] && [ -z "$crash" ]; then echo "RELEASE PASS played '$name' [$sysn] pid=$pid" | tee -a "$OUT/release.txt"; else echo "RELEASE FAIL '$name' [$sysn] pid=${pid:-dead} $crash" | tee -a "$OUT/release.txt"; rc=1; fi
+    if [ -n "$pid" ] && [ -z "$crash" ]; then echo "RELEASE PASS played '$name' [$sysn] pid=$pid" | tee -a "$OUT/release.txt"; else echo "RELEASE FAIL '$name' [$sysn] pid=${pid:-dead} $crash" | tee -a "$OUT/release.txt"; adb logcat -d > "$OUT/release-fail-$k.log" 2>&1; grep -E "ActivityManager|ActivityTaskManager|lowmemorykiller|libc |DEBUG" "$OUT/release-fail-$k.log" | grep -i parlor | tail -15; rc=1; fi
   done
   adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
   adb shell pidof $PKG >/dev/null && echo "RELEASE PASS relaunch alive" || { echo "RELEASE FAIL relaunch"; rc=1; }
