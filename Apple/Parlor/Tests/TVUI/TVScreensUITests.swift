@@ -16,6 +16,7 @@ class TVWalkTestCase: TVUITestCase {
         var start: XCUIElementSnapshot = top
         if let root { func find(_ s: XCUIElementSnapshot) -> XCUIElementSnapshot? { if s.identifier == root { return s }; for c in s.children { if let f = find(c) { return f } }; return nil }
             if let f = find(top) { start = f } else { return out } }
+        var buttons: [(label: String, frame: CGRect)] = [], inside: [(piece: Piece, frame: CGRect)] = []
         func walk(_ s: XCUIElementSnapshot, _ clip: CGRect) {
             var clip = clip
             if [.scrollView, .table, .collectionView].contains(s.elementType) { clip = clip.intersection(s.frame) }
@@ -23,7 +24,8 @@ class TVWalkTestCase: TVUITestCase {
             if s.children.isEmpty || s.elementType == .button || s.elementType == .staticText, !s.label.isEmpty, s.frame.width > 1 {
                 let p = Piece(label: s.label, id: s.identifier)
                 if !out.all.contains(p) { out.all.append(p) }
-                if clip.insetBy(dx: -4, dy: -4).contains(s.frame) { out.visible.insert(p) }
+                if s.elementType == .button { buttons.append((s.label, s.frame)) }
+                if clip.insetBy(dx: -4, dy: -4).contains(s.frame) { inside.append((p, s.frame)) }
                 if s.hasFocus { out.focus = (s.label, s.identifier, s.frame) }
                 if s.elementType == .button { for c in s.children { walkFocus(c, s) } ; return }
             }
@@ -34,6 +36,12 @@ class TVWalkTestCase: TVUITestCase {
             for d in c.children { walkFocus(d, button) }
         }
         walk(start, screen)
+        // A row the list has not laid out yet reports a stand-in frame near the top, stacked on its neighbours' stand-ins: it is not on
+        // screen. Two different buttons never really share a place.
+        for (piece, frame) in inside where !buttons.contains(where: { other in
+            let shared = other.frame.intersection(frame)
+            return other.label != piece.label && shared.width * shared.height > 0.5 * min(frame.width * frame.height, other.frame.width * other.frame.height)
+        }) { out.visible.insert(piece) }
         return out
     }
 
