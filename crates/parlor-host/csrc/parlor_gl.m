@@ -47,7 +47,12 @@ int parlor_gl_create(unsigned kind, unsigned major, unsigned minor, int depth, i
     CGLPixelFormatObj pf = NULL; GLint n = 0;
     if (CGLChoosePixelFormat(attrs, &pf, &n) != kCGLNoError || !pf) {
         attrs[1] = (CGLPixelFormatAttribute)(core ? kCGLOGLPVersion_GL3_Core : kCGLOGLPVersion_Legacy);
-        if (CGLChoosePixelFormat(attrs, &pf, &n) != kCGLNoError || !pf) return 0;
+        if (CGLChoosePixelFormat(attrs, &pf, &n) != kCGLNoError || !pf) {
+            // A Mac with no accelerated OpenGL (a virtual machine) still has Apple's software renderer.
+            attrs[1] = (CGLPixelFormatAttribute)(core ? kCGLOGLPVersion_GL4_Core : kCGLOGLPVersion_Legacy);
+            attrs[2] = (CGLPixelFormatAttribute)0;
+            if (CGLChoosePixelFormat(attrs, &pf, &n) != kCGLNoError || !pf) return 0;
+        }
     }
     CGLContextObj c = NULL;
     CGLError e = CGLCreateContext(pf, NULL, &c);
