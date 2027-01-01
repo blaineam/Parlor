@@ -102,6 +102,32 @@ class RommClientTest {
         assertEquals(RommError.Kind.SERVER, e.kind); assertEquals("500", e.detail)
     }
 
+    @Test fun aRedirectOnTheSameServerIsFollowed() {
+        handler = { r ->
+            when (r.path) {
+                "/api/token" -> MockResponse().setResponseCode(307).setHeader("Location", "/api/token/")
+                "/api/token/" -> json(RommFixtures.TOKEN)
+                "/api/platforms" -> MockResponse().setResponseCode(301).setHeader("Location", "/api/platforms/")
+                else -> json(RommFixtures.PLATFORMS)
+            }
+        }
+        assertEquals(6, client().platforms().size)
+        assertTrue("grant_type=password" in seen.first { it.path == "/api/token/" }.body.readUtf8())
+        assertEquals("Bearer AT-1", seen.first { it.path == "/api/platforms/" }.getHeader("Authorization"))
+    }
+
+    @Test fun aRedirectToAnotherServerIsNotFollowed() {
+        val other = MockWebServer().apply { enqueue(json(RommFixtures.TOKEN)); start() }
+        try {
+            for (code in listOf(302, 307, 308)) {
+                handler = { MockResponse().setResponseCode(code).setHeader("Location", "http://localhost:${other.port}/api/token") }
+                assertEquals(RommError.Kind.SERVER, kind { client().signIn() })
+                assertEquals(RommError.Kind.SERVER, kind { client().heartbeat() })
+            }
+            assertEquals(0, other.requestCount)
+        } finally { other.shutdown() }
+    }
+
     @Test fun unreachableServerIsMapped() {
         val c = client(); server.shutdown()
         assertEquals(RommError.Kind.UNREACHABLE, kind { c.heartbeat() })
