@@ -30,6 +30,10 @@ jobs:
       # checked here, so a dependency bump that breaks it (cpal 0.18 did) is caught before it can merge.
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libudev-dev
       - run: cargo check --workspace --locked
+      # The browser guest is its own workspace (wasm only, so it is not built here): its lockfile must still match its manifests.
+      - run: cargo metadata --locked --format-version 1 --manifest-path crates/parlor-netplay-web/Cargo.toml > /dev/null
+      # Every shippable core, Rust crate and direct Android library has a notice, and no core is built with a non-commercial renderer.
+      - run: python3 -I scripts/gen-notices.py --check
       # parlor-host's integration tests (tests/cores.rs) load built libretro cores, which a hosted runner does not have; its unit tests run.
       - run: cargo test --workspace --locked --exclude parlor-host
       - run: cargo test -p parlor-host --locked --lib
