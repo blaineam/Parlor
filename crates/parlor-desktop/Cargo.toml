@@ -35,7 +35,7 @@ gilrs = "0.11"
 rfd = "0.18"
 png = "0.18"
 # The pinned Flash player (Ruffle) is checked against its SHA-256 before every run (flash.rs).
-sha2 = "0.10"
+sha2 = "0.11"
 # Neon Club licences (licence.rs) are Ed25519 signed; verified offline with the same ring the TLS stack already builds.
 ring = "0.17"
 sys-locale = "0.3"
