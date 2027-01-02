@@ -8,4 +8,4 @@ let package = Package(
     name: "TetherKit",
     platforms: [.iOS(.v17), .macOS(.v14), .tvOS(.v17)],
     products: [.library(name: "TetherKit", targets: ["TetherKit"])],
-    targets: [.target(name: "TetherKit")])
+    targets: [.target(name: "TetherKit"), .testTarget(name: "TetherKitTests", dependencies: ["TetherKit"])])
