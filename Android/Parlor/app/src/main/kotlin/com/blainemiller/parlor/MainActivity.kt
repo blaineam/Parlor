@@ -286,7 +286,8 @@ class MainActivity : ComponentActivity() {
                 { g -> store.remove(g.id); libState.games = store.all() }, { screen = Screen.About }, { importer?.cancelled = true },
                 libraryOps, { netplay.leave(); invite = null; screen = Screen.Join },
                 { g -> netplay.leave(); invite = null; netplay.host(g); screen = Screen.Join },
-                onRomm = if (romm.configured) ({ screen = Screen.Romm }) else null)
+                onRomm = if (romm.configured) ({ screen = Screen.Romm }) else null,
+                onStartLobby = { netplay.leave(); invite = null; netplay.hostLobby(); screen = Screen.Join })
             Screen.Romm -> com.blainemiller.parlor.romm.RommScreen(romm, libState.games, { g -> libState.games = store.all(); startGame(g) }, { romm.cancelDownloads(); libState.games = store.all(); screen = Screen.Library })
             Screen.Cheats -> current?.let { g -> val st = remember(g.id) { CheatStore(File(filesDir, "cheats"), g.id) }
                 CheatsScreen(g.title, g.systemId, st, { l -> emu?.applyCheats(g.systemId, l) ?: emptyMap() }, { screen = Screen.Play; emu?.paused = disconnected != null }) }

@@ -20,7 +20,6 @@
     <string name="add_folder">Choose a folder</string>
     <string name="to_grid">Show as covers</string>
     <string name="to_shelf">Show as shelves</string>
-    <string name="about">About</string>
     <string name="empty_title">Your shelf is empty</string>
     <string name="empty_body">Add games you own with the plus button. Parlor ships no commercial games.</string>
     <string name="no_core">Not in this build</string>
@@ -266,15 +265,6 @@
     <string name="cr_licence">Licence: %1$s</string>
     <string name="cr_wordmark">Wordmark lettering: Yellowtail by Astigmatic (Apache-2.0).</string>
     <string name="cr_entry">%1$s (%2$s) by %3$s, %4$s</string>
-    <string name="lib_layout">Layout</string>
-    <string name="layout_shelf">Shelves</string>
-    <string name="layout_grid">Covers</string>
-    <string name="layout_list">List</string>
-    <string name="lib_sort">Sort</string>
-    <string name="sort_title">Title</string>
-    <string name="sort_recent">Recently played</string>
-    <string name="sort_added">Recently added</string>
-    <string name="sort_system">System</string>
     <string name="chip_favorites">Favorites</string>
     <string name="fav_add">Add to favorites</string>
     <string name="fav_remove">Remove from favorites</string>
@@ -403,7 +393,6 @@
     <string name="co_reset_game_msg">This game goes back to the options you have for %1$s.</string>
     <string name="co_reset_all_msg">Every option you changed for %1$s goes back to Parlor\'s default, for all games. Options kept for a single game stay.</string>
     <string name="co_reset_do">Reset</string>
-    <string name="layout_wall">Wall</string>
     <!-- RomM server (docs/ROMM.md) -->
     <string name="romm_server">RomM server</string>
     <string name="romm_addr_hint">Server address (https://romm.example.com)</string>
@@ -448,7 +437,6 @@
     <string name="romm_f_fields">Type your RomM user name and password.</string>
     <string name="romm_f_nospace">There isn\'t enough free space on this device for this game.</string>
     <string name="romm_f_unreadable">Parlor couldn\'t read this game.</string>
-    <string name="romm_menu">From RomM server</string>
     <string name="romm_server_sub">Browse and download games from a server you run.</string>
     <string name="romm_e_http">Plain http:// works on Android only for names ending in .local, .lan, .home.arpa, .internal, .localdomain or .ts.net. For anything else, use an https:// address.</string>
     <string name="np_lobby_start">Start a lobby</string>

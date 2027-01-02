@@ -82,6 +82,24 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           ./gradlew assembleDebug assembleRelease bundleRelease testDebugUnitTest --console=plain -PparlorVersionCode=${{ github.run_number }} -PparlorVersionName=0.0.0-qa
+      - name: Sideload variant unit tests (never uploaded to Play)
+        working-directory: Android/Parlor
+        run: |
+          cp -r app/build/test-results/testDebugUnitTest "$RUNNER_TEMP/play-test-results"
+          ./gradlew testDebugUnitTest --console=plain -Psideload
+          cp -r app/build/test-results/testDebugUnitTest "$RUNNER_TEMP/sideload-test-results"
+      - name: Unit test counts
+        run: |
+          for v in play sideload; do
+            python3 -I - "$v" "$RUNNER_TEMP/$v-test-results" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, sys, xml.etree.ElementTree as E
+          t = [0, 0, 0, 0]
+          for f in glob.glob(sys.argv[2] + "/*.xml"):
+              r = E.parse(f).getroot()
+              for i, k in enumerate(("tests", "failures", "errors", "skipped")): t[i] += int(r.get(k, 0))
+          print("UNIT", sys.argv[1], "tests=%d failures=%d errors=%d skipped=%d" % tuple(t))
+          PY
+          done
       - name: Play policy guard (no licence or purchase code in the Play build)
         run: ./scripts/check-android-play-purity.sh Android/Parlor/app/build/outputs/apk/debug/*.apk Android/Parlor/app/build/outputs/apk/release/*.apk Android/Parlor/app/build/outputs/bundle/release/*.aab
       - name: Collect
@@ -180,6 +198,7 @@ jobs:
           - { name: phone-ra,     profile: pixel_6,      mode: ra }
           - { name: phone-settings, profile: pixel_6,    mode: settings }
           - { name: phone-library, profile: pixel_6,     mode: library }
+          - { name: phone-header,  profile: pixel_6,     mode: header }
           - { name: tablet,       profile: pixel_tablet, mode: layout }
           - { name: foldable,     profile: pixel_fold,   mode: layout }
     steps:

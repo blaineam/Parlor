@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The library header menu. Same words as the iPhone app (Header.xcstrings). -->
+<resources>
+    <string name="hdr_menu">菜单</string>
+    <string name="hdr_layout_sort">布局与排序</string>
+    <string name="hdr_layout">布局</string>
+    <string name="hdr_sort">排序</string>
+    <string name="hdr_wall">墙面</string>
+    <string name="hdr_grid">网格</string>
+    <string name="hdr_list">列表</string>
+    <string name="hdr_shelves">书架</string>
+    <string name="hdr_sort_title">标题</string>
+    <string name="hdr_sort_recent">最近玩过</string>
+    <string name="hdr_sort_added">最近添加</string>
+    <string name="hdr_sort_system">系统</string>
+    <string name="hdr_romm">RomM 服务器</string>
+    <string name="hdr_lobby">创建大厅</string>
+    <string name="hdr_join">加入好友的游戏</string>
+    <string name="hdr_settings">设置</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The library header menu. Same words as the iPhone app (Header.xcstrings). -->
+<resources>
+    <string name="hdr_menu">Menu</string>
+    <string name="hdr_layout_sort">Présentation et tri</string>
+    <string name="hdr_layout">Présentation</string>
+    <string name="hdr_sort">Tri</string>
+    <string name="hdr_wall">Mur</string>
+    <string name="hdr_grid">Grille</string>
+    <string name="hdr_list">Liste</string>
+    <string name="hdr_shelves">Étagères</string>
+    <string name="hdr_sort_title">Titre</string>
+    <string name="hdr_sort_recent">Joués récemment</string>
+    <string name="hdr_sort_added">Ajoutés récemment</string>
+    <string name="hdr_sort_system">Système</string>
+    <string name="hdr_romm">Serveur RomM</string>
+    <string name="hdr_lobby">Créer un salon</string>
+    <string name="hdr_join">Rejoindre la partie d’un ami</string>
+    <string name="hdr_settings">Réglages</string>
+</resources>

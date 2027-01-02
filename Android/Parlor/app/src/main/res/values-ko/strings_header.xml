@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The library header menu. Same words as the iPhone app (Header.xcstrings). -->
+<resources>
+    <string name="hdr_menu">메뉴</string>
+    <string name="hdr_layout_sort">보기 및 정렬</string>
+    <string name="hdr_layout">보기</string>
+    <string name="hdr_sort">정렬</string>
+    <string name="hdr_wall">벽</string>
+    <string name="hdr_grid">격자</string>
+    <string name="hdr_list">목록</string>
+    <string name="hdr_shelves">선반</string>
+    <string name="hdr_sort_title">제목</string>
+    <string name="hdr_sort_recent">최근 플레이</string>
+    <string name="hdr_sort_added">최근 추가</string>
+    <string name="hdr_sort_system">시스템</string>
+    <string name="hdr_romm">RomM 서버</string>
+    <string name="hdr_lobby">로비 만들기</string>
+    <string name="hdr_join">친구 게임에 참여</string>
+    <string name="hdr_settings">설정</string>
+</resources>

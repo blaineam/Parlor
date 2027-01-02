@@ -54,6 +54,9 @@ for m in re.finditer(r'<node [^>]*>',x):
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 # A fresh emulator covers the first full-screen view (the seat screen) with "Viewing full screen / Got it", which hides the app from the UI dump.
 adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
+# The header: everything but Add games is behind the Menu button; layout and sort are one level in.
+menu_pick() { tap_desc "Menu"; sleep 1; tap_desc "$1"; sleep 2; }
+choose() { tap_desc "Menu"; sleep 1; tap_desc "Layout and sort"; sleep 1; tap_desc "$1"; }
 install_apk() { adb uninstall $PKG >/dev/null 2>&1; adb install -r -g "$1" 2>&1 | tail -1; }
 
 case "$MODE" in
@@ -147,7 +150,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   }
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" >/dev/null; sleep 10
-  tap_desc "About"; sleep 2; tap_re "RetroAchievements"; sleep 2; $SH "$OUT/r1-signed-out.png"
+  menu_pick "Settings"; tap_re "RetroAchievements"; sleep 2; $SH "$OUT/r1-signed-out.png"
   tap_class android.widget.EditText 1; sleep 1; adb shell input text "tester"; sleep 1
   tap_class android.widget.EditText 2; sleep 1; adb shell input text "mockpass"; sleep 1
   adb shell input keyevent KEYCODE_BACK; sleep 1
@@ -194,7 +197,7 @@ for m in re.finditer(r'<node [^>]*>',x):
   [ "$(grep -c '\.img' "$OUT/ra-snapshots.txt")" -ge 2 ] && echo "RA PASS: the badge pictures were saved to disk" || { echo "RA FAIL: badges not on disk"; rc=1; }
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity --es ra_host "$HOST" >/dev/null; sleep 8
-  tap_desc "About"; sleep 2; tap_re "RetroAchievements"; sleep 2; $SH "$OUT/r9-your-games.png"
+  menu_pick "Settings"; tap_re "RetroAchievements"; sleep 2; $SH "$OUT/r9-your-games.png"
   has "Your games" && has "Fixture Quest" && echo "RA PASS: Your games lists the game outside a running game" || { echo "RA FAIL: Your games is empty"; rc=1; }
   tap_re "Fixture Quest"; sleep 3; $SH "$OUT/r10-offline-list.png"
   if has "Always on" && has "1 of 1" && has "from your last session"; then echo "RA PASS: the saved list opens offline with the server off"; else echo "RA FAIL: the saved list did not open"; rc=1; fi
@@ -212,7 +215,7 @@ settings)
   wait_for() { local i; for i in $(seq 1 "$2"); do has "$1" && return 0; sleep 2; done; return 1; }
   adb shell am force-stop $PKG; adb logcat -c
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
-  tap_desc "About"; sleep 2; tap_desc "Settings"; sleep 2; $SH "$OUT/t1-settings.png"
+  menu_pick "Settings"; tap_desc "Settings"; sleep 2; $SH "$OUT/t1-settings.png"
   tap_re "Filter 60 seconds"; sleep 1; tap_desc "Systems and cores"; sleep 2; $SH "$OUT/t2-systems.png"
   adb shell run-as $PKG cat shared_prefs/settings.xml > "$OUT/settings-prefs.xml" 2>&1
   grep -q 'rewind.jumpSeconds" value="60"' "$OUT/settings-prefs.xml" && echo "SET PASS: the go-back length (60 s) was saved" || { echo "SET FAIL: go-back length not saved"; rc=1; }
@@ -362,19 +365,19 @@ a=json.load(sys.stdin); sys.exit(0 if any(g['title']=='Concentration Room' and g
   tap_re "Filter Favorites"; sleep 2; $SH "$OUT/l3-favorites.png"
   if has "Concentration Room" && ! has "Annalog"; then echo "LIB PASS: the Favorites chip shows only favorites"; else echo "LIB FAIL: Favorites chip filter wrong"; rc=1; fi
   tap_re "Filter Favorites"; sleep 1
-  tap_re "Filter Sort: Title"; sleep 1; tap_desc "Recently added"; sleep 2; $SH "$OUT/l4-sort.png"
+  choose "Recently added"; sleep 2; $SH "$OUT/l4-sort.png"
   uiprefs | grep -q 'name="sort">Added' && echo "LIB PASS: the sort order was saved" || { echo "LIB FAIL: sort not saved"; rc=1; }
-  tap_desc "Layout"; sleep 1; tap_desc "List"; sleep 2; $SH "$OUT/l5-list.png"
+  choose "List"; sleep 2; $SH "$OUT/l5-list.png"
   uiprefs | grep -q 'name="layout">List' && echo "LIB PASS: the List layout was chosen and saved" || { echo "LIB FAIL: layout not saved"; rc=1; }
-  tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2; $SH "$OUT/l6-covers.png"
+  choose "Grid"; sleep 2; $SH "$OUT/l6-covers.png"
   # The Wall: cabinets, and handhelds drawn as handhelds (the screenshots are checked by eye; the layout choice and a tile are checked here)
-  tap_desc "Layout"; sleep 1; tap_desc "Wall"; sleep 3; $SH "$OUT/l6a-wall.png"
+  choose "Wall"; sleep 3; $SH "$OUT/l6a-wall.png"
   uiprefs | grep -q 'name="layout">Wall' && echo "LIB PASS: the Wall layout was chosen and saved" || { echo "LIB FAIL: Wall layout not saved"; rc=1; }
   has "Twin Layers|Drop Catch|Comet Lanes" && echo "LIB PASS: the wall lists the games as tiles" || { echo "LIB FAIL: no wall tiles"; rc=1; }
   adb shell input swipe 540 1700 540 500 400; sleep 2; $SH "$OUT/l6b-wall-scrolled.png"
   adb shell input swipe 540 1700 540 500 400; sleep 2; $SH "$OUT/l6c-wall-more.png"
-  tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 2
-  tap_re "Filter Sort: Recently added"; sleep 1; tap_desc "Title"; sleep 2
+  choose "Grid"; sleep 2
+  choose "Title"; sleep 2
   tap_class android.widget.EditText; sleep 1; adb shell input text "Concentration"; adb shell input keyevent KEYCODE_ENTER; sleep 2
   long_re "Concentration Room, .*"; sleep 2; tap_desc "Edit title and cover"; sleep 2; $SH "$OUT/l7-editor.png"
   tap_class android.widget.EditText 2; sleep 1; adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent --longpress KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL; adb shell input text "Renamed%sRoom"; sleep 1
@@ -543,11 +546,11 @@ link)
   # Until the relay serves assetlinks.json Android does not auto-verify the domain, so the link opens the system chooser; Parlor must be one of its choices.
   # Screens that were restyled: library grid, search, About, then the system chip filter (screenshots only, read by a person)
   adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
-  tap_desc "Layout"; sleep 1; tap_desc "Covers"; sleep 3; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-grid.png"
-  tap_desc "Layout"; sleep 1; tap_desc "Shelves"; sleep 1; tap_desc "Filter NES"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-nes-chip.png"
+  choose "Grid"; sleep 3; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-grid.png"
+  choose "Shelves"; sleep 1; tap_desc "Filter NES"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-nes-chip.png"
   tap_desc "Filter All"; sleep 1; adb shell input tap 540 400; adb shell input text "bash"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/library-search.png"
   adb shell input keyevent KEYCODE_BACK; sleep 1   # closes the keyboard only; a second BACK would leave the app
-  tap_desc "About"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/about.png"
+  menu_pick "Settings"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/about.png"
   adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://tether-relay.wemiller.workers.dev/parlor/?c=K7QM" | tee "$OUT/link-resolve.txt"
   grep -q "$PKG" "$OUT/link-resolve.txt" && echo "LINK PASS https link offers Parlor" || { echo "LINK FAIL https link does not offer Parlor"; rc=1; }
   ;;
@@ -610,6 +613,31 @@ for m in re.finditer(r'<node [^>]*>',x):
   fi
   adb logcat -d -s Parlor:I > "$OUT/logcat-parlor.txt"; cp "$OUT/logcat-parlor.txt" "$OUT/netplay-logcat.txt"
   ;;
+header)
+  # The library header on the narrowest phone (320 dp), normal and largest font, in all nine languages: the whole wordmark
+  # (as wide as on a very wide screen), Add games and Menu beside or under it, and every menu row under its own name.
+  install_apk "$APKDIR/app-debug.apk"
+  adb shell wm density 480
+  for fs in 1.0 2.0; do
+    adb shell settings put system font_scale $fs
+    adb shell wm size 2160x1920; adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8
+    dump > "$OUT/wide-$fs.xml"
+    adb shell wm size 960x1920
+    for lang in en de es fr it ja ko pt-BR zh-CN; do
+      adb shell am force-stop $PKG; adb shell cmd locale set-app-locales $PKG --locales $lang >/dev/null 2>&1
+      adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 6
+      dump > "$OUT/header-$lang-$fs.xml"; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/header-$lang-$fs.png"
+      python3 -I "$ROOT/scripts/android-smoke/header.py" header "$lang" "$OUT/header-$lang-$fs.xml" "$OUT/wide-$fs.xml" | tee -a "$OUT/header.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+      python3 -I "$ROOT/scripts/android-smoke/header.py" menu "$lang" "$OUT/menu-$lang-$fs" | tee -a "$OUT/header.txt"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+    done
+  done
+  adb shell cmd locale set-app-locales $PKG --locales "" >/dev/null 2>&1
+  adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset
+  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 8
+  bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/header-phone.png"
+  tap_desc "Menu"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/header-phone-menu.png"
+  tap_desc "Layout and sort"; sleep 2; bash "$ROOT/scripts/android-smoke/shot.sh" "$OUT/header-phone-layout-sort.png"
+  ;;
 release)
   REL="$(ls "$APKDIR"/app-release*.apk 2>/dev/null | head -1)"
   [ -n "$REL" ] || { echo "RELEASE SKIP: no release apk (the signing secrets are not available on this run)"; exit 0; }
@@ -623,7 +651,7 @@ import re,sys
 x=open(sys.argv[1]).read()
 d=re.findall(r'content-desc="([^"]+, [^"]+)"',x)
 print("RELEASE library cards visible:",len(d)); [print("  card:",c) for c in d[:12]]
-print("RELEASE Add games button:", "Add games" in x, " About:", ">About<" in x or 'text="About"' in x)
+print("RELEASE Add games button:", "Add games" in x, " Menu button:", 'content-desc="Menu"' in x)
 print("RELEASE not-in-build cards:", sum('core not in this build' in c for c in d))
 PY
   grep -q "Add games" "$OUT/library.xml" || { echo "RELEASE FAIL: library did not render"; rc=1; }

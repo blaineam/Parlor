@@ -20,7 +20,6 @@
     <string name="add_folder">Elegir una carpeta</string>
     <string name="to_grid">Ver como carátulas</string>
     <string name="to_shelf">Ver como estantes</string>
-    <string name="about">Acerca de</string>
     <string name="empty_title">Tu estante está vacío</string>
     <string name="empty_body">Añade juegos que poseas con el botón más. Parlor no incluye juegos comerciales.</string>
     <string name="no_core">No está en esta versión</string>
@@ -266,15 +265,6 @@
     <string name="cr_licence">Licencia: %1$s</string>
     <string name="cr_wordmark">Tipografía del logotipo: Yellowtail de Astigmatic (Apache-2.0).</string>
     <string name="cr_entry">%1$s (%2$s) de %3$s, %4$s</string>
-    <string name="lib_layout">Vista</string>
-    <string name="layout_shelf">Estantes</string>
-    <string name="layout_grid">Carátulas</string>
-    <string name="layout_list">Lista</string>
-    <string name="lib_sort">Ordenar</string>
-    <string name="sort_title">Título</string>
-    <string name="sort_recent">Jugados recientemente</string>
-    <string name="sort_added">Añadidos recientemente</string>
-    <string name="sort_system">Sistema</string>
     <string name="chip_favorites">Favoritos</string>
     <string name="fav_add">Añadir a favoritos</string>
     <string name="fav_remove">Quitar de favoritos</string>
@@ -403,7 +393,6 @@
     <string name="co_reset_game_msg">Este juego vuelve a las opciones que tienes para %1$s.</string>
     <string name="co_reset_all_msg">Cada opción que cambiaste para %1$s vuelve al valor de Parlor, para todos los juegos. Las opciones de un solo juego se conservan.</string>
     <string name="co_reset_do">Restablecer</string>
-    <string name="layout_wall">Pared</string>
     <!-- RomM server (docs/ROMM.md) -->
     <string name="romm_server">Servidor RomM</string>
     <string name="romm_addr_hint">Dirección del servidor (https://romm.example.com)</string>
@@ -448,7 +437,6 @@
     <string name="romm_f_fields">Escribe tu nombre de usuario y contraseña de RomM.</string>
     <string name="romm_f_nospace">No hay espacio libre suficiente en este dispositivo para este juego.</string>
     <string name="romm_f_unreadable">Parlor no pudo leer este juego.</string>
-    <string name="romm_menu">Desde el servidor RomM</string>
     <string name="romm_server_sub">Explora y descarga juegos de un servidor tuyo.</string>
     <string name="romm_e_http">http:// sin cifrar solo funciona en Android con nombres que terminan en .local, .lan, .home.arpa, .internal, .localdomain o .ts.net. Para cualquier otra cosa, usa una dirección https://.</string>
     <string name="np_lobby_start">Crear una sala de espera</string>

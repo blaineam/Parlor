@@ -126,14 +126,12 @@ fun visibleGames(all: List<Game>, query: String, filter: String?, recentOnly: Bo
 @Composable
 fun LibraryScreen(
     st: LibraryState, onPlay: (Game) -> Unit, onAddFiles: () -> Unit, onAddFolder: () -> Unit,
-    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, ops: LibraryOps, onJoin: () -> Unit = {}, onHost: (Game) -> Unit = {}, onRomm: (() -> Unit)? = null,
+    onRemove: (Game) -> Unit, onAbout: () -> Unit, onCancelImport: () -> Unit, ops: LibraryOps, onJoin: () -> Unit = {}, onHost: (Game) -> Unit = {}, onRomm: (() -> Unit)? = null, onStartLobby: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Game?>(null) }
     var removing by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Game?>(null) }
-    var layoutMenu by remember { mutableStateOf(false) }
-    var sortMenu by remember { mutableStateOf(false) }
     val shown = visibleGames(st.games, st.query, st.filter, st.recentOnly, st.era, { Looks.of(it)?.era ?: if (it == "parlor") "bit8" else "handheld" }, favoritesOnly = st.favoritesOnly, sort = st.sort, systemName = { Systems.byId(it)?.name ?: it })
     val recent = st.games.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
     val present = Systems.list.filter { s -> s.id != "parlor" && st.games.any { it.systemId == s.id } }
@@ -147,40 +145,23 @@ fun LibraryScreen(
     Row(Modifier.fillMaxSize()) {
     if (wide) Sidebar(st, present)
     Column(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier else Modifier.widthIn(max = 1100.dp))) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            // The wordmark takes what the buttons leave; the buttons are fixed-size circles, so nothing here can wrap.
-            Text("Parlor", fontFamily = Wordmark, fontSize = 44.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f).testTag("wordmark"),
-                style = TextStyle(brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.92f), Palette.pink, Palette.pink)),
-                    shadow = Shadow(Palette.pink.copy(alpha = 0.75f), Offset.Zero, 22f), fontFamily = Wordmark, fontSize = 44.sp))
-            Box {
-                RoundButton(when (st.layout) { LibLayout.Shelf -> Glyph.Shelf; LibLayout.Wall -> Glyph.Wall; LibLayout.Grid -> Glyph.Grid; LibLayout.List -> Glyph.Grid }, stringResource(R.string.lib_layout), Modifier.testTag("layout")) { layoutMenu = true }
-                DropdownMenu(layoutMenu, { layoutMenu = false }, containerColor = Palette.panel) {
-                    for (l in LibLayout.entries) DropdownMenuItem({ Text(stringResource(when (l) { LibLayout.Shelf -> R.string.layout_shelf; LibLayout.Wall -> R.string.layout_wall; LibLayout.Grid -> R.string.layout_grid; LibLayout.List -> R.string.layout_list }),
-                        color = if (st.layout == l) Palette.pink else Palette.cream) }, { layoutMenu = false; st.layout = l; ops.onLayout(l) }, Modifier.testTag("layout-" + l.name.lowercase()))
-                }
-            }
-            Spacer(Modifier.width(8.dp))
+        // Only the title, Add games and the menu: everything else is in the menu, so the title always has room.
+        LibraryTitleRow(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 6.dp)) {
             Box {
                 val add = stringResource(R.string.add_games)
                 RoundButton(Glyph.Plus, add, Modifier.testTag("add")) { menu = true }
                 DropdownMenu(menu, { menu = false }, containerColor = Palette.panel) {
                     DropdownMenuItem({ Text(stringResource(R.string.add_files), color = Palette.cream) }, { menu = false; onAddFiles() }, Modifier.testTag("add-files"))
                     DropdownMenuItem({ Text(stringResource(R.string.add_folder), color = Palette.cream) }, { menu = false; onAddFolder() }, Modifier.testTag("add-folder"))
-                    if (onRomm != null) DropdownMenuItem({ Text(stringResource(R.string.romm_menu), color = Palette.cream) }, { menu = false; onRomm() }, Modifier.testTag("add-romm"))
                 }
             }
             Spacer(Modifier.width(8.dp))
-            RoundButton(Glyph.People, stringResource(R.string.join_title), Modifier.testTag("join")) { onJoin() }
-            Spacer(Modifier.width(8.dp))
-            RoundButton(Glyph.Info, stringResource(R.string.about), Modifier.testTag("about")) { onAbout() }
+            HeaderMenu(onRomm != null, st.layout, st.sort, { st.layout = it; ops.onLayout(it) }, { st.sort = it; ops.onSort(it) },
+                { onRomm?.invoke() }, onStartLobby, onJoin, onAbout)
         }
         SearchField(st.query, { st.query = it })
         Spacer(Modifier.height(10.dp))
         LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Box { NeonChip(stringResource(R.string.lib_sort) + ": " + stringResource(sortName(st.sort)), null, false, Modifier.testTag("sort")) { sortMenu = true }
-                DropdownMenu(sortMenu, { sortMenu = false }, containerColor = Palette.panel) {
-                    for (o in LibSort.entries) DropdownMenuItem({ Text(stringResource(sortName(o)), color = if (st.sort == o) Palette.pink else Palette.cream) }, { sortMenu = false; st.sort = o; ops.onSort(o) }, Modifier.testTag("sort-" + o.name.lowercase()))
-                } } }
             if (!wide) item { NeonChip(stringResource(R.string.chip_all), null, st.filter == null && !st.recentOnly && !st.favoritesOnly) { st.filter = null; st.recentOnly = false; st.favoritesOnly = false } }
             if (!wide) item { NeonChip(stringResource(R.string.chip_favorites), null, st.favoritesOnly, Modifier.testTag("chip-favorites")) { st.favoritesOnly = !st.favoritesOnly; st.recentOnly = false } }
             if (!wide) item { NeonChip(stringResource(R.string.chip_recent), null, st.recentOnly) { st.recentOnly = !st.recentOnly; st.filter = null; st.favoritesOnly = false } }
@@ -448,8 +429,6 @@ private fun GameCard(g: Game, cores: Set<String>, covers: Covers, onPlay: (Game)
     }
 }
 
-private fun sortName(o: LibSort) = when (o) { LibSort.Title -> R.string.sort_title; LibSort.Recent -> R.string.sort_recent; LibSort.Added -> R.string.sort_added; LibSort.System -> R.string.sort_system }
-
 /** A small heart on a favorite (pink, never yellow). */
 @Composable
 private fun Heart(modifier: Modifier = Modifier) {
@@ -575,7 +554,7 @@ fun NeonChip(text: String, dot: Color?, on: Boolean, modifier: Modifier = Modifi
     }
 }
 
-enum class Glyph { Grid, Shelf, Wall, Plus, People, Info, Search, Play }
+enum class Glyph { Grid, List, Shelf, Wall, Plus, People, PersonPlus, Menu, Server, Gear, Back, Search, Play }
 
 /** The header's round 44 dp button (a 48 dp touch target would crowd a 360 dp phone; the label is read by TalkBack). */
 @Composable
@@ -601,7 +580,21 @@ fun GlyphIcon(g: Glyph, color: Color, size: Dp) {
                 drawCircle(color, s * 0.11f, Offset(s * 0.72f, s * 0.36f), style = st)
                 drawArc(color, 200f, 140f, false, Offset(s * 0.52f, s * 0.58f), Size(s * 0.44f, s * 0.44f), style = st)
             }
-            Glyph.Info -> { drawCircle(color, s * 0.42f, Offset(s / 2, s / 2), style = st); drawLine(color, Offset(s * 0.5f, s * 0.46f), Offset(s * 0.5f, s * 0.72f), s * 0.09f, StrokeCap.Round); drawCircle(color, s * 0.05f, Offset(s * 0.5f, s * 0.3f)) }
+            Glyph.List -> for (i in 0..2) { val y = s * (0.22f + 0.28f * i); drawCircle(color, s * 0.06f, Offset(s * 0.14f, y)); drawLine(color, Offset(s * 0.34f, y), Offset(s * 0.9f, y), s * 0.09f, StrokeCap.Round) }
+            Glyph.Menu -> for (i in 0..2) { val y = s * (0.22f + 0.28f * i); drawLine(color, Offset(s * 0.1f, y), Offset(s * 0.9f, y), s * 0.1f, StrokeCap.Round) }
+            Glyph.PersonPlus -> {
+                drawCircle(color, s * 0.15f, Offset(s * 0.36f, s * 0.3f), style = st)
+                drawArc(color, 180f, 180f, false, Offset(s * 0.06f, s * 0.58f), Size(s * 0.6f, s * 0.6f), style = st)
+                drawLine(color, Offset(s * 0.8f, s * 0.28f), Offset(s * 0.8f, s * 0.62f), s * 0.09f, StrokeCap.Round)
+                drawLine(color, Offset(s * 0.63f, s * 0.45f), Offset(s * 0.97f, s * 0.45f), s * 0.09f, StrokeCap.Round)
+            }
+            Glyph.Server -> for (i in 0..1) { val y = s * (0.14f + 0.42f * i); drawRoundRect(color, Offset(s * 0.1f, y), Size(s * 0.8f, s * 0.3f), CornerRadius(s * 0.07f), style = st); drawCircle(color, s * 0.05f, Offset(s * 0.26f, y + s * 0.15f)) }
+            Glyph.Gear -> {
+                drawCircle(color, s * 0.27f, Offset(s / 2, s / 2), style = st); drawCircle(color, s * 0.08f, Offset(s / 2, s / 2), style = st)
+                for (i in 0..7) { val a = Math.PI * i / 4; val x = kotlin.math.cos(a).toFloat(); val y = kotlin.math.sin(a).toFloat()
+                    drawLine(color, Offset(s * (0.5f + 0.31f * x), s * (0.5f + 0.31f * y)), Offset(s * (0.5f + 0.43f * x), s * (0.5f + 0.43f * y)), s * 0.11f, StrokeCap.Round) }
+            }
+            Glyph.Back -> drawPath(Path().apply { moveTo(s * 0.62f, s * 0.18f); lineTo(s * 0.3f, s * 0.5f); lineTo(s * 0.62f, s * 0.82f) }, color, style = st)
             Glyph.Search -> { drawCircle(color, s * 0.3f, Offset(s * 0.42f, s * 0.42f), style = st); drawLine(color, Offset(s * 0.66f, s * 0.66f), Offset(s * 0.9f, s * 0.9f), s * 0.1f, StrokeCap.Round) }
             Glyph.Play -> drawPath(Path().apply { moveTo(s * 0.2f, s * 0.1f); lineTo(s * 0.9f, s * 0.5f); lineTo(s * 0.2f, s * 0.9f); close() }, color)
         }

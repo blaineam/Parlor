@@ -20,7 +20,6 @@
     <string name="add_folder">フォルダを選ぶ</string>
     <string name="to_grid">カバー表示にする</string>
     <string name="to_shelf">棚表示にする</string>
-    <string name="about">このアプリについて</string>
     <string name="empty_title">棚は空です</string>
     <string name="empty_body">お持ちのゲームをプラスボタンで追加してください。Parlor には市販ゲームは含まれません。</string>
     <string name="no_core">このバージョンでは未対応</string>
@@ -266,15 +265,6 @@
     <string name="cr_licence">ライセンス：%1$s</string>
     <string name="cr_wordmark">ロゴの書体：Astigmatic の Yellowtail（Apache-2.0）。</string>
     <string name="cr_entry">%1$s（%2$s）作者：%3$s、%4$s</string>
-    <string name="lib_layout">表示</string>
-    <string name="layout_shelf">棚</string>
-    <string name="layout_grid">カバー</string>
-    <string name="layout_list">リスト</string>
-    <string name="lib_sort">並べ替え</string>
-    <string name="sort_title">タイトル</string>
-    <string name="sort_recent">最近プレイ</string>
-    <string name="sort_added">最近追加</string>
-    <string name="sort_system">システム</string>
     <string name="chip_favorites">お気に入り</string>
     <string name="fav_add">お気に入りに追加</string>
     <string name="fav_remove">お気に入りから外す</string>
@@ -403,7 +393,6 @@
     <string name="co_reset_game_msg">このゲームは %1$s の設定に戻ります。</string>
     <string name="co_reset_all_msg">%1$s で変更したすべてのオプションが、全ゲームでParlorの初期値に戻ります。個別のゲーム用の設定は残ります。</string>
     <string name="co_reset_do">リセット</string>
-    <string name="layout_wall">ウォール</string>
     <!-- RomM server (docs/ROMM.md) -->
     <string name="romm_server">RomMサーバー</string>
     <string name="romm_addr_hint">サーバーのアドレス (https://romm.example.com)</string>
@@ -448,7 +437,6 @@
     <string name="romm_f_fields">RomMのユーザー名とパスワードを入力してください。</string>
     <string name="romm_f_nospace">このゲームを保存するための空き容量がこのデバイスにありません。</string>
     <string name="romm_f_unreadable">Parlorはこのゲームを読み込めませんでした。</string>
-    <string name="romm_menu">RomMサーバーから</string>
     <string name="romm_server_sub">ご自身で運用するサーバーのゲームを閲覧・ダウンロードします。</string>
     <string name="romm_e_http">平文の http:// は、Android では .local、.lan、.home.arpa、.internal、.localdomain、.ts.net で終わる名前にのみ使えます。それ以外は https:// のアドレスを使ってください。</string>
     <string name="np_lobby_start">ロビーを作る</string>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The library header menu. Same words as the iPhone app (Header.xcstrings). -->
+<resources>
+    <string name="hdr_menu">メニュー</string>
+    <string name="hdr_layout_sort">表示と並び順</string>
+    <string name="hdr_layout">表示</string>
+    <string name="hdr_sort">並び順</string>
+    <string name="hdr_wall">ウォール</string>
+    <string name="hdr_grid">グリッド</string>
+    <string name="hdr_list">リスト</string>
+    <string name="hdr_shelves">棚</string>
+    <string name="hdr_sort_title">タイトル</string>
+    <string name="hdr_sort_recent">最近プレイした順</string>
+    <string name="hdr_sort_added">最近追加した順</string>
+    <string name="hdr_sort_system">システム</string>
+    <string name="hdr_romm">RomMサーバー</string>
+    <string name="hdr_lobby">ロビーを開く</string>
+    <string name="hdr_join">友だちのゲームに参加</string>
+    <string name="hdr_settings">設定</string>
+</resources>
