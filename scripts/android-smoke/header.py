@@ -64,6 +64,11 @@ def header(lang, narrow, wide):
         for b in (add, menu):
             if b[0] < title[2] and title[0] < b[2] and b[1] < title[3] and title[1] < b[3]:
                 bad.append(f"button {b} over the title {title}")
+    # The era strip under the search field scrolls: a name that is on screen in full is as wide as on the wide screen.
+    for key in ("era_bit8", "era_bit16", "era_bit3d"):
+        b, f = find(ns, w[key]), find(ws, w[key])
+        if b and f and b[2] < 900 and b[2] - b[0] < f[2] - f[0]:
+            bad.append(f"era name cut: {w[key]} {b[2] - b[0]} px of {f[2] - f[0]}")
     return bad, f"title={title} add={add} menu={menu}"
 
 

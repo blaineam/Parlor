@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -346,12 +347,14 @@ private fun SystemHeader(s: SystemInfo, count: Int) {
 @Composable
 private fun EraScrubber(era: String?, onPick: (String?) -> Unit) {
     val stops = listOf<Pair<String?, Int>>(null to R.string.chip_all, "bit8" to R.string.era_bit8, "bit16" to R.string.era_bit16, "bit3d" to R.string.era_bit3d, "handheld" to R.string.era_handheld)
-    Box(Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth()) {
-        Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(2.dp).background(Palette.line))
-        Row(Modifier.fillMaxWidth()) {
+    val line = Palette.line
+    BoxWithConstraints(Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth()) {
+        // Five equal stops while the names fit; with large text or long words a stop grows and the strip scrolls. No name is cut.
+        val stop = maxWidth / stops.size
+        Row(Modifier.horizontalScroll(rememberScrollState()).drawBehind { drawRect(line, Offset(0f, 5.dp.toPx()), Size(size.width, 2.dp.toPx())) }) {
             for ((e, label) in stops) {
                 val on = era == e
-                Column(Modifier.weight(1f).clickable { onPick(e) }.testTag("era-" + (e ?: "all")), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.widthIn(min = stop).clickable { onPick(e) }.testTag("era-" + (e ?: "all")).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(if (on) 12.dp else 9.dp).clip(CircleShape).background(if (on) Palette.pink else Palette.line))
                     Spacer(Modifier.height(if (on) 6.dp else 8.dp))
                     Text(stringResource(label), color = if (on) Palette.cream else Palette.dim, fontSize = 13.sp, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
