@@ -66,9 +66,10 @@ def header(lang, narrow, wide):
                 bad.append(f"button {b} over the title {title}")
     # The era strip under the search field scrolls: a name that is on screen in full is as wide as on the wide screen.
     for key in ("era_bit8", "era_bit16", "era_bit3d"):
-        b, f = find(ns, w[key]), find(ws, w[key])
-        if b and f and b[2] < 900 and b[2] - b[0] < f[2] - f[0]:
-            bad.append(f"era name cut: {w[key]} {b[2] - b[0]} px of {f[2] - f[0]}")
+        # The wide screen also shows the name as a sidebar heading (other spacing), so take the narrower of the two.
+        b, wide_widths = find(ns, w[key]), [r - l for t, (l, _, r, _) in ws if t == w[key]]
+        if b and wide_widths and b[2] < 900 and b[2] - b[0] < min(wide_widths):
+            bad.append(f"era name cut: {w[key]} {b[2] - b[0]} px of {min(wide_widths)}")
     return bad, f"title={title} add={add} menu={menu}"
 
 

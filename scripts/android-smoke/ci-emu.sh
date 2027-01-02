@@ -308,7 +308,7 @@ PY
   adb shell am force-stop $PKG
   adb shell cmd locale set-app-locales $PKG --locales de >/dev/null 2>&1
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
-  tap_desc "Info"; sleep 2; $SH "$OUT/t8-about-de.png"
+  tap_desc "Menü"; sleep 1; tap_desc "Einstellungen"; sleep 2; $SH "$OUT/t8-about-de.png"
   tap_re "Controller"; sleep 3; $SH "$OUT/t9-controllers-de.png"
   has "Touch-Steuerung" && echo "SET PASS: the Controllers screen is translated (German)" || { echo "SET FAIL: Controllers screen not translated"; rc=1; }
   adb shell input keyevent KEYCODE_BACK; sleep 2; tap_re "Danksagung und Lizenzen"; sleep 3; $SH "$OUT/t10-credits-de.png"
